@@ -14,7 +14,7 @@ interface AktionCardProps {
     startzeit: string;
     endzeit: string;
     adresse: string;
-    wahlkreis: { nummer: number; name: string };
+    wahlkreis: { nummer: number; name: string } | null;
     kategorie: string;
     ansprechpersonName: string;
     maxTeilnehmer: number | null;

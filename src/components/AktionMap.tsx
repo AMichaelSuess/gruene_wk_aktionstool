@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { MAP_ATTRIBUTION, MAP_CENTER, MAP_TILE_URL, MAP_ZOOM } from "@/lib/map-config";
 import { theme } from "@/lib/theme";
-import { WAHLKREIS_LABEL_SHORT, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { ALLE_WAHLKREISE_LABEL, WAHLKREIS_LABEL_SHORT, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({
@@ -47,7 +47,7 @@ interface AktionMapProps {
     adresse: string;
     latitude: number | null;
     longitude: number | null;
-    wahlkreis: { nummer: number; name: string };
+    wahlkreis: { nummer: number; name: string } | null;
     kategorie: string;
     ansprechpersonName: string;
     _count: { anmeldungen: number };
@@ -149,8 +149,10 @@ export default function AktionMap({ aktionen, onSelect }: AktionMapProps) {
                 </p>
                 <p className="text-sm text-gray-600">📍 {aktion.adresse}</p>
                 <p className="text-sm text-gray-600">
-                  {WAHLKREIS_LABEL_SHORT}{" "}
-                  {WAHLKREIS_NUMMERN_ANZEIGEN ? aktion.wahlkreis.nummer : aktion.wahlkreis.name} · 👤 {aktion.ansprechpersonName}
+                  {aktion.wahlkreis
+                    ? `${WAHLKREIS_LABEL_SHORT} ${WAHLKREIS_NUMMERN_ANZEIGEN ? aktion.wahlkreis.nummer : aktion.wahlkreis.name}`
+                    : ALLE_WAHLKREISE_LABEL}{" "}
+                  · 👤 {aktion.ansprechpersonName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
                   {aktion._count.anmeldungen} Anmeldung{aktion._count.anmeldungen !== 1 ? "en" : ""}

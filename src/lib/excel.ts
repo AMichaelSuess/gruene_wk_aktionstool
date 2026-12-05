@@ -302,7 +302,7 @@ export interface AuswertungData {
   upcomingAktionen: number;
   pastAktionen: number;
   abgesagteAktionen: number;
-  anmeldungenByWahlkreis: { wahlkreis: string; nummer: number; count: number }[];
+  anmeldungenByWahlkreis: { wahlkreis: string; nummer: number | null; count: number }[];
   staendeByTeam: { team: string; count: number }[];
   anmeldungenByTeam: { team: string; count: number }[];
   byKalenderwoche: { kw: number; year: number; staende: number; anmeldungen: number }[];
@@ -388,9 +388,11 @@ export async function createVorlageExcel(): Promise<Buffer> {
   ];
 
   const beispielWahlkreis = districtConfig.wahlkreise[0];
-  sheet.getCell(1, sheet.getColumn("wahlkreis").number).note = WAHLKREIS_NUMMERN_ANZEIGEN
-    ? `Nummer oder Name, z. B. „1“ oder „${beispielWahlkreis?.name ?? ""}“.`
-    : `Name, z. B. ${districtConfig.wahlkreise.map((wk) => `„${wk.name}“`).join(", ")}.`;
+  sheet.getCell(1, sheet.getColumn("wahlkreis").number).note =
+    (WAHLKREIS_NUMMERN_ANZEIGEN
+      ? `Nummer oder Name, z. B. „1“ oder „${beispielWahlkreis?.name ?? ""}“.`
+      : `Name, z. B. ${districtConfig.wahlkreise.map((wk) => `„${wk.name}“`).join(", ")}.`) +
+    ` Für Aktionen, die alle betreffen: „alle“.`;
 
   sheet.getCell(1, sheet.columns.length).note =
     "Optional: Namen der Teams, mit Komma getrennt (z. B. „Team Flyern, Team Ost“). " +

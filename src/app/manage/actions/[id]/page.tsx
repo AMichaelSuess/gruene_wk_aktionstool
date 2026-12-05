@@ -8,7 +8,12 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { KATEGORIEN } from "@/lib/kategorien";
-import { WAHLKREIS_LABEL, formatWahlkreis } from "@/lib/wahlkreis-label";
+import {
+  ALLE_WAHLKREISE_WERT,
+  WAHLKREIS_LABEL,
+  wahlkreisIdFuerApi,
+  wahlkreisOptionen,
+} from "@/lib/wahlkreis-label";
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
 
@@ -64,7 +69,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
         startzeit: aktion.startzeit,
         endzeit: aktion.endzeit,
         adresse: aktion.adresse,
-        wahlkreisId: aktion.wahlkreisId,
+        wahlkreisId: aktion.wahlkreisId ?? ALLE_WAHLKREISE_WERT,
         kategorie: aktion.kategorie ?? "",
         ansprechpersonName: aktion.ansprechpersonName,
         ansprechpersonEmail: aktion.ansprechpersonEmail,
@@ -86,6 +91,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
 
     const body = {
       ...form,
+      wahlkreisId: wahlkreisIdFuerApi(form.wahlkreisId),
       teamIds,
       maxTeilnehmer: form.maxTeilnehmer ? parseInt(form.maxTeilnehmer) : null,
     };
@@ -161,10 +167,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
             label={WAHLKREIS_LABEL}
             value={form.wahlkreisId}
             onChange={(e) => updateForm("wahlkreisId", e.target.value)}
-            options={wahlkreise.map((wk) => ({
-              value: wk.id,
-              label: formatWahlkreis(wk),
-            }))}
+            options={wahlkreisOptionen(wahlkreise)}
           />
 
           <Select

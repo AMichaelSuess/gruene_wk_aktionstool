@@ -9,6 +9,8 @@
  * NEXT_PUBLIC_WAHLKREIS_NUMMERN       – "false", wenn die Gebiete keine Nummern tragen
  *                                       (z. B. Leipziger Stadtbezirke). Die Oberfläche zeigt dann
  *                                       nur Namen; die Nummer bestimmt intern nur die Reihenfolge.
+ *
+ * Eine Aktion ohne Wahlkreis gilt für alle Gebiete ("Alle Stadtbezirke").
  */
 
 export const DEFAULT_WAHLKREIS_LABEL = "Wahlkreis";
@@ -49,10 +51,32 @@ const labels = parseWahlkreisLabels(
 export const WAHLKREIS_LABEL = labels.singular;
 export const WAHLKREIS_LABEL_PLURAL = labels.plural;
 export const WAHLKREIS_LABEL_SHORT = labels.short;
+/** Anzeige für Aktionen ohne Wahlkreis, z. B. "Alle Stadtbezirke" */
+export const ALLE_WAHLKREISE_LABEL = alleWahlkreiseLabel(labels);
 export const WAHLKREIS_NUMMERN_ANZEIGEN = parseNummernAnzeigen(process.env.NEXT_PUBLIC_WAHLKREIS_NUMMERN);
 
 export function parseNummernAnzeigen(value: string | undefined): boolean {
   return !["false", "0", "nein", "no", "off"].includes(value?.trim().toLowerCase() ?? "");
+}
+
+/** Wert der Option "Alle Stadtbezirke" in Auswahlfeldern; die API bekommt dafür null */
+export const ALLE_WAHLKREISE_WERT = "alle";
+
+/** Optionen für das Auswahlfeld einer Aktion: alle Wahlkreise einzeln, dann "Alle Stadtbezirke" */
+export function wahlkreisOptionen(wahlkreise: (WahlkreisAnzeige & { id: string })[]) {
+  return [
+    ...wahlkreise.map((wk) => ({ value: wk.id, label: formatWahlkreis(wk) })),
+    { value: ALLE_WAHLKREISE_WERT, label: ALLE_WAHLKREISE_LABEL },
+  ];
+}
+
+/** Auswahlfeld → API: "alle" wird null, "" (nichts gewählt) bleibt "" und scheitert an der Validierung */
+export function wahlkreisIdFuerApi(wert: string): string | null {
+  return wert === ALLE_WAHLKREISE_WERT ? null : wert;
+}
+
+export function alleWahlkreiseLabel(labels: WahlkreisLabels): string {
+  return `Alle ${labels.plural}`;
 }
 
 interface WahlkreisAnzeige {
@@ -60,17 +84,19 @@ interface WahlkreisAnzeige {
   name: string;
 }
 
-/** "3: Ost" bzw. nur "Ost", wenn die Gebiete keine Nummern tragen */
-export function formatWahlkreis(wk: WahlkreisAnzeige, mitNummer = WAHLKREIS_NUMMERN_ANZEIGEN): string {
+/** "3: Ost" bzw. nur "Ost", wenn die Gebiete keine Nummern tragen; ohne Wahlkreis "Alle Stadtbezirke" */
+export function formatWahlkreis(wk: WahlkreisAnzeige | null, mitNummer = WAHLKREIS_NUMMERN_ANZEIGEN): string {
+  if (!wk) return ALLE_WAHLKREISE_LABEL;
   return mitNummer ? `${wk.nummer}: ${wk.name}` : wk.name;
 }
 
-/** "WK 3: Charité, …" bzw. "Stadtbezirk Ost" */
+/** "WK 3: Charité, …" bzw. "Stadtbezirk Ost"; ohne Wahlkreis "Alle Stadtbezirke" */
 export function formatWahlkreisMitLabel(
-  wk: WahlkreisAnzeige,
+  wk: WahlkreisAnzeige | null,
   label = WAHLKREIS_LABEL_SHORT,
   mitNummer = WAHLKREIS_NUMMERN_ANZEIGEN,
 ): string {
+  if (!wk) return ALLE_WAHLKREISE_LABEL;
   return `${label} ${formatWahlkreis(wk, mitNummer)}`;
 }
 
@@ -80,6 +106,20 @@ function normalisieren(text: string): string {
 
 function regexEscape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Steht in einer Excel-Zelle "alle" bzw. "Alle Stadtbezirke"? Dann gilt die
+ * Aktion für alle Wahlkreise.
+ */
+export function istAlleWahlkreise(value: number | string | null | undefined): boolean {
+  if (typeof value !== "string") return false;
+  const text = normalisieren(value);
+  return [
+    "alle",
+    normalisieren(ALLE_WAHLKREISE_LABEL),
+    normalisieren(alleWahlkreiseLabel(parseWahlkreisLabels(undefined, undefined, undefined))),
+  ].includes(text);
 }
 
 /**

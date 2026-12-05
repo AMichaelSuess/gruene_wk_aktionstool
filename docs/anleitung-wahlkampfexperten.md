@@ -93,7 +93,7 @@ Fülle das Formular aus:
 | **Startzeit** | Ja | Uhrzeit Beginn |
 | **Endzeit** | Ja | Uhrzeit Ende |
 | **Adresse** | Ja | Vollständige Adresse inkl. PLZ, z.B. "Karl-Marx-Allee 1, 10178 Berlin" – wird automatisch auf der Karte verortet |
-| **Wahlkreis** | Ja | Aus der Dropdown-Liste wählen |
+| **Wahlkreis** | Ja | Aus der Dropdown-Liste wählen. Für Aktionen, zu denen alle eingeladen sind (z. B. zentrale Wahlparty), „Alle Wahlkreise“ wählen – sie erscheinen dann bei jedem Wahlkreis-Filter |
 | **Art der Aktion** | Ja | Haustür, Flyern, Infostand, Plakatieren, Diskussion oder Sonstiges – danach kann öffentlich gefiltert werden |
 | **Teams** | Ja | Hake alle zuständigen Teams an – auch Teams, denen du nicht angehörst (z. B. das Team vor Ort). Gehörst du nur einem Team an, ist es schon angehakt. |
 
@@ -133,6 +133,9 @@ Fülle die Vorlage mit deinen Aktionen aus. Jede Zeile ist eine Aktion. Pflichtf
 > ist egal).
 > Bleibt die Spalte leer oder steht dort etwas anderes, wird die Zeile in der Vorschau als
 > Fehler markiert und nicht importiert.
+>
+> **Spalte "Wahlkreis":** Nummer oder Name des Wahlkreises – oder **alle** für Aktionen,
+> die alle Wahlkreise betreffen.
 
 > **Optionale Spalte "Teams":** Hier kannst du pro Zeile die Namen der zuständigen Teams
 > eintragen, mehrere mit Komma getrennt – z. B. "Team Flyern, Team Ost". Groß-/Kleinschreibung

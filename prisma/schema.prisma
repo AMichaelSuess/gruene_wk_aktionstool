@@ -98,8 +98,9 @@ model Aktion {
   adresse               String
   latitude              Float?
   longitude             Float?
-  wahlkreisId           String
-  wahlkreis             Wahlkreis    @relation(fields: [wahlkreisId], references: [id])
+  // null = alle Wahlkreise (z. B. zentrale Wahlparty, Termine für die ganze Mitgliedschaft)
+  wahlkreisId           String?
+  wahlkreis             Wahlkreis?   @relation(fields: [wahlkreisId], references: [id], onDelete: Restrict)
   ansprechpersonName    String
   ansprechpersonEmail   String
   ansprechpersonTelefon String
@@ -168,8 +169,8 @@ model AktionStatistik {
   aktion           Aktion?   @relation(fields: [aktionId], references: [id], onDelete: Cascade)
   anmeldungenCount Int
   aktionDatum      DateTime  @db.Date
-  wahlkreisId      String
-  wahlkreis        Wahlkreis @relation(fields: [wahlkreisId], references: [id])
+  wahlkreisId      String?
+  wahlkreis        Wahlkreis? @relation(fields: [wahlkreisId], references: [id], onDelete: Restrict)
   teams            AktionStatistikTeam[]
   geloeschtAm      DateTime  @default(now()) @db.Timestamptz(3)
 

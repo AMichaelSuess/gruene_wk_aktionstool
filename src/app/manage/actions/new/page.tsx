@@ -9,7 +9,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
 import { KATEGORIEN } from "@/lib/kategorien";
-import { WAHLKREIS_LABEL, formatWahlkreis } from "@/lib/wahlkreis-label";
+import { WAHLKREIS_LABEL, wahlkreisIdFuerApi, wahlkreisOptionen } from "@/lib/wahlkreis-label";
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
 
@@ -85,6 +85,7 @@ export default function NewAktionPage() {
 
     const body = {
       ...form,
+      wahlkreisId: wahlkreisIdFuerApi(form.wahlkreisId),
       teamIds,
       maxTeilnehmer: form.maxTeilnehmer ? parseInt(form.maxTeilnehmer) : null,
     };
@@ -183,10 +184,7 @@ export default function NewAktionPage() {
               label={WAHLKREIS_LABEL}
               value={form.wahlkreisId}
               onChange={(e) => updateForm("wahlkreisId", e.target.value)}
-              options={wahlkreise.map((wk) => ({
-                value: wk.id,
-                label: formatWahlkreis(wk),
-              }))}
+              options={wahlkreisOptionen(wahlkreise)}
               placeholder="Bitte wählen"
             />
 

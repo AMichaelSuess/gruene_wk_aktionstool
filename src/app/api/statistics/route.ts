@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { ALLE_WAHLKREISE_LABEL } from "@/lib/wahlkreis-label";
 import { getISOWeek, getISOWeekYear } from "date-fns";
 import type { Prisma } from "@prisma/client";
 import { expertAktionWhere } from "@/lib/aktion-teams";
@@ -40,6 +41,7 @@ export async function GET() {
     archivedByTeam,
     liveAktionenForKW,
     archivedForKW,
+    anmeldungenAlleWahlkreise,
   ] = await Promise.all([
     prisma.aktion.count({ where: aktionWhere }),
     prisma.aktion.count({ where: { ...aktionWhere, status: { in: ["AKTIV", "GEAENDERT"] } } }),
@@ -89,6 +91,7 @@ export async function GET() {
       where: statistikWhere,
       select: { aktionDatum: true, anmeldungenCount: true, aktionId: true },
     }),
+    prisma.anmeldung.count({ where: { aktion: { ...aktionWhere, wahlkreisId: null } } }),
   ]);
 
   const historicalSum = historicalAggregate._sum.anmeldungenCount ?? 0;
@@ -96,13 +99,19 @@ export async function GET() {
     archivedByWahlkreis.map((r) => [r.wahlkreisId, r._sum.anmeldungenCount ?? 0])
   );
 
-  const anmeldungenByWahlkreis = wahlkreise.map((wk) => ({
-    wahlkreis: wk.name,
-    nummer: wk.nummer,
-    count:
-      wk.aktionen.reduce((sum, a) => sum + a._count.anmeldungen, 0) +
-      (archivedMap.get(wk.id) ?? 0),
-  }));
+  const anmeldungenByWahlkreis: { wahlkreis: string; nummer: number | null; count: number }[] =
+    wahlkreise.map((wk) => ({
+      wahlkreis: wk.name,
+      nummer: wk.nummer,
+      count:
+        wk.aktionen.reduce((sum, a) => sum + a._count.anmeldungen, 0) +
+        (archivedMap.get(wk.id) ?? 0),
+    }));
+  // Aktionen fuer alle Wahlkreise: eigene Zeile, nur wenn es dort Anmeldungen gibt
+  const alleWahlkreiseCount = anmeldungenAlleWahlkreise + (archivedMap.get(null) ?? 0);
+  if (alleWahlkreiseCount > 0) {
+    anmeldungenByWahlkreis.push({ wahlkreis: ALLE_WAHLKREISE_LABEL, nummer: null, count: alleWahlkreiseCount });
+  }
 
   const archivedTeamMap = new Map<string, { staende: number; anmeldungen: number }>();
   for (const r of archivedByTeam) {

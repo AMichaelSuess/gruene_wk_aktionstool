@@ -60,6 +60,39 @@ test.describe("Expert*in: Aktionen", () => {
     expect(await db.aktion.count({ where: { titel } })).toBe(1);
   });
 
+  test("Aktion für alle Wahlkreise erscheint bei jedem Wahlkreis-Filter", async ({ page }) => {
+    const titel = "E2E Zentrale Wahlparty";
+    await page.goto("/manage/actions/new");
+    await page.getByLabel("Titel").fill(titel);
+    await page.getByLabel("Datum").fill(datumInTagen(21));
+    await page.getByLabel("Startzeit").fill("18:00");
+    await page.getByLabel("Endzeit").fill("23:00");
+    await page.getByLabel("Adresse").fill("Alexanderplatz 1");
+    // Last option of the Wahlkreis select: "Alle Wahlkreise" / "Alle Stadtbezirke"
+    await page.getByRole("combobox").nth(0).selectOption("alle");
+    await page.getByLabel("Art der Aktion").selectOption("SONSTIGES");
+    await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
+    await page.getByLabel("E-Mail", { exact: true }).fill("kontakt@e2e.test");
+    await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
+    await page.getByRole("button", { name: "Aktion erstellen" }).click();
+
+    await expect(page).toHaveURL("/manage/actions");
+    const aktion = await db.aktion.findFirstOrThrow({ where: { titel } });
+    expect(aktion.wahlkreisId).toBeNull();
+
+    // Edit form shows the choice again
+    await page.goto(`/manage/actions/${aktion.id}`);
+    await expect(page.getByRole("combobox").nth(0)).toHaveValue("alle");
+
+    // Public list filtered to a district without the fixture actions: only the party remains
+    const andererWahlkreis = await db.wahlkreis.findFirstOrThrow({ orderBy: { nummer: "desc" } });
+    await page.goto(`/?wahlkreis=${andererWahlkreis.nummer}`);
+    const party = page.getByRole("heading", { name: titel, exact: true });
+    await expect(party).toBeVisible();
+    await expect(page.getByText(/^Alle /).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.titel, exact: true })).toHaveCount(0);
+  });
+
   test("Aktion bearbeiten", async ({ page }) => {
     const { id, titel } = AKTIONEN.bearbeiten;
     const neuerTitel = `${titel} (geändert)`;

@@ -23,6 +23,7 @@ Web-App zur Koordination von Wahlkampf-Aktionen für Kreisverbände von BÜNDNIS
 - Eine gemeinsame Aktionsliste mit Filtern (werden gemerkt), Export und Löschen; Absagen (mit E-Mail an die Angemeldeten) ist vom Löschen getrennt
 - Expert*innen sehen Statistik und Mitglieder ihrer Teams; alle können Name und Passwort selbst ändern
 - Kategorien „Flyern“, „Infostand“, „Plakatieren“ und „Diskussion“ statt „Straße“
+- Aktionen für alle Wahlkreise (z. B. zentrale Wahlparty), die bei jedem Wahlkreis-Filter erscheinen
 - E-Mails mit Textteil und antippbaren Telefonnummern
 - Bestätigungsdialoge vor dem Löschen, Rückmeldungen als Toasts
 - Karte auf Touch-Geräten mit zwei Fingern verschieben, damit sich die Seite mit einem Finger scrollen lässt

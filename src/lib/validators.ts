@@ -92,7 +92,11 @@ export const aktionSchema = z.object({
   adresse: einzeilig("Adresse", 5, 300),
   latitude: z.number().optional().nullable(),
   longitude: z.number().optional().nullable(),
-  wahlkreisId: z.string().min(1, `Bitte ${WAHLKREIS_LABEL} auswählen`),
+  // null = alle Wahlkreise; muss bewusst gewählt werden, fehlt das Feld, ist es ein Fehler
+  wahlkreisId: z
+    .string({ error: `Bitte ${WAHLKREIS_LABEL} auswählen` })
+    .min(1, `Bitte ${WAHLKREIS_LABEL} auswählen`)
+    .nullable(),
   kategorie: z.enum(KATEGORIE_VALUES, { error: "Bitte wähle eine Art der Aktion" }),
   ansprechpersonName: einzeilig("Name der Ansprechperson", 2, 100, "Name der Ansprechperson erforderlich"),
   ansprechpersonEmail: emailSchema(),
@@ -163,7 +167,8 @@ export const excelRowSchema = z.object({
   endzeit: z.string().regex(/^\d{2}:\d{2}$/, "Endzeit im Format HH:MM"),
   adresse: einzeilig("Adresse", 1, 300, "Adresse fehlt"),
   // Die Upload-Route ordnet Name oder Nummer aus der Datei vorher einem vorhandenen Eintrag zu
-  wahlkreis: z.number({ error: `${WAHLKREIS_LABEL} fehlt oder ist unbekannt` }).int().positive(),
+  // null = "alle" in der Datei
+  wahlkreis: z.number({ error: `${WAHLKREIS_LABEL} fehlt oder ist unbekannt` }).int().positive().nullable(),
   kategorie: z.enum(KATEGORIE_VALUES, { error: `Kategorie fehlt oder ungültig (erlaubt: ${KATEGORIEN.map((k) => k.label).join(", ")})` }),
   ansprechpersonName: einzeilig("Name der Ansprechperson", 1, 100, "Ansprechperson Name fehlt"),
   ansprechpersonEmail: emailSchema("Ungültige E-Mail der Ansprechperson"),

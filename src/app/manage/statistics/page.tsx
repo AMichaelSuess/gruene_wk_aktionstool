@@ -13,7 +13,7 @@ interface Stats {
   pastAktionen: number;
   upcomingAktionen: number;
   abgesagteAktionen?: number;
-  anmeldungenByWahlkreis?: { wahlkreis: string; nummer: number; count: number }[];
+  anmeldungenByWahlkreis?: { wahlkreis: string; nummer: number | null; count: number }[];
   staendeByTeam?: { team: string; count: number }[];
   anmeldungenByTeam?: { team: string; count: number }[];
   byKalenderwoche?: { kw: number; year: number; staende: number; anmeldungen: number }[];
@@ -100,7 +100,7 @@ export default function AdminPage() {
           </CardHeader>
           <div className="space-y-3">
             {anmeldungenByWahlkreis.map((item) => (
-              <div key={item.nummer} className="flex items-center gap-3">
+              <div key={item.nummer ?? "alle"} className="flex items-center gap-3">
                 {WAHLKREIS_NUMMERN_ANZEIGEN && (
                   <span className="text-sm font-bold text-primary w-6">
                     {item.nummer}

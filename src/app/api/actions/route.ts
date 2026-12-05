@@ -67,7 +67,12 @@ export async function GET(req: NextRequest) {
     // Ignore anything that is not a whole number (would make Prisma throw)
     const wahlkreisNummern = wahlkreis.split(",").map(Number).filter(Number.isInteger);
     if (wahlkreisNummern.length > 0) {
-      where.wahlkreis = { nummer: { in: wahlkreisNummern } };
+      // Aktionen fuer alle Wahlkreise (ohne Wahlkreis) gehoeren zu jedem Filter.
+      // Als AND-Eintrag, weil `where` fuer Experts schon ein OR enthaelt.
+      where.AND = [
+        ...(where.AND ?? []),
+        { OR: [{ wahlkreis: { nummer: { in: wahlkreisNummern } } }, { wahlkreisId: null }] },
+      ];
     }
   }
 

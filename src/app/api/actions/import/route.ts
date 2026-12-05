@@ -5,7 +5,13 @@ import { parseExcelFile, convertDatumToISO, xlsxUncompressedSize } from "@/lib/e
 import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
 import { geocodeAddress } from "@/lib/geocoding";
 import { normalizeTeamIds, teamsExist, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
-import { WAHLKREIS_LABEL, findWahlkreis, formatWahlkreis } from "@/lib/wahlkreis-label";
+import {
+  ALLE_WAHLKREISE_LABEL,
+  WAHLKREIS_LABEL,
+  findWahlkreis,
+  formatWahlkreis,
+  istAlleWahlkreise,
+} from "@/lib/wahlkreis-label";
 import { audit, logServerError } from "@/lib/audit";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -61,18 +67,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen
+    // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen;
+    // "alle" ergibt null (Aktion für alle Wahlkreise)
     const wahlkreise = await prisma.wahlkreis.findMany({
       select: { id: true, nummer: true, name: true },
       orderBy: { nummer: "asc" },
     });
-    const rowWahlkreisIds = new Map<number, string>();
+    const rowWahlkreisIds = new Map<number, string | null>();
 
     // Validate each row
     const results = rows.map((row, index) => {
-      const wahlkreis = findWahlkreis(row.wahlkreis, wahlkreise);
-      if (wahlkreis) rowWahlkreisIds.set(index, wahlkreis.id);
-      const validation = excelRowSchema.safeParse({ ...row, wahlkreis: wahlkreis?.nummer });
+      const alle = istAlleWahlkreise(row.wahlkreis);
+      const wahlkreis = alle ? undefined : findWahlkreis(row.wahlkreis, wahlkreise);
+      if (alle) rowWahlkreisIds.set(index, null);
+      else if (wahlkreis) rowWahlkreisIds.set(index, wahlkreis.id);
+      const validation = excelRowSchema.safeParse({ ...row, wahlkreis: alle ? null : wahlkreis?.nummer });
       return {
         index,
         row,
@@ -169,7 +178,7 @@ export async function POST(req: NextRequest) {
         const isoDate = convertDatumToISO(row.datum);
         const wahlkreisId = rowWahlkreisIds.get(index);
 
-        if (!wahlkreisId) continue;
+        if (wahlkreisId === undefined) continue;
 
         // Geocode
         let latitude: number | null = null;
@@ -246,6 +255,6 @@ function wahlkreisFehler(
   wahlkreise: { nummer: number; name: string }[]
 ): string {
   if (value === undefined || String(value).trim() === "") return `${WAHLKREIS_LABEL} fehlt`;
-  const moeglich = wahlkreise.map((wk) => formatWahlkreis(wk)).join(", ");
+  const moeglich = [...wahlkreise.map((wk) => formatWahlkreis(wk)), ALLE_WAHLKREISE_LABEL].join(", ");
   return `${WAHLKREIS_LABEL} „${value}“ unbekannt (möglich: ${moeglich})`;
 }

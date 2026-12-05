@@ -87,6 +87,7 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     expect(res.status).toBe(200);
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
     expect(where).not.toHaveProperty("wahlkreis");
+    expect(where).not.toHaveProperty("AND");
     expect(Number.isNaN(where.datum.gte.getTime())).toBe(false);
     expect(where.datum).not.toHaveProperty("lte");
   });
@@ -97,7 +98,9 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     const { GET } = await import("@/app/api/actions/route");
     await GET(new Request("http://localhost:3000/api/actions?district=1,x,3&from=2099-01-01&to=2099-01-31") as any);
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where.wahlkreis).toEqual({ nummer: { in: [1, 3] } });
+    expect(where.AND).toEqual([
+      { OR: [{ wahlkreis: { nummer: { in: [1, 3] } } }, { wahlkreisId: null }] },
+    ]);
     expect(where.datum.lte).toEqual(new Date("2099-01-31"));
   });
 });

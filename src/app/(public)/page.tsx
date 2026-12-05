@@ -40,7 +40,7 @@ interface Aktion {
   adresse: string;
   latitude: number | null;
   longitude: number | null;
-  wahlkreis: { nummer: number; name: string };
+  wahlkreis: { nummer: number; name: string } | null;
   kategorie: string;
   ansprechpersonName: string;
   maxTeilnehmer: number | null;

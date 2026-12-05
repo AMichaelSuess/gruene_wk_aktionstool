@@ -22,7 +22,7 @@ interface Aktion {
   adresse: string;
   status: string;
   kategorie: string;
-  wahlkreis: { nummer: number; name: string };
+  wahlkreis: { nummer: number; name: string } | null;
   teams: { id: string; name: string }[];
   _count: { anmeldungen: number };
   maxTeilnehmer: number | null;
