@@ -24,11 +24,12 @@ const ERWARTET = [
   { value: "FLYERN", label: "Flyern" },
   { value: "INFOSTAND", label: "Infostand" },
   { value: "PLAKATIEREN", label: "Plakatieren" },
+  { value: "DISKUSSION", label: "Diskussion" },
   { value: "SONSTIGES", label: "Sonstiges" },
 ];
 
 describe("Kategorienliste", () => {
-  it("enthält genau die fünf Kategorien in der Anzeige-Reihenfolge", () => {
+  it("enthält genau die sechs Kategorien in der Anzeige-Reihenfolge", () => {
     expect(KATEGORIEN).toEqual(ERWARTET);
   });
 
@@ -80,6 +81,11 @@ describe("parseKategorie", () => {
     ["plakatieren", "PLAKATIEREN"],
     ["Plakate", "PLAKATIEREN"],
     ["Plakatierung", "PLAKATIEREN"],
+    ["diskussion", "DISKUSSION"],
+    ["Diskussionsveranstaltung", "DISKUSSION"],
+    ["Podium", "DISKUSSION"],
+    ["Wahlpodium", "DISKUSSION"],
+    ["Podiumsdiskussion", "DISKUSSION"],
     ["sonstige", "SONSTIGES"],
   ])("erkennt Schreibweise %j", (eingabe, erwartet) => {
     expect(parseKategorie(eingabe)).toBe(erwartet);
@@ -124,7 +130,7 @@ describe("excelRowSchema: Kategorie", () => {
     expect(result.success).toBe(false);
     const message = result.error!.issues[0].message;
     expect(message).toBe(
-      "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Sonstiges)"
+      "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Diskussion, Sonstiges)"
     );
   });
 });
@@ -139,6 +145,7 @@ describe("formatSignalInfo: Emoji je Kategorie", () => {
     ["Flyern", "📄"],
     ["Infostand", "📢"],
     ["Plakatieren", "🪧"],
+    ["Diskussion", "🎤"],
     ["Sonstiges", "▶️"],
   ])("%s → %s", (label, emoji) => {
     expect(signal(label)).toContain(`Uhr ${emoji} Test`);
@@ -161,12 +168,13 @@ describe("Excel-Import: Kategorie-Spalte", () => {
   }
 
   it("übersetzt Labels in Enum-Werte, auch die frühere Kategorie Straße", async () => {
-    const rows = await importiere(["Haustür", "Flyern", "Infostand", "Plakatieren", "Sonstiges", "Straße"]);
+    const rows = await importiere(["Haustür", "Flyern", "Infostand", "Plakatieren", "Diskussion", "Sonstiges", "Straße"]);
     expect(rows.map((r) => r.kategorie)).toEqual([
       "HAUSTUER",
       "FLYERN",
       "INFOSTAND",
       "PLAKATIEREN",
+      "DISKUSSION",
       "SONSTIGES",
       "INFOSTAND",
     ]);

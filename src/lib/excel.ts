@@ -13,6 +13,8 @@ function kategorieEmoji(kategorie?: string): string {
       return "📢";
     case "Plakatieren":
       return "🪧";
+    case "Diskussion":
+      return "🎤";
     case "Sonstiges":
     default:
       return "▶️";

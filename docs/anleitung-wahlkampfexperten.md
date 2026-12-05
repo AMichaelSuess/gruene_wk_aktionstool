@@ -94,7 +94,7 @@ Fülle das Formular aus:
 | **Endzeit** | Ja | Uhrzeit Ende |
 | **Adresse** | Ja | Vollständige Adresse inkl. PLZ, z.B. "Karl-Marx-Allee 1, 10178 Berlin" – wird automatisch auf der Karte verortet |
 | **Wahlkreis** | Ja | Aus der Dropdown-Liste wählen |
-| **Art der Aktion** | Ja | Haustür, Flyern, Infostand, Plakatieren oder Sonstiges – danach kann öffentlich gefiltert werden |
+| **Art der Aktion** | Ja | Haustür, Flyern, Infostand, Plakatieren, Diskussion oder Sonstiges – danach kann öffentlich gefiltert werden |
 | **Teams** | Ja | Hake alle zuständigen Teams an – auch Teams, denen du nicht angehörst (z. B. das Team vor Ort). Gehörst du nur einem Team an, ist es schon angehakt. |
 
 #### Ansprechperson
@@ -128,7 +128,7 @@ Klicke auf den Link **Vorlage herunterladen** oben auf der Import-Seite. Du beko
 Fülle die Vorlage mit deinen Aktionen aus. Jede Zeile ist eine Aktion. Pflichtfelder müssen ausgefüllt sein.
 
 > **Pflichtspalte "Kategorie":** Trage hier die Art der Aktion ein. Erlaubt sind genau diese
-> fünf Werte: **Haustür**, **Flyern**, **Infostand**, **Plakatieren** oder **Sonstiges**
+> sechs Werte: **Haustür**, **Flyern**, **Infostand**, **Plakatieren**, **Diskussion** oder **Sonstiges**
 > (Schreibweise ohne Umlaute – also "Haustuer" – funktioniert ebenfalls, Groß-/Kleinschreibung
 > ist egal).
 > Bleibt die Spalte leer oder steht dort etwas anderes, wird die Zeile in der Vorschau als

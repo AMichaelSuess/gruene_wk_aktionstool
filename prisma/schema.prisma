@@ -23,6 +23,7 @@ enum AktionKategorie {
   FLYERN
   INFOSTAND
   PLAKATIEREN
+  DISKUSSION
   SONSTIGES
 }
 

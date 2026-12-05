@@ -13,10 +13,11 @@ export const KATEGORIEN: KategorieConfig[] = [
   { value: "FLYERN", label: "Flyern" },
   { value: "INFOSTAND", label: "Infostand" },
   { value: "PLAKATIEREN", label: "Plakatieren" },
+  { value: "DISKUSSION", label: "Diskussion" },
   { value: "SONSTIGES", label: "Sonstiges" },
 ];
 
-export const KATEGORIE_VALUES = ["HAUSTUER", "FLYERN", "INFOSTAND", "PLAKATIEREN", "SONSTIGES"] as const;
+export const KATEGORIE_VALUES = ["HAUSTUER", "FLYERN", "INFOSTAND", "PLAKATIEREN", "DISKUSSION", "SONSTIGES"] as const;
 
 export function kategorieLabel(value: string | null | undefined): string {
   if (!value) return "";
@@ -62,6 +63,16 @@ export function parseKategorie(value: unknown): string | null {
     case "plakate":
     case "plakatierung":
       return "PLAKATIEREN";
+    case "diskussion":
+    case "diskussionen":
+    case "diskussionsrunde":
+    case "diskussionsveranstaltung":
+    case "podium":
+    case "podien":
+    case "podiumsdiskussion":
+    case "wahlpodium":
+    case "wahlpodien":
+      return "DISKUSSION";
     case "sonstiges":
     case "sonstige":
       return "SONSTIGES";
