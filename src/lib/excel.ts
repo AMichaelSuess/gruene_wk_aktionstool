@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { parseKategorie } from "@/lib/kategorien";
 import { districtConfig } from "@/lib/district-config";
 import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 
 function kategorieEmoji(kategorie?: string): string {
   switch (kategorie) {
@@ -40,6 +41,7 @@ export function formatSignalInfo(
 
 interface ExcelRow {
   titel: string;
+  beschreibung?: string;
   datum: string;
   startzeit: string;
   endzeit: string;
@@ -66,6 +68,7 @@ export function splitTeamNames(value: unknown): string[] {
 
 const COLUMN_MAP: Record<string, keyof ExcelRow> = {
   "Titel": "titel",
+  "Beschreibung": "beschreibung",
   "Datum": "datum",
   "Startzeit": "startzeit",
   "Endzeit": "endzeit",
@@ -162,6 +165,9 @@ export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
           strVal = hyperlink.startsWith("mailto:")
             ? hyperlink.slice("mailto:".length)
             : String((value as { text: string }).text);
+        } else if (value !== null && typeof value === "object" && "richText" in value) {
+          // Teilweise formatierter Text (z. B. ein fettes Wort in der Beschreibung)
+          strVal = (value as ExcelJS.CellRichTextValue).richText.map((r) => r.text).join("");
         } else {
           strVal = String(value ?? "");
         }
@@ -239,6 +245,7 @@ export function createAnmeldungenTxt(anmeldungen: AnmeldungExport[]): string {
 
 export interface AktionExport {
   titel: string;
+  beschreibung: string | null;
   datum: string;
   datumMitTag: string;
   startzeit: string;
@@ -259,6 +266,7 @@ export async function createAktionenExcel(aktionen: AktionExport[]): Promise<Buf
 
   sheet.columns = [
     { header: "Titel", key: "titel", width: 30 },
+    { header: "Beschreibung", key: "beschreibung", width: 40 },
     { header: "Datum", key: "datum", width: 12 },
     { header: "Startzeit", key: "startzeit", width: 10 },
     { header: "Endzeit", key: "endzeit", width: 10 },
@@ -274,6 +282,7 @@ export async function createAktionenExcel(aktionen: AktionExport[]): Promise<Buf
   for (const a of aktionen) {
     sheet.addRow({
       titel: a.titel,
+      beschreibung: a.beschreibung ?? "",
       datum: a.datum,
       startzeit: a.startzeit,
       endzeit: a.endzeit,
@@ -374,6 +383,7 @@ export async function createVorlageExcel(): Promise<Buffer> {
 
   sheet.columns = [
     { header: "Titel", key: "titel", width: 30 },
+    { header: "Beschreibung", key: "beschreibung", width: 40 },
     { header: "Datum", key: "datum", width: 12 },
     { header: "Startzeit", key: "startzeit", width: 10 },
     { header: "Endzeit", key: "endzeit", width: 10 },
@@ -394,7 +404,11 @@ export async function createVorlageExcel(): Promise<Buffer> {
       : `Name, z. B. ${districtConfig.wahlkreise.map((wk) => `„${wk.name}“`).join(", ")}.`) +
     ` Für Aktionen, die alle betreffen: „alle“.`;
 
-  sheet.getCell(1, sheet.columns.length).note =
+  sheet.getCell(1, sheet.getColumn("beschreibung").number).note =
+    `Optional: kurze Erklärung, was bei der Aktion passiert (höchstens ${BESCHREIBUNG_MAX} Zeichen). ` +
+    "Wird öffentlich bei der Aktion angezeigt.";
+
+  sheet.getCell(1, sheet.getColumn("teams").number).note =
     "Optional: Namen der Teams, mit Komma getrennt (z. B. „Team Flyern, Team Ost“). " +
     "Leer lassen = es gelten die Teams, die beim Hochladen ausgewählt sind.";
 
@@ -404,6 +418,7 @@ export async function createVorlageExcel(): Promise<Buffer> {
 
   sheet.addRow({
     titel: "Infostand Alexanderplatz",
+    beschreibung: "",
     datum: new Date(2026, 3, 15),
     startzeit: new Date(Date.UTC(1899, 11, 30, 10, 0)),
     endzeit: new Date(Date.UTC(1899, 11, 30, 13, 0)),

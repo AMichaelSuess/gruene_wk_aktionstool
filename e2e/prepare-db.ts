@@ -46,7 +46,7 @@ async function main() {
 
   const { oeffentlich, abmelden, bearbeiten, anmeldungLoeschen, absagen, loeschen } = AKTIONEN;
 
-  await prisma.aktion.create({ data: { ...basis(14), id: oeffentlich.id, titel: oeffentlich.titel, kategorie: "INFOSTAND" } });
+  await prisma.aktion.create({ data: { ...basis(14), id: oeffentlich.id, titel: oeffentlich.titel, beschreibung: oeffentlich.beschreibung, kategorie: "INFOSTAND" } });
   await prisma.aktion.create({
     data: {
       ...basis(15),

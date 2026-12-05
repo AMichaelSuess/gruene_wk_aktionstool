@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { KATEGORIEN } from "@/lib/kategorien";
+import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 import {
   ALLE_WAHLKREISE_WERT,
   WAHLKREIS_LABEL,
@@ -42,6 +44,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
 
   const [form, setForm] = useState({
     titel: "",
+    beschreibung: "",
     datum: "",
     startzeit: "",
     endzeit: "",
@@ -65,6 +68,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
       setTeamIds((aktion.teams ?? []).map((t: Team) => t.id));
       setForm({
         titel: aktion.titel,
+        beschreibung: aktion.beschreibung ?? "",
         datum: aktion.datum.split("T")[0],
         startzeit: aktion.startzeit,
         endzeit: aktion.endzeit,
@@ -130,6 +134,15 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
             value={form.titel}
             onChange={(e) => updateForm("titel", e.target.value)}
             required
+          />
+
+          <Textarea
+            label="Beschreibung"
+            hint="optional, wird öffentlich bei der Aktion angezeigt"
+            value={form.beschreibung}
+            onChange={(e) => updateForm("beschreibung", e.target.value)}
+            maxLength={BESCHREIBUNG_MAX}
+            placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

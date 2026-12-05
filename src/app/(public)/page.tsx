@@ -34,6 +34,7 @@ function buildFilterParams(filters: FilterState): URLSearchParams {
 interface Aktion {
   id: string;
   titel: string;
+  beschreibung: string | null;
   datum: string;
   startzeit: string;
   endzeit: string;

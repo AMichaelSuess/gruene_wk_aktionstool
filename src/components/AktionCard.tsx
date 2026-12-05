@@ -10,6 +10,7 @@ interface AktionCardProps {
   aktion: {
     id: string;
     titel: string;
+    beschreibung?: string | null;
     datum: string;
     startzeit: string;
     endzeit: string;
@@ -81,6 +82,13 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
             </div>
           </div>
         </div>
+
+        {aktion.beschreibung && (
+          // Reiner Text, Zeilenumbrüche bleiben erhalten (kein Markdown/HTML, siehe CSP D-04)
+          <p className="mb-3 text-base text-ink whitespace-pre-line break-words">
+            {aktion.beschreibung}
+          </p>
+        )}
 
         <div className="space-y-1 text-base text-ink">
           <p>

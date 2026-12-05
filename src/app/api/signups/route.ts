@@ -19,6 +19,7 @@ class AktionVollError extends Error {}
 interface AktionWithCount {
   id: string;
   titel: string;
+  beschreibung: string | null;
   datum: Date;
   startzeit: string;
   endzeit: string;
@@ -139,6 +140,7 @@ export async function POST(req: NextRequest) {
         validated.email,
         confirmed.map((s) => ({
           titel: s.aktion.titel,
+          beschreibung: s.aktion.beschreibung,
           datum: s.aktion.datum,
           startzeit: s.aktion.startzeit,
           endzeit: s.aktion.endzeit,

@@ -101,10 +101,13 @@ test.describe("Expert*in: Aktionen", () => {
     await expect(page).toHaveURL(`/manage/actions/${id}`);
 
     await page.getByLabel("Titel").fill(neuerTitel);
+    await page.getByLabel("Beschreibung").fill("Erst Flyer abholen,\ndann verteilen.");
     await page.getByRole("button", { name: "Änderungen speichern" }).click();
 
     await expect(page).toHaveURL("/manage/actions");
     await expect(karte(page, neuerTitel)).toBeVisible();
+    const aktion = await db.aktion.findUnique({ where: { id } });
+    expect(aktion?.beschreibung).toBe("Erst Flyer abholen,\ndann verteilen.");
   });
 
   test("Anmeldungen ansehen und eine löschen", async ({ page }) => {

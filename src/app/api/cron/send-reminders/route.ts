@@ -62,6 +62,7 @@ async function versenden() {
       vorname: string;
       aktionen: {
         titel: string;
+        beschreibung: string | null;
         datum: Date;
         startzeit: string;
         endzeit: string;
@@ -83,6 +84,7 @@ async function versenden() {
 
     byEmail.get(email)!.aktionen.push({
       titel: aktion.titel,
+      beschreibung: aktion.beschreibung,
       datum: aktion.datum,
       startzeit: aktion.startzeit,
       endzeit: aktion.endzeit,

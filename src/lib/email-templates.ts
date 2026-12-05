@@ -5,6 +5,7 @@ import { theme } from "@/lib/theme";
 
 interface AktionInfo {
   titel: string;
+  beschreibung?: string | null;
   datum: Date;
   startzeit: string;
   endzeit: string;
@@ -138,6 +139,10 @@ function formatAktionCard(aktion: AktionInfo, cancelLink?: string): string {
   const datumStr = format(aktion.datum, "EEEE, d. MMMM yyyy", { locale: de });
   return `<div class="aktion-card">
     <div class="aktion-card-title">${e(aktion.titel)}</div>
+    ${aktion.beschreibung
+      // Umbruch auch mitten im Wort: eingefügte Links sind sonst breiter als die Karte
+      ? `<p style="overflow-wrap:anywhere;word-break:break-word;">${e(aktion.beschreibung).replace(/\n/g, "<br>")}</p>`
+      : ""}
     <p>📅 ${datumStr}</p>
     <p>🕐 ${e(aktion.startzeit)} – ${e(aktion.endzeit)} Uhr</p>
     <p>📍 ${e(aktion.adresse)}</p>

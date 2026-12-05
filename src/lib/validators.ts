@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { KATEGORIE_VALUES, KATEGORIEN } from "@/lib/kategorien";
 import { WAHLKREIS_LABEL } from "@/lib/wahlkreis-label";
+import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 
 // E-Mail-Adressen werden immer getrimmt und kleingeschrieben gespeichert/verglichen,
 // damit z. B. "Max@Domain.de" und "max@domain.de" als dieselbe Adresse behandelt werden
@@ -29,6 +30,24 @@ const einzeilig = (label: string, min: number, max: number, minMessage = `${labe
     .min(min, minMessage)
     .max(max, `${label} darf höchstens ${max} Zeichen lang sein`)
     .regex(KEINE_STEUERZEICHEN, `${label} darf keine Zeilenumbrüche enthalten`);
+
+// Optional multi-line text such as the description of an Aktion. Line breaks
+// (normalised to \n) and tabs are allowed, other control characters are not.
+// An empty field is stored as null.
+const MEHRZEILIG_OHNE_STEUERZEICHEN = /^(?:[^\p{Cc}]|[\n\t])*$/u;
+const mehrzeiligOptional = (label: string, max: number) =>
+  z
+    .string()
+    .transform((s) => s.replace(/\r\n?/g, "\n").trim())
+    .pipe(
+      z
+        .string()
+        .max(max, `${label} darf höchstens ${max} Zeichen lang sein`)
+        .regex(MEHRZEILIG_OHNE_STEUERZEICHEN, `${label} enthält ungültige Zeichen`)
+    )
+    .transform((s) => s || null)
+    .optional()
+    .nullable();
 
 // Team-IDs (cuids) in Formularen; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, "Höchstens 50 Teams");
@@ -86,6 +105,8 @@ export const teamSchema = z.object({
 
 export const aktionSchema = z.object({
   titel: einzeilig("Titel", 3, 200),
+  // Fehlt das Feld beim Bearbeiten, bleibt die Beschreibung unveraendert
+  beschreibung: mehrzeiligOptional("Beschreibung", BESCHREIBUNG_MAX),
   datum: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum im Format JJJJ-MM-TT"),
   startzeit: z.string().regex(/^\d{2}:\d{2}$/, "Startzeit im Format HH:MM"),
   endzeit: z.string().regex(/^\d{2}:\d{2}$/, "Endzeit im Format HH:MM"),
@@ -162,6 +183,7 @@ export const anmeldungSchema = z.object({
 
 export const excelRowSchema = z.object({
   titel: einzeilig("Titel", 1, 200, "Titel fehlt"),
+  beschreibung: mehrzeiligOptional("Beschreibung", BESCHREIBUNG_MAX),
   datum: z.string().min(1, "Datum fehlt"),
   startzeit: z.string().regex(/^\d{2}:\d{2}$/, "Startzeit im Format HH:MM"),
   endzeit: z.string().regex(/^\d{2}:\d{2}$/, "Endzeit im Format HH:MM"),

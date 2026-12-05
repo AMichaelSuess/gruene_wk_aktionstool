@@ -63,8 +63,9 @@ test.describe("Öffentliche Seiten", () => {
 
 test.describe("Anmeldung zu einer Aktion", () => {
   test("Aktion auswählen, Formular ausfüllen, Anmeldung gespeichert", async ({ page }) => {
-    const { id, titel } = AKTIONEN.oeffentlich;
+    const { id, titel, beschreibung } = AKTIONEN.oeffentlich;
     await page.goto("/");
+    await expect(page.getByText(beschreibung.split("\n")[0])).toBeVisible();
     await page.getByRole("heading", { name: titel }).click();
     await page.getByRole("button", { name: "Jetzt anmelden →" }).click();
 
@@ -87,9 +88,10 @@ test.describe("Anmeldung zu einer Aktion", () => {
   });
 
   test("Einbettung zeigt das Formular der Aktion", async ({ page }) => {
-    const { id, titel } = AKTIONEN.oeffentlich;
+    const { id, titel, beschreibung } = AKTIONEN.oeffentlich;
     await page.goto(`/embed/actions/${id}`);
     await expect(page.getByText(titel)).toBeVisible();
+    await expect(page.getByText(beschreibung.split("\n")[0])).toBeVisible();
     await expect(page.getByLabel("Vorname")).toBeVisible();
   });
 });

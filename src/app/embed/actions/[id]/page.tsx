@@ -9,6 +9,7 @@ export default function EmbedAktionPage() {
   const aktionId = params.id as string;
 
   const [aktionTitle, setAktionTitle] = useState<string>("");
+  const [beschreibung, setBeschreibung] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
 
@@ -31,6 +32,7 @@ export default function EmbedAktionPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.titel) setAktionTitle(data.titel);
+        if (data?.beschreibung) setBeschreibung(data.beschreibung);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -72,6 +74,12 @@ export default function EmbedAktionPage() {
         <br />
         <span className="text-ink text-lg font-normal">{aktionTitle}</span>
       </h2>
+
+      {beschreibung && (
+        <p className="-mt-2 mb-4 text-base text-ink whitespace-pre-line break-words">
+          {beschreibung}
+        </p>
+      )}
 
       <AnmeldeFormular
         selectedIds={[aktionId]}

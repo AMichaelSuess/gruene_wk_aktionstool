@@ -85,6 +85,8 @@ export async function POST(req: NextRequest) {
       return {
         index,
         row,
+        // Bereinigte Beschreibung (Zeilenumbrueche vereinheitlicht, leer = null)
+        beschreibung: validation.success ? (validation.data.beschreibung ?? null) : null,
         valid: validation.success,
         errors: validation.success
           ? []
@@ -173,7 +175,7 @@ export async function POST(req: NextRequest) {
       const geoCache = new Map<string, Awaited<ReturnType<typeof geocodeAddress>>>();
       let ohneKoordinaten = 0;
 
-      for (const { row, index } of validRows) {
+      for (const { row, index, beschreibung } of validRows) {
         const teamIds = rowTeamIds.get(index) ?? defaultTeamIds;
         const isoDate = convertDatumToISO(row.datum);
         const wahlkreisId = rowWahlkreisIds.get(index);
@@ -201,6 +203,7 @@ export async function POST(req: NextRequest) {
         const aktion = await prisma.aktion.create({
           data: {
             titel: row.titel,
+            beschreibung,
             datum: new Date(isoDate),
             startzeit: row.startzeit,
             endzeit: row.endzeit,

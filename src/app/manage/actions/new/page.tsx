@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
 import { KATEGORIEN } from "@/lib/kategorien";
+import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 import { WAHLKREIS_LABEL, wahlkreisIdFuerApi, wahlkreisOptionen } from "@/lib/wahlkreis-label";
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
@@ -35,6 +37,7 @@ export default function NewAktionPage() {
 
   const [form, setForm] = useState({
     titel: "",
+    beschreibung: "",
     datum: "",
     startzeit: "",
     endzeit: "",
@@ -146,6 +149,15 @@ export default function NewAktionPage() {
               onChange={(e) => updateForm("titel", e.target.value)}
               required
               placeholder="z.B. Infostand Alexanderplatz"
+            />
+
+            <Textarea
+              label="Beschreibung"
+              hint="optional, wird öffentlich bei der Aktion angezeigt"
+              value={form.beschreibung}
+              onChange={(e) => updateForm("beschreibung", e.target.value)}
+              maxLength={BESCHREIBUNG_MAX}
+              placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

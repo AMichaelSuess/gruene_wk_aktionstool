@@ -13,7 +13,11 @@ const token = (digit: string) => digit.repeat(64);
 
 export const AKTIONEN = {
   // Public sign-up through the list and the form
-  oeffentlich: { id: "e2e-aktion-oeffentlich", titel: "E2E Infostand am Markt" },
+  oeffentlich: {
+    id: "e2e-aktion-oeffentlich",
+    titel: "E2E Infostand am Markt",
+    beschreibung: "Wir sprechen Leute am Stand an.\nFlyer liegen bereit.",
+  },
   // Volunteer with a known unsubscribe token
   abmelden: {
     id: "e2e-aktion-abmelden",

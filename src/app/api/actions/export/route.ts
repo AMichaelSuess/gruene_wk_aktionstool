@@ -107,6 +107,7 @@ export async function GET(req: NextRequest) {
 
   const exportData = aktionen.map((a) => ({
     titel: a.titel,
+    beschreibung: a.beschreibung,
     datum: format(a.datum, "dd.MM.yyyy", { locale: de }),
     datumMitTag: format(a.datum, "dd.MM.yyyy (EEE)", { locale: de }),
     startzeit: a.startzeit,

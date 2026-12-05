@@ -160,6 +160,10 @@ export async function PUT(
       where: { id },
       data: {
         titel: validated.titel,
+        // Wie die Kategorie bewusst nicht in `changes`: eine korrigierte
+        // Beschreibung soll keine Aenderungs-Mails an alle Angemeldeten
+        // ausloesen. Fehlt das Feld, bleibt sie unveraendert (undefined).
+        beschreibung: validated.beschreibung,
         datum: new Date(validated.datum),
         startzeit: validated.startzeit,
         endzeit: validated.endzeit,
