@@ -1,13 +1,16 @@
 # Multi-Stage-Build für die Aktionskoordination (Next.js + Prisma)
-# Node.js 24 LTS auf Debian slim (Prisma benötigt OpenSSL)
+# Node.js 24 LTS auf Alpine (Prisma benötigt OpenSSL)
 
-# Pinned by digest for reproducible builds; Dependabot (.github/dependabot.yml)
-# opens a pull request when a newer image with OS/security patches is out.
-FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS base
+# Series tag without a digest: every build pulls the newest Node 24 image, so
+# Node patch releases arrive with the next deployment. The series (Node 24 LTS,
+# the Alpine release inside) is checked monthly by .github/scripts/check-eol.mjs,
+# see docs/deployment/image-maintenance.md.
+FROM node:24-alpine AS base
+# Apply OS security fixes released since Docker Hub last rebuilt the base
+# image, so a redeploy clears scanner findings that already have a fix. The
+# layer is cached: use a deploy without build cache to pick up new fixes.
 # openssl: Prisma-Engines; curl: Health-Check und Scheduled Tasks von Coolify
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends openssl ca-certificates curl \
-  && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache && apk add --no-cache openssl ca-certificates curl
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -60,8 +63,14 @@ ENV PORT=3000
 
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-# postinstall führt "prisma generate" aus (prisma ist eine Dependency)
-RUN npm ci --omit=dev && npm cache clean --force
+# postinstall führt "prisma generate" aus (prisma ist eine Dependency).
+# Danach npm, npx, corepack und Yarn entfernen: Zur Laufzeit braucht sie
+# niemand, und ihre mitgelieferten Pakete (tar, glob, minimatch, undici …)
+# tauchen sonst im Image-Scan als Schwachstellen auf.
+RUN npm ci --omit=dev && npm cache clean --force \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* /root/.npm
 
 COPY --from=builder /app/next.config.ts ./
 # next start lädt next.config.ts zur Laufzeit neu, samt der Module, die es importiert
