@@ -28,7 +28,7 @@
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^10.6.0",
-    "prisma": "^6.19.2",
+    "prisma": "^7.10.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-leaflet": "^5.0.0",
