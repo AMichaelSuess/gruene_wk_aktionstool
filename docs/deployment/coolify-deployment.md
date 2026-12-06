@@ -36,7 +36,7 @@ werden hier vorausgesetzt – sie sind Teil der Coolify-Instanz, nicht dieser Ap
 | **Umgebung** | Nur Production (eine Staging-Umgebung kann später ergänzt werden) |
 | **Branch** | `production` (existiert bereits im Repository) – Coolify deployt automatisch bei jedem Push auf diesen Branch |
 | **Entwicklung** | auf `main`; ein Push auf `main` löst **kein** Deployment aus |
-| **Build** | `Dockerfile` im Repository-Root (Node.js 24, Debian slim) |
+| **Build** | `Dockerfile` im Repository-Root (Node.js 24, Alpine) |
 | **Datenbank** | PostgreSQL 17 als Coolify-Ressource, tägliches Backup nach S3 |
 | **Netzwerk** | eigene Destination `gruene-aktionstool-production` (Docker-Netzwerk `gruene-aktionstool-production-network`) |
 | **Migrationen** | laufen automatisch beim Containerstart (`prisma migrate deploy`) |
@@ -48,7 +48,9 @@ werden hier vorausgesetzt – sie sind Teil der Coolify-Instanz, nicht dieser Ap
 
 1. **Build-Stage:** `npm ci`, `npm test` (ein fehlschlagender Test bricht den Build ab),
    `npm run build`, Bündeln des Bootstrap-Scripts nach `dist/bootstrap.js`.
-2. **Laufzeit-Stage:** nur Produktions-Abhängigkeiten, läuft als Benutzer `node`.
+2. **Laufzeit-Stage:** nur Produktions-Abhängigkeiten, läuft als Benutzer `node`. OS-Pakete
+   werden beim Build aktualisiert; npm, npx, corepack und Yarn sind entfernt
+   ([Wartung der Images](image-maintenance.md)).
 3. **Start:** `prisma migrate deploy`, danach `next start` auf Port 3000. Schlägt eine Migration
    fehl, startet die App nicht – Coolify lässt dann den bisherigen Container weiterlaufen.
 
@@ -571,6 +573,12 @@ Enthält das Release neue Dateien unter `prisma/migrations/`:
 - Build- und Container-Log ohne Fehler
 - `curl https://<DOMAIN>/api/health`
 - kurzer Rundgang: Startseite, Login, Dashboard
+
+### Images aktuell halten
+
+Image-Scan in Coolify, Deployments ohne Build-Cache für OS-Sicherheitsupdates, der monatliche
+End-of-Life-Check der Basis-Images und die jährlichen Versionswechsel sind in
+[image-maintenance.md](image-maintenance.md) beschrieben.
 
 ---
 
