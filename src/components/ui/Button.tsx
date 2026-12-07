@@ -37,6 +37,14 @@ const sizeStyles: Record<ButtonSize, string> = {
   lg: "px-6 py-3 text-lg",
 };
 
+const baseStyles =
+  "inline-flex items-center rounded-button justify-center font-bold case-ui tracking-ui transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus";
+
+/** Button look for a link (<a>, <Link>) */
+export function buttonClassName(variant: ButtonVariant = "primary", size: ButtonSize = "md"): string {
+  return `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]}`;
+}
+
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = "primary", size = "md", loading, className = "", children, disabled, ...props }, ref) => {
     const pressed = props["aria-pressed"] === true || props["aria-pressed"] === "true";
@@ -44,7 +52,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
-        className={`inline-flex items-center rounded-button justify-center font-bold case-ui tracking-ui transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:press-none ${variantClass} ${sizeStyles[size]} ${className}`}
+        className={`${baseStyles} disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:press-none ${variantClass} ${sizeStyles[size]} ${className}`}
         disabled={disabled || loading}
         {...props}
       >

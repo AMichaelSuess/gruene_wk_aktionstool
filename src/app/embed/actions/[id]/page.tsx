@@ -7,6 +7,7 @@ import AnmeldeFormular, {
   fehlerText,
   type AnmeldeErgebnis,
 } from "@/components/AnmeldeFormular";
+import KalenderEintragen from "@/components/KalenderEintragen";
 
 export default function EmbedAktionPage() {
   const params = useParams();
@@ -66,6 +67,7 @@ export default function EmbedAktionPage() {
         </h2>
         <p>Vielen Dank für deine Anmeldung. Du erhältst in Kürze eine Bestätigungs-E-Mail.</p>
         <p className="mt-2">{BEREITS_ANGEMELDET_HINWEIS}</p>
+        <KalenderEintragen aktionId={aktionId} className="mt-4" />
       </div>
     );
   }

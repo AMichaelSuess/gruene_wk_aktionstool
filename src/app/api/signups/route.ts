@@ -7,6 +7,7 @@ import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { anmeldungSchema } from "@/lib/validators";
 import { sendEmail } from "@/lib/email";
 import { anmeldebestaetigungEmail } from "@/lib/email-templates";
+import { icsDatei, icsDateiname } from "@/lib/kalender";
 import { logServerError } from "@/lib/audit";
 
 // Rate limiting per client IP
@@ -24,12 +25,37 @@ interface AktionWithCount {
   startzeit: string;
   endzeit: string;
   adresse: string;
+  latitude: number | null;
+  longitude: number | null;
   ansprechpersonName: string;
   ansprechpersonEmail: string;
   ansprechpersonTelefon: string;
   maxTeilnehmer: number | null;
   status: string;
+  updatedAt: Date;
   _count: { anmeldungen: number };
+}
+
+/**
+ * One calendar file per action (Outlook imports only the first event of a
+ * file with several). The signups are already saved here: a broken calendar
+ * file must not cost the confirmation email, so it is left out instead.
+ */
+function kalenderAnhaenge(aktionen: AktionWithCount[]) {
+  try {
+    return aktionen.map((aktion) => ({
+      filename: icsDateiname(aktion),
+      content: icsDatei(aktion, {
+        name: aktion.ansprechpersonName,
+        email: aktion.ansprechpersonEmail,
+        telefon: aktion.ansprechpersonTelefon,
+      }),
+      contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+    }));
+  } catch (error) {
+    logServerError("POST /api/signups (Kalenderdatei)", error);
+    return undefined;
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -139,6 +165,7 @@ export async function POST(req: NextRequest) {
         validated.vorname,
         validated.email,
         confirmed.map((s) => ({
+          id: s.aktion.id,
           titel: s.aktion.titel,
           beschreibung: s.aktion.beschreibung,
           datum: s.aktion.datum,
@@ -152,6 +179,8 @@ export async function POST(req: NextRequest) {
         confirmed.map((s) => s.cancelToken)
       );
 
+      const attachments = kalenderAnhaenge(confirmed.map((s) => s.aktion));
+
       // Erst nach der Antwort senden: sonst waere eine Anmeldung, die nur schon
       // bestehende Anmeldungen trifft (keine Mail), messbar schneller und die
       // Antwortzeit verriete, wer schon angemeldet ist. sendEmail faengt alle
@@ -162,6 +191,7 @@ export async function POST(req: NextRequest) {
           subject: emailData.subject,
           html: emailData.html,
           typ: "BESTAETIGUNG",
+          attachments,
         })
       );
     }

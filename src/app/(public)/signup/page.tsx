@@ -3,11 +3,14 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { format } from "date-fns";
+import { de } from "date-fns/locale";
 import AnmeldeFormular, {
   BEREITS_ANGEMELDET_HINWEIS,
   fehlerText,
   type AnmeldeErgebnis,
 } from "@/components/AnmeldeFormular";
+import KalenderEintragen from "@/components/KalenderEintragen";
 
 interface Aktion {
   id: string;
@@ -53,6 +56,10 @@ function AnmeldenPageContent() {
     () => new Map(aktionen.map((a) => [a.id, a.titel])),
     [aktionen]
   );
+  const aktionenById = useMemo(
+    () => new Map(aktionen.map((a) => [a.id, a])),
+    [aktionen]
+  );
 
   function removeAktion(id: string) {
     const next = selectedIds.filter((sid) => sid !== id);
@@ -80,6 +87,27 @@ function AnmeldenPageContent() {
               <p className="text-ink mt-2">
                 {BEREITS_ANGEMELDET_HINWEIS}
               </p>
+
+              <h2 className="font-headline font-bold text-ink text-lg case-ui mt-6 mb-3">
+                In den Kalender eintragen
+              </h2>
+              <ul className="space-y-3">
+                {angemeldet.map(({ aktionId }) => {
+                  const aktion = aktionenById.get(aktionId);
+                  return (
+                    <li key={aktionId} className="rounded-card border-ui border-line p-4">
+                      <p className="font-bold text-ink">{aktion?.titel ?? "Aktion"}</p>
+                      {aktion && (
+                        <p className="text-ink text-sm mt-1">
+                          {format(new Date(aktion.datum), "EEEE, d. MMMM yyyy", { locale: de })} ·{" "}
+                          {aktion.startzeit} – {aktion.endzeit} Uhr
+                        </p>
+                      )}
+                      <KalenderEintragen aktionId={aktionId} className="mt-3" />
+                    </li>
+                  );
+                })}
+              </ul>
             </>
           ) : (
             <h1 className="font-headline font-bold text-danger text-2xl case-ui mb-2">

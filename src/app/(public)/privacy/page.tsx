@@ -173,11 +173,43 @@ export default function DatenschutzPage() {
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
+            Kalendereintrag
+          </h2>
+          <p className="mb-3">
+            Nach der Anmeldung und in der Bestätigungs-E-Mail bieten wir dir an, eine Aktion in
+            deinen Kalender einzutragen. Die Kalenderdatei (Endung .ics) erstellt unser Server.
+            Sie enthält nur Angaben zur Aktion (Titel, Beschreibung, Zeit, Ort; in der E-Mail
+            zusätzlich die Kontaktdaten der Ansprechperson), keine Angaben zu dir. Dabei wird
+            nichts an Dritte übermittelt.
+          </p>
+          <p>
+            Wenn du auf „Google Kalender“ tippst, öffnet dein Browser die Seite von Google
+            (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) und übergibt
+            ihr Titel, Beschreibung, Zeit und Ort der Aktion. Name und E-Mail-Adresse geben wir
+            nicht weiter. Google erhält dabei aber deine IP-Adresse und kann den Termin deinem
+            Google-Konto zuordnen; Daten können dabei auch in die USA übermittelt werden. Das
+            geschieht nur, wenn du diesen Knopf selbst nutzt. Für die Verarbeitung bei Google ist
+            Google verantwortlich:{" "}
+            <a
+              href="https://policies.google.com/privacy"
+              className="text-primary underline break-all"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              https://policies.google.com/privacy
+            </a>
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
             Übermittlung in Drittländer
           </h2>
           <p>
             Eine Übermittlung deiner Daten in Länder außerhalb der Europäischen Union oder des
-            Europäischen Wirtschaftsraums findet nicht statt.
+            Europäischen Wirtschaftsraums findet durch uns nicht statt. Nur wenn du selbst den
+            Knopf „Google Kalender“ nutzt, kann Google Daten in die USA übermitteln (siehe
+            „Kalendereintrag“).
           </p>
         </section>
 

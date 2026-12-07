@@ -4,6 +4,8 @@ import { districtConfig } from "@/lib/district-config";
 import { theme } from "@/lib/theme";
 
 interface AktionInfo {
+  /** Set only where the card offers calendar links (confirmation email) */
+  id?: string;
   titel: string;
   beschreibung?: string | null;
   datum: Date;
@@ -135,6 +137,15 @@ function baseLayout(content: string): string {
 </html>`;
 }
 
+// Calendar links lead through our own routes, which build the file or the
+// Google URL from the current state of the action
+function kalenderLinks(aktionId: string): string {
+  const id = encodeURIComponent(aktionId);
+  const ics = `${baseUrl}/api/actions/${id}/calendar`;
+  const google = `${baseUrl}/api/actions/${id}/calendar/google`;
+  return `<p>📆 <a href="${e(ics)}">In den Kalender eintragen</a> · <a href="${e(google)}">Google Kalender</a></p>`;
+}
+
 function formatAktionCard(aktion: AktionInfo, cancelLink?: string): string {
   const datumStr = format(aktion.datum, "EEEE, d. MMMM yyyy", { locale: de });
   return `<div class="aktion-card">
@@ -147,6 +158,7 @@ function formatAktionCard(aktion: AktionInfo, cancelLink?: string): string {
     <p>🕐 ${e(aktion.startzeit)} – ${e(aktion.endzeit)} Uhr</p>
     <p>📍 ${e(aktion.adresse)}</p>
     <p>👋 Ansprechperson: ${e(aktion.ansprechpersonName)} · <a href="mailto:${e(aktion.ansprechpersonEmail)}">${e(aktion.ansprechpersonEmail)}</a> · ${phoneLink(aktion.ansprechpersonTelefon)}</p>
+    ${aktion.id ? kalenderLinks(aktion.id) : ""}
     ${cancelLink ? `<p><a href="${e(cancelLink)}" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>` : ""}
   </div>`;
 }
@@ -170,6 +182,7 @@ export function anmeldebestaetigungEmail(
     <hr class="section-divider" />
     <p>Du kannst dir jederzeit eine Übersicht aller Aktionen, für die du angemeldet bist, per E-Mail zusenden lassen: <a href="${baseUrl}/my-signups?email=${encodeURIComponent(email)}">Meine Anmeldungen per E-Mail anfordern →</a></p>
     <p>Du hast dich für ${aktionen.length > 1 ? "folgende Aktionen" : "folgende Aktion"} angemeldet:</p>
+    <p>Im Anhang dieser E-Mail ${aktionen.length > 1 ? "findest du jede Aktion als Kalendereintrag" : "findest du die Aktion als Kalendereintrag"} (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“.</p>
     ${aktionen.map((a, i) => {
     const cancelLink = cancelTokens?.[i]
       ? cancelUrl(cancelTokens[i])

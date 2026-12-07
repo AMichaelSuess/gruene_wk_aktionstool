@@ -49,7 +49,7 @@ Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
 API routes (English, resource-style; JSON fields stay German like the Prisma model):
-- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets ABGESAGT and emails the volunteers
+- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets ABGESAGT and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
 - `/api/actions/[id]/signups` — signups of one action, `DELETE …/signups/[signupId]` (EXPERT+)
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
 - `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/send-overview` — email a volunteer their signups; `/api/signups/export` — export signups (EXPERT+)

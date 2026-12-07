@@ -1,4 +1,5 @@
 /** Public pages: what volunteers see without an account. */
+import { readFile } from "fs/promises";
 import { test, expect, db } from "./test";
 import { AKTIONEN } from "./fixtures";
 import { anmeldebestaetigungEmail } from "../src/lib/email-templates";
@@ -85,6 +86,21 @@ test.describe("Anmeldung zu einer Aktion", () => {
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
     const anmeldung = await db.anmeldung.findFirst({ where: { aktionId: id, email: "anna@e2e.test" } });
     expect(anmeldung?.vorname).toBe("Anna");
+
+    // Calendar entry for the action just signed up for
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "📆 In meinen Kalender eintragen" }).click();
+    const datei = await download;
+    expect(datei.suggestedFilename()).toMatch(/^\d{4}-\d{2}-\d{2}-e2e-infostand-am-markt\.ics$/);
+    const ics = (await readFile(await datei.path())).toString("utf8");
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain(`UID:${id}@`);
+    expect(ics).toContain(`SUMMARY:${titel}`);
+    expect(ics).not.toContain("kontakt@e2e.test");
+
+    const google = page.getByRole("link", { name: "Google Kalender" });
+    await expect(google).toHaveAttribute("href", `/api/actions/${id}/calendar/google`);
+    await expect(google).toHaveAttribute("target", "_blank");
   });
 
   test("Volle Aktion: die Erfolgsseite sagt, wofür die Anmeldung nicht geklappt hat", async ({ page }) => {
@@ -99,6 +115,9 @@ test.describe("Anmeldung zu einer Aktion", () => {
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
+    await expect(page.getByText(oeffentlich.titel)).toBeVisible();
+    // Only one calendar entry: for the action that worked
+    await expect(page.getByRole("link", { name: "📆 In meinen Kalender eintragen" })).toHaveCount(1);
     const fehler = page.getByRole("alert").filter({ hasText: "nicht anmelden" });
     await expect(fehler).toContainText("Für diese Aktion konnten wir dich nicht anmelden:");
     await expect(fehler).toContainText(`${voll.titel}: Alle Plätze sind schon vergeben.`);

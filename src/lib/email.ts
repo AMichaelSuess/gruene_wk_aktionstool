@@ -29,9 +29,10 @@ interface SendEmailParams {
   html: string;
   typ: EmailTyp;
   aktionId?: string;
+  attachments?: { filename: string; content: string; contentType: string }[];
 }
 
-export async function sendEmail({ to, subject, html, typ, aktionId }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, typ, aktionId, attachments }: SendEmailParams) {
   try {
     await transporter.sendMail({
       from: `${FROM_NAME} <${FROM_EMAIL}>`,
@@ -39,6 +40,7 @@ export async function sendEmail({ to, subject, html, typ, aktionId }: SendEmailP
       subject,
       html,
       text: htmlToText(html),
+      attachments,
     });
 
     await prisma.emailLog.create({
