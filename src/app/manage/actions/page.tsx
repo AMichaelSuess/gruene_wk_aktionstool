@@ -12,6 +12,7 @@ import { format, isToday, isTomorrow, isThisWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { KATEGORIEN, kategorieLabel } from "@/lib/kategorien";
 import PageHeader from "@/components/PageHeader";
+import LinkTeilenButton from "@/components/LinkTeilenButton";
 
 interface Aktion {
   id: string;
@@ -273,6 +274,8 @@ export default function DashboardPage() {
     });
   }
 
+  const teilbareAuswahl = aktionen.filter((a) => selectedIds.has(a.id) && a.status !== "ABGESAGT");
+
   const allVisibleSelected =
     filteredAktionen.length > 0 && filteredAktionen.every((a) => selectedIds.has(a.id));
 
@@ -509,6 +512,15 @@ export default function DashboardPage() {
                       </Button>
                     </Link>
                     {aktion.status !== "ABGESAGT" && (
+                      <LinkTeilenButton
+                        aktionIds={[aktion.id]}
+                        titel={[aktion.titel]}
+                        variant="outline"
+                        size="sm"
+                        className="flex-none self-start"
+                      />
+                    )}
+                    {aktion.status !== "ABGESAGT" && (
                       <Button
                         variant="danger"
                         size="sm"
@@ -551,13 +563,18 @@ export default function DashboardPage() {
                 placeholder="Bitte wählen"
               />
             </div>
-            <div className="flex gap-2 sm:mb-0">
+            <div className="flex flex-wrap gap-2 sm:mb-0">
               <Button
                 onClick={() => setBulkConfirm(true)}
                 disabled={!bulkKategorie || bulkSaving}
               >
                 Kategorie ändern
               </Button>
+              {/* Abgesagte Aktionen gehoeren nicht in einen Link zum Mitmachen */}
+              <LinkTeilenButton
+                aktionIds={teilbareAuswahl.map((a) => a.id)}
+                titel={teilbareAuswahl.map((a) => a.titel)}
+              />
               <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>
                 Auswahl aufheben
               </Button>

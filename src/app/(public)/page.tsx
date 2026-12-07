@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback, Suspense } from "react";
+import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import FilterBar, { type FilterState } from "@/components/FilterBar";
+import FilterBar, { LEERE_FILTER, type FilterState } from "@/components/FilterBar";
 import AktionCard from "@/components/AktionCard";
 import SelectionBar from "@/components/SelectionBar";
+import Button from "@/components/ui/Button";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
 const AktionMap = dynamic(() => import("@/components/AktionMap"), {
@@ -45,6 +46,12 @@ function AktionenPageInner() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [aktionTitles, setAktionTitles] = useState<Map<string, string>>(new Map());
   const [filters, setFilters] = useState<FilterState>(() => parseFilterParams(searchParams));
+  // Aktionen aus einem geteilten Link werden beim ersten Laden vorausgewaehlt
+  const vorauswahl = useRef(filters.geteilt);
+
+  // Nur der geteilte Link filtert: dann heisst eine leere Liste, dass die Aktionen vorbei sind
+  const nurGeteilt =
+    filters.geteilt.length > 0 && buildFilterParams({ ...filters, geteilt: [] }).toString() === "";
 
   function handleFilterChange(newFilters: FilterState) {
     setFilters(newFilters);
@@ -65,6 +72,15 @@ function AktionenPageInner() {
       .then((r) => r.json())
       .then((data: Aktion[]) => {
         setAktionen(data);
+        if (vorauswahl.current.length > 0) {
+          // Nur, was noch stattfindet und nicht voll ist
+          const ids = data
+            .filter((a) => vorauswahl.current.includes(a.id))
+            .filter((a) => a.maxTeilnehmer === null || a._count.anmeldungen < a.maxTeilnehmer)
+            .map((a) => a.id);
+          vorauswahl.current = [];
+          if (ids.length > 0) setSelectedIds(new Set(ids));
+        }
         setAktionTitles((prev) => {
           const next = new Map(prev);
           for (const a of data) next.set(a.id, a.titel);
@@ -124,6 +140,17 @@ function AktionenPageInner() {
         {loading ? (
           <div className="flex items-center justify-center h-64 text-ink font-bold case-ui tracking-ui">
             Lade Aktionen...
+          </div>
+        ) : aktionen.length === 0 && nurGeteilt ? (
+          <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
+            <p className="font-headline font-bold text-lg case-ui tracking-ui">
+              {filters.geteilt.length === 1
+                ? "Die mit dir geteilte Aktion findet nicht mehr statt."
+                : "Die mit dir geteilten Aktionen finden nicht mehr statt."}
+            </p>
+            <Button className="mt-4" onClick={() => handleFilterChange(LEERE_FILTER)}>
+              Alle Aktionen anzeigen
+            </Button>
           </div>
         ) : aktionen.length === 0 ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">

@@ -86,11 +86,21 @@ test.describe("Expert*in: Aktionen", () => {
 
     // Public list filtered to a district without the fixture actions: only the party remains
     const andererWahlkreis = await db.wahlkreis.findFirstOrThrow({ orderBy: { nummer: "desc" } });
-    await page.goto(`/?wahlkreis=${andererWahlkreis.nummer}`);
+    await page.goto(`/?district=${andererWahlkreis.nummer}`);
     const party = page.getByRole("heading", { name: titel, exact: true });
     await expect(party).toBeVisible();
     await expect(page.getByText(/^Alle /).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.titel, exact: true })).toHaveCount(0);
+  });
+
+  test("Link zu einer Aktion teilen", async ({ page, context }) => {
+    const { id, titel } = AKTIONEN.oeffentlich;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/manage/actions");
+    await karte(page, titel).getByRole("button", { name: "Link teilen" }).click();
+    await expect(page.getByText("Link kopiert", { exact: true })).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link.endsWith(`/?actions=${id}`)).toBe(true);
   });
 
   test("Aktion bearbeiten", async ({ page }) => {

@@ -103,6 +103,37 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     ]);
     expect(where.datum.lte).toEqual(new Date("2099-01-31"));
   });
+
+  it("geteilter Link: nur diese Aktionen, weiter nur aktive und künftige", async () => {
+    await mockAuth(null);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    const { GET } = await import("@/app/api/actions/route");
+    await GET(new Request("http://localhost:3000/api/actions?public=true&actions=a1,a2") as any);
+    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
+    expect(where.id).toEqual({ in: ["a1", "a2"] });
+    expect(where.status).toEqual({ in: ["AKTIV", "GEAENDERT"] });
+    expect(where.datum.gte).toBeInstanceOf(Date);
+  });
+
+  it("geteilter Link: unpassende IDs fallen weg, höchstens 20", async () => {
+    await mockAuth(null);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    const { GET } = await import("@/app/api/actions/route");
+    const viele = Array.from({ length: 30 }, (_, i) => `id${i}`).join(",");
+    await GET(new Request(`http://localhost:3000/api/actions?actions=${"x".repeat(41)},a%20b,${viele}`) as any);
+    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
+    expect(where.id.in).toHaveLength(20);
+    expect(where.id.in[0]).toBe("id0");
+  });
+
+  it("geteilter Link ohne gültige ID filtert nicht", async () => {
+    await mockAuth(null);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    const { GET } = await import("@/app/api/actions/route");
+    await GET(new Request("http://localhost:3000/api/actions?actions=a%20b,,") as any);
+    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
+    expect(where).not.toHaveProperty("id");
+  });
 });
 
 describe("Obergrenzen für ID-Listen", () => {

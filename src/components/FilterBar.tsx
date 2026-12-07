@@ -6,6 +6,8 @@ import { WAHLKREIS_LABEL_SHORT, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkre
 import { theme } from "@/lib/theme";
 
 interface FilterState {
+  /** IDs aus einem geteilten Link ("Mit dir geteilt"); leer, wenn kein Link geteilt wurde */
+  geteilt: string[];
   datum: string;
   datumBis: string;
   tageszeit: string[];
@@ -55,13 +57,14 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
 
   // Das Datum zaehlt als ein Filter, egal ob Anfang, Ende oder beides gesetzt ist
   const activeFilterCount =
+    (filters.geteilt.length > 0 ? 1 : 0) +
     (filters.datum || filters.datumBis ? 1 : 0) +
     (filters.tageszeit.length > 0 ? 1 : 0) +
     (filters.wahlkreise.length > 0 ? 1 : 0) +
     (filters.kategorien.length > 0 ? 1 : 0);
 
   function resetFilters() {
-    onFilterChange({ datum: "", datumBis: "", tageszeit: [], wahlkreise: [], kategorien: [] });
+    onFilterChange(LEERE_FILTER);
   }
 
   const resetLink = activeFilterCount > 0 && (
@@ -72,6 +75,16 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
     >
       Filter zurücksetzen
     </button>
+  );
+
+  // Nur da, solange ein geteilter Link aktiv ist. Ohne IDs laesst er sich nicht
+  // wieder einschalten, darum verschwindet die Zeile nach dem Abwaehlen.
+  const geteiltRow = filters.geteilt.length > 0 && (
+    <FilterRow label="Aktionen">
+      <Chip active onClick={() => onFilterChange({ ...filters, geteilt: [] })}>
+        Mit dir geteilt <span aria-hidden="true">✕</span>
+      </Chip>
+    </FilterRow>
   );
 
   // Mit Kampagnen-Kopfbereich gibt es auf der Startseite keinen sticky Header darüber
@@ -93,11 +106,15 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
           {resetLink}
         </div>
 
+        {/* Auf Handy und Tablet auch im zugeklappten Zustand sichtbar, sonst wirkt die Liste unvollstaendig */}
+        {geteiltRow && <div className="lg:hidden pb-3">{geteiltRow}</div>}
+
         <div
           id="filter-inhalt"
           className={`${expanded ? "flex" : "hidden"} lg:flex items-start gap-4 pb-3 lg:pt-3`}
         >
           <div className="flex-1 min-w-0 space-y-3 lg:space-y-2">
+            {geteiltRow && <div className="hidden lg:block">{geteiltRow}</div>}
             <FilterRow label="Datum">
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
@@ -186,6 +203,15 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
   );
 }
 
+const LEERE_FILTER: FilterState = {
+  geteilt: [],
+  datum: "",
+  datumBis: "",
+  tageszeit: [],
+  wahlkreise: [],
+  kategorien: [],
+};
+
 const DATE_INPUT_CLASS =
   "min-w-0 flex-1 sm:flex-none text-sm rounded-control border-ui border-line-strong bg-white px-2 py-1 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus";
 
@@ -232,3 +258,4 @@ function Chip({
 }
 
 export type { FilterState };
+export { LEERE_FILTER };

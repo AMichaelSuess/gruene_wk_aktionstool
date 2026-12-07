@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useToastLift } from "@/components/ui/Toaster";
+import LinkTeilenButton from "@/components/LinkTeilenButton";
 
 interface SelectionBarProps {
   selectedIds: string[];
@@ -9,6 +12,9 @@ interface SelectionBarProps {
 
 export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBarProps) {
   const router = useRouter();
+  // Meldungen (z. B. "Link kopiert") erscheinen oberhalb der Leiste
+  const barRef = useRef<HTMLDivElement>(null);
+  useToastLift(barRef, selectedIds.length > 0);
 
   function handleAnmelden() {
     router.push(`/signup?actions=${selectedIds.join(",")}`);
@@ -16,6 +22,7 @@ export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBar
 
   return (
     <div
+      ref={barRef}
       className={`fixed bottom-0 left-0 right-0 bg-bar focus-bar border-t-ui-thick border-line shadow-ui-up z-50 transition-transform duration-300 ${
         selectedIds.length > 0 ? "translate-y-0" : "translate-y-full"
       }`}
@@ -40,13 +47,20 @@ export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBar
             </div>
           </div>
 
-          {/* CTA button */}
-          <button
-            onClick={handleAnmelden}
-            className="w-full sm:w-auto shrink-0 rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui text-base px-6 py-3 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-          >
-            Jetzt anmelden →
-          </button>
+          {/* Teilen und Anmelden: auf dem Handy untereinander, Anmelden oben */}
+          <div className="flex flex-col-reverse sm:flex-row gap-2 shrink-0">
+            <LinkTeilenButton
+              aktionIds={selectedIds}
+              titel={selectedIds.map((id) => aktionTitles.get(id)).filter((t): t is string => !!t)}
+              className="w-full sm:w-auto"
+            />
+            <button
+              onClick={handleAnmelden}
+              className="w-full sm:w-auto shrink-0 rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui text-base px-6 py-3 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
+            >
+              Jetzt anmelden →
+            </button>
+          </div>
         </div>
       </div>
     </div>

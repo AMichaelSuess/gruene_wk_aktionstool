@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { districtConfig } from "@/lib/district-config";
 import PublicHeader from "./PublicHeader";
 import LogoutLink from "./LogoutLink";
+import Toaster from "@/components/ui/Toaster";
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const session = await auth();
@@ -13,6 +14,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <PublicHeader session={session} />
 
       <main className="flex-1">{children}</main>
+
+      <Toaster />
 
       <footer className="bg-chrome text-white/70 focus-chrome text-sm border-t-ui-thick border-line">
         <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col gap-4">

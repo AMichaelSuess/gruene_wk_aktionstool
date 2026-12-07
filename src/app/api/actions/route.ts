@@ -8,6 +8,7 @@ import { aktionSchema, bulkKategorieSchema } from "@/lib/validators";
 import { KATEGORIE_VALUES } from "@/lib/kategorien";
 import { geocodeAddress } from "@/lib/geocoding";
 import { hatBegonnen } from "@/lib/aktion-zeit";
+import { parseAktionIds } from "@/lib/filter-params";
 import { logServerError } from "@/lib/audit";
 import {
   TEAMS_INCLUDE,
@@ -46,6 +47,8 @@ export async function GET(req: NextRequest) {
   const kategorie = searchParams.get("category");
   const teamId = searchParams.get("teamId");
   const isPublic = searchParams.get("public") === "true";
+  // Geteilter Link ("Mit dir geteilt"): nur diese Aktionen
+  const geteilteIds = parseAktionIds(searchParams.get("actions"));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let where: any = {};
@@ -59,6 +62,10 @@ export async function GET(req: NextRequest) {
   }
 
   // Filters
+  if (geteilteIds.length > 0) {
+    where.id = { in: geteilteIds };
+  }
+
   if (teamId && session?.user.role === "ADMIN") {
     where.teams = { some: { teamId } };
   }

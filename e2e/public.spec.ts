@@ -96,6 +96,40 @@ test.describe("Anmeldung zu einer Aktion", () => {
   });
 });
 
+test.describe("Geteilte Aktionen", () => {
+  test("Link teilen: der Link zeigt nur die Aktion und wählt sie vor", async ({ page, context }) => {
+    const { id, titel } = AKTIONEN.oeffentlich;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    await page.getByRole("heading", { name: titel }).click();
+    await page.getByRole("button", { name: "Link teilen" }).click();
+    await expect(page.getByText("Link kopiert", { exact: true })).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link.endsWith(`/?actions=${id}`)).toBe(true);
+
+    // Die empfangende Person öffnet den Link in einem neuen Fenster
+    const empfang = await context.newPage();
+    await empfang.goto(link);
+    await expect(empfang.getByRole("button", { name: "Mit dir geteilt" })).toHaveAttribute("aria-pressed", "true");
+    await expect(empfang.getByRole("heading", { name: titel })).toBeVisible();
+    await expect(empfang.getByRole("heading", { name: AKTIONEN.abmelden.titel })).toBeHidden();
+    await expect(empfang.getByText("1 Aktion ausgewählt")).toBeVisible();
+
+    // Zurücksetzen zeigt wieder alle Aktionen, die Auswahl bleibt
+    await empfang.getByRole("button", { name: "Filter zurücksetzen" }).click();
+    await expect(empfang.getByRole("heading", { name: AKTIONEN.abmelden.titel })).toBeVisible();
+    await expect(empfang.getByRole("button", { name: "Mit dir geteilt" })).toBeHidden();
+    await expect(empfang.getByText("1 Aktion ausgewählt")).toBeVisible();
+  });
+
+  test("Link auf eine Aktion, die nicht mehr stattfindet, zeigt einen Hinweis", async ({ page }) => {
+    await page.goto("/?actions=gibt-es-nicht");
+    await expect(page.getByText("Die mit dir geteilte Aktion findet nicht mehr statt.")).toBeVisible();
+    await page.getByRole("button", { name: "Alle Aktionen anzeigen" }).click();
+    await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.titel })).toBeVisible();
+  });
+});
+
 test.describe("Abmeldung und Übersicht", () => {
   test("Link aus der E-Mail führt zur Bestätigung, Abmelden löscht die Anmeldung", async ({ page }) => {
     const { titel, anmeldung } = AKTIONEN.abmelden;
