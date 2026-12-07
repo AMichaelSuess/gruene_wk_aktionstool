@@ -3,7 +3,11 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import AnmeldeFormular, { BEREITS_ANGEMELDET_HINWEIS } from "@/components/AnmeldeFormular";
+import AnmeldeFormular, {
+  BEREITS_ANGEMELDET_HINWEIS,
+  fehlerText,
+  type AnmeldeErgebnis,
+} from "@/components/AnmeldeFormular";
 
 interface Aktion {
   id: string;
@@ -27,7 +31,7 @@ function AnmeldenPageContent() {
 
   const [aktionen, setAktionen] = useState<Aktion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState(false);
+  const [ergebnisse, setErgebnisse] = useState<AnmeldeErgebnis[] | null>(null);
 
   const initialIds = useMemo(() => {
     const param = searchParams.get("actions");
@@ -59,23 +63,48 @@ function AnmeldenPageContent() {
     }
   }
 
-  function handleSuccess() {
-    setSuccess(true);
-  }
-
-  if (success) {
+  if (ergebnisse) {
+    const angemeldet = ergebnisse.filter((r) => r.success);
+    const fehlgeschlagen = ergebnisse.filter((r) => !r.success);
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-        <div className="bg-white rounded-card border-ui border-line p-8 shadow-ui-brand-lg">
-          <p className="font-headline font-bold text-primary text-2xl case-ui mb-2">
-            Anmeldung erfolgreich!
-          </p>
-          <p className="text-ink mt-2">
-            Du erhältst in Kürze eine Bestätigungs-E-Mail.
-          </p>
-          <p className="text-ink mt-2">
-            {BEREITS_ANGEMELDET_HINWEIS}
-          </p>
+      <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="bg-white rounded-card border-ui border-line p-6 sm:p-8 shadow-ui-brand-lg">
+          {angemeldet.length > 0 ? (
+            <>
+              <h1 className="font-headline font-bold text-primary text-2xl case-ui mb-2">
+                Anmeldung erfolgreich!
+              </h1>
+              <p className="text-ink mt-2">
+                Du erhältst in Kürze eine Bestätigungs-E-Mail.
+              </p>
+              <p className="text-ink mt-2">
+                {BEREITS_ANGEMELDET_HINWEIS}
+              </p>
+            </>
+          ) : (
+            <h1 className="font-headline font-bold text-danger text-2xl case-ui mb-2">
+              Anmeldung nicht möglich
+            </h1>
+          )}
+
+          {fehlgeschlagen.length > 0 && (
+            <div className="mt-6 rounded-card border-ui border-line p-4" role="alert">
+              <p className="font-bold text-danger mb-2">
+                {fehlgeschlagen.length === 1
+                  ? "Für diese Aktion konnten wir dich nicht anmelden:"
+                  : "Für diese Aktionen konnten wir dich nicht anmelden:"}
+              </p>
+              <ul className="space-y-1 text-ink">
+                {fehlgeschlagen.map((r) => (
+                  <li key={r.aktionId}>
+                    <span className="font-bold">{aktionTitles.get(r.aktionId) ?? "Aktion"}:</span>{" "}
+                    {fehlerText(r.error)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <Link
             href="/"
             className="mt-6 inline-block text-primary hover:underline font-bold"
@@ -135,7 +164,7 @@ function AnmeldenPageContent() {
       {/* Registration form */}
       <AnmeldeFormular
         selectedIds={selectedIds}
-        onSuccess={handleSuccess}
+        onSuccess={setErgebnisse}
       />
     </div>
   );

@@ -53,7 +53,7 @@ async function main() {
     teams: { create: [{ teamId: TEAM_MITTE_ID }] },
   });
 
-  const { oeffentlich, abmelden, bearbeiten, anmeldungLoeschen, absagen, loeschen } = AKTIONEN;
+  const { oeffentlich, abmelden, bearbeiten, anmeldungLoeschen, absagen, loeschen, voll } = AKTIONEN;
 
   await prisma.aktion.create({ data: { ...basis(14), id: oeffentlich.id, titel: oeffentlich.titel, beschreibung: oeffentlich.beschreibung, kategorie: "INFOSTAND" } });
   await prisma.aktion.create({
@@ -79,6 +79,16 @@ async function main() {
   });
   await prisma.aktion.create({ data: { ...basis(18), id: absagen.id, titel: absagen.titel, kategorie: "INFOSTAND" } });
   await prisma.aktion.create({ data: { ...basis(19), id: loeschen.id, titel: loeschen.titel } });
+  await prisma.aktion.create({
+    data: {
+      ...basis(20),
+      id: voll.id,
+      titel: voll.titel,
+      kategorie: "HAUSTUER",
+      maxTeilnehmer: 1,
+      anmeldungen: { create: [{ telefon: "0170 4444444", ...voll.anmeldung }] },
+    },
+  });
 
   console.log("E2E-Aktionen angelegt");
 }

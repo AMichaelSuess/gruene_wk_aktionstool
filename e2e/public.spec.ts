@@ -87,6 +87,24 @@ test.describe("Anmeldung zu einer Aktion", () => {
     expect(anmeldung?.vorname).toBe("Anna");
   });
 
+  test("Volle Aktion: die Erfolgsseite sagt, wofür die Anmeldung nicht geklappt hat", async ({ page }) => {
+    const { oeffentlich, voll } = AKTIONEN;
+    await page.goto(`/signup?actions=${oeffentlich.id},${voll.id}`);
+
+    await page.getByLabel("Vorname").fill("Bernd");
+    await page.getByLabel("Nachname").fill("Teilweise");
+    await page.getByLabel("E-Mail").fill("bernd@e2e.test");
+    await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 5555555");
+    await page.locator('label[for="datenschutz-page"]').first().click();
+    await page.getByRole("button", { name: "Jetzt anmelden" }).click();
+
+    await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
+    const fehler = page.getByRole("alert").filter({ hasText: "nicht anmelden" });
+    await expect(fehler).toContainText("Für diese Aktion konnten wir dich nicht anmelden:");
+    await expect(fehler).toContainText(`${voll.titel}: Alle Plätze sind schon vergeben.`);
+    expect(await db.anmeldung.count({ where: { aktionId: voll.id } })).toBe(1);
+  });
+
   test("Einbettung zeigt das Formular der Aktion", async ({ page }) => {
     const { id, titel, beschreibung } = AKTIONEN.oeffentlich;
     await page.goto(`/embed/actions/${id}`);

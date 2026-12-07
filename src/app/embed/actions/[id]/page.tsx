@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import AnmeldeFormular, { BEREITS_ANGEMELDET_HINWEIS } from "@/components/AnmeldeFormular";
+import AnmeldeFormular, {
+  BEREITS_ANGEMELDET_HINWEIS,
+  fehlerText,
+  type AnmeldeErgebnis,
+} from "@/components/AnmeldeFormular";
 
 export default function EmbedAktionPage() {
   const params = useParams();
@@ -11,7 +15,7 @@ export default function EmbedAktionPage() {
   const [aktionTitle, setAktionTitle] = useState<string>("");
   const [beschreibung, setBeschreibung] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState(false);
+  const [ergebnis, setErgebnis] = useState<AnmeldeErgebnis | null>(null);
 
   useEffect(() => {
     const sendHeight = () => {
@@ -54,14 +58,25 @@ export default function EmbedAktionPage() {
     );
   }
 
-  if (success) {
+  if (ergebnis?.success) {
     return (
-      <div className="p-6 rounded-card bg-primary text-white border-ui border-line shadow-ui">
-        <h2 className="font-headline text-xl font-bold case-ui mb-2">
+      <div className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
+        <h2 className="font-headline text-xl font-bold case-ui text-primary mb-2">
           Anmeldung erfolgreich!
         </h2>
         <p>Vielen Dank für deine Anmeldung. Du erhältst in Kürze eine Bestätigungs-E-Mail.</p>
         <p className="mt-2">{BEREITS_ANGEMELDET_HINWEIS}</p>
+      </div>
+    );
+  }
+
+  if (ergebnis) {
+    return (
+      <div role="alert" className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
+        <h2 className="font-headline text-xl font-bold case-ui text-danger mb-2">
+          Anmeldung nicht möglich
+        </h2>
+        <p>{fehlerText(ergebnis.error)}</p>
       </div>
     );
   }
@@ -83,7 +98,9 @@ export default function EmbedAktionPage() {
 
       <AnmeldeFormular
         selectedIds={[aktionId]}
-        onSuccess={() => setSuccess(true)}
+        onSuccess={(ergebnisse) =>
+          setErgebnis(ergebnisse[0] ?? { aktionId, success: true })
+        }
       />
     </div>
   );

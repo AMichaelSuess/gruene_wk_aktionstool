@@ -10,9 +10,24 @@ import Link from "next/link";
 export const BEREITS_ANGEMELDET_HINWEIS =
   "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen.";
 
+/** Result for one action, as POST /api/signups returns it */
+export interface AnmeldeErgebnis {
+  aktionId: string;
+  success?: boolean;
+  error?: string;
+}
+
+/** Why a signup for an action failed, in words for the volunteer */
+export function fehlerText(error: string | undefined): string {
+  if (error === "Aktion ist bereits voll") return "Alle Plätze sind schon vergeben.";
+  if (error === "Aktion nicht verfügbar") return "Die Aktion wurde abgesagt oder hat schon begonnen.";
+  return "Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.";
+}
+
 interface AnmeldeFormularProps {
   selectedIds: string[];
-  onSuccess: () => void;
+  /** Called once the request went through, with one result per action */
+  onSuccess: (ergebnisse: AnmeldeErgebnis[]) => void;
 }
 
 export default function AnmeldeFormular({
@@ -113,10 +128,14 @@ export default function AnmeldeFormular({
         }),
       });
 
+      const data = await res.json();
       if (res.ok) {
-        onSuccess();
+        // Without results (bot trap answer) every selected action counts as done
+        const ergebnisse: AnmeldeErgebnis[] = Array.isArray(data.results)
+          ? data.results
+          : selectedIds.map((aktionId) => ({ aktionId, success: true }));
+        onSuccess(ergebnisse);
       } else {
-        const data = await res.json();
         setError(data.error || "Fehler bei der Anmeldung");
       }
     } catch {

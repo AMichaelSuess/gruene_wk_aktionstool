@@ -36,4 +36,10 @@ export const AKTIONEN = {
   absagen: { id: "e2e-aktion-absagen", titel: "E2E Infostand zum Absagen" },
   // Admin deletes it for good
   loeschen: { id: "e2e-aktion-loeschen", titel: "E2E Aktion zum Löschen" },
+  // Its only place is taken: a sign-up fails
+  voll: {
+    id: "e2e-aktion-voll",
+    titel: "E2E Haustür ohne freie Plätze",
+    anmeldung: { vorname: "Volle", nachname: "Liste", email: "voll@e2e.test", cancelToken: token("c") },
+  },
 } as const;
