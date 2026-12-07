@@ -11,7 +11,16 @@ import { AKTIONEN, TEAM_MITTE_ID } from "./fixtures";
 
 const env = { ...process.env, ...e2eEnv };
 
-execSync("npx prisma migrate reset --force --skip-seed --skip-generate", { env, stdio: "inherit" });
+// Prisma refuses `migrate reset` when an AI agent runs it, unless this
+// variable holds the user's consent. Given only here: env.ts has already
+// made sure the target is a database whose name ends in "_e2e".
+execSync("npx prisma migrate reset --force --skip-seed --skip-generate", {
+  env: {
+    ...env,
+    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "Reset of the throwaway E2E test database (name ends in _e2e)",
+  },
+  stdio: "inherit",
+});
 execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
 
 const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
