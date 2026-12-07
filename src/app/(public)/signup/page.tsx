@@ -11,6 +11,9 @@ import AnmeldeFormular, {
   type AnmeldeErgebnis,
 } from "@/components/AnmeldeFormular";
 import KalenderEintragen from "@/components/KalenderEintragen";
+import LadeFehler from "@/components/LadeFehler";
+import Button from "@/components/ui/Button";
+import { ladeListe } from "@/lib/lade-liste";
 
 interface Aktion {
   id: string;
@@ -34,6 +37,9 @@ function AnmeldenPageContent() {
 
   const [aktionen, setAktionen] = useState<Aktion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [ladeFehler, setLadeFehler] = useState(false);
+  // Erhoehen laedt die Aktionen neu ("Nochmal versuchen")
+  const [ladeVersuch, setLadeVersuch] = useState(0);
   const [ergebnisse, setErgebnisse] = useState<AnmeldeErgebnis[] | null>(null);
 
   const initialIds = useMemo(() => {
@@ -44,13 +50,28 @@ function AnmeldenPageContent() {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialIds);
 
   useEffect(() => {
-    fetch("/api/actions?public=true")
-      .then((r) => r.json())
-      .then((data: Aktion[]) => {
+    let aktuell = true;
+    ladeListe<Aktion>("/api/actions?public=true")
+      .then((data) => {
+        if (!aktuell) return;
         setAktionen(data);
+        setLadeFehler(false);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!aktuell) return;
+        setLadeFehler(true);
         setLoading(false);
       });
-  }, []);
+    return () => {
+      aktuell = false;
+    };
+  }, [ladeVersuch]);
+
+  function handleRetry() {
+    setLoading(true);
+    setLadeVersuch((n) => n + 1);
+  }
 
   const aktionTitles = useMemo(
     () => new Map(aktionen.map((a) => [a.id, a.titel])),
@@ -61,8 +82,13 @@ function AnmeldenPageContent() {
     [aktionen]
   );
 
+  // Ausgewaehlte Aktionen, die nicht mehr in der Liste stehen (abgesagt, vorbei),
+  // fallen weg, statt als rohe ID zu erscheinen
+  const verfuegbareIds = loading ? selectedIds : selectedIds.filter((id) => aktionTitles.has(id));
+  const entfallen = selectedIds.length - verfuegbareIds.length;
+
   function removeAktion(id: string) {
-    const next = selectedIds.filter((sid) => sid !== id);
+    const next = verfuegbareIds.filter((sid) => sid !== id);
     if (next.length === 0) {
       router.push("/");
     } else {
@@ -158,42 +184,68 @@ function AnmeldenPageContent() {
         Anmeldung
       </h1>
 
-      {/* Selected actions summary */}
-      <div className="rounded-card border-ui border-line p-4 mb-6 shadow-ui">
-        <p className="text-sm font-bold case-ui tracking-ui text-ink mb-3">
-          {selectedIds.length === 1
-            ? "Du hast 1 Aktion ausgewählt:"
-            : `Du hast ${selectedIds.length} Aktionen ausgewählt:`}
-        </p>
-        {loading ? (
-          <p className="text-sm text-gray-400">Lade Aktionen...</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {selectedIds.map((id) => (
-              <span
-                key={id}
-                className="inline-flex items-center gap-1 rounded-badge text-xs bg-primary text-white px-2.5 py-1 border-badge border-line font-bold case-ui tracking-ui"
-              >
-                {aktionTitles.get(id) || id}
-                <button
-                  type="button"
-                  onClick={() => removeAktion(id)}
-                  className="ml-0.5 text-white/70 hover:text-white transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-                  aria-label={`${aktionTitles.get(id) || id} entfernen`}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
+      {ladeFehler ? (
+        <LadeFehler onRetry={handleRetry} />
+      ) : !loading && verfuegbareIds.length === 0 ? (
+        <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
+          <p className="font-headline font-bold text-lg case-ui tracking-ui">
+            {selectedIds.length === 0
+              ? "Du hast noch keine Aktion ausgewählt."
+              : selectedIds.length === 1
+                ? "Die ausgewählte Aktion findet nicht mehr statt."
+                : "Die ausgewählten Aktionen finden nicht mehr statt."}
+          </p>
+          <Link href="/" className="inline-block mt-4">
+            <Button>Zur Aktionsübersicht</Button>
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Selected actions summary */}
+          <div className="rounded-card border-ui border-line p-4 mb-6 shadow-ui">
+            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-3">
+              {verfuegbareIds.length === 1
+                ? "Du hast 1 Aktion ausgewählt:"
+                : `Du hast ${verfuegbareIds.length} Aktionen ausgewählt:`}
+            </p>
+            {loading ? (
+              <p className="text-sm text-gray-400">Lade Aktionen...</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {verfuegbareIds.map((id) => (
+                  <span
+                    key={id}
+                    className="inline-flex items-center gap-1 rounded-badge text-xs bg-primary text-white px-2.5 py-1 border-badge border-line font-bold case-ui tracking-ui"
+                  >
+                    {aktionTitles.get(id)}
+                    <button
+                      type="button"
+                      onClick={() => removeAktion(id)}
+                      className="ml-0.5 text-white/70 hover:text-white transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
+                      aria-label={`${aktionTitles.get(id)} entfernen`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            {!loading && entfallen > 0 && (
+              <p className="text-sm text-ink mt-3">
+                {entfallen === 1
+                  ? "Eine weitere ausgewählte Aktion findet nicht mehr statt und wurde entfernt."
+                  : `${entfallen} weitere ausgewählte Aktionen finden nicht mehr statt und wurden entfernt.`}
+              </p>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Registration form */}
-      <AnmeldeFormular
-        selectedIds={selectedIds}
-        onSuccess={setErgebnisse}
-      />
+          {/* Registration form */}
+          <AnmeldeFormular
+            selectedIds={verfuegbareIds}
+            onSuccess={setErgebnisse}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -7,6 +7,8 @@ import FilterBar, { LEERE_FILTER, type FilterState } from "@/components/FilterBa
 import AktionCard from "@/components/AktionCard";
 import SelectionBar from "@/components/SelectionBar";
 import Button from "@/components/ui/Button";
+import LadeFehler from "@/components/LadeFehler";
+import { ladeListe } from "@/lib/lade-liste";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
 const AktionMap = dynamic(() => import("@/components/AktionMap"), {
@@ -42,6 +44,9 @@ function AktionenPageInner() {
   const [aktionen, setAktionen] = useState<Aktion[]>([]);
   const [wahlkreise, setWahlkreise] = useState<{ nummer: number; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [ladeFehler, setLadeFehler] = useState(false);
+  // Erhoehen laedt die Liste neu ("Nochmal versuchen")
+  const [ladeVersuch, setLadeVersuch] = useState(0);
   const [view, setView] = useState<"liste" | "karte">("liste");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [aktionTitles, setAktionTitles] = useState<Map<string, string>>(new Map());
@@ -59,8 +64,8 @@ function AktionenPageInner() {
   }
 
   useEffect(() => {
-    fetch("/api/districts")
-      .then((r) => r.json())
+    // Ohne Wahlkreise fehlt nur dieser Filter, die Liste bleibt nutzbar
+    ladeListe<{ nummer: number; name: string }>("/api/districts")
       .then(setWahlkreise)
       .catch(() => {});
   }, []);
@@ -68,10 +73,13 @@ function AktionenPageInner() {
   useEffect(() => {
     const params = buildFilterParams(filters);
     params.set("public", "true");
-    fetch(`/api/actions?${params}`)
-      .then((r) => r.json())
-      .then((data: Aktion[]) => {
+    // Antworten auf aeltere Filter verwerfen, wenn schon neu gefiltert wurde
+    let aktuell = true;
+    ladeListe<Aktion>(`/api/actions?${params}`)
+      .then((data) => {
+        if (!aktuell) return;
         setAktionen(data);
+        setLadeFehler(false);
         if (vorauswahl.current.length > 0) {
           // Nur, was noch stattfindet und nicht voll ist
           const ids = data
@@ -88,8 +96,20 @@ function AktionenPageInner() {
         });
         setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, [filters]);
+      .catch(() => {
+        if (!aktuell) return;
+        setLadeFehler(true);
+        setLoading(false);
+      });
+    return () => {
+      aktuell = false;
+    };
+  }, [filters, ladeVersuch]);
+
+  function handleRetry() {
+    setLoading(true);
+    setLadeVersuch((n) => n + 1);
+  }
 
   const toggleSelection = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -141,6 +161,8 @@ function AktionenPageInner() {
           <div className="flex items-center justify-center h-64 text-ink font-bold case-ui tracking-ui">
             Lade Aktionen...
           </div>
+        ) : ladeFehler ? (
+          <LadeFehler onRetry={handleRetry} />
         ) : aktionen.length === 0 && nurGeteilt ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
             <p className="font-headline font-bold text-lg case-ui tracking-ui">

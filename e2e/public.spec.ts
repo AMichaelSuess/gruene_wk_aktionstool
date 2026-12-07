@@ -167,6 +167,67 @@ test.describe("Geteilte Aktionen", () => {
   });
 });
 
+test.describe("Aktionen lassen sich nicht laden", () => {
+  test.use({ erlaubteFehler: [/status of 429/] });
+
+  /** Die Aktionsliste antwortet mit 429 (zu viele Anfragen), bis `fehler` false ist. */
+  async function listeSchlaegtFehl(page: import("@playwright/test").Page) {
+    const zustand = { fehler: true };
+    await page.route(/\/api\/actions\?/, (route) =>
+      zustand.fehler
+        ? route.fulfill({ status: 429, json: { error: "Zu viele Anfragen." } })
+        : route.continue()
+    );
+    return zustand;
+  }
+
+  test("Startseite zeigt einen Hinweis statt \"keine Aktionen\", Nochmal versuchen lädt", async ({ page }) => {
+    const zustand = await listeSchlaegtFehl(page);
+    await page.goto("/");
+    await expect(page.getByText("Die Aktionen konnten nicht geladen werden.")).toBeVisible();
+    await expect(page.getByText("Aktuell keine Aktionen geplant.")).toHaveCount(0);
+
+    zustand.fehler = false;
+    await page.getByRole("button", { name: "Nochmal versuchen" }).click();
+    await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.titel })).toBeVisible();
+  });
+
+  test("Anmeldeseite zeigt einen Hinweis statt des Formulars, Nochmal versuchen lädt", async ({ page }) => {
+    const { id, titel } = AKTIONEN.oeffentlich;
+    const zustand = await listeSchlaegtFehl(page);
+    await page.goto(`/signup?actions=${id}`);
+    await expect(page.getByText("Die Aktionen konnten nicht geladen werden.")).toBeVisible();
+    await expect(page.getByLabel("Vorname")).toHaveCount(0);
+
+    zustand.fehler = false;
+    await page.getByRole("button", { name: "Nochmal versuchen" }).click();
+    await expect(page.getByText(titel)).toBeVisible();
+    await expect(page.getByLabel("Vorname")).toBeVisible();
+  });
+});
+
+test.describe("Anmeldeseite mit Aktionen, die nicht mehr stattfinden", () => {
+  test("eine entfallene Aktion wird entfernt und erwähnt, keine rohe ID", async ({ page }) => {
+    const { id, titel } = AKTIONEN.oeffentlich;
+    await page.goto(`/signup?actions=${id},gibt-es-nicht`);
+    await expect(page.getByText("Du hast 1 Aktion ausgewählt:")).toBeVisible();
+    await expect(page.getByText(titel)).toBeVisible();
+    await expect(
+      page.getByText("Eine weitere ausgewählte Aktion findet nicht mehr statt und wurde entfernt.")
+    ).toBeVisible();
+    await expect(page.getByText("gibt-es-nicht")).toHaveCount(0);
+    await expect(page.getByLabel("Vorname")).toBeVisible();
+  });
+
+  test("findet keine ausgewählte Aktion mehr statt, gibt es kein Formular", async ({ page }) => {
+    await page.goto("/signup?actions=gibt-es-nicht");
+    await expect(page.getByText("Die ausgewählte Aktion findet nicht mehr statt.")).toBeVisible();
+    await expect(page.getByLabel("Vorname")).toHaveCount(0);
+    await page.getByRole("button", { name: "Zur Aktionsübersicht" }).click();
+    await expect(page).toHaveURL("/");
+  });
+});
+
 test.describe("Abmeldung und Übersicht", () => {
   test("Link aus der E-Mail führt zur Bestätigung, Abmelden löscht die Anmeldung", async ({ page }) => {
     const { titel, anmeldung } = AKTIONEN.abmelden;
