@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import FilterBar, { type FilterState } from "@/components/FilterBar";
 import AktionCard from "@/components/AktionCard";
 import SelectionBar from "@/components/SelectionBar";
+import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
 const AktionMap = dynamic(() => import("@/components/AktionMap"), {
   ssr: false,
@@ -15,21 +16,6 @@ const AktionMap = dynamic(() => import("@/components/AktionMap"), {
     </div>
   ),
 });
-
-/**
- * Erzeugt die Query-Parameter aus dem Filterzustand.
- * Wird sowohl fuer die URL (teilbare Links) als auch fuer den API-Fetch genutzt,
- * damit beide nicht auseinanderdriften.
- */
-function buildFilterParams(filters: FilterState): URLSearchParams {
-  const params = new URLSearchParams();
-  if (filters.datum) params.set("from", filters.datum);
-  if (filters.datumBis) params.set("to", filters.datumBis);
-  if (filters.tageszeit.length > 0) params.set("timeOfDay", filters.tageszeit.join(","));
-  if (filters.wahlkreise.length > 0) params.set("district", filters.wahlkreise.join(","));
-  if (filters.kategorien.length > 0) params.set("category", filters.kategorien.join(","));
-  return params;
-}
 
 interface Aktion {
   id: string;
@@ -58,13 +44,7 @@ function AktionenPageInner() {
   const [view, setView] = useState<"liste" | "karte">("liste");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [aktionTitles, setAktionTitles] = useState<Map<string, string>>(new Map());
-  const [filters, setFilters] = useState<FilterState>({
-    datum: searchParams.get("datum") ?? "",
-    datumBis: searchParams.get("datumBis") ?? "",
-    tageszeit: searchParams.get("tageszeit")?.split(",").filter(Boolean) ?? [],
-    wahlkreise: searchParams.get("wahlkreis")?.split(",").map(Number).filter(Boolean) ?? [],
-    kategorien: searchParams.get("kategorie")?.split(",").filter(Boolean) ?? [],
-  });
+  const [filters, setFilters] = useState<FilterState>(() => parseFilterParams(searchParams));
 
   function handleFilterChange(newFilters: FilterState) {
     setFilters(newFilters);
