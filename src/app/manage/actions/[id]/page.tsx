@@ -18,6 +18,7 @@ import {
 } from "@/lib/wahlkreis-label";
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
+import HeuteHinweis from "@/components/HeuteHinweis";
 
 interface Wahlkreis {
   id: string;
@@ -41,6 +42,8 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // Wer am Aktionstag nur Treffpunkt o. Ae. korrigiert, braucht den Hinweis nicht
+  const [bisherigesDatum, setBisherigesDatum] = useState("");
 
   const [form, setForm] = useState({
     titel: "",
@@ -66,6 +69,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
       setWahlkreise(wk);
       setTeams(tm);
       setTeamIds((aktion.teams ?? []).map((t: Team) => t.id));
+      setBisherigesDatum(aktion.datum.split("T")[0]);
       setForm({
         titel: aktion.titel,
         beschreibung: aktion.beschreibung ?? "",
@@ -168,6 +172,8 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
               required
             />
           </div>
+
+          {form.datum !== bisherigesDatum && <HeuteHinweis datum={form.datum} />}
 
           <Input
             label="Adresse"

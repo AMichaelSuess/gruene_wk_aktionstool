@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { initialen } from "@/lib/initialen";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
-import { aktionSchema } from "@/lib/validators";
+import { aktionUpdateSchema } from "@/lib/validators";
 import { geocodeAddress } from "@/lib/geocoding";
 import { sendEmail } from "@/lib/email";
 import { audit, logServerError } from "@/lib/audit";
@@ -107,7 +107,9 @@ export async function PUT(
 
   try {
     const body = await req.json();
-    const validated = aktionSchema.parse(body);
+    // Gespeichert als Mitternacht UTC des Kalendertags
+    const bisherigesDatum = existing.datum.toISOString().slice(0, 10);
+    const validated = aktionUpdateSchema(bisherigesDatum).parse(body);
 
     let latitude = validated.latitude;
     let longitude = validated.longitude;
@@ -123,7 +125,7 @@ export async function PUT(
 
     // Track changes for notification
     const changes: { field: string; oldValue: string; newValue: string }[] = [];
-    if (validated.datum !== format(existing.datum, "yyyy-MM-dd")) {
+    if (validated.datum !== bisherigesDatum) {
       changes.push({
         field: "Datum",
         oldValue: format(existing.datum, "d. MMMM yyyy", { locale: de }),

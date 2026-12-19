@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { parseExcelFile, convertDatumToISO, xlsxUncompressedSize } from "@/lib/excel";
-import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
+import { DATUM_VERGANGEN_FEHLER, excelRowSchema, type ExcelRowInput } from "@/lib/validators";
+import { heuteInBerlin } from "@/lib/aktion-zeit";
 import { geocodeAddress } from "@/lib/geocoding";
 import { normalizeTeamIds, teamsExist, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
 import {
@@ -96,19 +97,12 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    // Check for past/today dates — only future dates (from tomorrow) are allowed
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(0, 0, 0, 0);
-
+    // Wie beim Anlegen im Formular: ab heute (Berliner Datum)
+    const heute = heuteInBerlin();
     for (const result of results) {
-      if (result.valid) {
-        const isoDate = convertDatumToISO(result.row.datum);
-        const date = new Date(isoDate);
-        if (date < tomorrow) {
-          result.valid = false;
-          result.errors.push("Datum muss in der Zukunft liegen (ab morgen)");
-        }
+      if (result.valid && convertDatumToISO(result.row.datum) < heute) {
+        result.valid = false;
+        result.errors.push(DATUM_VERGANGEN_FEHLER);
       }
     }
 

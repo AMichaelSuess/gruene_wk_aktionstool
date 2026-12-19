@@ -14,6 +14,7 @@ import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 import { WAHLKREIS_LABEL, wahlkreisIdFuerApi, wahlkreisOptionen } from "@/lib/wahlkreis-label";
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
+import HeuteHinweis from "@/components/HeuteHinweis";
 
 interface Wahlkreis {
   id: string;
@@ -183,6 +184,7 @@ export default function NewAktionPage() {
                 required
               />
             </div>
+            <HeuteHinweis datum={form.datum} />
 
             <Input
               label="Adresse"

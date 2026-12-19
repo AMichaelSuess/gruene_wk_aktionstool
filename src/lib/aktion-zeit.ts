@@ -1,4 +1,12 @@
 /**
+ * Today's date in Berlin as "YYYY-MM-DD". The server runs in UTC, where the
+ * day changes one or two hours later than in Berlin.
+ */
+export function heuteInBerlin(now: Date = new Date()): string {
+  return now.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+}
+
+/**
  * Whether an Aktion has already started, compared in Berlin local time.
  *
  * `datum` holds the calendar day of the Aktion; `startzeit` is "HH:MM" local
@@ -9,8 +17,7 @@ export function hatBegonnen(
   aktion: { datum: Date | string; startzeit: string },
   now: Date = new Date()
 ): boolean {
-  // Berlin time zone, so the server running in UTC does not shift the day
-  const currentDate = now.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }); // YYYY-MM-DD
+  const currentDate = heuteInBerlin(now);
   const currentTime = now.toLocaleTimeString("de-DE", {
     timeZone: "Europe/Berlin",
     hour: "2-digit",

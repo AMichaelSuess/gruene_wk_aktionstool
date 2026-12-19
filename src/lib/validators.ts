@@ -2,6 +2,7 @@ import { z } from "zod";
 import { KATEGORIE_VALUES, KATEGORIEN } from "@/lib/kategorien";
 import { WAHLKREIS_LABEL } from "@/lib/wahlkreis-label";
 import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
+import { heuteInBerlin } from "@/lib/aktion-zeit";
 
 // E-Mail-Adressen werden immer getrimmt und kleingeschrieben gespeichert/verglichen,
 // damit z. B. "Max@Domain.de" und "max@domain.de" als dieselbe Adresse behandelt werden
@@ -103,7 +104,8 @@ export const teamSchema = z.object({
   wahlkreisId: z.string().optional().nullable(),
 });
 
-export const aktionSchema = z.object({
+// Felder einer Aktion; die Datumsregel unterscheidet sich zwischen Anlegen und Bearbeiten
+const aktionFelder = z.object({
   titel: einzeilig("Titel", 3, 200),
   // Fehlt das Feld beim Bearbeiten, bleibt die Beschreibung unveraendert
   beschreibung: mehrzeiligOptional("Beschreibung", BESCHREIBUNG_MAX),
@@ -128,15 +130,28 @@ export const aktionSchema = z.object({
 }).refine(
   (data) => data.startzeit < data.endzeit,
   { message: "Endzeit muss nach der Startzeit liegen", path: ["endzeit"] }
-).refine(
-  (data) => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowISO = tomorrow.toISOString().split("T")[0];
-    return data.datum >= tomorrowISO;
-  },
-  { message: "Datum muss in der Zukunft liegen (ab morgen)", path: ["datum"] }
 );
+
+export const DATUM_VERGANGEN_FEHLER = "Das Datum darf nicht in der Vergangenheit liegen";
+
+// Aktionen fuer heute sind erlaubt: auch kurzfristige Aktionen sollen eingetragen werden koennen
+export const aktionSchema = aktionFelder.refine(
+  (data) => data.datum >= heuteInBerlin(),
+  { message: DATUM_VERGANGEN_FEHLER, path: ["datum"] }
+);
+
+/**
+ * Beim Bearbeiten darf das bisherige Datum bleiben, auch wenn der Tag schon da
+ * oder vorbei ist: am Aktionstag aendern sich Treffpunkt oder Ansprechperson am
+ * ehesten, und nachtraegliche Korrekturen sollen moeglich sein. Nur ein neues
+ * Datum darf nicht in der Vergangenheit liegen.
+ */
+export function aktionUpdateSchema(bisherigesDatum: string) {
+  return aktionFelder.refine(
+    (data) => data.datum === bisherigesDatum || data.datum >= heuteInBerlin(),
+    { message: DATUM_VERGANGEN_FEHLER, path: ["datum"] }
+  );
+}
 
 export const anmeldungSchema = z.object({
   aktionIds: z
