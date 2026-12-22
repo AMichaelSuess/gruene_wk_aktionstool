@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Campaign action coordination platform ("Aktionskoordination") for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Manages campaign actions (Aktionen), volunteer registrations (Anmeldungen), Excel import/export, and email notifications.
+Campaign action coordination platform ("Aktionskoordination") for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Manages campaign actions, volunteer signups, Excel import/export, and email notifications.
 
-**Domain language is German** — models, fields, and UI strings use German terminology throughout.
+**The UI is German, everything else is English**: identifiers, file names, database, comments, test titles, docs. `docs/glossary.md` maps the German UI terms to the English code terms; `src/__tests__/naming/german-names.test.ts` fails on new German outside the UI (what is still German is listed in `german-baseline.json` next to it and gets renamed step by step; after a rename run `npm run naming:baseline`).
 
 ## Development Commands
 
@@ -17,6 +17,7 @@ npm run dev -- -p 3200                        # Start Next.js dev server (VS Cod
 npm run build                                 # Production build
 npm run check                                 # typecheck + lint + vitest + db:check-migrations: run after every change
 npm run db:check-migrations                   # schema.prisma must match the migrations (own <db>_shadow database)
+npm run naming:baseline                       # rewrite the list of remaining German names after renaming some
 npm run typecheck                             # tsc --noEmit (vitest does not type-check)
 npm run lint                                  # ESLint, fails on any warning
 npm test                                      # Run all tests (vitest)
@@ -65,14 +66,14 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 
 ### Data Model
 
-Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the German name in brackets is the UI term):
+Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
 - **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
-- **District** (Wahlkreis) — electoral district
-- **Action** (Aktion) — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
-- **Signup** (Anmeldung) — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
+- **District** (UI: "Wahlkreis") — electoral district
+- **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
+- **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
 - **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER)
-- **ActionStatistic** (AktionStatistik) — snapshot preserved when an action is deleted (for historical reporting)
+- **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
 ### Key Lib Modules
 
@@ -137,18 +138,18 @@ See `.env.example`. Key variables:
 
 **Aktionskoordination – BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte**
 
-Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Freiwillige (häufig ältere Mitglieder) können sich über eine öffentliche Seite für Aktionen anmelden; Experten verwalten Aktionen über ein geschütztes Dashboard; Admins verwalten Teams und Nutzer. Die App verarbeitet personenbezogene Daten (Name, E-Mail, Telefon, Signal-Handle) und unterliegt der DSGVO.
+A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte and signing volunteers up for them. Volunteers (often older members) sign up for actions on a public page; experts manage actions in a protected dashboard; admins manage teams and users. The app processes personal data (name, email, phone, Signal handle) and is subject to the GDPR (DSGVO).
 
-**Core Value:** Freiwillige können sich einfach und sicher für Wahlkampf-Aktionen anmelden — zuverlässig, ohne technische Hürden, datenschutzkonform.
+**Core value:** volunteers can sign up for campaign actions simply and safely: reliable, without technical hurdles, privacy-compliant.
 
 ### Constraints
 
-- **Tech Stack:** Bestehender Stack (Next.js, Prisma, NextAuth, Tailwind) — kein Austausch von Core-Dependencies
-- **Sprache:** UI und Domänensprache ist Deutsch — bleibt so
-- **DSGVO:** Alle Änderungen, die personenbezogene Daten betreffen, müssen DSGVO-konform bleiben
-- **Zielgruppe:** UI-Änderungen müssen für ältere, weniger technikaffine Nutzer verständlich sein — keine cleveren Tricks, klare Beschriftungen
-- **Kein Double-Opt-in (bewusst):** Anmeldungen gelten sofort, ohne Bestätigungslink – ein zusätzlicher Schritt wäre für die Zielgruppe eine Hürde. Akzeptiertes Risiko: Fremde können eine E-Mail-Adresse anmelden. Abgemildert durch Rate-Limiting, Honeypot und eine einheitliche Antwort, die bestehende Anmeldungen nicht verrät
-- **CSP ohne Nonces (bewusst, D-04):** Die Content-Security-Policy erlaubt in Produktion `script-src 'self' 'unsafe-inline'`, weil Next.js eigene Inline-Skripte einfügt und Nonces jede Seite dynamisch rendern müssten. Akzeptiert, solange es keine XSS-Senke gibt: kein `dangerouslySetInnerHTML`/`innerHTML`, kein aus Daten gebautes `href`/`src`, kein Rendern von gespeichertem HTML oder Markdown. Wer so etwas einführt, muss die Entscheidung neu treffen (Nonce-CSP über `src/proxy.ts`), denn dann hätte ein XSS-Fehler im Dashboard die vollen Export-Rechte der eingeloggten Person. `src/__tests__/security/csp-header.test.ts` hält den Stand fest
+- **Tech stack:** keep the existing stack (Next.js, Prisma, NextAuth, Tailwind), no replacement of core dependencies
+- **Language:** the UI is German and stays German; code, database, comments and developer docs are English (`docs/glossary.md`)
+- **GDPR:** every change that touches personal data must stay GDPR-compliant
+- **Audience:** UI changes must be understandable for older, less tech-savvy users: no clever tricks, clear labels
+- **No double opt-in (deliberate):** signups count immediately, without a confirmation link, because an extra step would be a hurdle for the audience. Accepted risk: strangers can sign up someone else's email address. Mitigated by rate limiting, a honeypot and a uniform response that doesn't reveal existing signups
+- **CSP without nonces (deliberate, D-04):** in production the Content Security Policy allows `script-src 'self' 'unsafe-inline'`, because Next.js inserts its own inline scripts and nonces would force every page to render dynamically. Accepted as long as there is no XSS sink: no `dangerouslySetInnerHTML`/`innerHTML`, no `href`/`src` built from data, no rendering of stored HTML or Markdown. Whoever introduces one must revisit the decision (nonce CSP via `src/proxy.ts`), because an XSS bug in the dashboard would then have the full export rights of the logged-in person. `src/__tests__/security/csp-header.test.ts` records the current state
 <!-- GSD:project-end -->
 
 <!-- GSD:stack-start source:codebase/STACK.md -->
@@ -212,47 +213,36 @@ Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen 
 <!-- GSD:conventions-start source:CONVENTIONS.md -->
 ## Conventions
 
-## German Domain Language
-- `Aktion` — campaign action
-- `Anmeldung` — volunteer registration
-- `Wahlkreis` — electoral district
-- `Ansprechperson` — contact person
-- `Vorname` / `Nachname` — first / last name
-- `Datenschutz` — privacy consent
-- `Absage` — cancellation
-- `Abmeldung` — unsubscribe/deregistration
-- `Erinnerung` — reminder
-- `Aenderung` — change/modification
-- `Tageszeit` — time of day (filter)
-- `Uebersicht` — overview/summary
-- Umlaut-free spellings in code: `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`
-- Prisma schema and API response fields are English: `contactName`, `contactEmail`, `contactPhone`, `createdById`; request bodies and `src/lib/validators.ts` still use German keys (`ansprechpersonName`, …)
-- Error messages returned from API in German: `"Nicht autorisiert"`, `"Kein Zugriff"`, `"Aktion nicht gefunden"`, `"Serverfehler"`
+## Language
+- UI text is German: page content, labels, form errors, emails, Excel headers
+- Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names; the code that still has them (request bodies and `src/lib/validators.ts` with `ansprechpersonName`, …, email template functions, several components and lib modules) is listed in `src/__tests__/naming/german-baseline.json` and gets renamed
+- API error messages are English too: the page that shows an error writes its own German text. Today the API still returns German messages (`"Nicht autorisiert"`, `"Kein Zugriff"`, `"Aktion nicht gefunden"`, `"Serverfehler"`, the Zod messages in `src/lib/validators.ts`) that pages show as they are; they change with the remaining renames
+- Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
+- Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`
 - Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
 ## Naming Patterns
 - React page files: `page.tsx` (Next.js convention)
 - Route handler files: `route.ts`
 - Layout files: `layout.tsx`
-- Component files: PascalCase, descriptive German names — `AktionCard.tsx`, `AnmeldeFormular.tsx`, `FilterBar.tsx`
+- Component files: PascalCase, descriptive English names — `FilterBar.tsx`, `SelectionBar.tsx`
 - UI primitive files: PascalCase English — `Button.tsx`, `Input.tsx`, `Card.tsx`, `Badge.tsx`, `Dialog.tsx`, `Select.tsx`
 - Lib modules: lowercase kebab-free single word — `auth.ts`, `db.ts`, `email.ts`, `excel.ts`, `geocoding.ts`, `validators.ts`
 - Template file: `email-templates.ts` (hyphenated exception)
-- React components: PascalCase — `DashboardPage`, `EditAktionPage`, `AnmeldeFormular`
+- React components: PascalCase — `DashboardPage`, `FilterBar`
 - Event handlers: `handle` prefix — `handleSubmit`, `handleCancel`, `handleTouchStart`
 - Form update helpers: `updateForm`
 - Lib functions: camelCase verbs — `sendEmail`, `geocodeAddress`, `mockAuth`, `createRequest`
-- Email template functions: camelCase German names — `anmeldebestaetigungEmail`, `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`
+- Email template functions: camelCase with an `Email` suffix
 - camelCase throughout
-- German domain values use German names: `aktionen`, `anmeldungen`, `wahlkreise`, `teamIds`
 - Boolean states follow `is`/`has` pattern: `isAdmin`, `isExpanded`, `loading`, `saving`
 - Unused destructured variables: discarded with `_` — `const { password: _, ...user } = result`
-- `interface` for component props and plain data shapes — `ButtonProps`, `AktionInfo`, `SendEmailParams`
+- `interface` for component props and plain data shapes — `ButtonProps`, `SendEmailParams`
 - Named type aliases for union types — `ButtonVariant`, `ButtonSize`
-- `z.infer<typeof schema>` for Zod-derived types — `LoginInput`, `AktionInput`, `AnmeldungInput`
+- `z.infer<typeof schema>` for Zod-derived types — `LoginInput`
 - Interfaces are defined inline in the file where they are first used — except API responses: pages never declare their own interface for what a route returns, see "API response types"
 ## TypeScript Usage
 - `@/*` maps to `src/*` — used throughout: `import { auth } from "@/lib/auth"`, `import Button from "@/components/ui/Button"`
-- No `any`, tests included: type-aware ESLint (`no-unsafe-*`) rejects any `any` that flows into typed code. Request bodies are `unknown` until Zod parses them (`const body: unknown = await req.json()`), Prisma filters are `Prisma.AktionWhereInput` etc., external JSON (Nominatim) gets an interface for the fields that are read
+- No `any`, tests included: type-aware ESLint (`no-unsafe-*`) rejects any `any` that flows into typed code. Request bodies are `unknown` until Zod parses them (`const body: unknown = await req.json()`), Prisma filters are `Prisma.ActionWhereInput` etc., external JSON (Nominatim) gets an interface for the fields that are read
 - Tests use typed mocks instead of casts, see "Tests"
 - `token.sub!` — non-null assertion used once in NextAuth JWT callback
 ## Import Organization
@@ -287,7 +277,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## API Route Patterns
 ## Validation
 - One schema per entity: `loginSchema`, `userSchema`, `teamSchema`, `aktionSchema`, `anmeldungSchema`, `excelRowSchema`
-- Validation messages are in German: `"Bitte gib eine gültige E-Mail-Adresse ein"`, `"Titel muss mindestens 3 Zeichen lang sein"`
+- Validation messages are still German (`"Bitte gib eine gültige E-Mail-Adresse ein"`) and become English with the API error messages (see "Language")
 - Inferred TypeScript types exported alongside schemas: `type AktionInput = z.infer<typeof aktionSchema>`
 - Complex cross-field validation using `.refine()`: telefon or signalName must be present
 ## Error Handling
@@ -314,7 +304,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## Layers
 - Purpose: Unauthenticated volunteer-facing pages
 - Location: `src/app/(public)/`
-- Contains: Action listing, registration form, privacy policy, impressum
+- Contains: Action listing, registration form, privacy policy, imprint
 - Depends on: `src/app/api/actions`, `src/app/api/signups`, `src/app/api/districts`
 - Used by: End-users (volunteers)
 - Purpose: Expert (campaign team) action management
