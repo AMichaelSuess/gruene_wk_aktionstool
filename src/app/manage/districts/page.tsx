@@ -5,13 +5,9 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import { WAHLKREIS_LABEL, WAHLKREIS_LABEL_PLURAL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
 import PageHeader from "@/components/PageHeader";
+import { readJson, type AdminDistrict } from "@/lib/api";
 
-interface Wahlkreis {
-  id: string;
-  nummer: number;
-  name: string;
-  _count: { teams: number; aktionen: number };
-}
+type Wahlkreis = AdminDistrict;
 
 export default function WahlkreisePage() {
   const [wahlkreise, setWahlkreise] = useState<Wahlkreis[]>([]);
@@ -19,7 +15,7 @@ export default function WahlkreisePage() {
 
   useEffect(() => {
     fetch("/api/districts")
-      .then((r) => r.json())
+      .then((r) => readJson<Wahlkreis[]>(r))
       .then((data) => {
         setWahlkreise(data);
         setLoading(false);

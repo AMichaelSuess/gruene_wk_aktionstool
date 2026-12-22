@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { teamSchema } from "@/lib/validators";
@@ -7,7 +8,21 @@ import { logServerError } from "@/lib/audit";
 // Alle Teams. Fuer die Team-Auswahl bei Aktionen reichen ID und Name (Experts
 // duerfen Aktionen auch fremden Teams zuordnen, z. B. Themen-Team + Bezirks-Team);
 // Admins bekommen fuer die Verwaltung Wahlkreis und Anzahl Mitglieder/Aktionen.
-export async function GET() {
+const NAME_SELECT = { id: true, name: true } satisfies Prisma.TeamSelect;
+const ADMIN_INCLUDE = {
+  wahlkreis: true,
+  _count: { select: { members: true, aktionen: true } },
+} satisfies Prisma.TeamInclude;
+
+// Declared, because TypeScript would drop the admin list from an inferred
+// return type: it has every field of the other one (see src/lib/api.ts)
+type GetResponse = NextResponse<
+  | Prisma.TeamGetPayload<{ select: typeof NAME_SELECT }>[]
+  | Prisma.TeamGetPayload<{ include: typeof ADMIN_INCLUDE }>[]
+  | { error: string }
+>;
+
+export async function GET(): Promise<GetResponse> {
   const session = await auth();
   if (!session) {
     return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
@@ -15,17 +30,14 @@ export async function GET() {
 
   if (session.user.role !== "ADMIN") {
     const teams = await prisma.team.findMany({
-      select: { id: true, name: true },
+      select: NAME_SELECT,
       orderBy: { name: "asc" },
     });
     return NextResponse.json(teams);
   }
 
   const teams = await prisma.team.findMany({
-    include: {
-      wahlkreis: true,
-      _count: { select: { members: true, aktionen: true } },
-    },
+    include: ADMIN_INCLUDE,
     orderBy: { name: "asc" },
   });
 
@@ -39,7 +51,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body: unknown = await req.json();
     const validated = teamSchema.parse(body);
 
     const team = await prisma.team.create({

@@ -9,6 +9,7 @@ import SelectionBar from "@/components/SelectionBar";
 import Button from "@/components/ui/Button";
 import LadeFehler from "@/components/LadeFehler";
 import { ladeListe } from "@/lib/lade-liste";
+import type { District, PublicActionListItem } from "@/lib/api";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
 const AktionMap = dynamic(() => import("@/components/AktionMap"), {
@@ -20,29 +21,14 @@ const AktionMap = dynamic(() => import("@/components/AktionMap"), {
   ),
 });
 
-interface Aktion {
-  id: string;
-  titel: string;
-  beschreibung: string | null;
-  datum: string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  latitude: number | null;
-  longitude: number | null;
-  wahlkreis: { nummer: number; name: string } | null;
-  kategorie: string;
-  ansprechpersonName: string;
-  maxTeilnehmer: number | null;
-  status: string;
-  _count: { anmeldungen: number };
-}
+// Logged-in users get the full action, which has every public field too
+type Aktion = PublicActionListItem;
 
 function AktionenPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [aktionen, setAktionen] = useState<Aktion[]>([]);
-  const [wahlkreise, setWahlkreise] = useState<{ nummer: number; name: string }[]>([]);
+  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
   const [loading, setLoading] = useState(true);
   const [ladeFehler, setLadeFehler] = useState(false);
   // Erhoehen laedt die Liste neu ("Nochmal versuchen")
@@ -65,7 +51,7 @@ function AktionenPageInner() {
 
   useEffect(() => {
     // Ohne Wahlkreise fehlt nur dieser Filter, die Liste bleibt nutzbar
-    ladeListe<{ nummer: number; name: string }>("/api/districts")
+    ladeListe<District>("/api/districts")
       .then(setWahlkreise)
       .catch(() => {});
   }, []);

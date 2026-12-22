@@ -6,14 +6,8 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-
-interface WahlkreisDetail {
-  id: string;
-  nummer: number;
-  name: string;
-  _count: { teams: number; aktionen: number };
-}
 
 export default function EditWahlkreisPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -30,8 +24,8 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     fetch("/api/districts")
-      .then((r) => r.json())
-      .then((data: WahlkreisDetail[]) => {
+      .then((r) => readJson<AdminDistrict[]>(r))
+      .then((data) => {
         const wk = data.find((w) => w.id === id);
         if (wk) {
           setForm({ name: wk.name, nummer: String(wk.nummer) });
@@ -62,7 +56,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
     if (res.ok) {
       router.push("/manage/districts");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Speichern");
     }
 

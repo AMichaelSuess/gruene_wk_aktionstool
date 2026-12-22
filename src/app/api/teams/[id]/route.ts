@@ -14,7 +14,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   try {
     const { id: pathId } = await params;
     // The ID comes from the path, never from the body
-    const parsed = teamSchema.extend({ id: z.string().min(1) }).safeParse({ ...(await req.json()), id: pathId });
+    const parsed = teamSchema.extend({ id: z.string().min(1) }).safeParse({ ...((await req.json()) as Record<string, unknown>), id: pathId });
     if (!parsed.success) {
       return NextResponse.json({ error: "Validierungsfehler", details: parsed.error }, { status: 400 });
     }

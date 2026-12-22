@@ -15,22 +15,12 @@ import { WAHLKREIS_LABEL, wahlkreisIdFuerApi, wahlkreisOptionen } from "@/lib/wa
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
 import HeuteHinweis from "@/components/HeuteHinweis";
-
-interface Wahlkreis {
-  id: string;
-  nummer: number;
-  name: string;
-}
-
-interface Team {
-  id: string;
-  name: string;
-}
+import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
 
 export default function NewAktionPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const [wahlkreise, setWahlkreise] = useState<Wahlkreis[]>([]);
+  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -55,7 +45,7 @@ export default function NewAktionPage() {
 
   useEffect(() => {
     fetch("/api/districts")
-      .then((r) => r.json())
+      .then((r) => readJson<District[]>(r))
       .then(setWahlkreise);
   }, []);
 
@@ -64,8 +54,8 @@ export default function NewAktionPage() {
 
   useEffect(() => {
     fetch("/api/teams")
-      .then((r) => r.json())
-      .then((data: Team[]) => setTeams(data));
+      .then((r) => readJson<Team[]>(r))
+      .then((data) => setTeams(data));
   }, []);
 
   // Experts mit genau einem Team: eigenes Team ist vorausgewählt
@@ -103,7 +93,7 @@ export default function NewAktionPage() {
     if (res.ok) {
       router.push("/manage/actions");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Erstellen");
     }
     setLoading(false);

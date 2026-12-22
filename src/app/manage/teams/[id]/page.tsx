@@ -7,18 +7,13 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { WAHLKREIS_LABEL, formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
+import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-
-interface Wahlkreis {
-  id: string;
-  nummer: number;
-  name: string;
-}
 
 export default function EditTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const [wahlkreise, setWahlkreise] = useState<Wahlkreis[]>([]);
+  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,10 +25,10 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/teams").then((r) => r.json()),
-      fetch("/api/districts").then((r) => r.json()),
+      fetch("/api/teams").then((r) => readJson<AdminTeam[]>(r)),
+      fetch("/api/districts").then((r) => readJson<District[]>(r)),
     ]).then(([teams, wk]) => {
-      const team = teams.find((t: { id: string; name: string; wahlkreis: { id: string } | null }) => t.id === id);
+      const team = teams.find((t) => t.id === id);
       if (team) {
         setForm({
           name: team.name,
@@ -59,7 +54,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
     if (res.ok) {
       router.push("/manage/teams");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Speichern");
     }
 

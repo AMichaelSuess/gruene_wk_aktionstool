@@ -17,6 +17,14 @@ const MAX_BODY_BYTES = 32 * 1024;
 
 class AktionVollError extends Error {}
 
+type SignupOutcome = { aktionId: string; success: true } | { aktionId: string; error: string };
+
+// Declared, because TypeScript would drop the answer with results from an
+// inferred return type: the bot trap answer has a subset of its fields
+type PostResponse = NextResponse<
+  { message: string } | { message: string; results: SignupOutcome[] } | { error: string; details?: Error }
+>;
+
 interface AktionWithCount {
   id: string;
   titel: string;
@@ -58,7 +66,7 @@ function kalenderAnhaenge(aktionen: AktionWithCount[]) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest): Promise<PostResponse> {
   // Rate limiting
   if (isRateLimited(clientIp(req))) {
     return NextResponse.json(
@@ -83,7 +91,7 @@ export async function POST(req: NextRequest) {
     // An existing registration is answered exactly like a new one, so the
     // response does not reveal whether an email address is already
     // registered for an action (DSGVO: participation is political opinion).
-    const results = [];
+    const results: SignupOutcome[] = [];
     const successfulAktionen: Array<{ aktion: AktionWithCount; cancelToken: string }> = [];
     const existingAktionen: Array<{ aktion: AktionWithCount; cancelToken: string }> = [];
 

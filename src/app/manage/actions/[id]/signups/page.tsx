@@ -6,22 +6,10 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
+import { readJson, type ActionDetail, type ActionSignup, type PublicActionDetail } from "@/lib/api";
 
-interface Anmeldung {
-  id: string;
-  vorname: string;
-  nachname: string;
-  email: string;
-  telefon: string | null;
-  signalName: string | null;
-  createdAt: string;
-}
-
-interface Aktion {
-  titel: string;
-  datum: string;
-  startzeit: string;
-}
+type Anmeldung = ActionSignup;
+type Aktion = ActionDetail | PublicActionDetail;
 
 export default function AnmeldungenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -32,8 +20,8 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/actions/${id}/signups`).then((r) => r.json()),
-      fetch(`/api/actions/${id}`).then((r) => r.json()),
+      fetch(`/api/actions/${id}/signups`).then((r) => readJson<Anmeldung[]>(r)),
+      fetch(`/api/actions/${id}`).then((r) => readJson<Aktion>(r)),
     ]).then(([anm, akt]) => {
       setAnmeldungen(anm);
       setAktion(akt);

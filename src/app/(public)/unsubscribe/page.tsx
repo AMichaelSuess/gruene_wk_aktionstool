@@ -5,12 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-
-interface AktionInfo {
-  titel: string;
-  datum: string;
-  startzeit: string;
-}
+import { readJson, type SignupLookup } from "@/lib/api";
 
 type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";
 
@@ -21,7 +16,7 @@ function BestaetigenContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [status, setStatus] = useState<Status>(token ? "loading" : "invalid");
-  const [aktion, setAktion] = useState<AktionInfo | null>(null);
+  const [aktion, setAktion] = useState<SignupLookup | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -35,7 +30,7 @@ function BestaetigenContent() {
           setStatus(res.status === 404 || res.status === 400 ? "invalid" : "error");
           return;
         }
-        setAktion(await res.json());
+        setAktion(await readJson<SignupLookup>(res));
         setStatus("ready");
       })
       .catch(() => setStatus("error"));

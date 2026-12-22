@@ -115,8 +115,8 @@ export function convertDatumToISO(datum: string): string {
 
 export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
   const workbook = new ExcelJS.Workbook();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await workbook.xlsx.load(Buffer.from(buffer) as any);
+  // ExcelJS declares its own Buffer type, which the Node Buffer does not match
+  await workbook.xlsx.load(Buffer.from(buffer) as unknown as ExcelJS.Buffer);
   const sheet = workbook.worksheets[0];
 
   const headers: string[] = [];

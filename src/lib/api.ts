@@ -1,0 +1,91 @@
+/**
+ * Types of what the API routes send to the browser, derived from the route
+ * handlers themselves: `NextResponse.json(data)` carries the type of `data`,
+ * so a field renamed or removed in a route changes the type the page sees,
+ * and the compiler finds every page that still reads the old name.
+ *
+ * Pages import the named types below and read responses with `readJson`,
+ * never with a bare `res.json()` (which is `any`). The imports of route
+ * modules are type-only and vanish from the browser bundle.
+ */
+import type { NextResponse } from "next/server";
+import type { GET as getActions } from "@/app/api/actions/route";
+import type { GET as getAction } from "@/app/api/actions/[id]/route";
+import type { GET as getActionSignups } from "@/app/api/actions/[id]/signups/route";
+import type { POST as postImport } from "@/app/api/actions/import/route";
+import type { GET as getDistricts } from "@/app/api/districts/route";
+import type { GET as getMe } from "@/app/api/me/route";
+import type { GET as getMyTeams } from "@/app/api/me/teams/route";
+import type { POST as postSignups } from "@/app/api/signups/route";
+import type { POST as postSignupLookup } from "@/app/api/signups/lookup/route";
+import type { GET as getStatistics } from "@/app/api/statistics/route";
+import type { GET as getTeams } from "@/app/api/teams/route";
+import type { GET as getUsers } from "@/app/api/users/route";
+
+/** What JSON.stringify makes of a value: dates become ISO strings. */
+export type Jsonify<T> = T extends Date
+  ? string
+  : T extends readonly (infer U)[]
+    ? Jsonify<U>[]
+    : T extends object
+      ? { [K in keyof T]: Jsonify<T[K]> }
+      : T;
+
+// Every route handler signature is assignable to this
+type Handler = (...args: never[]) => unknown;
+type BodyOf<R> = R extends NextResponse<infer B> ? B : never;
+
+/** Every JSON body a route handler can send, as the browser receives it. */
+export type ApiBody<H extends Handler> = Jsonify<BodyOf<Awaited<ReturnType<H>>>>;
+/** The bodies of a successful response (everything but `{ error }`). */
+export type ApiData<H extends Handler> = Exclude<ApiBody<H>, { error: unknown }>;
+/** The error bodies (`{ error }`, after validation also `details`). */
+export type ApiError<H extends Handler> = Extract<ApiBody<H>, { error: unknown }>;
+
+/**
+ * `res.json()` with the type of what the route sends. For a route that can
+ * fail, check `res.ok` first and read the error with `ApiError<…>`.
+ */
+export async function readJson<T>(res: Response): Promise<T> {
+  return (await res.json()) as T;
+}
+
+// Actions. Logged-in users get the full action, everyone else (and the
+// public list) gets the public one without contact details.
+type ActionListBody = ApiData<typeof getActions>[number];
+export type ActionListItem = Extract<ActionListBody, { createdById: unknown }>;
+export type PublicActionListItem = Exclude<ActionListBody, { createdById: unknown }>;
+type ActionDetailBody = ApiData<typeof getAction>;
+export type ActionDetail = Extract<ActionDetailBody, { createdById: unknown }>;
+export type PublicActionDetail = Exclude<ActionDetailBody, { createdById: unknown }>;
+export type ActionSignup = ApiData<typeof getActionSignups>[number];
+// Excel import: without the field "import" the route only validates (preview)
+type ImportBody = ApiData<typeof postImport>;
+export type ImportPreview = Extract<ImportBody, { results: unknown }>;
+export type ImportDone = Exclude<ImportBody, { results: unknown }>;
+
+// Sign-ups (public)
+export type SignupResult = ApiData<typeof postSignups>;
+export type SignupLookup = ApiData<typeof postSignupLookup>;
+
+// Districts and teams: admins also get counts (and the team's district)
+type DistrictBody = ApiData<typeof getDistricts>[number];
+export type District = Exclude<DistrictBody, { _count: unknown }>;
+export type AdminDistrict = Extract<DistrictBody, { _count: unknown }>;
+type TeamBody = ApiData<typeof getTeams>[number];
+export type Team = Exclude<TeamBody, { _count: unknown }>;
+export type AdminTeam = Extract<TeamBody, { _count: unknown }>;
+
+// Users and own account
+export type MyTeam = ApiData<typeof getMyTeams>[number];
+// Admins get every user with all fields, experts the members of their teams
+type UserBody = ApiData<typeof getUsers>[number];
+export type TeamMember = Exclude<UserBody, { _count: unknown }>;
+export type AdminUser = Extract<UserBody, { _count: unknown }>;
+export type Me = ApiData<typeof getMe>;
+export type Statistics = ApiData<typeof getStatistics>;
+
+/** Error body of any route: every error response carries `error`. */
+export interface ErrorBody {
+  error?: string;
+}

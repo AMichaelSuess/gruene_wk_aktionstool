@@ -6,50 +6,62 @@ import { userSchema } from "@/lib/validators";
 import { ANONYM_DOMAIN } from "@/lib/anonym";
 import bcrypt from "bcryptjs";
 
-export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
-  }
-
-  // Expert*innen sehen aktive Mitglieder ihrer eigenen Teams (bei jeder Person nur
-  // die gemeinsamen Teams) und alle aktiven Admins als Ansprechpersonen.
-  // Bearbeiten bleibt Admins vorbehalten.
-  if (session.user.role !== "ADMIN") {
-    const teamIds = session.user.teamIds ?? [];
-    const members = await prisma.user.findMany({
-      where: {
-        active: true,
-        NOT: { email: { endsWith: ANONYM_DOMAIN } },
-        OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
+// Expert*innen sehen aktive Mitglieder ihrer eigenen Teams (bei jeder Person nur
+// die gemeinsamen Teams) und alle aktiven Admins als Ansprechpersonen.
+// Bearbeiten bleibt Admins vorbehalten.
+async function teamMembers(teamIds: string[]) {
+  const members = await prisma.user.findMany({
+    where: {
+      active: true,
+      NOT: { email: { endsWith: ANONYM_DOMAIN } },
+      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      active: true,
+      teams: {
+        where: { teamId: { in: teamIds } },
+        select: { team: { select: { id: true, name: true } } },
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        active: true,
-        teams: {
-          where: { teamId: { in: teamIds } },
-          select: { team: { select: { id: true, name: true } } },
-        },
-      },
-      orderBy: { name: "asc" },
-    });
-    return NextResponse.json(members.map((u) => ({ ...u, teams: u.teams.map((ut) => ut.team) })));
-  }
+    },
+    orderBy: { name: "asc" },
+  });
+  return members.map((u) => ({ ...u, teams: u.teams.map((ut) => ut.team) }));
+}
 
+async function allUsers() {
   const users = await prisma.user.findMany({
     where: { NOT: { email: { endsWith: ANONYM_DOMAIN } } },
     include: { teams: { include: { team: true } }, _count: { select: { aktionen: true } } },
     orderBy: { createdAt: "desc" },
   });
 
-  const sanitized = users.map(({ password: _, ...user }) => ({
+  return users.map(({ password: _, ...user }) => ({
     ...user,
     teams: user.teams.map((ut) => ut.team),
   }));
-  return NextResponse.json(sanitized);
+}
+
+// Declared, because TypeScript would drop the admin list from an inferred
+// return type: it has every field of the experts' one (see src/lib/api.ts)
+type GetResponse = NextResponse<
+  Awaited<ReturnType<typeof teamMembers>> | Awaited<ReturnType<typeof allUsers>> | { error: string }
+>;
+
+export async function GET(): Promise<GetResponse> {
+  const session = await auth();
+  if (!session) {
+    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+  }
+
+  if (session.user.role !== "ADMIN") {
+    return NextResponse.json(await teamMembers(session.user.teamIds ?? []));
+  }
+
+  return NextResponse.json(await allUsers());
 }
 
 export async function POST(req: NextRequest) {
@@ -59,7 +71,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body: unknown = await req.json();
     const validated = userSchema.parse(body);
 
     const existingUser = await prisma.user.findUnique({

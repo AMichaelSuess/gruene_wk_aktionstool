@@ -8,22 +8,10 @@ import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
+import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
 
-interface Team {
-  id: string;
-  name: string;
-}
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  active: boolean;
-  teams: Team[];
-  // Nur fuer Admins: Anzahl selbst angelegter Aktionen (entscheidet Loeschen vs. Anonymisieren)
-  _count?: { aktionen: number };
-}
+// Experts get the members of their teams, admins every user with more fields
+type User = TeamMember | AdminUser;
 
 // Admins haben ueber ihre Rolle Zugriff auf alle Teams
 function teamsText(user: User) {
@@ -58,7 +46,7 @@ export default function UsersPage() {
 
   useEffect(() => {
     fetch("/api/users")
-      .then((r) => r.json())
+      .then((r) => readJson<User[]>(r))
       .then((data) => {
         setUsers(data);
         setLoading(false);
@@ -72,7 +60,7 @@ export default function UsersPage() {
       body: JSON.stringify({ active: !user.active }),
     });
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       toast.error(data.error || "Der Status konnte nicht geändert werden.");
       return;
     }
@@ -88,7 +76,7 @@ export default function UsersPage() {
     setDeleting(false);
     setDeleteTarget(null);
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       toast.error(data.error || "Die Person konnte nicht gelöscht werden.");
       return;
     }
@@ -101,7 +89,7 @@ export default function UsersPage() {
     return <div className="text-gray-500">Lade Benutzer*innen...</div>;
   }
 
-  const anzahlAktionen = deleteTarget?._count?.aktionen ?? 0;
+  const anzahlAktionen = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.aktionen : 0;
 
   function renderActions(user: User, align: string) {
     return (

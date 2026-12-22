@@ -14,22 +14,9 @@ import KalenderEintragen from "@/components/KalenderEintragen";
 import LadeFehler from "@/components/LadeFehler";
 import Button from "@/components/ui/Button";
 import { ladeListe } from "@/lib/lade-liste";
+import type { PublicActionListItem } from "@/lib/api";
 
-interface Aktion {
-  id: string;
-  titel: string;
-  datum: string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  latitude: number | null;
-  longitude: number | null;
-  wahlkreis: { nummer: number; name: string } | null;
-  ansprechpersonName: string;
-  maxTeilnehmer: number | null;
-  status: string;
-  _count: { anmeldungen: number };
-}
+type Aktion = PublicActionListItem;
 
 function AnmeldenPageContent() {
   const searchParams = useSearchParams();

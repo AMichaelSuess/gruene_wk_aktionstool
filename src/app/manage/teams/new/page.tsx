@@ -7,24 +7,19 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { WAHLKREIS_LABEL, formatWahlkreis } from "@/lib/wahlkreis-label";
+import { readJson, type District, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
-
-interface Wahlkreis {
-  id: string;
-  nummer: number;
-  name: string;
-}
 
 export default function NewTeamPage() {
   const router = useRouter();
-  const [wahlkreise, setWahlkreise] = useState<Wahlkreis[]>([]);
+  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ name: "", wahlkreisId: "" });
 
   useEffect(() => {
     fetch("/api/districts")
-      .then((r) => r.json())
+      .then((r) => readJson<District[]>(r))
       .then(setWahlkreise);
   }, []);
 
@@ -42,7 +37,7 @@ export default function NewTeamPage() {
     if (res.ok) {
       router.push("/manage/teams");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Erstellen");
     }
     setLoading(false);

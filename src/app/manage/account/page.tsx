@@ -6,6 +6,7 @@ import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import PageHeader from "@/components/PageHeader";
+import { readJson, type ErrorBody, type Me } from "@/lib/api";
 
 const leeresPasswortFormular = { aktuellesPasswort: "", neuesPasswort: "", wiederholung: "" };
 
@@ -28,7 +29,7 @@ export default function KontoPage() {
 
   useEffect(() => {
     fetch("/api/me")
-      .then((r) => r.json())
+      .then((r) => readJson<Me>(r))
       .then((data) => {
         setName(data.name ?? "");
         setEmail(data.email ?? "");
@@ -50,7 +51,7 @@ export default function KontoPage() {
     setNameSaving(false);
 
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       setNameError(data.error || "Der Name konnte nicht gespeichert werden.");
       return;
     }
@@ -89,7 +90,7 @@ export default function KontoPage() {
     setSaving(false);
 
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       setError(data.error || "Das Passwort konnte nicht geändert werden.");
       return;
     }

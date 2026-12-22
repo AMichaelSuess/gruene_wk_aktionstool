@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createAktionenExcel, createAktionenTxt } from "@/lib/excel";
-import { KATEGORIE_VALUES, kategorieLabel } from "@/lib/kategorien";
+import { isKategorieValue, kategorieLabel } from "@/lib/kategorien";
 import { format, startOfDay, endOfDay, addDays, subDays, startOfWeek, endOfWeek, max } from "date-fns";
 import { de } from "date-fns/locale";
 import { TEAMS_INCLUDE, expertAktionWhere } from "@/lib/aktion-teams";
@@ -24,8 +25,7 @@ export async function GET(req: NextRequest) {
   const hidePast = searchParams.get("hidePast") === "true";
   const nurEigene = searchParams.get("mine") === "true";
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const where: any = {};
+  const where: Prisma.AktionWhereInput = {};
 
   if (session.user.role === "EXPERT") {
     // Team-Isolation: nur Aktionen der eigenen Teams oder selbst erstellte
@@ -44,20 +44,21 @@ export async function GET(req: NextRequest) {
 
   // Datums-Filter auf Prisma anwenden
   const now = new Date();
+  let datumFilter: { gte: Date; lte?: Date } | undefined;
   if (dateFilter === "heute") {
-    where.datum = {
+    datumFilter = {
       gte: startOfDay(now),
       lte: endOfDay(now),
     };
   } else if (dateFilter === "morgen") {
     const tomorrow = addDays(now, 1);
-    where.datum = {
+    datumFilter = {
       gte: startOfDay(tomorrow),
       lte: endOfDay(tomorrow),
     };
   } else if (dateFilter === "woche") {
     // weekStartsOn: 1 -> Montag
-    where.datum = {
+    datumFilter = {
       gte: startOfWeek(now, { weekStartsOn: 1 }),
       lte: endOfWeek(now, { weekStartsOn: 1 }),
     };
@@ -66,7 +67,10 @@ export async function GET(req: NextRequest) {
   // Vergangene ausblenden (aelter als 1 Tag), wie in der Dashboard-Liste
   if (hidePast) {
     const cutoff = startOfDay(subDays(now, 1));
-    where.datum = { ...(where.datum || {}), gte: where.datum?.gte ? max([where.datum.gte, cutoff]) : cutoff };
+    datumFilter = { ...datumFilter, gte: datumFilter ? max([datumFilter.gte, cutoff]) : cutoff };
+  }
+  if (datumFilter) {
+    where.datum = datumFilter;
   }
 
   // Status-Filter auf Prisma anwenden
@@ -79,7 +83,7 @@ export async function GET(req: NextRequest) {
     const kategorien = kategorie
       .split(",")
       .map((k) => k.trim())
-      .filter((k) => (KATEGORIE_VALUES as readonly string[]).includes(k));
+      .filter(isKategorieValue);
     if (kategorien.length > 0) {
       where.kategorie = { in: kategorien };
     }

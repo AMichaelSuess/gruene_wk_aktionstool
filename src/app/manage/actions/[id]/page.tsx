@@ -19,24 +19,21 @@ import {
 import TeamAuswahl from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
 import HeuteHinweis from "@/components/HeuteHinweis";
-
-interface Wahlkreis {
-  id: string;
-  nummer: number;
-  name: string;
-}
-
-interface Team {
-  id: string;
-  name: string;
-}
+import {
+  readJson,
+  type ActionDetail,
+  type District,
+  type ErrorBody,
+  type PublicActionDetail,
+  type Team,
+} from "@/lib/api";
 
 export default function EditAktionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
-  const [wahlkreise, setWahlkreise] = useState<Wahlkreis[]>([]);
+  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,13 +59,14 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/actions/${id}`).then((r) => r.json()),
-      fetch("/api/districts").then((r) => r.json()),
-      fetch("/api/teams").then((r) => r.json()),
+      // Without access to the action the route sends the public view, without contact details
+      fetch(`/api/actions/${id}`).then((r) => readJson<ActionDetail | PublicActionDetail>(r)),
+      fetch("/api/districts").then((r) => readJson<District[]>(r)),
+      fetch("/api/teams").then((r) => readJson<Team[]>(r)),
     ]).then(([aktion, wk, tm]) => {
       setWahlkreise(wk);
       setTeams(tm);
-      setTeamIds((aktion.teams ?? []).map((t: Team) => t.id));
+      setTeamIds((aktion.teams ?? []).map((t) => t.id));
       setBisherigesDatum(aktion.datum.split("T")[0]);
       setForm({
         titel: aktion.titel,
@@ -80,8 +78,8 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
         wahlkreisId: aktion.wahlkreisId ?? ALLE_WAHLKREISE_WERT,
         kategorie: aktion.kategorie ?? "",
         ansprechpersonName: aktion.ansprechpersonName,
-        ansprechpersonEmail: aktion.ansprechpersonEmail,
-        ansprechpersonTelefon: aktion.ansprechpersonTelefon,
+        ansprechpersonEmail: "ansprechpersonEmail" in aktion ? aktion.ansprechpersonEmail : "",
+        ansprechpersonTelefon: "ansprechpersonTelefon" in aktion ? aktion.ansprechpersonTelefon : "",
         maxTeilnehmer: aktion.maxTeilnehmer?.toString() || "",
       });
       setLoading(false);
@@ -113,7 +111,7 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
     if (res.ok) {
       router.push("/manage/actions");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Speichern");
     }
     setSaving(false);

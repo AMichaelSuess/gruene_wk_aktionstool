@@ -82,6 +82,7 @@ Core entities in `prisma/schema.prisma`:
 - `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
+- `src/lib/api.ts` — types of every API response, derived from the route handlers, and `readJson`
 - `src/lib/theme.ts` — active visual theme (from `NEXT_PUBLIC_THEME`): logo, campaign hero, map marker, email palette
 
 ### Theming
@@ -91,6 +92,12 @@ The UI is themed. `NEXT_PUBLIC_THEME` (build time) selects `brutalist` (default,
 ### Authorization Pattern
 
 Role checks happen at the API route level. Experts can only access their own team's data (team isolation). The middleware at `src/proxy.ts` (exported as `middleware`) handles route protection — it proxies auth checks rather than directly importing NextAuth (due to Edge runtime constraints).
+
+### API Response Types
+
+Pages never declare the shape of a response themselves. `src/lib/api.ts` derives it from the route handler (`ApiData<typeof GET>`: the body `NextResponse.json()` was given, with `Date` as `string`) and names it (`ActionDetail`, `AdminTeam`, …); pages read the response with `readJson<ActionDetail>(res)`. A field renamed or removed in a route is then a compile error in every page that reads it.
+
+A route that sends different shapes (public vs. full action, admin vs. expert list) must declare its return type as a union of named variants, derived from the Prisma query (`Prisma.AktionGetPayload<{ include: typeof INCLUDE }>`) or from the function that builds the variant. Otherwise TypeScript drops every inferred variant that has all fields of another one, and the full variant vanishes. `src/lib/api.ts` splits the variants with `Extract`/`Exclude` on a field only the richer one has.
 
 ### Cron Jobs
 
@@ -235,12 +242,10 @@ Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen 
 - `interface` for component props and plain data shapes — `ButtonProps`, `AktionInfo`, `SendEmailParams`
 - Named type aliases for union types — `ButtonVariant`, `ButtonSize`
 - `z.infer<typeof schema>` for Zod-derived types — `LoginInput`, `AktionInput`, `AnmeldungInput`
-- Interfaces are defined inline in the file where they are first used (no separate type files)
-- Local interfaces use German domain field names matching Prisma schema exactly
+- Interfaces are defined inline in the file where they are first used — except API responses: pages never declare their own interface for what a route returns, see "API response types"
 ## TypeScript Usage
 - `@/*` maps to `src/*` — used throughout: `import { auth } from "@/lib/auth"`, `import Button from "@/components/ui/Button"`
-- Avoid. When unavoidable (dynamic Prisma `where` objects, form body destructuring), suppress with inline comment:
-- There are 4 such suppressions in the codebase, all in API route handlers for Prisma `where` objects.
+- No `any` outside the tests: type-aware ESLint (`no-unsafe-*`) rejects any `any` that flows into typed code. Request bodies are `unknown` until Zod parses them (`const body: unknown = await req.json()`), Prisma filters are `Prisma.AktionWhereInput` etc., external JSON (Nominatim) gets an interface for the fields that are read
 - `as unknown as ReturnType<typeof vi.fn>` — used in tests to type-check mocked Prisma methods
 - `as any` — used for route handler params in tests (`req as any`)
 - `token.sub!` — non-null assertion used once in NextAuth JWT callback
@@ -255,7 +260,8 @@ Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen 
 - `const [saving, setSaving] = useState(false)` — submit-specific loading
 - Render guard: `if (loading) return <div>Lade...</div>`
 - Client-side `useEffect` + `fetch` — no React Query or SWR
-- Multiple parallel fetches: `Promise.all([fetch(...), fetch(...)])`
+- Read every response with `readJson<T>(res)` and a type from `src/lib/api.ts`, never `res.json()` (enforced by ESLint in pages and components); error bodies with `readJson<ErrorBody>(res)`
+- Multiple parallel fetches: `Promise.all([fetch(...).then((r) => readJson<A>(r)), …])`
 ## Styling & Theming
 All UI must work in every theme. See `docs/design/theming.md` for the token table and component class patterns.
 - **Never hard-code theme-specific styling:** no hex colors, `border-black`, `border-2`, `uppercase`/`tracking-wide`, `rounded-<size>` or arbitrary `shadow-[…]` in components.

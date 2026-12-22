@@ -8,11 +8,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_HINWEIS } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
-
-interface Team {
-  id: string;
-  name: string;
-}
+import { readJson, type ErrorBody, type Team } from "@/lib/api";
 
 export default function NewUserPage() {
   const router = useRouter();
@@ -30,7 +26,7 @@ export default function NewUserPage() {
 
   useEffect(() => {
     fetch("/api/teams")
-      .then((r) => r.json())
+      .then((r) => readJson<Team[]>(r))
       .then(setTeams);
   }, []);
 
@@ -58,7 +54,7 @@ export default function NewUserPage() {
     if (res.ok) {
       router.push("/manage/users");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Erstellen");
     }
 

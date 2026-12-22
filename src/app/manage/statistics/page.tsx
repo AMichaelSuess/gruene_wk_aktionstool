@@ -5,19 +5,9 @@ import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
 import PageHeader from "@/components/PageHeader";
+import { readJson, type Statistics } from "@/lib/api";
 
-interface Stats {
-  totalAktionen: number;
-  totalAnmeldungenGesamt?: number;
-  totalAnmeldungen?: number;
-  pastAktionen: number;
-  upcomingAktionen: number;
-  abgesagteAktionen?: number;
-  anmeldungenByWahlkreis?: { wahlkreis: string; nummer: number | null; count: number }[];
-  staendeByTeam?: { team: string; count: number }[];
-  anmeldungenByTeam?: { team: string; count: number }[];
-  byKalenderwoche?: { kw: number; year: number; staende: number; anmeldungen: number }[];
-}
+type Stats = Statistics;
 
 export default function AdminPage() {
   // Expert*innen bekommen dieselbe Seite, die API liefert nur ihre Teams
@@ -27,7 +17,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     fetch("/api/statistics")
-      .then((r) => r.json())
+      .then((r) => readJson<Stats>(r))
       .then(setStats)
       .catch(console.error);
   }, []);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
@@ -15,7 +16,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   try {
     const { id } = await params;
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     // The ID comes from the path, never from the body
     const validated = userUpdateSchema.parse({ ...body, id });
 
@@ -29,8 +30,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       );
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const updateData: any = {};
+    const updateData: Prisma.UserUpdateInput = {};
     if (validated.name !== undefined) updateData.name = validated.name;
     if (validated.email !== undefined) updateData.email = validated.email;
     if (validated.role !== undefined) updateData.role = validated.role;

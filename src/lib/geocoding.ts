@@ -6,6 +6,13 @@ interface GeocodingResult {
   displayName: string;
 }
 
+/** The fields of a Nominatim search result this module reads (all strings in its JSON) */
+interface NominatimResult {
+  lat: string;
+  lon: string;
+  display_name: string;
+}
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const TIMEOUT_MS = 5000;
@@ -67,7 +74,7 @@ async function fetchGeocode(address: string): Promise<GeocodingResult | null> {
 
     if (!response.ok) return null;
 
-    const results = await response.json();
+    const results = (await response.json()) as NominatimResult[];
     if (results.length === 0) return null;
 
     return {

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { initialen } from "@/lib/initialen";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
 import { aktionSchema, bulkKategorieSchema } from "@/lib/validators";
-import { KATEGORIE_VALUES } from "@/lib/kategorien";
+import { isKategorieValue } from "@/lib/kategorien";
 import { geocodeAddress } from "@/lib/geocoding";
 import { hatBegonnen } from "@/lib/aktion-zeit";
 import { parseAktionIds } from "@/lib/filter-params";
@@ -28,8 +29,26 @@ function parseIsoDate(value: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const LIST_INCLUDE = {
+  wahlkreis: true,
+  _count: { select: { anmeldungen: true } },
+  teams: TEAMS_INCLUDE,
+} satisfies Prisma.AktionInclude;
+
+type ListAktion = ReturnType<typeof flattenTeams<Prisma.AktionGetPayload<{ include: typeof LIST_INCLUDE }>>>;
+
+// Public view: never expose the contact person's email/phone or internal user IDs.
+// The public pages only show the contact person's initials.
+function publicView({ ansprechpersonEmail: _e, ansprechpersonTelefon: _t, createdById: _c, ...publicAktion }: ListAktion) {
+  return { ...publicAktion, ansprechpersonName: initialen(publicAktion.ansprechpersonName) };
+}
+
+// Declared, because TypeScript would drop the full list from an inferred
+// return type: it has every field of the public one (see src/lib/api.ts)
+type GetResponse = NextResponse<ListAktion[] | ReturnType<typeof publicView>[] | { error: string }>;
+
 // GET: Public listing (active actions) or authenticated (team-filtered)
-export async function GET(req: NextRequest) {
+export async function GET(req: NextRequest): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
     return NextResponse.json(
       { error: "Zu viele Anfragen. Bitte versuche es spaeter erneut." },
@@ -50,13 +69,13 @@ export async function GET(req: NextRequest) {
   // Geteilter Link ("Mit dir geteilt"): nur diese Aktionen
   const geteilteIds = parseAktionIds(searchParams.get("actions"));
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let where: any = {};
+  let where: Prisma.AktionWhereInput = {};
+  const datumFilter: Prisma.DateTimeFilter = {};
 
   // Public: only active/changed, future actions
   if (!session || isPublic) {
     where.status = { in: ["AKTIV", "GEAENDERT"] };
-    where.datum = { gte: new Date(new Date().toISOString().split("T")[0]) };
+    datumFilter.gte = new Date(new Date().toISOString().split("T")[0]);
   } else if (session.user.role === "EXPERT") {
     where = expertAktionWhere(session.user);
   }
@@ -76,8 +95,9 @@ export async function GET(req: NextRequest) {
     if (wahlkreisNummern.length > 0) {
       // Aktionen fuer alle Wahlkreise (ohne Wahlkreis) gehoeren zu jedem Filter.
       // Als AND-Eintrag, weil `where` fuer Experts schon ein OR enthaelt.
+      const and = where.AND === undefined ? [] : Array.isArray(where.AND) ? where.AND : [where.AND];
       where.AND = [
-        ...(where.AND ?? []),
+        ...and,
         { OR: [{ wahlkreis: { nummer: { in: wahlkreisNummern } } }, { wahlkreisId: null }] },
       ];
     }
@@ -87,7 +107,7 @@ export async function GET(req: NextRequest) {
     const kategorien = kategorie
       .split(",")
       .map((k) => k.trim())
-      .filter((k) => (KATEGORIE_VALUES as readonly string[]).includes(k));
+      .filter(isKategorieValue);
     if (kategorien.length > 0) {
       where.kategorie = { in: kategorien };
     }
@@ -96,20 +116,19 @@ export async function GET(req: NextRequest) {
   // Invalid dates are ignored instead of making Prisma throw
   const von = parseIsoDate(datum);
   if (von) {
-    where.datum = { ...(where.datum || {}), gte: von };
+    datumFilter.gte = von;
     const bis = parseIsoDate(datumBis);
     if (bis) {
-      where.datum.lte = bis;
+      datumFilter.lte = bis;
     }
+  }
+  if (Object.keys(datumFilter).length > 0) {
+    where.datum = datumFilter;
   }
 
   const aktionen = await prisma.aktion.findMany({
     where,
-    include: {
-      wahlkreis: true,
-      _count: { select: { anmeldungen: true } },
-      teams: TEAMS_INCLUDE,
-    },
+    include: LIST_INCLUDE,
     orderBy: [{ datum: "asc" }, { startzeit: "asc" }],
   });
 
@@ -135,17 +154,8 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // Public view: never expose the contact person's email/phone or internal user IDs.
-  // The public pages only show the contact person's initials.
   if (!session || isPublic) {
-    return NextResponse.json(
-      filtered.map(
-        ({ ansprechpersonEmail: _e, ansprechpersonTelefon: _t, createdById: _c, ...publicAktion }) => ({
-          ...publicAktion,
-          ansprechpersonName: initialen(publicAktion.ansprechpersonName),
-        })
-      )
-    );
+    return NextResponse.json(filtered.map(publicView));
   }
 
   return NextResponse.json(filtered);
@@ -159,7 +169,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body: unknown = await req.json();
     const validated = aktionSchema.parse(body);
 
     // Geocode address if no coordinates provided
@@ -232,11 +242,10 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body: unknown = await req.json();
     const validated = bulkKategorieSchema.parse(body);
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const where: any = { id: { in: validated.ids } };
+    const where: Prisma.AktionWhereInput = { id: { in: validated.ids } };
 
     // Team-Isolation: EXPERT darf nur Aktionen seiner Teams oder selbst
     // angelegte umkategorisieren

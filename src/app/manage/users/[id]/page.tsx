@@ -9,20 +9,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_HINWEIS } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
-
-interface Team {
-  id: string;
-  name: string;
-}
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  active: boolean;
-  teams: Team[];
-}
+import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -46,10 +33,10 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/users").then((r) => r.json()),
-      fetch("/api/teams").then((r) => r.json()),
-    ]).then(([users, teams]: [User[], Team[]]) => {
-      const user = users.find((u: User) => u.id === id);
+      fetch("/api/users").then((r) => readJson<AdminUser[]>(r)),
+      fetch("/api/teams").then((r) => readJson<Team[]>(r)),
+    ]).then(([users, teams]) => {
+      const user = users.find((u) => u.id === id);
       if (user) {
         setForm({
           name: user.name,
@@ -100,7 +87,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     if (res.ok) {
       router.push("/manage/users");
     } else {
-      const data = await res.json();
+      const data = await readJson<ErrorBody>(res);
       setError(data.error || "Fehler beim Speichern");
     }
 

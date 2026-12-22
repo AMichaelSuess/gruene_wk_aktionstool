@@ -9,13 +9,9 @@ import TeamAuswahl from "@/components/TeamAuswahl";
 import { kategorieLabel } from "@/lib/kategorien";
 import { WAHLKREIS_LABEL_SHORT } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
+import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
 
-interface ValidationResult {
-  index: number;
-  row: Record<string, unknown>;
-  valid: boolean;
-  errors: string[];
-}
+type ValidationResult = ImportPreview["results"][number];
 
 interface ExcelUploadProps {
   teams: { id: string; name: string }[];
@@ -55,8 +51,8 @@ export default function ExcelUpload({
       body: formData,
     });
 
-    const data = await res.json();
-    setResults(data.results || []);
+    const data = await readJson<ImportPreview | ErrorBody>(res);
+    setResults("results" in data ? data.results : []);
     setUploading(false);
   }
 
@@ -104,13 +100,13 @@ export default function ExcelUpload({
 
     if (res.ok) {
       // Hinweis, wenn nicht alle Aktionen einen Kartenpunkt bekommen haben
-      const data = await res.json().catch(() => null);
-      if (data?.ohneKoordinaten > 0) toast.warning(data.message);
+      const data = await readJson<ImportDone>(res).catch(() => null);
+      if (data && data.ohneKoordinaten > 0) toast.warning(data.message);
       else toast.success(data?.message || "Der Import ist abgeschlossen.");
       router.push("/manage/actions");
     } else {
       // Begruendung vom Server anzeigen (z. B. unbekanntes Team), falls vorhanden
-      const data = await res.json().catch(() => null);
+      const data = await readJson<ErrorBody>(res).catch(() => null);
       toast.error("Der Import ist fehlgeschlagen.", { description: data?.error });
     }
     setImporting(false);

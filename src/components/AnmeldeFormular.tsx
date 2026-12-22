@@ -4,6 +4,7 @@ import { useState } from "react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
+import { readJson, type ErrorBody, type SignupResult } from "@/lib/api";
 
 // Shown on every success screen. The signup response deliberately does not say
 // whether someone was already registered (otherwise anyone could look that up).
@@ -128,14 +129,14 @@ export default function AnmeldeFormular({
         }),
       });
 
-      const data = await res.json();
       if (res.ok) {
+        const data = await readJson<SignupResult>(res);
         // Without results (bot trap answer) every selected action counts as done
-        const ergebnisse: AnmeldeErgebnis[] = Array.isArray(data.results)
-          ? data.results
-          : selectedIds.map((aktionId) => ({ aktionId, success: true }));
+        const ergebnisse: AnmeldeErgebnis[] =
+          "results" in data ? data.results : selectedIds.map((aktionId) => ({ aktionId, success: true }));
         onSuccess(ergebnisse);
       } else {
+        const data = await readJson<ErrorBody>(res);
         setError(data.error || "Fehler bei der Anmeldung");
       }
     } catch {

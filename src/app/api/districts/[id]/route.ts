@@ -13,7 +13,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   try {
     const { id } = await params;
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     // The ID comes from the path, never from the body
     const validated = wahlkreisUpdateSchema.parse({ ...body, id });
 

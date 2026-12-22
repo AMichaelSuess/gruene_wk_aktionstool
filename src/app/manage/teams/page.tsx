@@ -6,14 +6,10 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { WAHLKREIS_LABEL, formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
+import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
-interface Team {
-  id: string;
-  name: string;
-  wahlkreis: { id: string; nummer: number; name: string } | null;
-  _count: { members: number; aktionen: number };
-}
+type Team = AdminTeam;
 
 export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -22,7 +18,7 @@ export default function TeamsPage() {
 
   useEffect(() => {
     fetch("/api/teams")
-      .then((r) => r.json())
+      .then((r) => readJson<Team[]>(r))
       .then((data) => {
         setTeams(data);
         setLoading(false);
@@ -38,7 +34,7 @@ export default function TeamsPage() {
       setTeams((prev) => prev.filter((t) => t.id !== id));
       toast.success(`„${name}“ wurde gelöscht.`);
     } else {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       toast.error(data.error || "Das Team konnte nicht gelöscht werden.");
     }
   }

@@ -19,6 +19,12 @@ export const KATEGORIEN: KategorieConfig[] = [
 
 export const KATEGORIE_VALUES = ["HAUSTUER", "FLYERN", "INFOSTAND", "PLAKATIEREN", "DISKUSSION", "SONSTIGES"] as const;
 
+export type KategorieValue = (typeof KATEGORIE_VALUES)[number];
+
+export function isKategorieValue(value: unknown): value is KategorieValue {
+  return KATEGORIE_VALUES.some((k) => k === value);
+}
+
 export function kategorieLabel(value: string | null | undefined): string {
   if (!value) return "";
   const found = KATEGORIEN.find((k) => k.value === value);

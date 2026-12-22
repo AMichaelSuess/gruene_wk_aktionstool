@@ -8,6 +8,7 @@ import AnmeldeFormular, {
   type AnmeldeErgebnis,
 } from "@/components/AnmeldeFormular";
 import KalenderEintragen from "@/components/KalenderEintragen";
+import { readJson, type ActionDetail, type PublicActionDetail } from "@/lib/api";
 
 export default function EmbedAktionPage() {
   const params = useParams();
@@ -34,7 +35,7 @@ export default function EmbedAktionPage() {
     if (!aktionId) return;
 
     fetch(`/api/actions/${aktionId}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? readJson<ActionDetail | PublicActionDetail>(res) : null))
       .then((data) => {
         if (data?.titel) setAktionTitle(data.titel);
         if (data?.beschreibung) setBeschreibung(data.beschreibung);

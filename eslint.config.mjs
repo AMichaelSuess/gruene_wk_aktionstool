@@ -16,6 +16,35 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // No `any` may flow unchecked into typed code, e.g. a parsed request body
+    // or an untyped response. Tests follow once their mocks are typed.
+    files: ["**/*.ts", "**/*.tsx"],
+    ignores: ["src/__tests__/**"],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/no-unsafe-argument": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+    },
+  },
+  {
+    // `res.json()` is `any` and the lint rules above miss it in `.then(setX)`
+    files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name='json'][arguments.length=0]",
+          message: "Read responses with readJson<…>() and a type from src/lib/api.ts.",
+        },
+      ],
+    },
+  },
+  {
     // Loosely typed mocks (`req as any`, `Function`) are fine in tests.
     files: ["src/__tests__/**"],
     rules: {

@@ -10,30 +10,13 @@ import { toast, useToastLift } from "@/components/ui/Toaster";
 import Select from "@/components/ui/Select";
 import { format, isToday, isTomorrow, isThisWeek } from "date-fns";
 import { de } from "date-fns/locale";
-import { KATEGORIEN, kategorieLabel } from "@/lib/kategorien";
+import { KATEGORIEN, isKategorieValue, kategorieLabel, type KategorieValue } from "@/lib/kategorien";
 import PageHeader from "@/components/PageHeader";
 import LinkTeilenButton from "@/components/LinkTeilenButton";
+import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
 
-interface Aktion {
-  id: string;
-  titel: string;
-  datum: string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  status: string;
-  kategorie: string;
-  wahlkreis: { nummer: number; name: string } | null;
-  teams: { id: string; name: string }[];
-  _count: { anmeldungen: number };
-  maxTeilnehmer: number | null;
-  createdById: string;
-}
-
-interface TeamOption {
-  id: string;
-  name: string;
-}
+type Aktion = ActionListItem;
+type TeamOption = Team | MyTeam;
 
 type DateFilter = "alle" | "heute" | "morgen" | "woche";
 
@@ -70,18 +53,22 @@ function filterStorageKey(userId: string) {
   return `dashboard-filter:${userId}`;
 }
 
+function isDateFilter(value: unknown): value is DateFilter {
+  return DATE_FILTERS.some((f) => f === value);
+}
+
 function loadFilters(userId: string): Partial<Filters> {
   try {
     const raw = localStorage.getItem(filterStorageKey(userId));
     if (!raw) return {};
-    const data = JSON.parse(raw);
+    const data = JSON.parse(raw) as Partial<Record<keyof Filters, unknown>>;
     const result: Partial<Filters> = {};
-    if (DATE_FILTERS.includes(data.dateFilter)) result.dateFilter = data.dateFilter;
+    if (isDateFilter(data.dateFilter)) result.dateFilter = data.dateFilter;
     if (typeof data.activeOnly === "boolean") result.activeOnly = data.activeOnly;
     if (typeof data.hidePast === "boolean") result.hidePast = data.hidePast;
     if (Array.isArray(data.kategorieFilter)) {
-      result.kategorieFilter = data.kategorieFilter.filter((k: unknown) =>
-        KATEGORIEN.some((kat) => kat.value === k)
+      result.kategorieFilter = data.kategorieFilter.filter(
+        (k: unknown): k is string => typeof k === "string" && KATEGORIEN.some((kat) => kat.value === k)
       );
     }
     if (typeof data.teamFilter === "string") result.teamFilter = data.teamFilter;
@@ -134,7 +121,7 @@ export default function DashboardPage() {
 
   // Mehrfachauswahl fuer die Bulk-Umkategorisierung
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkKategorie, setBulkKategorie] = useState("");
+  const [bulkKategorie, setBulkKategorie] = useState<KategorieValue | "">("");
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
   const bulkBarRef = useRef<HTMLDivElement>(null);
@@ -142,7 +129,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetch("/api/actions")
-      .then((r) => r.json())
+      .then((r) => readJson<Aktion[]>(r))
       .then((data) => {
         setAktionen(data);
         setLoading(false);
@@ -153,8 +140,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!session) return;
     fetch(isAdmin ? "/api/teams" : "/api/me/teams")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data: TeamOption[]) => {
+      .then((r) => (r.ok ? readJson<TeamOption[]>(r) : []))
+      .then((data) => {
         setTeams(data.map((t) => ({ id: t.id, name: t.name })));
         setTeamsLoaded(true);
       });
@@ -298,7 +285,7 @@ export default function DashboardPage() {
     setBulkConfirm(false);
 
     if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
+      const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
       toast.error(data.error || "Die Kategorie konnte nicht geändert werden.");
       return;
     }
@@ -558,7 +545,7 @@ export default function DashboardPage() {
               <Select
                 label="Art der Aktion ändern in"
                 value={bulkKategorie}
-                onChange={(e) => setBulkKategorie(e.target.value)}
+                onChange={(e) => setBulkKategorie(isKategorieValue(e.target.value) ? e.target.value : "")}
                 options={KATEGORIEN}
                 placeholder="Bitte wählen"
               />

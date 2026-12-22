@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { initialen } from "@/lib/initialen";
@@ -27,10 +28,26 @@ import {
 // Rate limiting for public GET endpoint (SEC-05)
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute, detail endpoint
 
+const DETAIL_INCLUDE = {
+  wahlkreis: true,
+  teams: TEAMS_INCLUDE,
+  _count: { select: { anmeldungen: true } },
+} satisfies Prisma.AktionInclude;
+
+type DetailAktion = ReturnType<typeof flattenTeams<Prisma.AktionGetPayload<{ include: typeof DETAIL_INCLUDE }>>>;
+
+function publicView({ ansprechpersonEmail: _e, ansprechpersonTelefon: _t, createdById: _c, ...publicAktion }: DetailAktion) {
+  return { ...publicAktion, ansprechpersonName: initialen(publicAktion.ansprechpersonName) };
+}
+
+// Declared, because TypeScript would drop the full action from an inferred
+// return type: it has every field of the public one (see src/lib/api.ts)
+type GetResponse = NextResponse<DetailAktion | ReturnType<typeof publicView> | { error: string }>;
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
     return NextResponse.json(
       { error: "Zu viele Anfragen. Bitte versuche es spaeter erneut." },
@@ -42,11 +59,7 @@ export async function GET(
 
   const found = await prisma.aktion.findUnique({
     where: { id },
-    include: {
-      wahlkreis: true,
-      teams: TEAMS_INCLUDE,
-      _count: { select: { anmeldungen: true } },
-    },
+    include: DETAIL_INCLUDE,
   });
 
   if (!found) {
@@ -64,16 +77,7 @@ export async function GET(
       teams: aktion.teams.map((t) => ({ teamId: t.id })),
     });
   if (!darfBearbeiten) {
-    const {
-      ansprechpersonEmail: _e,
-      ansprechpersonTelefon: _t,
-      createdById: _c,
-      ...publicAktion
-    } = aktion;
-    return NextResponse.json({
-      ...publicAktion,
-      ansprechpersonName: initialen(publicAktion.ansprechpersonName),
-    });
+    return NextResponse.json(publicView(aktion));
   }
 
   return NextResponse.json(aktion);
@@ -106,7 +110,7 @@ export async function PUT(
   }
 
   try {
-    const body = await req.json();
+    const body: unknown = await req.json();
     // Gespeichert als Mitternacht UTC des Kalendertags
     const bisherigesDatum = existing.datum.toISOString().slice(0, 10);
     const validated = aktionUpdateSchema(bisherigesDatum).parse(body);

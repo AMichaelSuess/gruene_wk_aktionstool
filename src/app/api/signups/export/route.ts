@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -19,23 +20,26 @@ export async function GET(req: NextRequest) {
   const wahlkreisId = searchParams.get("districtId");
   const teamId = searchParams.get("teamId");
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const where: any = {};
+  const where: Prisma.AnmeldungWhereInput = {};
 
   if (aktionId) {
     where.aktionId = aktionId;
   }
 
+  let aktionWhere: Prisma.AktionWhereInput | undefined;
   if (session.user.role === "EXPERT") {
     // Team-Isolation: nur Anmeldungen von Aktionen der eigenen Teams oder
     // selbst erstellter Aktionen
-    where.aktion = expertAktionWhere(session.user);
+    aktionWhere = expertAktionWhere(session.user);
   } else if (teamId) {
-    where.aktion = { ...(where.aktion || {}), teams: { some: { teamId } } };
+    aktionWhere = { teams: { some: { teamId } } };
   }
 
   if (wahlkreisId) {
-    where.aktion = { ...(where.aktion || {}), wahlkreisId };
+    aktionWhere = { ...aktionWhere, wahlkreisId };
+  }
+  if (aktionWhere) {
+    where.aktion = aktionWhere;
   }
 
   const anmeldungen = await prisma.anmeldung.findMany({
