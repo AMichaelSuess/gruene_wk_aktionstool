@@ -26,7 +26,7 @@ Values are the official hex codes from the campaign manual (page "Farbwerte").
 | Brief name | Value | Brief usage | Tokens |
 |---|---|---|---|
 | Weiß | `#FFFFFF` | Text on photos and dark backgrounds, background | `white`, card surfaces |
-| Gelbgrün | `#C8DA20` | Arrow element, backgrounds | `accent`, `warning`, `highlight`, `cta-hover`, `focus-chrome`, `focus-bar` |
+| "Gelbgrün" | `#C8DA20` | Arrow element, backgrounds | `accent`, `warning`, `highlight`, `cta-hover`, `focus-chrome`, `focus-bar` |
 | Emerald | `#003C40` | Backgrounds | `primary`, `focus` |
 | Emerald, lighter | `#004C50` | Arrow element on emerald | `primary-hover`, `success` |
 | Emerald, darker | `#002D2D` | Text, website menu | `chrome`, `ink`, `bar`, `cta-ink`, `highlight-ink` |

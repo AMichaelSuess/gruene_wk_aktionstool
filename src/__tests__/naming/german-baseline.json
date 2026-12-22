@@ -3,17 +3,5 @@
   "identifiers": {},
   "comments": {},
   "testTitles": {},
-  "docs": {
-    "README.md": 55,
-    "docs/DEPLOYMENT.md": 102,
-    "docs/assessments/security/security-assessment-2026-11-17.md": 2,
-    "docs/assessments/security/security-assessment-2026-11-18.md": 1,
-    "docs/configuration.md": 72,
-    "docs/deployment/coolify-deployment.md": 211,
-    "docs/deployment/image-maintenance.md": 57,
-    "docs/design/theme-brutalist.md": 1,
-    "docs/design/theme-emerald.md": 1,
-    "docs/design/theming.md": 1,
-    "docs/embedding.md": 5
-  }
+  "docs": {}
 }

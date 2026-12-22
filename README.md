@@ -1,107 +1,107 @@
 # Aktionskoordination
 
-Web-App zur Koordination von Wahlkampf-Aktionen für Kreisverbände von BÜNDNIS 90/DIE GRÜNEN. Freiwillige finden Aktionen auf einer öffentlichen Seite mit Karte und melden sich ohne Konto an. Expert\*innen planen Aktionen ihrer Teams im internen Bereich, Admins verwalten Teams, Benutzer\*innen und Wahlkreise.
+Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNEN. Volunteers find actions on a public page with a map and sign up without an account. Experts plan their teams' actions in the internal area; admins manage teams, users and districts.
 
-> **Fork von [maassfm/gruene_wk_aktionstool](https://github.com/maassfm/gruene_wk_aktionstool)**, dem Aktionstool von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Der Fork wird unter anderem für die OBM-Wahl Leipzig 2027 eingesetzt. Allgemeine Fehlerbehebungen und Funktionen werden als Pull Request an das Original zurückgegeben.
+> **Fork of [maassfm/gruene_wk_aktionstool](https://github.com/maassfm/gruene_wk_aktionstool)**, the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Among other things, the fork is used for the Leipzig OBM election 2027. General bug fixes and features are contributed back to the original as pull requests.
 
-## Funktionen
+## Features
 
-- **Öffentliche Aktionsübersicht** mit Karte, Filtern (Wahlkreis, Datum, Tageszeit) und Sammelanmeldung für mehrere Aktionen
-- **Anmeldung ohne Konto**, DSGVO-konform, mit Honeypot und Rate-Limiting; Abmeldung über den Link in der Bestätigungs-E-Mail
-- **„Meine Aktionen“**: Freiwillige lassen sich ihre Anmeldungen per E-Mail schicken
-- **Interner Bereich** für Expert*innen und Admins: Aktionen anlegen, ändern, absagen, filtern und exportieren (Excel, Signal-Text)
-- **Excel-Import** mit Vorlage, Vorschau, Validierung und Geocoding
-- **Teams und Wahlkreise**: Eine Aktion kann mehreren Teams gehören (z. B. Themen- und Ortsteam); Expert*innen sehen Aktionen, Anmeldungen und Statistik ihrer Teams
-- **E-Mails** an Freiwillige (Bestätigung, Änderung, Absage, Erinnerung am Vorabend) und eine tägliche Übersicht an Ansprechpersonen
-- **Datensparsamkeit**: Anmeldedaten werden 72 Stunden nach der Aktion gelöscht, Statistik bleibt anonym erhalten
-- **Iframe-Einbettung** einzelner Anmeldeformulare auf der Website des Kreisverbands
+- **Public action overview** with a map, filters (district, date, time of day) and signing up for several actions at once
+- **Signup without an account**, GDPR-compliant, with a honeypot and rate limiting; unsubscribe via the link in the confirmation email
+- **"Meine Aktionen"**: volunteers can have their signups sent to them by email
+- **Internal area** for experts and admins: create, change, cancel, filter and export actions (Excel, Signal text)
+- **Excel import** with template, preview, validation and geocoding
+- **Teams and districts**: an action can belong to several teams (e.g. a topic team and a local team); experts see the actions, signups and statistics of their teams
+- **Emails** to volunteers (confirmation, change, cancellation, reminder the evening before) and a daily summary to contacts
+- **Data minimization**: signup data is deleted 72 hours after the action, statistics are kept anonymously
+- **Iframe embedding** of individual signup forms on the chapter's website
 
-## Unterschiede zum Original
+## Differences from the original
 
-**Funktionen**
-- Aktionen können mehreren Teams gehören; Admins können Aktionen jedem oder keinem Team zuordnen
-- Eine gemeinsame Aktionsliste mit Filtern (werden gemerkt), Export und Löschen; Absagen (mit E-Mail an die Angemeldeten) ist vom Löschen getrennt
-- Expert*innen sehen Statistik und Mitglieder ihrer Teams; alle können Name und Passwort selbst ändern
-- Kategorien „Flyern“, „Infostand“, „Plakatieren“ und „Diskussion“ statt „Straße“
-- Aktionen für alle Wahlkreise (z. B. zentrale Wahlparty), die bei jedem Wahlkreis-Filter erscheinen
-- E-Mails mit Textteil und antippbaren Telefonnummern
-- Bestätigungsdialoge vor dem Löschen, Rückmeldungen als Toasts
-- Karte auf Touch-Geräten mit zwei Fingern verschieben, damit sich die Seite mit einem Finger scrollen lässt
+**Features**
+- Actions can belong to several teams; admins can assign actions to any team or to none
+- One shared action list with filters (which are remembered), export and deletion; cancelling (with an email to those signed up) is separate from deleting
+- Experts see the statistics and members of their teams; everyone can change their own name and password
+- Categories "Flyern", "Infostand", "Plakatieren" and "Diskussion" instead of "Straße"
+- Actions for all districts (e.g. a central election party) that appear under every district filter
+- Emails with a text part and tappable phone numbers
+- Confirmation dialogs before deleting, feedback as toasts
+- On touch devices the map is moved with two fingers, so the page can be scrolled with one finger
 
-**Anpassbar ohne Code-Änderung**
-- Zwei Themes per `NEXT_PUBLIC_THEME`: `brutalist` (Grüne CI, Standard) und `emerald` (Leipziger OBM-Kampagne)
-- Bezeichnung der Gebiete („Stadtbezirk“ statt „Wahlkreis“), Gebiete ohne Nummern, Kartenausschnitt, Kachelserver der Karte, Geocoding-Stadt
-- Kontaktformular der Datenschutzbeauftragten statt E-Mail und Telefon
+**Customizable without code changes**
+- Two themes via `NEXT_PUBLIC_THEME`: `brutalist` (Grüne CI, default) and `emerald` (Leipzig OBM campaign)
+- Name of the areas ("Stadtbezirk" instead of "Wahlkreis"), areas without numbers, map section, tile server of the map, geocoding city
+- Contact form of the data protection officer instead of email and phone
 
-**Sicherheit und Datenschutz** – drei Sicherheitsprüfungen im November 2026 ([Berichte](docs/assessments/security/)), die Befunde sind behoben:
-- Login-Sperre nach Fehlversuchen, Rate-Limits und Größengrenzen für alle öffentlichen Endpunkte
-- Prüfung der Herkunft bei ändernden API-Anfragen, HSTS, strengere Content-Security-Policy
-- Passwörter mit mindestens 12 Zeichen; eine Passwortänderung beendet alle Sitzungen
-- Öffentliche Aktionsdaten ohne Kontaktdaten der Ansprechpersonen; Team-Trennung für Expert*innen verschärft
-- Das Anmeldeformular verrät nicht, ob eine Adresse schon angemeldet ist; Abmelden erfordert einen Klick
-- Kartenkacheln vom OpenStreetMap-Server der FOSSGIS e.V. in der EU statt von tile.openstreetmap.org (Großbritannien); die Datenschutzerklärung nennt den Kartenanbieter
-- Audit-Log für Exporte, Kontoänderungen, Löschungen und fehlgeschlagene Logins; E-Mail-Logs werden nach 7 Tagen gelöscht
+**Security and privacy**: three security assessments in November 2026 ([reports](docs/assessments/security/)); the findings are fixed:
+- Login lockout after failed attempts, rate limits and size limits for all public endpoints
+- Origin check for API requests that change data, HSTS, stricter Content Security Policy
+- Passwords with at least 12 characters; a password change ends all sessions
+- Public action data without the contact details of the contacts; team isolation for experts tightened
+- The signup form doesn't reveal whether an address is already signed up; unsubscribing requires a click
+- Map tiles from the OpenStreetMap server of FOSSGIS e.V. in the EU instead of tile.openstreetmap.org (United Kingdom); the privacy policy names the map provider
+- Audit log for exports, account changes, deletions and failed logins; email logs are deleted after 7 days
 
-**Betrieb und Qualität**
-- Docker-Image für [Coolify](docs/deployment/coolify-deployment.md) mit Health-Endpunkt
-- Bootstrap-Skript für neue Produktionsdatenbanken (statt Seed mit Demo-Konten)
-- Pflichtkonfiguration wird beim Start geprüft
-- Playwright-End-to-End-Tests zusätzlich zu den Vitest-Tests; die Tests laufen im Docker-Build
-- REST-artige API-Pfade auf Englisch (`/api/actions`, `/api/signups`, …), aktuelle Abhängigkeiten, Dependabot
+**Operations and quality**
+- Docker image for [Coolify](docs/deployment/coolify-deployment.md) with a health endpoint
+- Bootstrap script for new production databases (instead of the seed with demo accounts)
+- Required configuration is checked at startup
+- Playwright end-to-end tests in addition to the Vitest tests; the tests run in the Docker build
+- REST-style API paths in English (`/api/actions`, `/api/signups`, …), current dependencies, Dependabot
 
-## Für andere Kreisverbände
+## For other chapters
 
-Name, Adressen, Datenschutzangaben, Wahlkreise, Kartenausschnitt und Theme werden über Umgebungsvariablen gesetzt – der Code bleibt unverändert. Ohne Angaben gelten die Werte von Berlin-Mitte.
+Name, addresses, privacy details, districts, map section and theme are set through environment variables; the code stays unchanged. Without them, the values of Berlin-Mitte apply.
 
-- Alle Variablen: [docs/configuration.md](docs/configuration.md) und [`.env.example`](.env.example)
-- Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (enthält eine vollständige Beispielkonfiguration für Leipzig)
+- All variables: [docs/configuration.md](docs/configuration.md) and [`.env.example`](.env.example)
+- Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (contains a complete example configuration for Leipzig)
 
-## Lokale Entwicklung
+## Local development
 
-Voraussetzungen: Node.js 24 (siehe `.nvmrc`) und PostgreSQL.
+Requirements: Node.js 24 (see `.nvmrc`) and PostgreSQL.
 
 ```bash
 nvm use
 npm install
-cp .env.example .env          # DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL anpassen
-npx prisma migrate dev        # Datenbank anlegen
-npx prisma db seed            # Testdaten und Testkonten einspielen
-npm run dev -- -p 3200        # http://localhost:3200 (muss zu NEXTAUTH_URL passen)
+cp .env.example .env          # adjust DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
+npx prisma migrate dev        # create the database
+npx prisma db seed            # load test data and test accounts
+npm run dev -- -p 3200        # http://localhost:3200 (must match NEXTAUTH_URL)
 ```
 
-Ohne `SMTP_USER`/`SMTP_PASSWORD` werden keine E-Mails verschickt.
+Without `SMTP_USER`/`SMTP_PASSWORD` no emails are sent.
 
-| Rolle  | E-Mail                 | Passwort   |
+| Role   | Email                  | Password   |
 |--------|------------------------|------------|
 | Admin  | admin@gruene-mitte.de  | admin1234  |
 | Expert | expert@gruene-mitte.de | expert1234 |
 
-Diese Testkonten legt nur der Seed an. **Den Seed nie auf einer Produktionsdatenbank ausführen** – dafür gibt es `npm run db:bootstrap`.
+Only the seed creates these test accounts. **Never run the seed on a production database**; use `npm run db:bootstrap` for that.
 
-Weitere Befehle:
+More commands:
 
 ```bash
-npm run check                 # Typprüfung, Lint (ohne Warnungen) und Vitest
+npm run check                 # type check, lint (no warnings) and Vitest
 npm test                      # Vitest
-npm run e2e                   # Playwright (eigene Datenbank, Port 3300)
+npm run e2e                   # Playwright (own database, port 3300)
 npm run typecheck
 npm run lint
-npx prisma migrate reset      # Datenbank zurücksetzen und neu befüllen
-npx prisma studio             # Datenbank-Browser
+npx prisma migrate reset      # reset the database and fill it again
+npx prisma studio             # database browser
 ```
 
-## Dokumentation
+## Documentation
 
-- [Umgebungsvariablen](docs/configuration.md)
-- [Deployment auf Coolify](docs/deployment/coolify-deployment.md)
-- [Iframe-Einbettung](docs/embedding.md)
-- [Theming](docs/design/theming.md) mit den Themes [brutalist](docs/design/theme-brutalist.md) und [emerald](docs/design/theme-emerald.md)
-- [Anleitung für Wahlkampf-Expert*innen](docs/anleitung-wahlkampfexperten.md)
-- [Sicherheitsprüfungen](docs/assessments/security/)
-- [Architektur und Konventionen für Entwickler*innen](CLAUDE.md)
+- [Environment variables](docs/configuration.md)
+- [Deployment on Coolify](docs/deployment/coolify-deployment.md)
+- [Iframe embedding](docs/embedding.md)
+- [Theming](docs/design/theming.md) with the themes [brutalist](docs/design/theme-brutalist.md) and [emerald](docs/design/theme-emerald.md)
+- [Guide for campaign experts](docs/anleitung-wahlkampfexperten.md)
+- [Security assessments](docs/assessments/security/)
+- [Architecture and conventions for developers](CLAUDE.md)
 
-## Lizenz und Herkunft
+## License and origin
 
-Ursprünglich entwickelt von Florian Maaß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte ([maassfm/gruene_wk_aktionstool](https://github.com/maassfm/gruene_wk_aktionstool)). Dieser Fork wird von Michael Süß weiterentwickelt.
+Originally developed by Florian Maaß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte ([maassfm/gruene_wk_aktionstool](https://github.com/maassfm/gruene_wk_aktionstool)). This fork is developed further by Michael Süß.
 
-Lizenziert unter der European Union Public Licence v. 1.2 (EUPL-1.2), siehe [LICENSE](LICENSE) und https://eupl.eu/1.2/de/.
+Licensed under the European Union Public Licence v. 1.2 (EUPL-1.2), see [LICENSE](LICENSE) and https://eupl.eu/1.2/de/.

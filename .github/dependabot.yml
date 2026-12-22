@@ -10,7 +10,7 @@ updates:
     open-pull-requests-limit: 5
     groups:
       # Minor and patch updates in one pull request instead of dozens
-      minor-und-patch:
+      minor-and-patch:
         update-types: [minor, patch]
     commit-message:
       prefix: build

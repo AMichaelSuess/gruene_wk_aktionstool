@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Campaign action coordination platform ("Aktionskoordination") for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Manages campaign actions, volunteer signups, Excel import/export, and email notifications.
 
-**The UI is German, everything else is English**: identifiers, file names, database, comments, test titles, docs. `docs/glossary.md` maps the German UI terms to the English code terms; `src/__tests__/naming/german-names.test.ts` fails on new German outside the UI (what is still German is listed in `german-baseline.json` next to it and gets renamed step by step; after a rename run `npm run naming:baseline`).
+**The UI is German, everything else is English**: identifiers, file names, database, comments, test titles, docs. `docs/glossary.md` maps the German UI terms to the English code terms; `src/__tests__/naming/german-names.test.ts` fails on German outside the UI: identifiers, file names, comments, test titles and developer docs (its baseline `german-baseline.json` is empty and can only shrink). German UI text in a comment or doc goes in double quotes, which the test ignores.
 
 ## Development Commands
 
@@ -17,7 +17,7 @@ npm run dev -- -p 3200                        # Start Next.js dev server (VS Cod
 npm run build                                 # Production build
 npm run check                                 # typecheck + lint + vitest + db:check-migrations: run after every change
 npm run db:check-migrations                   # schema.prisma must match the migrations (own <db>_shadow database)
-npm run naming:baseline                       # rewrite the list of remaining German names after renaming some
+npm run naming:baseline                       # rewrite the naming test's baseline (refuses to add German)
 npm run typecheck                             # tsc --noEmit (vitest does not type-check)
 npm run lint                                  # ESLint, fails on any warning
 npm test                                      # Run all tests (vitest)
@@ -216,7 +216,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 
 ## Language
 - UI text is German: page content, labels, form errors, emails, Excel headers
-- Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names; the code that still has them (request bodies and `src/lib/validators.ts` with `ansprechpersonName`, …, email template functions, several components and lib modules) is listed in `src/__tests__/naming/german-baseline.json` and gets renamed
+- Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names
 - API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `src/lib/error-text.ts`, which has German text for every code and rule; a new code without one is a compile error
 - Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
 - Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`

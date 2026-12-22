@@ -335,7 +335,7 @@ Compared with `security-assessment-2026-11-17.md` (baseline at commit `7e793bb`,
 | 2026-11-17/F-17 [LOW] Nominatim without timeout/throttle | 5 s timeout, 1 req/s queue |
 | 2026-11-17/F-18 [HIGH] signup reveals existing registrations | uniform response, `signup-enumeration.test.ts` |
 | 2026-11-17/F-19 [MEDIUM] `EmailLog` kept forever | deleted after 7 days by `cleanup-anmeldungen` |
-| 2026-11-17/F-20 [MEDIUM] late registrations never deleted | started Aktionen refuse signups; sweep includes already-cleaned Aktionen |
+| 2026-11-17/F-20 [MEDIUM] late registrations never deleted | started actions refuse signups; sweep includes already-cleaned actions |
 | 2026-11-17/F-22 [LOW] registration list returns cancel tokens | explicit `select` without `cancelToken` |
 | 2026-11-17/F-23 [MEDIUM] no audit trail | `src/lib/audit.ts` for exports, user changes, deletes (remaining gaps: new F-12) |
 | 2026-11-17/F-24 [MEDIUM] cron auth fails open | `src/lib/cron-auth.ts` fails closed, constant-time |

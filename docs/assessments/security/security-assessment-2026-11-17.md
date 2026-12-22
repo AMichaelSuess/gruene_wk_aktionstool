@@ -563,7 +563,7 @@ Keep these — a later "fix" must not regress them:
 | Route | Method | Guard | Personal data returned / changed |
 |---|---|---|---|
 | `/api/aktionen` | GET | none (public) / session → team | contact PII leaked publicly (F-3) |
-| `/api/aktionen` | POST | session | creates Aktion |
+| `/api/aktionen` | POST | session | creates an action |
 | `/api/aktionen/[id]` | GET | none; contact PII stripped for anonymous | contact PII to any session (F-4) |
 | `/api/aktionen/[id]` | PUT, DELETE | session + team | mails all registrants |
 | `/api/aktionen/[id]/anmeldungen` | GET | session + team | volunteer PII incl. `cancelToken` (F-22) |
@@ -574,7 +574,7 @@ Keep these — a later "fix" must not regress them:
 | `/api/anmeldungen/meine-aktionen` | GET | none; IP + per-email limit | mails overview to the address; constant response |
 | `/api/export` | GET | session + team (where) | bulk volunteer PII (xlsx/txt) |
 | `/api/export-aktionen` | GET | session + team (where) | contact names |
-| `/api/upload` | POST | session | creates Aktionen (F-11) |
+| `/api/upload` | POST | session | creates actions (F-11) |
 | `/api/teams` | GET | session | team names |
 | `/api/user/teams` | GET | session | own teams |
 | `/api/wahlkreise` | GET | none | district names |

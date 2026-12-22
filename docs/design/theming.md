@@ -78,7 +78,7 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 |---|---|---|---|
 | `font-sans` (body) | `--t-font-sans` | DM Sans | Archivo |
 | `font-sans` width | `--t-body-stretch` | normal | `112%` |
-| `font-headline` | `--t-font-headline` | GrueneType Neue | Archivo, 115 % width, weight 900 |
+| `font-headline` | `--t-font-headline` | "GrueneType Neue" | Archivo, 115 % width, weight 900 |
 | `case-ui` | `--t-case` | `uppercase` | `none` |
 | `tracking-ui` | `--t-tracking` | `0.025em` | `0` |
 | — (h1–h6) | `--t-heading-tracking`, `--t-headline-stretch` | `0.02em`, normal | `-0.01em`, `115%` |

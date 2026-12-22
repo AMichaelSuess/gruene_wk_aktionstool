@@ -1,169 +1,169 @@
-# Deployment auf Coolify
+# Deployment on Coolify
 
-Diese Anleitung beschreibt die **Ersteinrichtung** der Aktionskoordination auf einer bestehenden
-Coolify-Instanz sowie den laufenden Betrieb (Updates, Rollback, Fehlersuche).
+This guide describes the **initial setup** of the action coordination app on an existing
+Coolify instance, as well as ongoing operation (updates, rollback, troubleshooting).
 
-Server-Einrichtung, Reverse-Proxy (Traefik), Firewall und die S3-Ablage für Datenbank-Backups
-werden hier vorausgesetzt – sie sind Teil der Coolify-Instanz, nicht dieser App.
+Server setup, reverse proxy (Traefik), firewall and the S3 storage for database backups
+are assumed here: they are part of the Coolify instance, not of this app.
 
-> Die ältere Anleitung [DEPLOYMENT.md](../DEPLOYMENT.md) beschreibt eine Installation mit
-> systemd und Nginx direkt auf einem Server. Für Coolify gilt ausschließlich dieses Dokument.
+> The older guide [DEPLOYMENT.md](../DEPLOYMENT.md) describes an installation with
+> systemd and Nginx directly on a server. For Coolify, only this document applies.
 
 ---
 
-## Inhaltsverzeichnis
+## Table of contents
 
-1. [Überblick](#1-überblick)
-2. [Projekt und Datenbank anlegen](#2-projekt-und-datenbank-anlegen)
-3. [Secrets erzeugen](#3-secrets-erzeugen)
-4. [Anwendung anlegen](#4-anwendung-anlegen)
-5. [Umgebungsvariablen](#5-umgebungsvariablen)
-6. [Erstes Deployment](#6-erstes-deployment)
-7. [Grundeinrichtung (Bootstrap)](#7-grundeinrichtung-bootstrap)
-8. [Scheduled Tasks (Cron-Jobs)](#8-scheduled-tasks-cron-jobs)
-9. [Abschluss-Checkliste](#9-abschluss-checkliste)
-10. [Updates deployen](#10-updates-deployen)
+1. [Overview](#1-overview)
+2. [Create the project and database](#2-create-the-project-and-database)
+3. [Generate secrets](#3-generate-secrets)
+4. [Create the application](#4-create-the-application)
+5. [Environment variables](#5-environment-variables)
+6. [First deployment](#6-first-deployment)
+7. [Initial setup (bootstrap)](#7-initial-setup-bootstrap)
+8. [Scheduled Tasks (cron jobs)](#8-scheduled-tasks-cron-jobs)
+9. [Final checklist](#9-final-checklist)
+10. [Deploying updates](#10-deploying-updates)
 11. [Rollback](#11-rollback)
-12. [Datenbankzugriff und Backups](#12-datenbankzugriff-und-backups)
-13. [Fehlersuche](#13-fehlersuche)
+12. [Database access and backups](#12-database-access-and-backups)
+13. [Troubleshooting](#13-troubleshooting)
 
 ---
 
-## 1. Überblick
+## 1. Overview
 
-| Eigenschaft | Wert |
+| Property | Value |
 |---|---|
-| **Umgebung** | Nur Production (eine Staging-Umgebung kann später ergänzt werden) |
-| **Branch** | `production` (existiert bereits im Repository) – Coolify deployt automatisch bei jedem Push auf diesen Branch |
-| **Entwicklung** | auf `main`; ein Push auf `main` löst **kein** Deployment aus |
-| **Build** | `Dockerfile` im Repository-Root (Node.js 24, Alpine) |
-| **Datenbank** | PostgreSQL 17 als Coolify-Ressource, tägliches Backup nach S3 |
-| **Netzwerk** | eigene Destination `gruene-aktionstool-production` (Docker-Netzwerk `gruene-aktionstool-production-network`) |
-| **Migrationen** | laufen automatisch beim Containerstart (`prisma migrate deploy`) |
-| **Health-Check** | `GET /api/health` (prüft auch die Datenbankverbindung) |
-| **Cron-Jobs** | Coolify Scheduled Tasks, die die Cron-Endpunkte im Container aufrufen |
-| **SSL** | Let's Encrypt, automatisch über Coolify/Traefik |
+| **Environment** | Production only (a staging environment can be added later) |
+| **Branch** | `production` (already exists in the repository): Coolify deploys automatically on every push to this branch |
+| **Development** | on `main`; a push to `main` does **not** trigger a deployment |
+| **Build** | `Dockerfile` in the repository root (Node.js 24, Alpine) |
+| **Database** | PostgreSQL 17 as a Coolify resource, daily backup to S3 |
+| **Network** | its own destination `gruene-aktionstool-production` (Docker network `gruene-aktionstool-production-network`) |
+| **Migrations** | run automatically when the container starts (`prisma migrate deploy`) |
+| **Health check** | `GET /api/health` (also checks the database connection) |
+| **Cron jobs** | Coolify Scheduled Tasks that call the cron endpoints inside the container |
+| **SSL** | Let's Encrypt, automatically via Coolify/Traefik |
 
-### Was der Container macht
+### What the container does
 
-1. **Build-Stage:** `npm ci`, `npm test` (ein fehlschlagender Test bricht den Build ab),
-   `npm run build`, Bündeln des Bootstrap-Scripts nach `dist/bootstrap.js`.
-2. **Laufzeit-Stage:** nur Produktions-Abhängigkeiten, läuft als Benutzer `node`. OS-Pakete
-   werden beim Build aktualisiert; npm, npx, corepack und Yarn sind entfernt
-   ([Wartung der Images](image-maintenance.md)).
-3. **Start:** `prisma migrate deploy`, danach `next start` auf Port 3000. Schlägt eine Migration
-   fehl, startet die App nicht – Coolify lässt dann den bisherigen Container weiterlaufen.
+1. **Build stage:** `npm ci`, `npm test` (a failing test aborts the build),
+   `npm run build`, bundling of the bootstrap script into `dist/bootstrap.js`.
+2. **Runtime stage:** production dependencies only, runs as user `node`. OS packages
+   are updated during the build; npm, npx, corepack and Yarn are removed
+   ([image maintenance](image-maintenance.md)).
+3. **Start:** `prisma migrate deploy`, then `next start` on port 3000. If a migration
+   fails, the app does not start; Coolify then keeps the previous container running.
 
-Der Container läuft bewusst in der Zeitzone **UTC** (Node-Default). Aktionsdaten liegen als
-UTC-Mitternacht in der Datenbank, und mehrere Routen rechnen mit der lokalen Zeit des Servers.
-`TZ` daher **nicht** setzen.
+The container deliberately runs in the **UTC** time zone (the Node default). Action dates are
+stored as UTC midnight in the database, and several routes calculate with the server's local time.
+So do **not** set `TZ`.
 
 ---
 
-## 2. Projekt und Datenbank anlegen
+## 2. Create the project and database
 
-### Eigenes Docker-Netzwerk (Destination)
+### Own Docker network (destination)
 
-Ohne weitere Einstellung landen alle Ressourcen einer Coolify-Instanz im gemeinsamen Netzwerk
-`coolify` – Container anderer Projekte auf demselben Server könnten dann die Datenbank dieser App
-direkt erreichen. Eine eigene **Destination** trennt App und Datenbank davon ab. Den Reverse-Proxy
-verbindet Coolify automatisch mit dem neuen Netzwerk; Domains und SSL funktionieren unverändert.
+Without further configuration, all resources of a Coolify instance end up in the shared network
+`coolify`: containers of other projects on the same server could then reach this app's database
+directly. A separate **destination** isolates the app and database from it. Coolify connects the
+reverse proxy to the new network automatically; domains and SSL keep working unchanged.
 
-1. Coolify → **Servers** → Server auswählen → **Destinations** → **Add**
-2. Konfiguration:
+1. Coolify → **Servers** → select the server → **Destinations** → **Add**
+2. Configuration:
    - **Name:** `gruene-aktionstool-production`
    - **Network:** `gruene-aktionstool-production-network`
-3. Speichern.
+3. Save.
 
-> ⚠️ Datenbank **und** Anwendung müssen in **dieser** Destination angelegt werden. Coolify fragt
-> beim Anlegen einer Ressource danach, sobald ein Server mehrere Destinations hat. Liegen beide in
-> verschiedenen Netzwerken, erreicht die App die Datenbank nicht über die interne URL. Eine
-> nachträglich falsch zugeordnete Ressource lässt sich nur umziehen, nicht umhängen – daher von
-> Anfang an richtig auswählen.
+> ⚠️ The database **and** the application must be created in **this** destination. Coolify asks
+> for it when you create a resource, as soon as a server has several destinations. If the two are in
+> different networks, the app cannot reach the database via the internal URL. A resource assigned
+> to the wrong destination can only be migrated afterwards, not reassigned, so choose the right one
+> from the start.
 
-### Projekt
+### Project
 
 1. Coolify → **Projects** → **New Project**
 2. **Name:** `Aktionskoordination`
 3. **Description:** `Wahlkampf-Aktionskoordination (Production)`
 
-### PostgreSQL-Datenbank
+### PostgreSQL database
 
-1. Im Projekt: **New Resource** → **Database** → **PostgreSQL 17**, als Destination
-   `gruene-aktionstool-production` wählen
-2. Konfiguration:
+1. In the project: **New Resource** → **Database** → **PostgreSQL 17**, choose
+   `gruene-aktionstool-production` as the destination
+2. Configuration:
    - **Name:** `aktionskoordination-db`
    - **Database Name:** `gruene_aktionen`
-   - **Username / Password:** automatisch erzeugen lassen
-3. **Scheduled Backups** aktivieren:
-   - **Frequency:** `0 2 * * *` (täglich 02:00 UTC)
-   - **S3:** den auf der Instanz bereits eingerichteten S3-Speicher auswählen
-4. **Netzwerk-Einstellungen:**
-   - **SSL:** `Disabled` – App und Datenbank sprechen nur innerhalb des eigenen Docker-Netzwerks
-     auf demselben Server miteinander.
-   - **Access:** `Private` ⚠️ – `Public` würde die Datenbank über den Coolify-Proxy aus dem
-     Internet erreichbar machen. Public port und Proxy timeout spielen dann keine Rolle.
-   - **Port mappings:** `127.0.0.1:<PORT>:5432` für den Zugriff per SSH-Tunnel (siehe
-     [Abschnitt 12](#12-datenbankzugriff-und-backups)). Einen freien Port wählen
-     (`sudo ss -ltnp | grep -E ':54[0-9]{2}'` zeigt belegte). Das Präfix `127.0.0.1` ist
-     entscheidend: Ohne es öffnet Docker den Port auf allen Interfaces – an der Firewall (ufw)
-     vorbei.
-5. **Start** klicken.
-6. Die **interne Postgres-URL** (Abschnitt „Internal URL“, beginnt mit `postgres://`) notieren –
-   sie wird zu `DATABASE_URL`.
+   - **Username / Password:** let Coolify generate them
+3. Enable **Scheduled Backups**:
+   - **Frequency:** `0 2 * * *` (daily at 02:00 UTC)
+   - **S3:** select the S3 storage already set up on the instance
+4. **Network settings:**
+   - **SSL:** `Disabled`: the app and database talk to each other only inside their own Docker
+     network on the same server.
+   - **Access:** `Private` ⚠️: `Public` would make the database reachable from the internet via the
+     Coolify proxy. Public port and proxy timeout then don't matter.
+   - **Port mappings:** `127.0.0.1:<PORT>:5432` for access via SSH tunnel (see
+     [section 12](#12-database-access-and-backups)). Choose a free port
+     (`sudo ss -ltnp | grep -E ':54[0-9]{2}'` shows the ports in use). The `127.0.0.1` prefix is
+     essential: without it, Docker opens the port on all interfaces, bypassing the firewall
+     (ufw).
+5. Click **Start**.
+6. Note down the **internal Postgres URL** (section "Internal URL", starts with `postgres://`):
+   it becomes `DATABASE_URL`.
 
 ---
 
-## 3. Secrets erzeugen
+## 3. Generate secrets
 
-Lokal ausführen und die Werte in Bitwarden (oder einem anderen Passwortmanager) ablegen:
+Run locally and store the values in Bitwarden (or another password manager):
 
 ```bash
-# NEXTAUTH_SECRET – signiert die Login-Sessions (min. 32 Zeichen)
+# NEXTAUTH_SECRET: signs the login sessions (at least 32 characters)
 openssl rand -base64 32
 
-# CRON_SECRET – schützt die Cron-Endpunkte (min. 32 Zeichen, sonst sind sie gesperrt)
+# CRON_SECRET: protects the cron endpoints (at least 32 characters, otherwise they are locked)
 openssl rand -hex 32
 
-# BOOTSTRAP_ADMIN_PASSWORD – Passwort des ersten Admin-Accounts (min. 12 Zeichen)
+# BOOTSTRAP_ADMIN_PASSWORD: password of the first admin account (at least 12 characters)
 openssl rand -base64 18
 ```
 
-> **Achtung:** Wird `NEXTAUTH_SECRET` später geändert, werden alle Benutzer*innen abgemeldet.
+> **Caution:** If `NEXTAUTH_SECRET` is changed later, all users are signed out.
 
 ---
 
-## 4. Anwendung anlegen
+## 4. Create the application
 
-1. Im Projekt: **New Resource** → **Application**, als Destination
-   `gruene-aktionstool-production` wählen (dieselbe wie die Datenbank)
-2. **Typ:** **Git Repository (with GitHub App)** – nur damit richtet Coolify den Webhook für
-   automatische Deployments ein. (Nicht die Kachel „Dockerfile“: Die ist für ein in Coolify
-   eingefügtes Dockerfile ohne Git; das Dockerfile-Build-Pack wird in Schritt 3 gewählt.)
-   - **Source:** die GitHub App der Instanz → Repository `gruene_wk_aktionstool` (der eigene Fork)
-   - Taucht das Repository nicht auf, hat die GitHub App keinen Zugriff darauf. Auf GitHub unter
-     **Settings** → **Applications** → **Installed GitHub Apps** → Coolify-App → **Configure** →
-     **Repository access** das Repository hinzufügen.
-3. Konfiguration:
-   - **Branch:** `production` ⚠️ nicht `main`
+1. In the project: **New Resource** → **Application**, choose
+   `gruene-aktionstool-production` as the destination (the same as for the database)
+2. **Type:** **Git Repository (with GitHub App)**: only with this does Coolify set up the webhook for
+   automatic deployments. (Not the "Dockerfile" tile: that one is for a Dockerfile pasted into
+   Coolify without Git; the Dockerfile build pack is chosen in step 3.)
+   - **Source:** the instance's GitHub App → repository `gruene_wk_aktionstool` (your own fork)
+   - If the repository doesn't show up, the GitHub App has no access to it. On GitHub, add the
+     repository under **Settings** → **Applications** → **Installed GitHub Apps** → Coolify app →
+     **Configure** → **Repository access**.
+3. Configuration:
+   - **Branch:** `production` ⚠️ not `main`
    - **Build Pack:** `Dockerfile`
    - **Base Directory:** `/`
    - **Dockerfile Location:** `/Dockerfile`
    - **Ports Exposes:** `3000`
-   - **Auto Deploy:** ✅ aktiviert (deployt bei jedem Push auf `production`)
-   - **Watch Paths:** leer lassen. Auf `production` wird nur bewusst per Release gepusht, und
-     jedes Release soll deployen. Eine Pfadliste müsste alle build-relevanten Dateien im Root
-     enthalten (`package-lock.json`, `next.config.ts`, …) – eine später hinzugekommene, aber
-     vergessene Datei würde dann still kein Deployment auslösen.
-4. **Domains:** `https://<DOMAIN>` (z. B. `https://aktionen.<kreisverband>.de`)
-   - Der DNS-A-Record (und ggf. AAAA-Record) muss auf den Coolify-Server zeigen,
-     sonst kann Let's Encrypt kein Zertifikat ausstellen.
+   - **Auto Deploy:** ✅ enabled (deploys on every push to `production`)
+   - **Watch Paths:** leave empty. Pushes to `production` happen only deliberately as releases, and
+     every release should deploy. A path list would have to contain every build-relevant file in the
+     root (`package-lock.json`, `next.config.ts`, …): a file added later but forgotten in the list
+     would then silently not trigger a deployment.
+4. **Domains:** `https://<DOMAIN>` (e.g. `https://aktionen.<chapter>.de`)
+   - The DNS A record (and the AAAA record, if any) must point to the Coolify server,
+     otherwise Let's Encrypt cannot issue a certificate.
 
-### Health-Check
+### Health check
 
-Unter **Health Checks**:
+Under **Health Checks**:
 
-| Einstellung | Wert |
+| Setting | Value |
 |---|---|
 | Enabled | ✅ |
 | Path | `/api/health` |
@@ -173,183 +173,183 @@ Unter **Health Checks**:
 | Retries | `3` |
 | Start Period | `60s` |
 
-Das Dockerfile enthält bewusst keine `HEALTHCHECK`-Anweisung – der Health-Check ist nur hier
-definiert. Ist er deaktiviert, schaltet Coolify bei einem Deployment auch auf einen Container
-um, der nicht funktioniert.
+The Dockerfile deliberately contains no `HEALTHCHECK` instruction: the health check is defined
+only here. If it is disabled, Coolify switches over during a deployment even to a container
+that doesn't work.
 
-`/api/health` antwortet mit `200 {"status":"ok"}`, wenn die App läuft und die Datenbank
-erreichbar ist, sonst mit `503 {"status":"error"}`.
+`/api/health` responds with `200 {"status":"ok"}` when the app is running and the database is
+reachable, otherwise with `503 {"status":"error"}`.
 
-### Größenlimit für Anfragen
+### Request size limit
 
-Next.js liest einen Request-Body ohne Obergrenze ein. Die eigenen öffentlichen Endpunkte der App
-begrenzen das selbst, der Login (NextAuth) aber nicht. Damit niemand mit riesigen Anfragen den
-Speicher des Containers füllt, begrenzt Traefik alle Anfragen auf 6 MB (genug für den
-Excel-Import mit höchstens 5 MB).
+Next.js reads a request body without an upper limit. The app's own public endpoints
+limit it themselves, but the login (NextAuth) does not. So that nobody can fill the container's
+memory with huge requests, Traefik limits all requests to 6 MB (enough for the
+Excel import of at most 5 MB).
 
-Unter **General** → **Container Labels** (ggf. **Readonly labels** abschalten):
+Under **General** → **Container Labels** (switch off **Readonly labels** if needed):
 
-1. Eine Middleware ergänzen (`<NAME>` frei wählbar, z. B. `aktionen`):
+1. Add a middleware (`<NAME>` can be chosen freely, e.g. `aktionen`):
    ```
    traefik.http.middlewares.<NAME>-body-limit.buffering.maxRequestBodyBytes=6291456
    ```
-2. In der vorhandenen Zeile `traefik.http.routers.https-0-<…>.middlewares=…` den Namen anhängen,
-   die bestehenden Einträge bleiben stehen, z. B.:
+2. Append the name to the existing line `traefik.http.routers.https-0-<…>.middlewares=…`;
+   the existing entries stay, e.g.:
    ```
    traefik.http.routers.https-0-<…>.middlewares=gzip,<NAME>-body-limit
    ```
-3. Speichern und **Redeploy**.
+3. Save and **Redeploy**.
 
-Prüfen (antwortet Traefik mit `413`, greift das Limit):
+Check it (if Traefik responds with `413`, the limit is in effect):
 
 ```bash
 head -c 7000000 /dev/zero | curl -s -o /dev/null -w "%{http_code}\n" -X POST \
   --data-binary @- https://<DOMAIN>/api/auth/callback/credentials
 ```
 
-Die Labels erzeugt Coolify bei Änderungen an Domain oder Ports neu – danach prüfen, ob die
-Middleware noch eingetragen ist.
+Coolify regenerates the labels when the domain or ports change: afterwards, check whether the
+middleware is still there.
 
 ---
 
-## 5. Umgebungsvariablen
+## 5. Environment variables
 
-Unter **Environment Variables**. Über **Developer view** können alle Variablen auf einmal im
-`.env`-Format eingefügt werden. Werte dort **ohne** umschließende Anführungszeichen eintragen –
-und nach dem ersten Deployment auf der Datenschutzseite prüfen, ob Sonderzeichen und Umlaute
-korrekt ankommen.
+Under **Environment Variables**. Via **Developer view**, all variables can be pasted at once in
+`.env` format. Enter the values there **without** surrounding quotes, and after the first
+deployment check on the privacy page that special characters and umlauts come through
+correctly.
 
-Jede Variable hat in Coolify zwei Schalter:
+Each variable has two switches in Coolify:
 
-- **Available at Buildtime** – der Wert steht beim `docker build` zur Verfügung
-- **Available at Runtime** – der Wert steht dem laufenden Container zur Verfügung
+- **Available at Buildtime**: the value is available during `docker build`
+- **Available at Runtime**: the value is available to the running container
 
-Die Tabellen unten geben an, welche Schalter gesetzt sein müssen.
+The tables below state which switches must be set.
 
-### 5.1 Secrets – nur Runtime
+### 5.1 Secrets: Runtime only
 
-⚠️ Bei diesen Variablen **„Available at Buildtime“ abwählen**. Build-Argumente landen in den
-Metadaten des Images; Secrets haben dort nichts zu suchen.
+⚠️ For these variables, **uncheck "Available at Buildtime"**. Build arguments end up in the
+image's metadata; secrets don't belong there.
 
-| Variable | Wert |
+| Variable | Value |
 |---|---|
-| `DATABASE_URL` | interne Postgres-URL aus [Abschnitt 2](#postgresql-datenbank) |
-| `NEXTAUTH_SECRET` | aus [Abschnitt 3](#3-secrets-erzeugen) |
-| `CRON_SECRET` | aus [Abschnitt 3](#3-secrets-erzeugen) |
-| `SMTP_PASSWORD` | Passwort des SMTP-Postfachs |
-| `BOOTSTRAP_ADMIN_PASSWORD` | nur für die Grundeinrichtung, danach löschen ([Abschnitt 7](#7-grundeinrichtung-bootstrap)) |
+| `DATABASE_URL` | internal Postgres URL from [section 2](#postgresql-database) |
+| `NEXTAUTH_SECRET` | from [section 3](#3-generate-secrets) |
+| `CRON_SECRET` | from [section 3](#3-generate-secrets) |
+| `SMTP_PASSWORD` | password of the SMTP mailbox |
+| `BOOTSTRAP_ADMIN_PASSWORD` | only for the initial setup, delete afterwards ([section 7](#7-initial-setup-bootstrap)) |
 
-### 5.2 Pflichtwerte – Runtime
+### 5.2 Required values: Runtime
 
-| Variable | Beispiel | Hinweis |
+| Variable | Example | Note |
 |---|---|---|
-| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Muss gesetzt sein.** Basis für alle Links in E-Mails (Abmelde-Links!). Fehlt der Wert, startet die App nicht. |
-| `AUTH_TRUST_HOST` | `true` | nötig hinter dem Reverse-Proxy |
-| `SMTP_HOST` | `smtp.example.org` | leer = es werden keine E-Mails versendet |
+| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set.** Base for all links in emails (unsubscribe links!). If the value is missing, the app does not start. |
+| `AUTH_TRUST_HOST` | `true` | needed behind the reverse proxy |
+| `SMTP_HOST` | `smtp.example.org` | empty = no emails are sent |
 | `SMTP_PORT` | `587` | |
-| `SMTP_SECURE` | `false` | `true` nur bei Port 465. Bei `false` (Port 587) ist STARTTLS Pflicht – bietet der Server es nicht an, wird nicht gesendet. |
+| `SMTP_SECURE` | `false` | `true` only for port 465. With `false` (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
-| `EMAIL_FROM` | `aktionen@<DOMAIN>` | muss zum SMTP-Konto passen |
+| `EMAIL_FROM` | `aktionen@<DOMAIN>` | must match the SMTP account |
 | `EMAIL_FROM_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | |
-| `BOOTSTRAP_ADMIN_EMAIL` | `vorname.nachname@example.org` | nur für die Grundeinrichtung |
-| `BOOTSTRAP_ADMIN_NAME` | `Vorname Nachname` | optional, Default `Admin` |
+| `BOOTSTRAP_ADMIN_EMAIL` | `vorname.nachname@example.org` | only for the initial setup |
+| `BOOTSTRAP_ADMIN_NAME` | `Vorname Nachname` | optional, default `Admin` |
 
-### 5.3 Build-Variablen – Buildtime **und** Runtime
+### 5.3 Build variables: Buildtime **and** Runtime
 
-Diese Werte werden beim Build fest in die Anwendung eingebaut. **Nach einer Änderung ist ein
-Redeploy nötig** (Neubau des Images) – ein Restart reicht nicht.
+These values are baked into the application during the build. **After a change, a
+redeploy is needed** (rebuilding the image); a restart is not enough.
 
-| Variable | Beispiel | Wirkung |
+| Variable | Example | Effect |
 |---|---|---|
-| `NEXT_PUBLIC_ORG_SHORT_NAME` | `B90/GRÜNE Leipzig` | Kurzname: Browser-Tab, E-Mail-Betreffs, Kopfzeilen auf schmalen Bildschirmen |
-| `NEXT_PUBLIC_ORG_FULL_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | Voller Name: Kopfzeilen, E-Mails, Fußzeile, Datenschutz, Meta-Beschreibung (bis November 2026 `ORG_FULL_NAME`) |
-| `NEXT_PUBLIC_MAP_CENTER` | `51.3397,12.3731` | Startansicht der Karte (Breitengrad,Längengrad) |
-| `NEXT_PUBLIC_MAP_ZOOM` | `12` | Zoomstufe der Startansicht |
-| `NEXT_PUBLIC_DISTRICT_LABEL` | `Stadtbezirk` | Bezeichnung der Gebietseinheit (Default „Wahlkreis“; hier „Stadtbezirk“) |
+| `NEXT_PUBLIC_ORG_SHORT_NAME` | `B90/GRÜNE Leipzig` | Short name: browser tab, email subjects, headers on narrow screens |
+| `NEXT_PUBLIC_ORG_FULL_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | Full name: headers, emails, footer, privacy policy, meta description (until November 2026 `ORG_FULL_NAME`) |
+| `NEXT_PUBLIC_MAP_CENTER` | `51.3397,12.3731` | Initial map view (latitude,longitude) |
+| `NEXT_PUBLIC_MAP_ZOOM` | `12` | Zoom level of the initial view |
+| `NEXT_PUBLIC_DISTRICT_LABEL` | `Stadtbezirk` | Name of the area unit (default "Wahlkreis"; here "Stadtbezirk") |
 | `NEXT_PUBLIC_DISTRICT_LABEL_PLURAL` | `Stadtbezirke` | |
 | `NEXT_PUBLIC_DISTRICT_LABEL_SHORT` | `Stadtbezirk` | |
-| `NEXT_PUBLIC_DISTRICT_NUMBERS` | `false` | Gebiete tragen keine Nummern: Filter, Karte, Listen und Exporte zeigen nur Namen (Default: Nummer und Name) |
-| `NEXT_PUBLIC_THEME` | `emerald` | Visuelles Theme: `brutalist` (Default) oder `emerald` (Design der OBM-Kampagne 2027) – Farben, Schrift, Formen, Logo/Wortmarke, Karten-Marker und E-Mails |
-| `ALLOWED_EMBED_DOMAIN` | `https://www.<kreisverband>.de` | Domain, die das Anmeldeformular per `<iframe>` einbinden darf; leer = keine Einbindung |
+| `NEXT_PUBLIC_DISTRICT_NUMBERS` | `false` | Areas have no numbers: filters, map, lists and exports show only names (default: number and name) |
+| `NEXT_PUBLIC_THEME` | `emerald` | Visual theme: `brutalist` (default) or `emerald` (design of the 2027 mayoral campaign): colors, font, shapes, logo/wordmark, map markers and emails |
+| `ALLOWED_EMBED_DOMAIN` | `https://www.<chapter>.de` | Domain that may embed the sign-up form via `<iframe>`; empty = no embedding |
 
-Das Dockerfile reicht genau diese Variablen in den Build durch. Kommt eine neue
-`NEXT_PUBLIC_*`-Variable hinzu, muss sie auch dort als `ARG` ergänzt werden.
+The Dockerfile passes exactly these variables through to the build. If a new
+`NEXT_PUBLIC_*` variable is added, it must also be added there as an `ARG`.
 
-### 5.4 Kreisverbands-Konfiguration – Runtime
+### 5.4 Chapter configuration: Runtime
 
-Steuert Datenschutzerklärung, Impressum, E-Mail-Texte und Geocoding. Diese Werte werden zur
-Laufzeit gelesen; nach einer Änderung genügt ein **Restart**.
+Controls the privacy policy, imprint, email texts and geocoding. These values are read at
+runtime; after a change, a **Restart** is enough.
 
-> ⚠️ **Alle Werte sind optional und fallen auf Berlin-Mitte zurück.** Eine fehlende Variable
-> führt also nicht zu einem Fehler, sondern zu **falschen Angaben** – etwa dem Berliner
-> Datenschutzbeauftragten in der Datenschutzerklärung. Daher alle Variablen setzen und nach dem
-> Deployment Datenschutz und Impressum im Browser prüfen.
+> ⚠️ **All values are optional and fall back to Berlin-Mitte.** A missing variable
+> therefore doesn't cause an error but **wrong information**, such as the Berlin
+> data protection officer in the privacy policy. So set all variables and, after the
+> deployment, check the privacy policy and imprint in the browser.
 
-| Variable(n) | Inhalt |
+| Variable(s) | Content |
 |---|---|
-| `ORG_LEGAL_NAME`, `ORG_RESPONSIBLE`, `ORG_SUBTITLE` | rechtlicher Name, verantwortliche Stelle, Untertitel |
-| `ORG_TEAM_NAMES` | Unterschrift der E-Mails an Freiwillige |
-| `CONTACT_EMAIL`, `WEBSITE_URL`, `IMPRINT_URL` | Kontakt und Website des Kreisverbands |
-| `ADDRESS_STREET`, `ADDRESS_POSTAL_CODE`, `ADDRESS_CITY` | Anschrift der Geschäftsstelle |
-| `GEOCODING_CITY` | Stadt, die beim Geocoding an Adressen angehängt wird (Default `ADDRESS_CITY`) |
-| `DPO_NAME`, `DPO_STREET`, `DPO_POSTAL_CODE`, `DPO_CITY`, `DPO_EMAIL`, `DPO_PHONE` | Datenschutzbeauftragte*r |
-| `DPO_CONTACT_URL` | Kontaktformular der*des Datenschutzbeauftragten (optional). Ist es gesetzt, dürfen `DPO_EMAIL` und `DPO_PHONE` fehlen – sie werden dann nicht angezeigt statt auf Berlin zurückzufallen. |
-| `SUPERVISORY_AUTHORITY_NAME`, `SUPERVISORY_AUTHORITY_STREET`, `SUPERVISORY_AUTHORITY_POSTAL_CODE`, `SUPERVISORY_AUTHORITY_CITY`, `SUPERVISORY_AUTHORITY_PHONE`, `SUPERVISORY_AUTHORITY_EMAIL`, `SUPERVISORY_AUTHORITY_URL` | zuständige Datenschutz-Aufsichtsbehörde (je Bundesland verschieden) |
-| `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | Auftragsverarbeiter Hosting – hier der Anbieter des Coolify-Servers, nicht der Default Hetzner |
-| `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | Auftragsverarbeiter E-Mail |
-| `PRIVACY_POLICY_DATE` | Stand der Datenschutzerklärung, z. B. `Oktober 2026` |
-| `ACCOUNT_DELETION_DATE` | Datum, bis zu dem Nutzerkonten nach dem Wahlkampf gelöscht werden |
-| `DISTRICTS_JSON` | Wahlkreise bzw. Stadtbezirke als JSON-Array, z. B. `[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]` – siehe Hinweis unten |
+| `ORG_LEGAL_NAME`, `ORG_RESPONSIBLE`, `ORG_SUBTITLE` | legal name, controller (responsible body), subtitle |
+| `ORG_TEAM_NAMES` | sign-off of the emails to volunteers |
+| `CONTACT_EMAIL`, `WEBSITE_URL`, `IMPRINT_URL` | contact and website of the chapter |
+| `ADDRESS_STREET`, `ADDRESS_POSTAL_CODE`, `ADDRESS_CITY` | address of the chapter office |
+| `GEOCODING_CITY` | city appended to addresses during geocoding (default `ADDRESS_CITY`) |
+| `DPO_NAME`, `DPO_STREET`, `DPO_POSTAL_CODE`, `DPO_CITY`, `DPO_EMAIL`, `DPO_PHONE` | data protection officer (DPO) |
+| `DPO_CONTACT_URL` | contact form of the DPO (optional). If it is set, `DPO_EMAIL` and `DPO_PHONE` may be missing: they are then not shown instead of falling back to Berlin. |
+| `SUPERVISORY_AUTHORITY_NAME`, `SUPERVISORY_AUTHORITY_STREET`, `SUPERVISORY_AUTHORITY_POSTAL_CODE`, `SUPERVISORY_AUTHORITY_CITY`, `SUPERVISORY_AUTHORITY_PHONE`, `SUPERVISORY_AUTHORITY_EMAIL`, `SUPERVISORY_AUTHORITY_URL` | responsible data protection supervisory authority (differs per federal state) |
+| `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | processor for hosting: here the provider of the Coolify server, not the default Hetzner |
+| `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | processor for email |
+| `PRIVACY_POLICY_DATE` | date of the privacy policy version, e.g. `Oktober 2026` |
+| `ACCOUNT_DELETION_DATE` | date by which user accounts are deleted after the campaign |
+| `DISTRICTS_JSON` | electoral districts or city districts as a JSON array, e.g. `[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]`: see the note below |
 
-> ⚠️ **`DISTRICTS_JSON` wird an zwei Stellen gelesen:** von der Grundeinrichtung
-> ([Abschnitt 7](#7-grundeinrichtung-bootstrap)), die daraus Stadtbezirke und Teams anlegt, und
-> **zur Laufzeit** von der Excel-Vorlage, die daraus die Beispiele in der Spalte „Stadtbezirk“
-> nimmt. Fehlt die Variable, zeigt die Vorlage die Berliner Wahlkreise. Die Variable also
-> dauerhaft gesetzt lassen. Der Import selbst ordnet Name oder Nummer den Stadtbezirken in der
-> Datenbank zu.
+> ⚠️ **`DISTRICTS_JSON` is read in two places:** by the initial setup
+> ([section 7](#7-initial-setup-bootstrap)), which creates the city districts and teams from it, and
+> **at runtime** by the Excel template, which takes the examples in the "Stadtbezirk" column
+> from it. If the variable is missing, the template shows the Berlin electoral districts. So leave the
+> variable set permanently. The import itself matches the name or number to the city districts in the
+> database.
 
-Beispielwerte und Defaults stehen in [`.env.example`](../../.env.example), die konkreten Werte
-für Leipzig in [Abschnitt 5.5](#55-konfiguration-ob-wahl-leipzig-2027).
+Example values and defaults are in [`.env.example`](../../.env.example), the concrete values
+for Leipzig in [section 5.5](#55-configuration-for-the-leipzig-mayoral-election-2027).
 
-### Nicht setzen
+### Do not set
 
-| Variable | Grund |
+| Variable | Reason |
 |---|---|
-| `NODE_ENV` | ist im Dockerfile auf `production` gesetzt; beim Build würde `production` die devDependencies (Tests, TypeScript) weglassen |
-| `PORT` | ist im Dockerfile auf `3000` gesetzt |
-| `TZ` | Container muss in UTC laufen (siehe [Abschnitt 1](#was-der-container-macht)) |
+| `NODE_ENV` | is set to `production` in the Dockerfile; during the build, `production` would leave out the devDependencies (tests, TypeScript) |
+| `PORT` | is set to `3000` in the Dockerfile |
+| `TZ` | the container must run in UTC (see [section 1](#what-the-container-does)) |
 
-### 5.5 Konfiguration OB-Wahl Leipzig 2027
+### 5.5 Configuration for the Leipzig mayoral election 2027
 
-Die vollständige Konfiguration zum Einfügen über **Developer view**. Grundlage ist die lokale
-Entwicklungsumgebung; abweichend sind nur Domain, SMTP und die Secrets.
+The complete configuration for pasting via **Developer view**. It is based on the local
+development environment; only the domain, SMTP and the secrets differ.
 
-Bei der OB-Wahl gibt es keine Wahlkreise. Die App verwendet stattdessen die **10 Leipziger
-Stadtbezirke** und bezeichnet sie in der Oberfläche durchgängig als „Stadtbezirk“. Die
-Stadtbezirke tragen keine Nummern; mit `NEXT_PUBLIC_DISTRICT_NUMBERS=false` zeigt die App nur
-ihre Namen (die Nummern 1–10 legen intern nur die Reihenfolge fest). Intern heißen Variablen und Datenbanktabellen `DISTRICT…` bzw. `districts`.
+The mayoral election has no electoral districts. Instead, the app uses the **10 Leipzig
+city districts** and calls them "Stadtbezirk" throughout the user interface. The
+city districts have no numbers; with `NEXT_PUBLIC_DISTRICT_NUMBERS=false` the app shows only
+their names (the numbers 1–10 only set the order internally). Internally, the variables and database tables are called `DISTRICT…` and `districts`.
 
 ```env
-# ── Secrets: nur Runtime, "Available at Buildtime" abwählen ──
-DATABASE_URL=<interne Postgres-URL aus Coolify>
+# ── Secrets: Runtime only, uncheck "Available at Buildtime" ──
+DATABASE_URL=<internal Postgres URL from Coolify>
 NEXTAUTH_SECRET=<openssl rand -base64 32>
 CRON_SECRET=<openssl rand -hex 32>
-SMTP_PASSWORD=<SMTP-Passwort>
-BOOTSTRAP_ADMIN_PASSWORD=<openssl rand -base64 18, nach der Grundeinrichtung löschen>
+SMTP_PASSWORD=<SMTP password>
+BOOTSTRAP_ADMIN_PASSWORD=<openssl rand -base64 18, delete after the initial setup>
 
-# ── Pflichtwerte ──
+# ── Required values ──
 NEXTAUTH_URL=https://aktionen.gruene-leipzig.de
 AUTH_TRUST_HOST=true
-SMTP_HOST=<SMTP-Server>
+SMTP_HOST=<SMTP server>
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=aktionen@gruene-leipzig.de
 EMAIL_FROM=aktionen@gruene-leipzig.de
 EMAIL_FROM_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
-BOOTSTRAP_ADMIN_EMAIL=<E-Mail des ersten Admins>
-BOOTSTRAP_ADMIN_NAME=<Vorname Nachname>
+BOOTSTRAP_ADMIN_EMAIL=<email of the first admin>
+BOOTSTRAP_ADMIN_NAME=<first and last name>
 
-# ── Build-Variablen: Buildtime UND Runtime ──
+# ── Build variables: Buildtime AND Runtime ──
 NEXT_PUBLIC_ORG_SHORT_NAME=B90/GRÜNE Leipzig
 NEXT_PUBLIC_ORG_FULL_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
 NEXT_PUBLIC_MAP_CENTER=51.3397,12.3731
@@ -359,9 +359,9 @@ NEXT_PUBLIC_DISTRICT_LABEL_PLURAL=Stadtbezirke
 NEXT_PUBLIC_DISTRICT_LABEL_SHORT=Stadtbezirk
 NEXT_PUBLIC_DISTRICT_NUMBERS=false
 NEXT_PUBLIC_THEME=emerald
-# ALLOWED_EMBED_DOMAIN=https://gruene-leipzig.de   (nur falls Formulare eingebettet werden)
+# ALLOWED_EMBED_DOMAIN=https://gruene-leipzig.de   (only if forms are embedded)
 
-# ── Kreisverbands-Konfiguration: Runtime ──
+# ── Chapter configuration: Runtime ──
 ORG_LEGAL_NAME=BÜNDNIS 90/DIE GRÜNEN Kreisverband Leipzig
 ORG_RESPONSIBLE=Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Leipzig
 ORG_SUBTITLE=Wahlkampfteam
@@ -395,20 +395,20 @@ ACCOUNT_DELETION_DATE=30. April 2027
 DISTRICTS_JSON=[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"},{"number":3,"name":"Ost"},{"number":4,"name":"Südost"},{"number":5,"name":"Süd"},{"number":6,"name":"Südwest"},{"number":7,"name":"West"},{"number":8,"name":"Alt-West"},{"number":9,"name":"Nordwest"},{"number":10,"name":"Nord"}]
 ```
 
-`GEOCODING_CITY` ist nicht gesetzt und fällt damit auf `ADDRESS_CITY` (Leipzig) zurück.
+`GEOCODING_CITY` is not set and therefore falls back to `ADDRESS_CITY` (Leipzig).
 
 ---
 
-## 6. Erstes Deployment
+## 6. First deployment
 
-Voraussetzung: `production` enthält den aktuellen Stand von `main` mit dem `Dockerfile` –
-sonst zuerst ein Release wie in [Abschnitt 10](#10-updates-deployen) durchführen.
+Prerequisite: `production` contains the current state of `main` with the `Dockerfile`;
+otherwise first do a release as in [section 10](#10-deploying-updates).
 
-1. In der Anwendung auf **Deploy** klicken (ab jetzt geschieht das automatisch bei jedem Push
-   auf `production`).
-2. Build-Log verfolgen. Der Build dauert einige Minuten; `npm test` und `npm run build` müssen
-   ohne Fehler durchlaufen.
-3. Im Container-Log (**Logs**) muss nach dem Start erscheinen:
+1. Click **Deploy** in the application (from now on this happens automatically on every push
+   to `production`).
+2. Follow the build log. The build takes a few minutes; `npm test` and `npm run build` must
+   complete without errors.
+3. After the start, the container log (**Logs**) must show:
 
    ```
    All migrations have been successfully applied.
@@ -416,256 +416,256 @@ sonst zuerst ein Release wie in [Abschnitt 10](#10-updates-deployen) durchführe
    ✓ Ready in ...
    ```
 
-4. Health-Check prüfen:
+4. Check the health check:
 
    ```bash
    curl https://<DOMAIN>/api/health
    # {"status":"ok"}
    ```
 
-Die Datenbank enthält jetzt alle Tabellen, aber noch keine Wahlkreise und keinen Account.
+The database now contains all tables, but no electoral districts and no account yet.
 
 ---
 
-## 7. Grundeinrichtung (Bootstrap)
+## 7. Initial setup (bootstrap)
 
-Das Bootstrap-Script legt an:
+The bootstrap script creates:
 
-- die Stadtbezirke aus `DISTRICTS_JSON`,
-- **je Stadtbezirk ein Team** mit dem Namen „Team <Stadtbezirk>“ (z. B. „Team Alt-West“),
-- einen Admin-Account aus `BOOTSTRAP_ADMIN_*`.
+- the city districts from `DISTRICTS_JSON`,
+- **one team per city district** named "Team <city district>" (e.g. "Team Alt-West"),
+- an admin account from `BOOTSTRAP_ADMIN_*`.
 
-Es legt **keine** Demo-Daten an.
+It creates **no** demo data.
 
-> ⚠️ **In Production niemals `prisma db seed` ausführen.** Der Seed legt Demo-Accounts mit
-> bekannten Passwörtern (`admin1234`, `expert1234`) und Demo-Aktionen an.
+> ⚠️ **Never run `prisma db seed` in production.** The seed creates demo accounts with
+> known passwords (`admin1234`, `expert1234`) and demo actions.
 
-1. Prüfen, dass `DISTRICTS_JSON`, `BOOTSTRAP_ADMIN_EMAIL` und `BOOTSTRAP_ADMIN_PASSWORD`
-   gesetzt sind und der Container nach dem Setzen neu gestartet wurde.
-2. In der Anwendung: **Terminal** → Container auswählen → ausführen:
+1. Check that `DISTRICTS_JSON`, `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`
+   are set and that the container was restarted after setting them.
+2. In the application: **Terminal** → select the container → run:
 
    ```bash
    node dist/bootstrap.js
    ```
 
-   Erwartete Ausgabe:
+   Expected output:
 
    ```
-   Wahlkreis 1: Mitte
-     Team angelegt: Team Mitte
-   Wahlkreis 2: Nordost
-     Team angelegt: Team Nordost
+   District 1: Mitte
+     Team created: Team Mitte
+   District 2: Nordost
+     Team created: Team Nordost
    ...
-   Wahlkreis 10: Nord
-     Team angelegt: Team Nord
-   Admin-Account vorname.nachname@example.org angelegt
+   District 10: Nord
+     Team created: Team Nord
+   Admin account vorname.nachname@example.org created
    ```
 
-3. **`BOOTSTRAP_ADMIN_PASSWORD` in Coolify löschen** (und optional die anderen
-   `BOOTSTRAP_ADMIN_*`-Variablen), dann Restart. `DISTRICTS_JSON` bleibt gesetzt.
-4. Unter `https://<DOMAIN>/login` mit dem Admin-Account anmelden.
-5. Unter **Admin** → **Benutzer*innen** die Accounts der Teamleitungen anlegen und dem Team ihres
-   Stadtbezirks zuordnen.
+3. **Delete `BOOTSTRAP_ADMIN_PASSWORD` in Coolify** (and optionally the other
+   `BOOTSTRAP_ADMIN_*` variables), then Restart. `DISTRICTS_JSON` stays set.
+4. Sign in with the admin account at `https://<DOMAIN>/login`.
+5. Under **Admin** → **"Benutzer*innen"**, create the accounts of the team leads and assign each to
+   the team of their city district.
 
-Das Script kann gefahrlos erneut ausgeführt werden:
+The script can be run again safely:
 
-- Stadtbezirke werden anhand ihrer Nummer aktualisiert (geänderte Namen werden übernommen).
-  Stadtbezirke, die nicht mehr in `DISTRICTS_JSON` stehen, bleiben bestehen – das Script gibt
-  dazu eine Warnung aus.
-- Ein Team wird nur für Stadtbezirke angelegt, denen noch kein Team zugeordnet ist. Im Admin-Bereich
-  umbenannte Teams bleiben unverändert. Ein gelöschtes Team legt das Script beim nächsten Lauf
-  allerdings neu an.
-- Ein bereits vorhandener Account wird **nicht** verändert, auch nicht sein Passwort.
-- Bei ungültigem `DISTRICTS_JSON` bricht das Script ab, statt die Berlin-Mitte-Defaults
-  anzulegen. Fehlt die Variable ganz, werden die Defaults verwendet (mit Warnung).
+- City districts are updated by their number (changed names are applied).
+  City districts that are no longer in `DISTRICTS_JSON` are kept; the script prints
+  a warning about them.
+- A team is only created for city districts that don't have a team assigned yet. Teams renamed
+  in the admin area stay unchanged. A deleted team, however, is created again by the script on
+  the next run.
+- An existing account is **not** changed, not even its password.
+- If `DISTRICTS_JSON` is invalid, the script aborts instead of creating the Berlin-Mitte
+  defaults. If the variable is missing entirely, the defaults are used (with a warning).
 
 ---
 
-## 8. Scheduled Tasks (Cron-Jobs)
+## 8. Scheduled Tasks (cron jobs)
 
-Die drei Cron-Endpunkte werden als **Scheduled Tasks** der Anwendung eingerichtet. Coolify führt
-den Befehl im laufenden Container aus; `curl` ist im Image enthalten, `CRON_SECRET` steht dort als
-Umgebungsvariable zur Verfügung.
+The three cron endpoints are set up as **Scheduled Tasks** of the application. Coolify runs
+the command inside the running container; `curl` is included in the image, and `CRON_SECRET` is
+available there as an environment variable.
 
-In der Anwendung: **Scheduled Tasks** → **Add**
+In the application: **Scheduled Tasks** → **Add**
 
-| Name | Befehl | Frequency (UTC) |
+| Name | Command | Frequency (UTC) |
 |---|---|---|
 | `daily-summary` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily-summary` | `0 19 * * *` |
 | `cleanup-signups` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup-signups` | `0 * * * *` |
 | `send-reminders` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/send-reminders` | `0 17 * * *` |
 
-Bei **Container** jeweils den Container der Anwendung eintragen (bei einer einzelnen Anwendung
-in der Regel bereits vorausgewählt).
+Under **Container**, enter the application's container each time (with a single application
+it is usually preselected).
 
-| Task | Zweck | Zeitpunkt |
+| Task | Purpose | Time |
 |---|---|---|
-| `daily-summary` | Tagesübersicht an die Ansprechpersonen | 21:00 Sommerzeit / 20:00 Winterzeit. Der Endpunkt rechnet mit dem UTC-Datum, darf also nicht nach 24:00 UTC laufen. |
-| `cleanup-signups` | löscht Anmeldedaten 72 h nach Aktionsende und Versandprotokolle nach 7 Tagen (DSGVO) | stündlich |
-| `send-reminders` | Erinnerung an Angemeldete am Abend vor der Aktion | 19:00 Sommerzeit / 18:00 Winterzeit |
+| `daily-summary` | daily summary to the contacts | 21:00 summer time / 20:00 winter time. The endpoint calculates with the UTC date, so it must not run after 24:00 UTC. |
+| `cleanup-signups` | deletes signup data 72 h after the action ends and email logs after 7 days (GDPR) | hourly |
+| `send-reminders` | reminder to signed-up volunteers on the evening before the action | 19:00 summer time / 18:00 winter time |
 
-**Zeitzone:** Coolify interpretiert die Frequenz in der Zeitzone, die unter **Servers** →
-Server → **General** → **Timezone** eingestellt ist. Die Zeiten oben setzen **UTC** voraus –
-die Einstellung einmal prüfen.
+**Time zone:** Coolify interprets the frequency in the time zone set under **Servers** →
+server → **General** → **Timezone**. The times above assume **UTC**: check the setting
+once.
 
-**Prüfen:** Jeden Task einmal über **Execute Now** starten. In den **Executions** muss eine
-JSON-Antwort wie `{"message":"0 Aktionen bereinigt, ..."}` stehen. Erscheint stattdessen
-`401` bzw. `Nicht autorisiert`, wurde `$CRON_SECRET` nicht aufgelöst – den Befehl dann als
-`sh -c '<Befehl>'` eintragen.
-Ein erneuter Start schickt niemandem eine zweite Erinnerung oder Tagesübersicht: Wer in den letzten
-12 Stunden schon eine bekommen hat, wird übersprungen; läuft der Task noch, antwortet er mit `409`.
-
----
-
-## 9. Abschluss-Checkliste
-
-- [ ] `https://<DOMAIN>` lädt mit gültigem Zertifikat
-- [ ] `https://<DOMAIN>/api/health` liefert `{"status":"ok"}`
-- [ ] Health-Check in Coolify ist aktiv und grün
-- [ ] Größenlimit für Anfragen greift (Prüfbefehl liefert `413`, siehe [Abschnitt 4](#größenlimit-für-anfragen))
-- [ ] Login mit dem Bootstrap-Admin funktioniert
-- [ ] `BOOTSTRAP_ADMIN_PASSWORD` ist aus Coolify gelöscht
-- [ ] **Datenschutzerklärung** (`/privacy`) zeigt die richtigen Angaben: Kreisverband,
-      Datenschutzbeauftragte*r, Aufsichtsbehörde, Hosting-Anbieter, E-Mail-Anbieter
-- [ ] **Impressum** (`/imprint`) ist korrekt
-- [ ] Kopfzeile und Login-Seite zeigen den richtigen Kurznamen
-- [ ] Karte startet über dem richtigen Ort
-- [ ] Testanmeldung durchgeführt: Bestätigungs-E-Mail kommt an, Abmelde-Link führt auf `<DOMAIN>`
-- [ ] Alle drei Scheduled Tasks einmal manuell ausgeführt, Antwort ohne Fehler
-- [ ] Datenbank-Backup einmal manuell ausgeführt (**Backup Now**) und im S3-Speicher sichtbar
-- [ ] Auftragsverarbeitungsvertrag (AVV) mit dem Hosting-Anbieter liegt vor
+**Check:** Start each task once via **Execute Now**. The **Executions** must show a
+JSON response such as `{"message":"Cleaned up 0 actions, ..."}`. If `401` or `Not signed in`
+appears instead, `$CRON_SECRET` was not resolved: then enter the command as
+`sh -c '<command>'`.
+Starting a task again doesn't send anyone a second reminder or daily summary: whoever already got one
+in the last 12 hours is skipped; if the task is still running, it responds with `409`.
 
 ---
 
-## 10. Updates deployen
+## 9. Final checklist
 
-Entwickelt wird auf `main`. Ein Push auf `main` deployt nichts; erst das Zusammenführen in
-`production` löst das Deployment aus.
+- [ ] `https://<DOMAIN>` loads with a valid certificate
+- [ ] `https://<DOMAIN>/api/health` returns `{"status":"ok"}`
+- [ ] Health check in Coolify is enabled and green
+- [ ] Request size limit is in effect (the check command returns `413`, see [section 4](#request-size-limit))
+- [ ] Login with the bootstrap admin works
+- [ ] `BOOTSTRAP_ADMIN_PASSWORD` is deleted from Coolify
+- [ ] **Privacy policy** (`/privacy`) shows the correct information: chapter,
+      data protection officer, supervisory authority, hosting provider, email provider
+- [ ] **Imprint** (`/imprint`) is correct
+- [ ] Header and login page show the correct short name
+- [ ] Map starts over the correct place
+- [ ] Test signup done: the confirmation email arrives, the unsubscribe link leads to `<DOMAIN>`
+- [ ] All three Scheduled Tasks run once manually, response without errors
+- [ ] Database backup run once manually (**Backup Now**) and visible in the S3 storage
+- [ ] Data processing agreement (DPA, German "AVV") with the hosting provider is in place
+
+---
+
+## 10. Deploying updates
+
+Development happens on `main`. A push to `main` deploys nothing; only merging into
+`production` triggers the deployment.
 
 ```bash
-# 1. Änderungen auf main
+# 1. Changes on main
 git checkout main
 git push origin main
 
-# 2. Release: main nach production übernehmen
+# 2. Release: bring main into production
 git checkout production
 git pull origin production
 git merge --ff-only main
 git push origin production
-# → Coolify baut und deployt automatisch
+# → Coolify builds and deploys automatically
 
 git checkout main
 ```
 
-`--ff-only` stellt sicher, dass `production` immer genau einem Stand von `main` entspricht.
-Schlägt es fehl, wurde direkt auf `production` committet – dann erst klären, bevor gemergt wird.
+`--ff-only` ensures that `production` always corresponds to exactly one state of `main`.
+If it fails, someone committed directly to `production`: clarify that first before merging.
 
-### Vor Releases mit Datenbank-Migration
+### Before releases with a database migration
 
-Enthält das Release neue Dateien unter `prisma/migrations/`:
+If the release contains new files under `prisma/migrations/`:
 
-1. Coolify → Datenbank → **Backups** → **Backup Now**
-2. Danach wie oben deployen. Die Migration läuft beim Containerstart; ihr Ergebnis steht im
-   Container-Log.
+1. Coolify → database → **Backups** → **Backup Now**
+2. Then deploy as above. The migration runs when the container starts; its result is in the
+   container log.
 
-Für das Release mit `20261222120000_rename_schema_to_english` (englische Tabellen- und
-Spaltennamen) gilt stattdessen [rename-migration.md](rename-migration.md): Probelauf auf einer
-Kopie, Fingerprint vorher und nachher, Rollback-Skript.
+For the release with `20261222120000_rename_schema_to_english` (English table and
+column names), [rename-migration.md](rename-migration.md) applies instead: trial run on a
+copy, fingerprint before and after, rollback script.
 
-### Nach dem Deployment
+### After the deployment
 
-- Build- und Container-Log ohne Fehler
+- Build and container log without errors
 - `curl https://<DOMAIN>/api/health`
-- kurzer Rundgang: Startseite, Login, Dashboard
+- a short walkthrough: home page, login, dashboard
 
-### Images aktuell halten
+### Keeping images up to date
 
-Image-Scan in Coolify, Deployments ohne Build-Cache für OS-Sicherheitsupdates, der monatliche
-End-of-Life-Check der Basis-Images und die jährlichen Versionswechsel sind in
-[image-maintenance.md](image-maintenance.md) beschrieben.
+Image scanning in Coolify, deployments without build cache for OS security updates, the monthly
+end-of-life check of the base images and the yearly version upgrades are described in
+[image-maintenance.md](image-maintenance.md).
 
 ---
 
 ## 11. Rollback
 
-### Code zurückrollen
+### Rolling back code
 
-**Variante A – über Coolify (schnell):** In der Anwendung unter **Rollback** ein früheres Image
-auswählen und starten. Coolify hält die letzten Images vor.
+**Option A: via Coolify (fast):** In the application, under **Rollback**, select an earlier image
+and start it. Coolify keeps the most recent images.
 
-**Variante B – über Git (dauerhaft):**
+**Option B: via Git (permanent):**
 
 ```bash
 git checkout production
-git revert <commit>      # oder mehrere Commits
+git revert <commit>      # or several commits
 git push origin production
 ```
 
-Der Revert muss anschließend auch nach `main` übernommen werden (`git checkout main && git merge production`),
-sonst schlägt das nächste `--ff-only` fehl.
+The revert must then also be brought into `main` (`git checkout main && git merge production`),
+otherwise the next `--ff-only` fails.
 
-### Migrationen
+### Migrations
 
-Prisma rollt Migrationen **nicht** automatisch zurück. Ein älteres Image startet in der Regel auch
-mit einem neueren Schema, solange die Migration nur Spalten oder Tabellen hinzugefügt hat. Bei
-destruktiven Migrationen (Spalten gelöscht oder umbenannt) hilft nur das Backup:
+Prisma does **not** roll back migrations automatically. An older image usually also starts
+with a newer schema, as long as the migration only added columns or tables. For
+destructive migrations (columns deleted or renamed), only the backup helps:
 
-1. Anwendung in Coolify stoppen
-2. Datenbank aus dem Backup vor dem Release wiederherstellen
-3. Älteres Image starten bzw. Revert deployen
+1. Stop the application in Coolify
+2. Restore the database from the backup taken before the release
+3. Start the older image or deploy the revert
 
 ---
 
-## 12. Datenbankzugriff und Backups
+## 12. Database access and backups
 
-### Zugriff per SSH-Tunnel
+### Access via SSH tunnel
 
-Die Datenbank ist nur auf `127.0.0.1` des Servers veröffentlicht (Port-Mapping aus
-[Abschnitt 2](#postgresql-datenbank)). Zugriff vom eigenen Rechner:
-
-```bash
-ssh -N -L 5440:127.0.0.1:<PORT> <BENUTZER>@<COOLIFY-SERVER>
-```
-
-Danach z. B. mit pgAdmin, DBeaver oder `psql` auf `localhost:5440` verbinden – Benutzer und
-Passwort stehen in Coolify bei der Datenbank. Für Prisma Studio:
+The database is published only on the server's `127.0.0.1` (port mapping from
+[section 2](#postgresql-database)). Access from your own computer:
 
 ```bash
-DATABASE_URL="postgresql://<USER>:<PASSWORT>@localhost:5440/gruene_aktionen" npx prisma studio --port 3201
+ssh -N -L 5440:127.0.0.1:<PORT> <USER>@<COOLIFY-SERVER>
 ```
 
-> Die Datenbank enthält personenbezogene Daten von Freiwilligen. Keine Kopien auf dem eigenen
-> Rechner speichern, die nicht unmittelbar benötigt werden.
+Then connect, e.g. with pgAdmin, DBeaver or `psql`, to `localhost:5440`; the user and
+password are shown in Coolify on the database. For Prisma Studio:
+
+```bash
+DATABASE_URL="postgresql://<USER>:<PASSWORD>@localhost:5440/gruene_aktionen" npx prisma studio --port 3201
+```
+
+> The database contains personal data of volunteers. Don't store copies on your own
+> computer that aren't immediately needed.
 
 ### Backups
 
-- **Automatisch:** täglich 02:00 UTC nach S3 (siehe [Abschnitt 2](#postgresql-datenbank))
-- **Manuell:** Datenbank → **Backups** → **Backup Now**
-- **Wiederherstellen:** Datenbank → **Backups** → gewünschte Ausführung → **Restore**
+- **Automatic:** daily at 02:00 UTC to S3 (see [section 2](#postgresql-database))
+- **Manual:** database → **Backups** → **Backup Now**
+- **Restore:** database → **Backups** → desired execution → **Restore**
 
-Anmeldedaten werden 72 h nach Aktionsende gelöscht, bleiben aber bis zum Ablauf der
-Aufbewahrungsfrist in älteren Backups enthalten. Die Aufbewahrung der Backups in Coolify
-entsprechend kurz halten und in der Datenschutzerklärung berücksichtigen.
+Signup data is deleted 72 h after the action ends, but stays in older backups until the
+retention period expires. Keep the backup retention in Coolify correspondingly short and
+take it into account in the privacy policy.
 
 ---
 
-## 13. Fehlersuche
+## 13. Troubleshooting
 
-| Symptom | Ursache / Lösung |
+| Symptom | Cause / solution |
 |---|---|
-| Build bricht bei `npm test` ab | Ein Test schlägt fehl – lokal mit `npm test` nachvollziehen. Das bisherige Deployment läuft weiter. |
-| Container startet nicht, Log zeigt Prisma-Fehler | `DATABASE_URL` falsch oder Datenbank nicht gestartet; bei `migrate deploy`-Fehlern die Migration prüfen. |
-| Health-Check schlägt fehl, `/api/health` liefert 503 | App läuft, aber die Datenbank ist nicht erreichbar. Container-Log zeigt `Health-Check: Datenbank nicht erreichbar` mit Details. |
-| Login schlägt fehl, Log zeigt `[auth][error] MissingCSRF` | Die App wird unter einer anderen Adresse aufgerufen als in `NEXTAUTH_URL` – meist per `http://` (z. B. über die von Coolify generierte sslip.io-Domain oder bevor das Zertifikat ausgestellt ist), während `NEXTAUTH_URL` mit `https://` beginnt. Auth.js setzt das CSRF-Cookie dann als `__Host-`/`Secure`-Cookie, das der Browser über http verwirft. Lösung: nur unter der Domain aus `NEXTAUTH_URL` per https aufrufen; die generierte Domain in Coolify entfernen. |
-| Login leitet immer wieder auf `/login` um | `NEXTAUTH_URL` stimmt nicht mit der Domain überein oder `AUTH_TRUST_HOST` fehlt. |
-| Alle Benutzer*innen plötzlich abgemeldet | `NEXTAUTH_SECRET` wurde geändert. |
-| Links in E-Mails zeigen auf eine falsche Domain | `NEXTAUTH_URL` fehlt oder ist falsch. |
-| Keine E-Mails | `SMTP_HOST` leer oder Zugangsdaten falsch. Jeder Versuch wird protokolliert (Prisma-Modell `EmailLog`); Fehlschläge mit dem Präfix `FEHLER:`. |
-| Kopfzeile, Karte oder Gebietsbezeichnung falsch | Build-Variable ([5.3](#53-build-variablen--buildtime-und-runtime)) fehlt oder „Available at Buildtime“ ist nicht gesetzt – korrigieren und **Redeploy**. |
-| Datenschutz/Impressum zeigt Berlin-Mitte | Variable aus [5.4](#54-kreisverbands-konfiguration--runtime) fehlt – setzen und Restart. |
-| Scheduled Task liefert `Nicht autorisiert` | `CRON_SECRET` im Befehl nicht aufgelöst – siehe [Abschnitt 8](#8-scheduled-tasks-cron-jobs). |
-| Nachvollziehen, wer Daten exportiert oder Accounts geändert hat | Die App schreibt dafür je eine JSON-Zeile mit `"audit":true` ins Container-Log (Ereignis, Account-ID, Zeitpunkt, Anzahl – keine Namen oder E-Mail-Adressen). Im Log nach `"audit":true` suchen. Wie lange Coolify die Logs aufbewahrt, hängt von der Server-Einstellung ab. |
-| Verdacht auf Passwort-Raten oder Zugriffsversuche auf fremde Aktionen | Fehlgeschlagene Logins (`LOGIN_FAILED`, mit IP und einem Kürzel statt der E-Mail-Adresse), Login-Sperren (`LOGIN_LOCKED`) und verweigerte Zugriffe (`ACCESS_DENIED`) stehen ebenfalls als `"audit":true`-Zeilen im Log. Gleiches Kürzel = gleiche E-Mail-Adresse. |
-| Die App meldet „Serverfehler“ | Im Log nach `"serverError":true` suchen: Route, Fehlertyp, Prisma-Code und die erste Zeile der Meldung. |
-| Container startet nicht, Log zeigt `Configuration incomplete` | Beim Start prüft die App `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (min. 32 Zeichen) und `CRON_SECRET` (min. 32 Zeichen). Die fehlenden Werte stehen im Log – in Coolify setzen und neu deployen. |
-| Anmeldungen werden mit „Zu viele Anfragen“ abgelehnt | Das Rate-Limiting zählt pro IP im Speicher des Containers; ein Restart setzt die Zähler zurück. Als IP gilt der letzte Eintrag in `X-Forwarded-For`, den Traefik anhängt. Steht ein weiterer Proxy oder ein CDN davor, landen alle Besucher in einem Zähler – dann muss `clientIp()` in `src/lib/rate-limit.ts` angepasst werden. |
+| Build aborts at `npm test` | A test fails: reproduce it locally with `npm test`. The previous deployment keeps running. |
+| Container doesn't start, log shows a Prisma error | `DATABASE_URL` wrong or database not started; for `migrate deploy` errors, check the migration. |
+| Health check fails, `/api/health` returns 503 | The app is running, but the database is not reachable. The container log shows a JSON line with `"route":"GET /api/health"` and the error. |
+| Login fails, log shows `[auth][error] MissingCSRF` | The app is opened at a different address than the one in `NEXTAUTH_URL`: usually via `http://` (e.g. via the sslip.io domain generated by Coolify, or before the certificate is issued), while `NEXTAUTH_URL` starts with `https://`. Auth.js then sets the CSRF cookie as a `__Host-`/`Secure` cookie, which the browser discards over http. Solution: open the app only at the domain from `NEXTAUTH_URL` via https; remove the generated domain in Coolify. |
+| Login keeps redirecting to `/login` | `NEXTAUTH_URL` doesn't match the domain, or `AUTH_TRUST_HOST` is missing. |
+| All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
+| Links in emails point to the wrong domain | `NEXTAUTH_URL` is missing or wrong. |
+| No emails | `SMTP_HOST` empty or credentials wrong. Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FEHLER:`. |
+| Header, map or area name wrong | A build variable ([5.3](#53-build-variables-buildtime-and-runtime)) is missing or "Available at Buildtime" is not set: fix it and **Redeploy**. |
+| Privacy policy/imprint shows Berlin-Mitte | A variable from [5.4](#54-chapter-configuration-runtime) is missing: set it and Restart. |
+| Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
+| Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
+| Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. |
+| The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
+| Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters) and `CRON_SECRET` (at least 32 characters). The missing values are in the log: set them in Coolify and redeploy. |
+| Signups are rejected with "Zu viele Anfragen" | Rate limiting counts per IP in the container's memory; a restart resets the counters. The IP used is the last entry in `X-Forwarded-For`, which Traefik appends. If another proxy or a CDN sits in front, all visitors land in one counter: then `clientIp()` in `src/lib/rate-limit.ts` must be adjusted. |

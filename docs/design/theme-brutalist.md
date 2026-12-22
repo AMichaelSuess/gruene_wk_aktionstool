@@ -47,7 +47,7 @@ The palette follows the Grüne corporate design. The CI names are kept in the ri
 
 | Role | Font | Notes |
 |---|---|---|
-| Headlines (`font-headline`, `h1`–`h6`) | GrueneType Neue (self-hosted), fallback Barlow Condensed / Arial Narrow | Condensed, weight 700, uppercase, `letter-spacing: 0.02em` |
+| Headlines (`font-headline`, `h1`–`h6`) | "GrueneType Neue" (self-hosted), fallback Barlow Condensed / Arial Narrow | Condensed, weight 700, uppercase, `letter-spacing: 0.02em` |
 | Body (`font-sans`) | DM Sans 400/700 (self-hosted) | `line-height: 1.6` |
 
 `case-ui` resolves to `uppercase` and `tracking-ui` to `0.025em`, so labels, buttons, badges and nav items are uppercase with tracking.

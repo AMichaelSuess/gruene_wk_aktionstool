@@ -1,17 +1,17 @@
-# Iframe-Einbettung
+# Iframe embedding
 
-Einzelne Anmeldeformulare können direkt in die Website des Kreisverbands eingebettet werden.
+Individual signup forms can be embedded directly in the chapter's website.
 
-**URL-Schema:** `https://<app-domain>/embed/actions/<aktionId>`
+**URL scheme:** `https://<app-domain>/embed/actions/<actionId>`
 
-Die Aktions-ID steht im internen Bereich bei jeder Aktion.
+The action ID is shown with every action in the internal area.
 
-## Einbettungs-Code
+## Embed code
 
 ```html
 <iframe
   id="grn-aktion"
-  src="https://<app-domain>/embed/actions/<aktionId>"
+  src="https://<app-domain>/embed/actions/<actionId>"
   width="100%"
   height="600"
   style="border:0;"
@@ -26,14 +26,14 @@ Die Aktions-ID steht im internen Bereich bei jeder Aktion.
 </script>
 ```
 
-Das Script passt die Höhe des iframes an den Formularinhalt an, z. B. nach dem Absenden oder bei Fehlermeldungen.
+The script adjusts the height of the iframe to the form content, e.g. after submitting or when error messages appear.
 
-## Konfiguration
+## Configuration
 
-Die erlaubte Domain wird beim Build gesetzt (im `Dockerfile` als `ARG` deklariert):
+The allowed domain is set at build time (declared as `ARG` in the `Dockerfile`):
 
 ```env
 ALLOWED_EMBED_DOMAIN=https://www.gruene-mitte.de
 ```
 
-Ohne diese Variable darf die App nur sich selbst einbetten (`frame-ancestors 'self'`). Mit gesetzter Variable lautet der CSP-Header `frame-ancestors 'self' https://www.gruene-mitte.de`; alle anderen Domains blockiert der Browser.
+Without this variable, the app may only embed itself (`frame-ancestors 'self'`). With the variable set, the CSP header is `frame-ancestors 'self' https://www.gruene-mitte.de`; the browser blocks all other domains.

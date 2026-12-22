@@ -1,110 +1,110 @@
-# Deployment-Anleitung: Hetzner Production-Server
+# Deployment guide: Hetzner production server
 
-> **Hinweis:** Diese Anleitung beschreibt eine ältere Einrichtung mit systemd und Nginx. Produktion läuft inzwischen als Docker-Container auf Coolify – maßgeblich ist [`docs/deployment/coolify-deployment.md`](deployment/coolify-deployment.md). **Niemals `npx prisma db seed` auf einer Produktions-Datenbank ausführen:** Der Seed legt Demo-Accounts mit öffentlich bekannten Passwörtern an.
+> **Note:** This guide describes an older setup with systemd and Nginx. Production now runs as a Docker container on Coolify – the authoritative guide is [`docs/deployment/coolify-deployment.md`](deployment/coolify-deployment.md). **Never run `npx prisma db seed` on a production database:** the seed creates demo accounts with publicly known passwords.
 
-Schritt-für-Schritt-Anleitung für das Deployment der Aktionskoordinations-Plattform auf einem Hetzner Cloud Server.
+Step-by-step guide for deploying the action coordination platform on a Hetzner Cloud server.
 
 ---
 
-## Inhaltsverzeichnis
+## Table of contents
 
-1. [Server-Anforderungen](#1-server-anforderungen)
-2. [Server-Zugang einrichten](#2-server-zugang-einrichten)
-3. [System vorbereiten](#3-system-vorbereiten)
-4. [Datenbank einrichten](#4-datenbank-einrichten)
-5. [App-Benutzer und Repository](#5-app-benutzer-und-repository)
-6. [Umgebungsvariablen konfigurieren](#6-umgebungsvariablen-konfigurieren)
-7. [Datenbank migrieren und einrichten](#7-datenbank-migrieren-und-einrichten)
-8. [Anwendung bauen](#8-anwendung-bauen)
-9. [Systemd-Service einrichten](#9-systemd-service-einrichten)
-10. [Nginx Reverse-Proxy einrichten](#10-nginx-reverse-proxy-einrichten)
-11. [SSL-Zertifikat (Let's Encrypt)](#11-ssl-zertifikat-lets-encrypt)
-12. [Firewall konfigurieren](#12-firewall-konfigurieren)
-13. [Cron-Jobs einrichten](#13-cron-jobs-einrichten)
-14. [Datenbank-Backup einrichten](#14-datenbank-backup-einrichten)
-15. [Deployment abschliessen](#15-deployment-abschliessen)
-16. [Updates deployen](#16-updates-deployen)
-17. [Automatisiertes Deploy-Script](#17-automatisiertes-deploy-script)
-18. [Monitoring und Logs](#18-monitoring-und-logs)
+1. [Server requirements](#1-server-requirements)
+2. [Set up server access](#2-set-up-server-access)
+3. [Prepare the system](#3-prepare-the-system)
+4. [Set up the database](#4-set-up-the-database)
+5. [App user and repository](#5-app-user-and-repository)
+6. [Configure environment variables](#6-configure-environment-variables)
+7. [Migrate and set up the database](#7-migrate-and-set-up-the-database)
+8. [Build the application](#8-build-the-application)
+9. [Set up the systemd service](#9-set-up-the-systemd-service)
+10. [Set up the Nginx reverse proxy](#10-set-up-the-nginx-reverse-proxy)
+11. [SSL certificate (Let's Encrypt)](#11-ssl-certificate-lets-encrypt)
+12. [Configure the firewall](#12-configure-the-firewall)
+13. [Set up cron jobs](#13-set-up-cron-jobs)
+14. [Set up database backups](#14-set-up-database-backups)
+15. [Finish the deployment](#15-finish-the-deployment)
+16. [Deploy updates](#16-deploy-updates)
+17. [Automated deploy script](#17-automated-deploy-script)
+18. [Monitoring and logs](#18-monitoring-and-logs)
 19. [Troubleshooting](#19-troubleshooting)
 
 ---
 
-## 1. Server-Anforderungen
+## 1. Server requirements
 
-| Eigenschaft | Wert |
+| Property | Value |
 |---|---|
-| **Hetzner Cloud Typ** | CX22 (2 vCPU, 4 GB RAM) oder größer |
-| **Betriebssystem** | Ubuntu 24.04 LTS |
-| **Domain** | z.B. `aktionen.gruene-mitte.de` |
-| **DNS** | A-Record der Domain auf die Server-IP setzen |
+| **Hetzner Cloud type** | CX22 (2 vCPU, 4 GB RAM) or larger |
+| **Operating system** | Ubuntu 24.04 LTS |
+| **Domain** | e.g. `aktionen.gruene-mitte.de` |
+| **DNS** | Point the domain's A record to the server IP |
 
-Bevor du beginnst: Stelle sicher, dass der **A-Record** deiner Domain bereits auf die IP-Adresse des neuen Servers zeigt. DNS-Propagierung kann bis zu 24 Stunden dauern, Let's Encrypt benötigt aber einen erreichbaren DNS-Eintrag.
+Before you begin: make sure the **A record** of your domain already points to the IP address of the new server. DNS propagation can take up to 24 hours, but Let's Encrypt needs a reachable DNS entry.
 
 ---
 
-## 2. Server-Zugang einrichten
+## 2. Set up server access
 
-Beim Erstellen des Hetzner Servers einen SSH-Key hinterlegen oder Root-Passwort notieren.
+When creating the Hetzner server, add an SSH key or note down the root password.
 
 ```bash
-# Verbindung zum Server herstellen
+# Connect to the server
 ssh root@<SERVER-IP>
 ```
 
-SSH-Zugang absichern (optional, empfohlen):
+Secure SSH access (optional, recommended):
 
 ```bash
-# Eigenen SSH-Key hinzufügen (falls noch nicht beim Server-Erstellen gemacht)
+# Add your own SSH key (if not already done when creating the server)
 ssh-copy-id root@<SERVER-IP>
 
-# Root-Login per Passwort deaktivieren (nur wenn SSH-Key gesetzt!)
+# Disable root login by password (only if an SSH key is set!)
 sed -i 's/#PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config
 systemctl restart ssh
 ```
 
 ---
 
-## 3. System vorbereiten
+## 3. Prepare the system
 
-Alle folgenden Befehle als `root` ausführen.
+Run all of the following commands as `root`.
 
-### System aktualisieren
+### Update the system
 
 ```bash
 apt update && apt upgrade -y
 ```
 
-### Node.js 22 LTS installieren
+### Install Node.js 22 LTS
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt install -y nodejs
 
-# Version prüfen (sollte 22.x ausgeben)
+# Check the version (should print 22.x)
 node --version
 npm --version
 ```
 
-### PostgreSQL 16 installieren
+### Install PostgreSQL 16
 
 ```bash
 apt install -y postgresql postgresql-contrib
 
-# Status prüfen
+# Check the status
 systemctl status postgresql
 ```
 
-### Nginx und Certbot installieren
+### Install Nginx and Certbot
 
 ```bash
 apt install -y nginx certbot python3-certbot-nginx
 
-# Status prüfen
+# Check the status
 systemctl status nginx
 ```
 
-### Git installieren
+### Install Git
 
 ```bash
 apt install -y git
@@ -112,111 +112,111 @@ apt install -y git
 
 ---
 
-## 4. Datenbank einrichten
+## 4. Set up the database
 
 ```bash
-# PostgreSQL-Shell öffnen
+# Open the PostgreSQL shell
 sudo -u postgres psql
 ```
 
-In der PostgreSQL-Shell folgende Befehle ausführen — **Passwort anpassen!**
+Run the following commands in the PostgreSQL shell — **change the password!**
 
 ```sql
-CREATE USER gruene WITH PASSWORD 'HIER_SICHERES_PASSWORT_EINSETZEN';
+CREATE USER gruene WITH PASSWORD 'YOUR_SECURE_PASSWORD';
 CREATE DATABASE gruene_aktionen OWNER gruene;
 GRANT ALL PRIVILEGES ON DATABASE gruene_aktionen TO gruene;
 \q
 ```
 
-Verbindung testen:
+Test the connection:
 
 ```bash
 psql -U gruene -h localhost -d gruene_aktionen
-# Mit \q beenden
+# Exit with \q
 ```
 
 ---
 
-## 5. App-Benutzer und Repository
+## 5. App user and repository
 
-### App-Benutzer anlegen
+### Create the app user
 
 ```bash
-# Als root
+# As root
 adduser --disabled-password --gecos "" gruene
 ```
 
-### Repository klonen
+### Clone the repository
 
 ```bash
-# Zum App-Benutzer wechseln
+# Switch to the app user
 su - gruene
 
-# Repository klonen (URL anpassen)
+# Clone the repository (adjust the URL)
 git clone <REPOSITORY-URL> ~/app
 cd ~/app
 
-# Dependencies installieren
+# Install dependencies
 npm ci --production=false
 ```
 
 ---
 
-## 6. Umgebungsvariablen konfigurieren
+## 6. Configure environment variables
 
 ```bash
-# Als Benutzer gruene, im Verzeichnis ~/app
+# As user gruene, in the directory ~/app
 nano ~/app/.env
 ```
 
-Folgende Variablen eintragen — **alle Platzhalter ersetzen!**
+Enter the following variables — **replace all placeholders!**
 
 ```env
-# Datenbank
-DATABASE_URL=postgresql://gruene:HIER_SICHERES_PASSWORT_EINSETZEN@localhost:5432/gruene_aktionen
+# Database
+DATABASE_URL=postgresql://gruene:YOUR_SECURE_PASSWORD@localhost:5432/gruene_aktionen
 
 # NextAuth
-NEXTAUTH_SECRET=HIER_NEXTAUTH_SECRET_EINSETZEN
+NEXTAUTH_SECRET=YOUR_NEXTAUTH_SECRET
 NEXTAUTH_URL=https://aktionen.gruene-mitte.de
 AUTH_TRUST_HOST=true
 
-# SMTP E-Mail
+# SMTP email
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=aktionen@gruene-mitte.de
-SMTP_PASSWORD=HIER_SMTP_PASSWORT_EINSETZEN
+SMTP_PASSWORD=YOUR_SMTP_PASSWORD
 EMAIL_FROM=aktionen@gruene-mitte.de
 EMAIL_FROM_NAME=Kreisvorstand B90/GRÜNE Berlin-Mitte
 
-# Cron-Job Absicherung
-CRON_SECRET=HIER_CRON_SECRET_EINSETZEN
+# Cron job protection
+CRON_SECRET=YOUR_CRON_SECRET
 
-# Laufzeitumgebung
+# Runtime environment
 NODE_ENV=production
 
-# ── Kreisverbands-Konfiguration ──────────────────────────────────────
-# Alle Werte sind optional (Defaults: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte).
-# Für andere Kreisverbände die passenden Werte setzen.
+# ── Chapter configuration ────────────────────────────────────────────
+# All values are optional (defaults: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte).
+# For other chapters, set the matching values.
 
-# Organisation & Branding
+# Organization & branding
 NEXT_PUBLIC_ORG_SHORT_NAME="B90/GRÜNE Berlin-Mitte"
 NEXT_PUBLIC_ORG_FULL_NAME="BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"
 ORG_LEGAL_NAME="BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte"
 ORG_RESPONSIBLE="Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"
 ORG_SUBTITLE="Kreisvorstand"
 
-# Kontakt & Website
+# Contact & website
 CONTACT_EMAIL=info@gruene-mitte.de
 WEBSITE_URL=www.gruene-mitte.de
 IMPRINT_URL=https://gruene-mitte.de/impressum
 
-# Adresse
+# Address
 ADDRESS_STREET="Tegeler Straße 31"
 ADDRESS_POSTAL_CODE=13353
 ADDRESS_CITY=Berlin
 
-# Datenschutzbeauftragte*r
+# Data protection officer
 DPO_NAME="SCO-CON:SULT"
 DPO_STREET="Hauptstraße 27"
 DPO_POSTAL_CODE=53604
@@ -224,7 +224,7 @@ DPO_CITY="Bad Honnef"
 DPO_EMAIL=datenschutz@gruene-berlin.de
 DPO_PHONE="02224/988290"
 
-# Aufsichtsbehörde (je nach Bundesland anpassen!)
+# Supervisory authority (adjust for your federal state!)
 SUPERVISORY_AUTHORITY_NAME="Berliner Beauftragte für Datenschutz und Informationsfreiheit"
 SUPERVISORY_AUTHORITY_STREET="Alt-Moabit 59–61"
 SUPERVISORY_AUTHORITY_POSTAL_CODE=10555
@@ -233,41 +233,41 @@ SUPERVISORY_AUTHORITY_PHONE="030 / 138 89-0"
 SUPERVISORY_AUTHORITY_EMAIL=mailbox@datenschutz-berlin.de
 SUPERVISORY_AUTHORITY_URL=https://www.datenschutz-berlin.de
 
-# Auftragsverarbeiter (Hosting)
+# Processor (hosting)
 HOSTING_PROVIDER="Hetzner Online GmbH"
 HOSTING_ADDRESS="Industriestr. 25, 91710 Gunzenhausen"
 HOSTING_LOCATION=Deutschland
 HOSTING_PRIVACY_URL=https://www.hetzner.com/de/legal/privacy-policy
 
-# Auftragsverarbeiter (E-Mail)
+# Processor (email)
 EMAIL_PROVIDER="Verdigado eG"
 EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 
-# Sonstiges
+# Other
 PRIVACY_POLICY_DATE="März 2026"
 ACCOUNT_DELETION_DATE="31. Oktober 2026"
 
-# Wahlkreise (JSON-Array; wenn nicht gesetzt, werden 7 Berlin-Mitte-Wahlkreise als Default verwendet)
+# Districts (JSON array; if not set, 7 Berlin-Mitte districts are used as the default)
 # DISTRICTS_JSON='[{"number":1,"name":"Wahlkreis 1"},{"number":2,"name":"Wahlkreis 2"}]'
 ```
 
-> **Hinweis für andere Kreisverbände:** Die Werte im Abschnitt "Kreisverbands-Konfiguration" steuern das komplette Branding — UI-Texte, E-Mail-Header und -Footer, Datenschutzerklärung und Impressum. Die Aufsichtsbehörde (`AUFSICHT_*`) variiert je nach Bundesland und muss entsprechend angepasst werden.
+> **Note for other chapters:** The values in the "Chapter configuration" section control the entire branding — UI texts, email header and footer, privacy policy and imprint. The supervisory authority (`SUPERVISORY_AUTHORITY_*`) differs by federal state and must be adjusted accordingly.
 
-### Secrets generieren
+### Generate secrets
 
-Neue, zufällige Werte für `NEXTAUTH_SECRET` und `CRON_SECRET` erzeugen:
+Generate new, random values for `NEXTAUTH_SECRET` and `CRON_SECRET`:
 
 ```bash
-# NEXTAUTH_SECRET (min. 32 Zeichen, Base64)
+# NEXTAUTH_SECRET (at least 32 characters, Base64)
 openssl rand -base64 32
 
-# CRON_SECRET (Hex-String)
+# CRON_SECRET (hex string)
 openssl rand -hex 16
 ```
 
-Die Ausgaben direkt in die `.env`-Datei eintragen.
+Enter the output directly into the `.env` file.
 
-### .env-Datei absichern
+### Secure the .env file
 
 ```bash
 chmod 600 ~/app/.env
@@ -275,48 +275,48 @@ chmod 600 ~/app/.env
 
 ---
 
-## 7. Datenbank migrieren und einrichten
+## 7. Migrate and set up the database
 
-> **Voraussetzung:** Das Verzeichnis `prisma/migrations/` muss im Repository enthalten sein. Darin liegt die initiale Migration, die alle Tabellen erstellt. Ohne dieses Verzeichnis tut `prisma migrate deploy` nichts.
+> **Prerequisite:** The `prisma/migrations/` directory must be included in the repository. It contains the initial migration that creates all tables. Without this directory, `prisma migrate deploy` does nothing.
 
 ```bash
-# Als Benutzer gruene, im Verzeichnis ~/app
+# As user gruene, in the directory ~/app
 cd ~/app
 
-# Migrations ausführen (erstellt alle Tabellen)
+# Run migrations (creates all tables)
 npx prisma migrate deploy
 
-# Grundeinrichtung: Wahlkreise, je ein Team und der erste Admin-Account
-# (Passwort mind. 12 Zeichen; die Variablen danach wieder aus der Shell entfernen)
+# Initial setup: districts, one team each and the first admin account
+# (password at least 12 characters; remove the variables from the shell afterwards)
 BOOTSTRAP_ADMIN_EMAIL=admin@example.org \
-BOOTSTRAP_ADMIN_PASSWORD='<langes Passwort>' \
+BOOTSTRAP_ADMIN_PASSWORD='<long password>' \
 npm run db:bootstrap
 ```
 
-> **Wichtig:** Nicht `npx prisma db seed` verwenden – der Seed ist nur für die lokale Entwicklung und legt Demo-Accounts mit bekannten Passwörtern an (`admin1234`, `expert1234`).
+> **Important:** Don't use `npx prisma db seed` – the seed is only for local development and creates demo accounts with known passwords (`admin1234`, `expert1234`).
 
 ---
 
-## 8. Anwendung bauen
+## 8. Build the application
 
 ```bash
-# Als Benutzer gruene, im Verzeichnis ~/app
+# As user gruene, in the directory ~/app
 npm run build
 ```
 
-Der Build-Prozess dauert einige Minuten. Das Ergebnis liegt im `.next/`-Verzeichnis.
+The build takes a few minutes. The result is in the `.next/` directory.
 
 ---
 
-## 9. Systemd-Service einrichten
+## 9. Set up the systemd service
 
-Zurück zu root wechseln:
+Switch back to root:
 
 ```bash
-exit  # zurück zu root
+exit  # back to root
 ```
 
-Service-Unit-Datei erstellen:
+Create the service unit file:
 
 ```bash
 cat > /etc/systemd/system/gruene-aktionen.service << 'EOF'
@@ -339,25 +339,25 @@ WantedBy=multi-user.target
 EOF
 ```
 
-Service aktivieren und starten:
+Enable and start the service:
 
 ```bash
 systemctl daemon-reload
 systemctl enable gruene-aktionen
 systemctl start gruene-aktionen
 
-# Status prüfen
+# Check the status
 systemctl status gruene-aktionen
 
-# Logs live verfolgen
+# Follow the logs live
 journalctl -u gruene-aktionen -f
 ```
 
-Die App sollte jetzt intern auf `http://127.0.0.1:3000` erreichbar sein.
+The app should now be reachable internally at `http://127.0.0.1:3000`.
 
 ---
 
-## 10. Nginx Reverse-Proxy einrichten
+## 10. Set up the Nginx reverse proxy
 
 ```bash
 cat > /etc/nginx/sites-available/gruene-aktionen << 'NGINX'
@@ -382,35 +382,35 @@ server {
 }
 NGINX
 
-# Site aktivieren
+# Enable the site
 ln -s /etc/nginx/sites-available/gruene-aktionen /etc/nginx/sites-enabled/
 
-# Default-Site deaktivieren
+# Disable the default site
 rm -f /etc/nginx/sites-enabled/default
 
-# Konfiguration prüfen und Nginx neu laden
+# Check the configuration and reload Nginx
 nginx -t && systemctl reload nginx
 ```
 
 ---
 
-## 11. SSL-Zertifikat (Let's Encrypt)
+## 11. SSL certificate (Let's Encrypt)
 
-> Voraussetzung: Der DNS-A-Record muss bereits auf den Server zeigen.
+> Prerequisite: The DNS A record must already point to the server.
 
 ```bash
 certbot --nginx -d aktionen.gruene-mitte.de
 ```
 
-Certbot fragt nach einer E-Mail-Adresse für Ablauf-Benachrichtigungen und ob HTTP-Anfragen auf HTTPS umgeleitet werden sollen (empfohlen: **Ja**).
+Certbot asks for an email address for expiry notifications and whether HTTP requests should be redirected to HTTPS (recommended: **Yes**).
 
-Nach erfolgreicher Ausstellung automatische Erneuerung testen:
+After the certificate has been issued, test automatic renewal:
 
 ```bash
 certbot renew --dry-run
 ```
 
-Die automatische Erneuerung via systemd-Timer ist nach der Certbot-Installation bereits aktiv:
+Automatic renewal via a systemd timer is already active after the Certbot installation:
 
 ```bash
 systemctl status certbot.timer
@@ -418,51 +418,51 @@ systemctl status certbot.timer
 
 ---
 
-## 12. Firewall konfigurieren
+## 12. Configure the firewall
 
 ```bash
-# SSH erlauben (wichtig: nicht vergessen!)
+# Allow SSH (important: don't forget!)
 ufw allow OpenSSH
 
-# HTTP und HTTPS erlauben
+# Allow HTTP and HTTPS
 ufw allow 'Nginx Full'
 
-# Firewall aktivieren
+# Enable the firewall
 ufw enable
 
-# Status prüfen
+# Check the status
 ufw status
 ```
 
 ---
 
-## 13. Cron-Jobs einrichten
+## 13. Set up cron jobs
 
-Drei Cron-Jobs sind erforderlich. Alle rufen gesicherte API-Endpunkte mit dem `CRON_SECRET` auf.
+Three cron jobs are required. All of them call protected API endpoints with the `CRON_SECRET`.
 
 ```bash
-# Als root
+# As root
 crontab -e
 ```
 
-Folgende Zeilen hinzufügen — **CRON_SECRET aus der `.env`-Datei eintragen!**
+Add the following lines — **enter the CRON_SECRET from the `.env` file!**
 
 ```cron
-# Tägliche Übersichts-E-Mail (21:00 Uhr)
-0 21 * * * curl -s -X POST -H "Authorization: Bearer HIER_CRON_SECRET_EINSETZEN" http://127.0.0.1:3000/api/cron/daily-summary > /dev/null 2>&1
+# Daily summary email (21:00)
+0 21 * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/daily-summary > /dev/null 2>&1
 
-# Anmeldedaten-Löschung 72h nach Aktionsende (stündlich)
-0 * * * * curl -s -X POST -H "Authorization: Bearer HIER_CRON_SECRET_EINSETZEN" http://127.0.0.1:3000/api/cron/cleanup-signups > /dev/null 2>&1
+# Delete signup data 72h after the action ends (hourly)
+0 * * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/cleanup-signups > /dev/null 2>&1
 
-# Erinnerungs-E-Mails an Angemeldete – Abend vor der Aktion (17:00 UTC = 19:00 CEST / 18:00 CET)
-0 17 * * * curl -s -X POST -H "Authorization: Bearer HIER_CRON_SECRET_EINSETZEN" http://127.0.0.1:3000/api/cron/send-reminders > /dev/null 2>&1
+# Reminder emails to signed-up volunteers – evening before the action (17:00 UTC = 19:00 CEST / 18:00 CET)
+0 17 * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/send-reminders > /dev/null 2>&1
 ```
 
 ---
 
-## 14. Datenbank-Backup einrichten
+## 14. Set up database backups
 
-### Backup-Script erstellen
+### Create the backup script
 
 ```bash
 cat > /home/gruene/backup.sh << 'EOF'
@@ -473,92 +473,92 @@ TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 pg_dump -U gruene -h localhost gruene_aktionen | gzip > "$BACKUP_DIR/gruene_aktionen_$TIMESTAMP.sql.gz"
 
-# Backups älter als 30 Tage löschen
+# Delete backups older than 30 days
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
 
-echo "$(date): Backup erstellt: $BACKUP_DIR/gruene_aktionen_$TIMESTAMP.sql.gz"
+echo "$(date): Backup created: $BACKUP_DIR/gruene_aktionen_$TIMESTAMP.sql.gz"
 EOF
 
 chmod +x /home/gruene/backup.sh
 chown gruene:gruene /home/gruene/backup.sh
 ```
 
-Backup-Script testen:
+Test the backup script:
 
 ```bash
 su - gruene -c "/home/gruene/backup.sh"
 ls -lh /home/gruene/backups/
 ```
 
-### Täglichen Backup-Cron einrichten (03:00 Uhr)
+### Set up the daily backup cron job (03:00)
 
 ```bash
-# Crontab für Benutzer gruene setzen
+# Set the crontab for user gruene
 echo "0 3 * * * /home/gruene/backup.sh >> /home/gruene/backup.log 2>&1" | crontab -u gruene -
 ```
 
-### Backup wiederherstellen
+### Restore a backup
 
 ```bash
-# Backup entpacken und einspielen
+# Unpack and import the backup
 gunzip -c /home/gruene/backups/gruene_aktionen_YYYYMMDD_HHMMSS.sql.gz | psql -U gruene -h localhost gruene_aktionen
 ```
 
 ---
 
-## 15. Deployment abschliessen
+## 15. Finish the deployment
 
-### Checkliste
+### Checklist
 
-- [ ] App läuft: `systemctl status gruene-aktionen` zeigt `active (running)`
-- [ ] HTTPS erreichbar: `https://aktionen.gruene-mitte.de` öffnet die App
-- [ ] Login funktioniert
-- [ ] Admin-Account per `npm run db:bootstrap` angelegt (kein Seed, keine Demo-Accounts in der Datenbank)
-- [ ] **Kreisverbands-Konfiguration angepasst** (Org-Name, Adresse, DSB, Aufsichtsbehörde, Wahlkreise in `.env` gesetzt)
-- [ ] Datenschutzerklärung und Impressum im Browser geprüft (korrekte Org-Daten)
-- [ ] E-Mail-Versand getestet (Testregistrierung durchführen)
-- [ ] Backup-Script getestet
-- [ ] Cron-Job für tägliche E-Mails aktiv
-- [ ] Cron-Job für Erinnerungs-E-Mails aktiv (0 17 * * *)
+- [ ] App is running: `systemctl status gruene-aktionen` shows `active (running)`
+- [ ] HTTPS reachable: `https://aktionen.gruene-mitte.de` opens the app
+- [ ] Login works
+- [ ] Admin account created with `npm run db:bootstrap` (no seed, no demo accounts in the database)
+- [ ] **Chapter configuration adjusted** (org name, address, DPO, supervisory authority, districts set in `.env`)
+- [ ] Privacy policy and imprint checked in the browser (correct org data)
+- [ ] Email sending tested (make a test signup)
+- [ ] Backup script tested
+- [ ] Cron job for daily emails active
+- [ ] Cron job for reminder emails active (0 17 * * *)
 
-### Passwörter ändern
+### Change passwords
 
-Nach dem ersten Login als Admin unter `/manage/users` die Passwörter aller Accounts ändern.
+After the first login as admin, change the passwords of all accounts under `/manage/users`.
 
 ---
 
-## 16. Updates deployen
+## 16. Deploy updates
 
 ```bash
-# Als Benutzer gruene
+# As user gruene
 su - gruene
 cd ~/app
 
-# Aktuellen Code holen
+# Fetch the current code
 git pull origin main
 
-# Dependencies aktualisieren
+# Update dependencies
 npm ci --production=false
 
-# Datenbank-Migrationen ausführen (falls neue vorhanden)
+# Run database migrations (if there are new ones)
 npx prisma migrate deploy
 
-# Neu bauen
+# Rebuild
 npm run build
 
-# Service neu starten (als root)
+# Restart the service (as root)
 exit
 systemctl restart gruene-aktionen
 
-# Logs prüfen
+# Check the logs
 journalctl -u gruene-aktionen -f
 ```
 
 ---
 
-## 17. Automatisiertes Deploy-Script
+## 17. Automated deploy script
 
-Für bequemere Updates ein Deploy-Script anlegen:
+For more convenient updates, create a deploy script:
 
 ```bash
 cat > /home/gruene/deploy.sh << 'EOF'
@@ -568,7 +568,7 @@ set -e
 APP_DIR="/home/gruene/app"
 SERVICE="gruene-aktionen"
 
-echo "$(date): Deployment gestartet..."
+echo "$(date): Deployment started..."
 
 cd "$APP_DIR"
 
@@ -579,7 +579,7 @@ npm run build
 
 sudo systemctl restart "$SERVICE"
 
-echo "$(date): Deployment abgeschlossen."
+echo "$(date): Deployment finished."
 echo "Status:"
 sudo systemctl status "$SERVICE" --no-pager
 EOF
@@ -587,16 +587,16 @@ EOF
 chmod +x /home/gruene/deploy.sh
 ```
 
-Damit `gruene` den Service neu starten darf, sudo-Berechtigung einrichten:
+So that `gruene` may restart the service, set up sudo permission:
 
 ```bash
-# Als root
+# As root
 echo "gruene ALL=(root) NOPASSWD: /bin/systemctl restart gruene-aktionen, /bin/systemctl status gruene-aktionen" \
   > /etc/sudoers.d/gruene-aktionen
 chmod 440 /etc/sudoers.d/gruene-aktionen
 ```
 
-Deployment ausführen:
+Run the deployment:
 
 ```bash
 su - gruene -c "/home/gruene/deploy.sh"
@@ -604,47 +604,47 @@ su - gruene -c "/home/gruene/deploy.sh"
 
 ---
 
-## 18. Monitoring und Logs
+## 18. Monitoring and logs
 
-### App-Logs
+### App logs
 
 ```bash
-# Live-Logs verfolgen
+# Follow live logs
 journalctl -u gruene-aktionen -f
 
-# Letzte 100 Zeilen
+# Last 100 lines
 journalctl -u gruene-aktionen -n 100
 
-# Logs seit heute
+# Logs since today
 journalctl -u gruene-aktionen --since today
 ```
 
-### Nginx-Logs
+### Nginx logs
 
 ```bash
-# Zugriffs-Log
+# Access log
 tail -f /var/log/nginx/access.log
 
-# Fehler-Log
+# Error log
 tail -f /var/log/nginx/error.log
 ```
 
-### PostgreSQL-Logs
+### PostgreSQL logs
 
 ```bash
 tail -f /var/log/postgresql/postgresql-16-main.log
 ```
 
-### System-Ressourcen
+### System resources
 
 ```bash
-# Auslastung prüfen
+# Check the load
 htop
 
-# Festplattenplatz
+# Disk space
 df -h
 
-# Backup-Verzeichnis
+# Backup directory
 du -sh /home/gruene/backups/
 ```
 
@@ -652,130 +652,130 @@ du -sh /home/gruene/backups/
 
 ## 19. Troubleshooting
 
-### App startet nicht
+### App does not start
 
 ```bash
-# Logs prüfen
+# Check the logs
 journalctl -u gruene-aktionen -n 50
 
-# Häufige Ursachen:
-# - .env fehlt oder enthält Fehler
-# - Datenbankverbindung schlägt fehl
-# - Build fehlt (npm run build nicht ausgeführt)
-# - Port 3000 belegt
+# Common causes:
+# - .env is missing or contains errors
+# - Database connection fails
+# - Build is missing (npm run build not run)
+# - Port 3000 is in use
 
-# Port-Belegung prüfen
+# Check which process uses the port
 ss -tlnp | grep 3000
 ```
 
-### Datenbankverbindung schlägt fehl
+### Database connection fails
 
 ```bash
-# PostgreSQL-Status
+# PostgreSQL status
 systemctl status postgresql
 
-# Verbindung manuell testen
+# Test the connection manually
 psql -U gruene -h localhost -d gruene_aktionen -c "SELECT 1;"
 
-# Häufige Ursachen:
-# - Falsches Passwort in DATABASE_URL
-# - PostgreSQL läuft nicht
-# - pg_hba.conf erlaubt keine lokale Verbindung per Passwort
+# Common causes:
+# - Wrong password in DATABASE_URL
+# - PostgreSQL is not running
+# - pg_hba.conf does not allow a local connection by password
 ```
 
-### Nginx gibt 502 Bad Gateway zurück
+### Nginx returns 502 Bad Gateway
 
 ```bash
-# App-Prozess läuft?
+# Is the app process running?
 systemctl status gruene-aktionen
 
-# App intern erreichbar?
+# Is the app reachable internally?
 curl -s http://127.0.0.1:3000 | head -20
 
-# Nginx-Konfiguration testen
+# Test the Nginx configuration
 nginx -t
 ```
 
-### SSL-Zertifikat kann nicht ausgestellt werden
+### SSL certificate cannot be issued
 
 ```bash
-# DNS-Auflösung prüfen (muss Server-IP zurückgeben)
+# Check DNS resolution (must return the server IP)
 dig aktionen.gruene-mitte.de
 
-# Port 80 erreichbar? (Certbot braucht HTTP für Validierung)
+# Is port 80 reachable? (Certbot needs HTTP for validation)
 ufw status
 curl -I http://aktionen.gruene-mitte.de
 
-# Certbot-Log
+# Certbot log
 journalctl -u certbot
 ```
 
-### E-Mails werden nicht versendet
+### Emails are not sent
 
 ```bash
-# SMTP-Verbindung manuell testen
+# Test the SMTP connection manually
 openssl s_client -connect smtp.example.com:587 -starttls smtp
 
-# App-Logs auf E-Mail-Fehler prüfen
+# Check the app logs for email errors
 journalctl -u gruene-aktionen | grep -i "email\|smtp\|mail"
 ```
 
 ---
 
-## Referenz: Umgebungsvariablen
+## Reference: environment variables
 
-### Infrastruktur
+### Infrastructure
 
-| Variable | Beschreibung | Beispiel |
+| Variable | Description | Example |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL-Verbindungsstring | `postgresql://gruene:pass@localhost:5432/gruene_aktionen` |
-| `NEXTAUTH_SECRET` | Geheimer Schlüssel für JWT-Signierung (min. 32 Zeichen) | `openssl rand -base64 32` |
-| `NEXTAUTH_URL` | Öffentliche URL der App (mit https://) | `https://aktionen.gruene-mitte.de` |
-| `AUTH_TRUST_HOST` | Muss auf `true` gesetzt werden, da die App hinter Nginx läuft | `true` |
-| `SMTP_HOST` | SMTP-Server-Hostname | `smtp.example.com` |
-| `SMTP_PORT` | SMTP-Port | `587` |
-| `SMTP_SECURE` | TLS direkt ab Verbindungsaufbau (Port 465) | `false` |
-| `SMTP_USER` | SMTP-Benutzername | `aktionen@gruene-mitte.de` |
-| `SMTP_PASSWORD` | SMTP-Passwort | — |
-| `EMAIL_FROM` | Absender-E-Mail-Adresse | `aktionen@gruene-mitte.de` |
-| `EMAIL_FROM_NAME` | Absender-Anzeigename | `Kreisvorstand B90/GRÜNE Berlin-Mitte` |
-| `CRON_SECRET` | Bearer-Token für den Cron-API-Endpunkt | `openssl rand -hex 16` |
-| `NODE_ENV` | Laufzeitumgebung | `production` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://gruene:pass@localhost:5432/gruene_aktionen` |
+| `NEXTAUTH_SECRET` | Secret key for JWT signing (at least 32 characters) | `openssl rand -base64 32` |
+| `NEXTAUTH_URL` | Public URL of the app (with https://) | `https://aktionen.gruene-mitte.de` |
+| `AUTH_TRUST_HOST` | Must be set to `true`, because the app runs behind Nginx | `true` |
+| `SMTP_HOST` | SMTP server hostname | `smtp.example.com` |
+| `SMTP_PORT` | SMTP port | `587` |
+| `SMTP_SECURE` | TLS from the start of the connection (port 465) | `false` |
+| `SMTP_USER` | SMTP username | `aktionen@gruene-mitte.de` |
+| `SMTP_PASSWORD` | SMTP password | — |
+| `EMAIL_FROM` | Sender email address | `aktionen@gruene-mitte.de` |
+| `EMAIL_FROM_NAME` | Sender display name | `Kreisvorstand B90/GRÜNE Berlin-Mitte` |
+| `CRON_SECRET` | Bearer token for the cron API endpoint | `openssl rand -hex 16` |
+| `NODE_ENV` | Runtime environment | `production` |
 
-### Kreisverbands-Konfiguration (alle optional, Defaults: Berlin-Mitte)
+### Chapter configuration (all optional, defaults: Berlin-Mitte)
 
-| Variable | Beschreibung |
+| Variable | Description |
 |---|---|
-| `NEXT_PUBLIC_ORG_SHORT_NAME` | Kurzname der Organisation (erscheint in der UI) |
-| `NEXT_PUBLIC_ORG_FULL_NAME` | Vollständiger Name der Organisation |
-| `ORG_LEGAL_NAME` | Rechtlicher Name (für Datenschutz und Impressum) |
-| `ORG_RESPONSIBLE` | Verantwortliche Person oder Rolle |
-| `ORG_SUBTITLE` | Untertitel (E-Mail-Header) |
-| `CONTACT_EMAIL` | Haupt-Kontaktadresse |
-| `WEBSITE_URL` | Website des Kreisverbands |
-| `IMPRINT_URL` | Link zur Impressumsseite |
-| `ADDRESS_STREET` | Straße und Hausnummer |
-| `ADDRESS_POSTAL_CODE` | Postleitzahl |
-| `ADDRESS_CITY` | Stadt |
-| `DPO_NAME` | Name oder Organisation der/des Datenschutzbeauftragten |
-| `DPO_STREET` | Straße und Hausnummer der/des DSB |
-| `DPO_POSTAL_CODE` | Postleitzahl der/des DSB |
-| `DPO_CITY` | Stadt der/des DSB |
-| `DPO_EMAIL` | E-Mail-Adresse der/des DSB |
-| `DPO_PHONE` | Telefonnummer der/des DSB |
-| `SUPERVISORY_AUTHORITY_NAME` | Name der zuständigen Datenschutz-Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_STREET` | Straße und Hausnummer der Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_POSTAL_CODE` | Postleitzahl der Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_CITY` | Stadt der Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_PHONE` | Telefonnummer der Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_EMAIL` | E-Mail-Adresse der Aufsichtsbehörde |
-| `SUPERVISORY_AUTHORITY_URL` | Website der Aufsichtsbehörde |
-| `HOSTING_PROVIDER` | Name des Hosting-Anbieters |
-| `HOSTING_ADDRESS` | Adresse des Hosting-Anbieters |
-| `HOSTING_LOCATION` | Serverstandort (Land) |
-| `HOSTING_PRIVACY_URL` | Datenschutzerklärung des Hosters |
-| `EMAIL_PROVIDER` | Name des E-Mail-Dienstleisters |
-| `EMAIL_PROVIDER_PRIVACY_URL` | Datenschutzerklärung des E-Mail-Anbieters |
-| `PRIVACY_POLICY_DATE` | Datum der Datenschutzerklärung (z.B. `März 2026`) |
-| `ACCOUNT_DELETION_DATE` | Frist für Datenlöschung nach Wahlkampf |
-| `DISTRICTS_JSON` | JSON-Array mit `{"number": N, "name": "..."}` pro Wahlkreis |
+| `NEXT_PUBLIC_ORG_SHORT_NAME` | Short name of the organization (appears in the UI) |
+| `NEXT_PUBLIC_ORG_FULL_NAME` | Full name of the organization |
+| `ORG_LEGAL_NAME` | Legal name (for the privacy policy and imprint) |
+| `ORG_RESPONSIBLE` | Responsible person or role |
+| `ORG_SUBTITLE` | Subtitle (email header) |
+| `CONTACT_EMAIL` | Main contact address |
+| `WEBSITE_URL` | Website of the chapter |
+| `IMPRINT_URL` | Link to the imprint page |
+| `ADDRESS_STREET` | Street and house number |
+| `ADDRESS_POSTAL_CODE` | Postal code |
+| `ADDRESS_CITY` | City |
+| `DPO_NAME` | Name or organization of the data protection officer |
+| `DPO_STREET` | Street and house number of the DPO |
+| `DPO_POSTAL_CODE` | Postal code of the DPO |
+| `DPO_CITY` | City of the DPO |
+| `DPO_EMAIL` | Email address of the DPO |
+| `DPO_PHONE` | Phone number of the DPO |
+| `SUPERVISORY_AUTHORITY_NAME` | Name of the responsible data protection supervisory authority |
+| `SUPERVISORY_AUTHORITY_STREET` | Street and house number of the supervisory authority |
+| `SUPERVISORY_AUTHORITY_POSTAL_CODE` | Postal code of the supervisory authority |
+| `SUPERVISORY_AUTHORITY_CITY` | City of the supervisory authority |
+| `SUPERVISORY_AUTHORITY_PHONE` | Phone number of the supervisory authority |
+| `SUPERVISORY_AUTHORITY_EMAIL` | Email address of the supervisory authority |
+| `SUPERVISORY_AUTHORITY_URL` | Website of the supervisory authority |
+| `HOSTING_PROVIDER` | Name of the hosting provider |
+| `HOSTING_ADDRESS` | Address of the hosting provider |
+| `HOSTING_LOCATION` | Server location (country) |
+| `HOSTING_PRIVACY_URL` | Privacy policy of the hosting provider |
+| `EMAIL_PROVIDER` | Name of the email service provider |
+| `EMAIL_PROVIDER_PRIVACY_URL` | Privacy policy of the email provider |
+| `PRIVACY_POLICY_DATE` | Date of the privacy policy (e.g. `März 2026`) |
+| `ACCOUNT_DELETION_DATE` | Deadline for data deletion after the campaign |
+| `DISTRICTS_JSON` | JSON array with `{"number": N, "name": "..."}` per district |

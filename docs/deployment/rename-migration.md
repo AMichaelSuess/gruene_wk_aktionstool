@@ -33,7 +33,7 @@ diff before.txt after.txt && echo "fingerprint identical"
 
 The migration must run without an error and `diff` must print nothing. Then compare the
 structure of the copy with `schema.prisma`, through the SSH tunnel from
-[coolify-deployment.md, section 12](coolify-deployment.md#12-datenbankzugriff-und-backups).
+[coolify-deployment.md, section 12](coolify-deployment.md#12-database-access-and-backups).
 It reads the schema only, no data:
 
 ```bash
@@ -72,7 +72,7 @@ rm before.txt after.txt
    ```
 
 4. **Deploy** as described in
-   [coolify-deployment.md, section 10](coolify-deployment.md#10-updates-deployen). The
+   [coolify-deployment.md, section 10](coolify-deployment.md#10-deploying-updates). The
    migration runs when the new container starts.
 
    Between the migration and the moment Coolify stops the old container (usually less
