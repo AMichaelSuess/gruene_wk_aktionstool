@@ -94,7 +94,7 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
 
     expect(res.status).toBe(403);
     const body = await jsonOf(res);
-    expect(body.error).toBe("Kein Zugriff");
+    expect(body.code).toBe("forbidden");
 
     // Sicherstellen, dass keine Anmeldungsdaten abgerufen wurden
     expect(mockPrisma.signup.findMany).not.toHaveBeenCalled();

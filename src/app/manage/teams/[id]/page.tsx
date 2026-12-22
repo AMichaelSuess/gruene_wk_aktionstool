@@ -8,6 +8,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
 import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
+import { apiErrorText, TEAM_LABELS } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditTeamPage({ params }: { params: Promise<{ id: string }> }) {
@@ -55,7 +56,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
       router.push("/manage/teams");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Speichern");
+      setError(apiErrorText(data, "Fehler beim Speichern", { labels: TEAM_LABELS }));
     }
 
     setLoading(false);

@@ -6,12 +6,13 @@ import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
 import { expertActionWhere } from "@/lib/aktion-teams";
+import { apiError } from "@/lib/api-response";
 
 // Admins sehen alles; Expert*innen nur ihre Teams und selbst angelegte Aktionen
 export async function GET() {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const isAdmin = session.user.role === "ADMIN";

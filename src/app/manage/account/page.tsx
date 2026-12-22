@@ -7,6 +7,7 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
 
@@ -52,7 +53,7 @@ export default function AccountPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      setNameError(data.error || "Der Name konnte nicht gespeichert werden.");
+      setNameError(apiErrorText(data, "Der Name konnte nicht gespeichert werden."));
       return;
     }
 
@@ -91,7 +92,7 @@ export default function AccountPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      setError(data.error || "Das Passwort konnte nicht geändert werden.");
+      setError(apiErrorText(data, "Das Passwort konnte nicht geändert werden."));
       return;
     }
 

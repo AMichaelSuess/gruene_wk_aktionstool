@@ -3,4 +3,4 @@ status: 401
 content-type: application/json
 content-disposition: 
 
-{"error":"Nicht autorisiert"}
+{"error":"Not signed in","code":"unauthorized"}

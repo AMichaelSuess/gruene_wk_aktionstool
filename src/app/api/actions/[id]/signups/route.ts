@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { hasActionAccess } from "@/lib/aktion-teams";
+import { apiError } from "@/lib/api-response";
 
 export async function GET(
   _req: NextRequest,
@@ -10,7 +11,7 @@ export async function GET(
 ) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id } = await params;
@@ -21,12 +22,12 @@ export async function GET(
   });
 
   if (!action) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   if (!hasActionAccess(session.user, action)) {
     audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "GET /api/actions/[id]/signups" });
-    return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+    return apiError("forbidden", 403);
   }
 
   // Explicit fields: the cancel token is a volunteer's credential and must

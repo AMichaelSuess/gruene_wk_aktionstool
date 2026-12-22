@@ -7,6 +7,7 @@ import Dialog from "@/components/ui/Dialog";
 import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 type Team = AdminTeam;
@@ -35,7 +36,7 @@ export default function TeamsPage() {
       toast.success(`„${name}“ wurde gelöscht.`);
     } else {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(data.error || "Das Team konnte nicht gelöscht werden.");
+      toast.error(apiErrorText(data, "Das Team konnte nicht gelöscht werden."));
     }
   }
 

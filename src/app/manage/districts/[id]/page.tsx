@@ -7,6 +7,7 @@ import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
 import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditDistrictPage({ params }: { params: Promise<{ id: string }> }) {
@@ -57,7 +58,7 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
       router.push("/manage/districts");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Speichern");
+      setError(apiErrorText(data, "Fehler beim Speichern"));
     }
 
     setLoading(false);

@@ -10,6 +10,9 @@ import { signupConfirmationEmail } from "@/lib/email-templates";
 import { icsFile, icsFileName } from "@/lib/kalender";
 import { logServerError } from "@/lib/audit";
 import type { ActionStatus } from "@prisma/client";
+import { ZodError } from "zod";
+import { apiError, validationError } from "@/lib/api-response";
+import { API_ERRORS, type ApiErrorBody, type ApiErrorCode } from "@/lib/api-errors";
 
 // Rate limiting per client IP
 const isRateLimited = createRateLimiter(10, 60 * 1000); // per minute
@@ -18,12 +21,20 @@ const MAX_BODY_BYTES = 32 * 1024;
 
 class ActionFullError extends Error {}
 
-type SignupOutcome = { actionId: string; success: true } | { actionId: string; error: string };
+type SignupFailure = Extract<ApiErrorCode, "actionUnavailable" | "actionFull" | "signupFailed">;
+
+type SignupOutcome =
+  | { actionId: string; success: true }
+  | { actionId: string; error: string; code: SignupFailure };
+
+function failed(actionId: string, code: SignupFailure): SignupOutcome {
+  return { actionId, error: API_ERRORS[code], code };
+}
 
 // Declared, because TypeScript would drop the answer with results from an
 // inferred return type: the bot trap answer has a subset of its fields
 type PostResponse = NextResponse<
-  { message: string } | { message: string; results: SignupOutcome[] } | { error: string; details?: Error }
+  { message: string } | { message: string; results: SignupOutcome[] } | ApiErrorBody
 >;
 
 interface ActionWithCount {
@@ -62,7 +73,7 @@ function calendarAttachments(actions: ActionWithCount[]) {
       contentType: "text/calendar; charset=utf-8; method=PUBLISH",
     }));
   } catch (error) {
-    logServerError("POST /api/signups (Kalenderdatei)", error);
+    logServerError("POST /api/signups (calendar file)", error);
     return undefined;
   }
 }
@@ -70,10 +81,7 @@ function calendarAttachments(actions: ActionWithCount[]) {
 export async function POST(req: NextRequest): Promise<PostResponse> {
   // Rate limiting
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   try {
@@ -83,7 +91,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // Honeypot check
     if (typeof body?.honeypot === "string" && body.honeypot.length > 0) {
       // Silently accept but don't process (bot trap)
-      return NextResponse.json({ message: "Anmeldung erfolgreich" });
+      return NextResponse.json({ message: "Signup saved" });
     }
 
     const validated = signupSchema.parse(body);
@@ -107,13 +115,13 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
       // Started or past actions take no new signups (they would escape the
       // 72 h cleanup, which has already run for them)
       if (!action || action.status === "CANCELLED" || hasStarted(action)) {
-        results.push({ actionId, error: "Aktion nicht verfügbar" });
+        results.push(failed(actionId, "actionUnavailable"));
         continue;
       }
 
       // Check max participants
       if (action.maxParticipants && action._count.signups >= action.maxParticipants) {
-        results.push({ actionId, error: "Aktion ist bereits voll" });
+        results.push(failed(actionId, "actionFull"));
         continue;
       }
 
@@ -147,7 +155,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
         results.push({ actionId, success: true });
       } catch (err) {
         if (err instanceof ActionFullError) {
-          results.push({ actionId, error: "Aktion ist bereits voll" });
+          results.push(failed(actionId, "actionFull"));
           continue;
         }
         // Unique constraint violation
@@ -161,7 +169,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           }
           results.push({ actionId, success: true });
         } else {
-          results.push({ actionId, error: "Fehler bei der Anmeldung" });
+          results.push(failed(actionId, "signupFailed"));
         }
       }
     }
@@ -206,20 +214,20 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     }
 
     return NextResponse.json({
-      message: `Erfolgreich für ${successfulActions.length + existingActions.length} Aktion(en) angemeldet`,
+      message: `Signed up for ${successfulActions.length + existingActions.length} action(s)`,
       results,
     });
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
-      return NextResponse.json({ error: "Anfrage zu groß" }, { status: 413 });
+      return apiError("bodyTooLarge", 413);
     }
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });
+      return apiError("invalidRequest", 400);
     }
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json({ error: "Validierungsfehler", details: error }, { status: 400 });
+    if (error instanceof ZodError) {
+      return validationError(error);
     }
     logServerError("POST /api/signups", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

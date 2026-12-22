@@ -78,14 +78,6 @@ export function removesForeignTeam(
   return action.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));
 }
 
-export const REMOVE_FOREIGN_TEAM_ERROR =
-  "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.";
-
-export const KEEP_OWN_TEAM_ERROR =
-  "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.";
-
-export const UNKNOWN_TEAM_ERROR = "Mindestens ein ausgewähltes Team existiert nicht.";
-
 // Prueft, ob alle IDs zu existierenden Teams gehoeren
 export async function teamsExist(teamIds: string[]): Promise<boolean> {
   if (teamIds.length === 0) return true;

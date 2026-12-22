@@ -6,6 +6,7 @@ import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { sendEmail } from "@/lib/email";
 import { mySignupsEmail } from "@/lib/email-templates";
 import { logServerError } from "@/lib/audit";
+import { apiError } from "@/lib/api-response";
 
 // Rate limiting: 5 requests per minute per IP
 const isRateLimited = createRateLimiter(5, 60 * 1000);
@@ -22,10 +23,7 @@ const bodySchema = z.object({ email: z.string().trim().toLowerCase().max(254).em
 // POST, not GET: the address stays out of URLs, browser history and proxy logs
 export async function POST(req: NextRequest) {
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   let body: unknown;
@@ -33,22 +31,19 @@ export async function POST(req: NextRequest) {
     body = await readJsonLimited(req, MAX_BODY_BYTES);
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
-      return NextResponse.json({ error: "Anfrage zu groß" }, { status: 413 });
+      return apiError("bodyTooLarge", 413);
     }
-    return NextResponse.json({ error: "Ungültige E-Mail-Adresse" }, { status: 400 });
+    return apiError("invalidEmail", 400);
   }
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Ungültige E-Mail-Adresse" }, { status: 400 });
+    return apiError("invalidEmail", 400);
   }
   const { email } = parsed.data;
 
   if (isEmailRateLimited(email)) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen für diese E-Mail-Adresse. Bitte versuche es später erneut." },
-      { status: 429 }
-    );
+    return apiError("emailRateLimited", 429);
   }
 
   try {
@@ -81,9 +76,9 @@ export async function POST(req: NextRequest) {
       type: "CONFIRMATION",
     });
 
-    return NextResponse.json({ message: "E-Mail wurde gesendet" });
+    return NextResponse.json({ message: "Email sent" });
   } catch (error) {
     logServerError("POST /api/signups/send-overview", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

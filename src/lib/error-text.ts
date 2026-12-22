@@ -1,0 +1,174 @@
+/**
+ * German text for the errors the API sends (src/lib/api-errors.ts): what a
+ * page shows when a request fails. Every code and every validation rule has
+ * an entry here, so a new one cannot reach a page without German text.
+ */
+import type { ApiErrorBody, ApiErrorCode, ValidationIssue, ValidationRule } from "@/lib/api-errors";
+import { CATEGORIES } from "@/lib/kategorien";
+import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL, formatDistrict } from "@/lib/wahlkreis-label";
+
+const RATE_LIMITED = "Zu viele Anfragen. Bitte versuche es später erneut.";
+
+export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) => string> = {
+  unauthorized: () => "Nicht autorisiert",
+  forbidden: () => "Kein Zugriff",
+  rateLimited: () => RATE_LIMITED,
+  emailRateLimited: () => "Zu viele Anfragen für diese E-Mail-Adresse. Bitte versuche es später erneut.",
+  passwordRateLimited: () => "Zu viele Fehlversuche. Bitte versuche es in 15 Minuten erneut.",
+  bodyTooLarge: () => "Anfrage zu groß",
+  invalidRequest: () => "Ungültige Anfrage",
+  validation: () => "Validierungsfehler",
+  serverError: () => "Serverfehler",
+  alreadyRunning: () => "Läuft bereits",
+  actionNotFound: () => "Aktion nicht gefunden",
+  actionUnavailable: () => "Aktion nicht verfügbar",
+  actionFull: () => "Aktion ist bereits voll",
+  signupFailed: () => "Fehler bei der Anmeldung",
+  signupNotFound: () => "Anmeldung nicht gefunden",
+  invalidUnsubscribeLink: () => "Ungültiger Abmelde-Link",
+  invalidEmail: () => "Ungültige E-Mail-Adresse",
+  userNotFound: () => "Benutzer*in nicht gefunden",
+  emailTaken: () => "Ein Benutzer mit dieser E-Mail existiert bereits",
+  cannotChangeOwnRole: () => "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",
+  cannotDeleteSelf: () => "Du kannst dich nicht selbst löschen.",
+  wrongPassword: () => "Das aktuelle Passwort ist falsch.",
+  teamInUse: () => "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat.",
+  unknownTeam: () => "Mindestens ein ausgewähltes Team existiert nicht.",
+  keepOwnTeam: () =>
+    "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.",
+  removeForeignTeam: () =>
+    "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.",
+  districtNumberTaken: () => `Diese Nummer ist bereits für einen anderen ${DISTRICT_LABEL} vergeben.`,
+  noFile: () => "Keine Datei hochgeladen",
+  fileTooLarge: () => "Datei zu groß (höchstens 5 MB)",
+  notXlsx: () => "Bitte eine Excel-Datei im Format .xlsx hochladen",
+  invalidXlsx: () => "Die Datei ist keine gültige Excel-Datei (.xlsx)",
+  tooManyRows: (body) => `Zu viele Zeilen (höchstens ${body.limit} pro Datei)`,
+  noValidRows: () => "Keine gültigen Zeilen",
+  importFailed: () => "Fehler beim Verarbeiten der Datei",
+};
+
+/** Name of each field in a message, by its key in the request body */
+const FIELD_LABELS: Record<string, string> = {
+  title: "Titel",
+  description: "Beschreibung",
+  date: "Datum",
+  startTime: "Startzeit",
+  endTime: "Endzeit",
+  address: "Adresse",
+  districtId: DISTRICT_LABEL,
+  district: DISTRICT_LABEL,
+  category: "Kategorie",
+  contactName: "Name der Ansprechperson",
+  contactEmail: "E-Mail der Ansprechperson",
+  contactPhone: "Telefonnummer",
+  maxParticipants: "Max. Teilnehmer",
+  teamIds: "Teams",
+  teams: "Teams",
+  actionIds: "Aktionen",
+  ids: "Aktionen",
+  firstName: "Vorname",
+  lastName: "Nachname",
+  email: "E-Mail-Adresse",
+  phone: "Telefonnummer",
+  signalName: "Signal-Nutzername",
+  name: "Name",
+  password: "Passwort",
+  newPassword: "Passwort",
+  currentPassword: "Aktuelles Passwort",
+  role: "Rolle",
+  number: "Nummer",
+  id: "ID",
+};
+
+type RuleText = (label: string, issue: ValidationIssue) => string;
+
+const RULE_TEXT: Record<ValidationRule, RuleText> = {
+  required: (label) => `${label} erforderlich`,
+  missing: (label) => `${label} fehlt`,
+  tooShort: (label, { limit }) => `${label} muss mindestens ${limit} Zeichen lang sein`,
+  tooLong: (label, { limit }) => `${label} darf höchstens ${limit} Zeichen lang sein`,
+  tooMany: (label, { limit }) => `Höchstens ${limit} ${label}`,
+  lineBreaks: (label) => `${label} darf keine Zeilenumbrüche enthalten`,
+  invalidCharacters: (label) => `${label} enthält ungültige Zeichen`,
+  invalidEmail: () => "Bitte gib eine gültige E-Mail-Adresse ein",
+  emailTooLong: () => "E-Mail-Adresse ist zu lang",
+  dateFormat: (label) => `${label} im Format JJJJ-MM-TT`,
+  timeFormat: (label) => `${label} im Format HH:MM`,
+  dateInPast: () => "Das Datum darf nicht in der Vergangenheit liegen",
+  endBeforeStart: () => "Endzeit muss nach der Startzeit liegen",
+  notPositive: (label) => `${label} muss eine positive ganze Zahl sein`,
+  invalidPhone: () => "Bitte gib eine gültige Telefonnummer ein",
+  invalidSignalName: () => "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)",
+  phoneOrSignal: () => "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an",
+  passwordUnchanged: () => "Das neue Passwort muss sich vom aktuellen unterscheiden",
+  invalidCategory: () => `Kategorie fehlt oder ungültig (erlaubt: ${CATEGORIES.map((c) => c.label).join(", ")})`,
+  unknownDistrict: (_, { value, districts }) =>
+    value === undefined
+      ? `${DISTRICT_LABEL} fehlt oder ist unbekannt`
+      : `${DISTRICT_LABEL} „${value}“ unbekannt (möglich: ${[
+          ...(districts ?? []).map((d) => formatDistrict(d)),
+          ALL_DISTRICTS_LABEL,
+        ].join(", ")})`,
+  unknownTeam: (_, { value }) => `Unbekanntes Team: ${value}`,
+  duplicate: () => "Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits",
+  invalid: (label) => `${label} ist ungültig`,
+};
+
+/** Wording for one field and rule that differs from the general one */
+const FIELD_RULE_TEXT: Record<string, RuleText> = {
+  "password.required": () => "Bitte gib dein Passwort ein",
+  "currentPassword.required": () => "Bitte gib dein aktuelles Passwort ein",
+  "districtId.required": () => `Bitte ${DISTRICT_LABEL} auswählen`,
+  "category.required": () => "Bitte wähle eine Art der Aktion",
+  "privacy.required": () => "Du musst der Datenschutzerklärung zustimmen",
+  "actionIds.required": () => "Bitte wähle mindestens eine Aktion",
+  "ids.required": () => "Bitte wähle mindestens eine Aktion",
+  "actionIds.tooMany": (_, { limit }) => `Bitte wähle höchstens ${limit} Aktionen auf einmal`,
+  "ids.tooMany": (_, { limit }) => `Bitte wähle höchstens ${limit} Aktionen auf einmal`,
+};
+
+/** In the preview of an Excel import, named after the columns of the template */
+const EXCEL_FIELD_RULE_TEXT: Record<string, RuleText> = {
+  "contactName.missing": () => "Ansprechperson Name fehlt",
+  "contactEmail.invalidEmail": () => "Ungültige E-Mail der Ansprechperson",
+  "contactPhone.missing": () => "Telefon der Ansprechperson fehlt",
+};
+
+/** The team pages call the name of a team "Teamname" */
+export const TEAM_LABELS = { name: "Teamname" };
+
+export interface IssueTextOptions {
+  /** "excel" for the rows of an import preview */
+  context?: "excel";
+  /** Field names for this page, e.g. { name: "Teamname" } */
+  labels?: Record<string, string>;
+}
+
+/** What is wrong with a field, as a sentence for the person who filled it in */
+export function issueText(issue: ValidationIssue, options: IssueTextOptions = {}): string {
+  const field = issue.field.split(".")[0];
+  const label = options.labels?.[field] ?? FIELD_LABELS[field] ?? field;
+  const key = `${field}.${issue.rule}`;
+  const text =
+    (options.context === "excel" ? EXCEL_FIELD_RULE_TEXT[key] : undefined) ??
+    FIELD_RULE_TEXT[key] ??
+    RULE_TEXT[issue.rule];
+  return text(label, issue);
+}
+
+/**
+ * German text for a failed request: the first rejected field of a validation
+ * error, the text for the error code, or `fallback` when the body has neither.
+ */
+export function apiErrorText(
+  body: Partial<ApiErrorBody> | null | undefined,
+  fallback: string,
+  options: IssueTextOptions = {}
+): string {
+  if (!body?.code) return fallback;
+  const firstIssue = body.issues?.[0];
+  if (body.code === "validation" && firstIssue) return issueText(firstIssue, options);
+  const text = API_ERROR_TEXT[body.code] as ((b: Partial<ApiErrorBody>) => string) | undefined;
+  return text ? text(body) : fallback;
+}

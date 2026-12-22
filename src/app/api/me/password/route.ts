@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { createFailureCounter } from "@/lib/rate-limit";
 import { passwordChangeSchema } from "@/lib/validators";
+import { apiError, validationError } from "@/lib/api-response";
 
 // Begrenzt das Durchprobieren des aktuellen Passworts aus einer offenen Sitzung heraus
 const failures = createFailureCounter(5, 15 * 60 * 1000);
@@ -13,42 +14,36 @@ const failures = createFailureCounter(5, 15 * 60 * 1000);
 export async function PUT(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const userId = session.user.id;
   if (failures.isBlocked(userId)) {
-    return NextResponse.json(
-      { error: "Zu viele Fehlversuche. Bitte versuche es in 15 Minuten erneut." },
-      { status: 429 }
-    );
+    return apiError("passwordRateLimited", 429);
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });
+    return apiError("invalidRequest", 400);
   }
 
   const parsed = passwordChangeSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Validierungsfehler" },
-      { status: 400 }
-    );
+    return validationError(parsed.error);
   }
 
   try {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.active) {
-      return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+      return apiError("unauthorized", 401);
     }
 
     const ok = await bcrypt.compare(parsed.data.currentPassword, user.password);
     if (!ok) {
       failures.recordFailure(userId);
-      return NextResponse.json({ error: "Das aktuelle Passwort ist falsch." }, { status: 400 });
+      return apiError("wrongPassword", 400);
     }
 
     failures.reset(userId);
@@ -61,9 +56,9 @@ export async function PUT(req: NextRequest) {
     });
     audit("PASSWORD_CHANGED", userId, {});
 
-    return NextResponse.json({ message: "Passwort geändert" });
+    return NextResponse.json({ message: "Password changed" });
   } catch (error) {
     logServerError("PUT /api/me/password", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

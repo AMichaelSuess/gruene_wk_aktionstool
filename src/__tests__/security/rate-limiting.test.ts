@@ -75,7 +75,7 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
     expect(res.status).toBe(429);
 
     const body = await jsonOf(res);
-    expect(body.error).toContain("Zu viele Anfragen");
+    expect(body.code).toBe("rateLimited");
   });
 
   it("Unterschiedliche IPs werden unabhängig limitiert", async () => {

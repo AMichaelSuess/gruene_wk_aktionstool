@@ -2,18 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { parseExcelFile, convertDateToISO, xlsxUncompressedSize } from "@/lib/excel";
-import { DATE_IN_PAST_ERROR, excelRowSchema, type ExcelRowInput } from "@/lib/validators";
+import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
 import { todayInBerlin } from "@/lib/aktion-zeit";
 import { geocodeAddress } from "@/lib/geocoding";
-import { normalizeTeamIds, teamsExist, UNKNOWN_TEAM_ERROR } from "@/lib/aktion-teams";
-import {
-  ALL_DISTRICTS_LABEL,
-  DISTRICT_LABEL,
-  findDistrict,
-  formatDistrict,
-  isAllDistricts,
-} from "@/lib/wahlkreis-label";
+import { normalizeTeamIds, teamsExist } from "@/lib/aktion-teams";
+import { findDistrict, isAllDistricts } from "@/lib/wahlkreis-label";
+import type { ValidationIssue } from "@/lib/api-errors";
 import { audit, logServerError } from "@/lib/audit";
+import { apiError, toIssues } from "@/lib/api-response";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024; // 100 MB unpacked
@@ -22,17 +18,16 @@ const MAX_ROWS = 2000;
 // gemeinsam. Ohne Grenze wuerde ein grosser Import das Anlegen und Bearbeiten
 // von Aktionen fuer alle anderen bis zu ~35 Minuten aufhalten.
 const MAX_GEOCODED_ADDRESSES = 100;
-const FILE_TOO_LARGE = "Datei zu groß (höchstens 5 MB)";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   // Reject oversized requests before the form data is buffered
   if (Number(req.headers.get("content-length") ?? 0) > MAX_FILE_BYTES + 64 * 1024) {
-    return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
+    return apiError("fileTooLarge", 413);
   }
 
   try {
@@ -40,13 +35,13 @@ export async function POST(req: NextRequest) {
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Keine Datei hochgeladen" }, { status: 400 });
+      return apiError("noFile", 400);
     }
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
+      return apiError("fileTooLarge", 413);
     }
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
-      return NextResponse.json({ error: "Bitte eine Excel-Datei im Format .xlsx hochladen" }, { status: 400 });
+      return apiError("notXlsx", 400);
     }
 
     const buffer = await file.arrayBuffer();
@@ -54,18 +49,15 @@ export async function POST(req: NextRequest) {
     // A small zip can expand to gigabytes; check the declared size first
     const unpacked = xlsxUncompressedSize(buffer);
     if (unpacked === null) {
-      return NextResponse.json({ error: "Die Datei ist keine gültige Excel-Datei (.xlsx)" }, { status: 400 });
+      return apiError("invalidXlsx", 400);
     }
     if (unpacked > MAX_UNCOMPRESSED_BYTES) {
-      return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
+      return apiError("fileTooLarge", 413);
     }
 
     const rows = await parseExcelFile(buffer);
     if (rows.length > MAX_ROWS) {
-      return NextResponse.json(
-        { error: `Zu viele Zeilen (höchstens ${MAX_ROWS} pro Datei)` },
-        { status: 400 }
-      );
+      return apiError("tooManyRows", 400, { limit: MAX_ROWS });
     }
 
     // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen;
@@ -91,8 +83,8 @@ export async function POST(req: NextRequest) {
         valid: validation.success,
         errors: validation.success
           ? []
-          : validation.error.issues.map((e) =>
-              e.path[0] === "district" ? districtError(row.district, districts) : e.message
+          : toIssues(validation.error).map((issue) =>
+              issue.field === "district" ? districtIssue(row.district, districts) : issue
             ),
       };
     });
@@ -102,7 +94,7 @@ export async function POST(req: NextRequest) {
     for (const result of results) {
       if (result.valid && convertDateToISO(result.row.date) < today) {
         result.valid = false;
-        result.errors.push(DATE_IN_PAST_ERROR);
+        result.errors.push({ field: "date", rule: "dateInPast" });
       }
     }
 
@@ -120,7 +112,7 @@ export async function POST(req: NextRequest) {
           ids.push(teamId);
         } else {
           result.valid = false;
-          result.errors.push(`Unbekanntes Team: ${name}`);
+          result.errors.push({ field: "teams", rule: "unknownTeam", value: name });
         }
       }
       rowTeamIds.set(result.index, [...new Set(ids)]);
@@ -139,7 +131,7 @@ export async function POST(req: NextRequest) {
       });
       if (existing) {
         result.valid = false;
-        result.errors.push("Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits");
+        result.errors.push({ field: "title", rule: "duplicate" });
       }
     }
 
@@ -150,7 +142,7 @@ export async function POST(req: NextRequest) {
       const validRows = results.filter((r) => r.valid);
 
       if (validRows.length === 0) {
-        return NextResponse.json({ error: "Keine gültigen Zeilen" }, { status: 400 });
+        return apiError("noValidRows", 400);
       }
 
       // Beim Hochladen gewaehlte Teams gelten fuer alle Zeilen ohne eigene
@@ -162,7 +154,7 @@ export async function POST(req: NextRequest) {
         defaultTeamIds = [ownTeamIds[0]];
       }
       if (!(await teamsExist(defaultTeamIds))) {
-        return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
+        return apiError("unknownTeam", 400);
       }
 
       const created = [];
@@ -227,15 +219,12 @@ export async function POST(req: NextRequest) {
         teamIds: defaultTeamIds,
       });
 
-      const notice =
-        withoutCoordinates > 0
-          ? ` ${withoutCoordinates} Aktion(en) haben noch keinen Kartenpunkt, weil höchstens ${MAX_GEOCODED_ADDRESSES} verschiedene Adressen pro Import gesucht werden. Er wird ergänzt, sobald die Aktion bearbeitet und gespeichert wird.`
-          : "";
       return NextResponse.json({
-        message: `${created.length} Aktion(en) importiert.${notice}`,
+        message: `Imported ${created.length} action(s)`,
         created: created.length,
         total: rows.length,
         withoutCoordinates,
+        geocodeLimit: MAX_GEOCODED_ADDRESSES,
       });
     }
 
@@ -243,15 +232,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ results, total: rows.length });
   } catch (error) {
     logServerError("POST /api/actions/import", error);
-    return NextResponse.json({ error: "Fehler beim Verarbeiten der Datei" }, { status: 500 });
+    return apiError("importFailed", 500);
   }
 }
 
-function districtError(
+function districtIssue(
   value: number | string | undefined,
   districts: { number: number; name: string }[]
-): string {
-  if (value === undefined || String(value).trim() === "") return `${DISTRICT_LABEL} fehlt`;
-  const possible = [...districts.map((dist) => formatDistrict(dist)), ALL_DISTRICTS_LABEL].join(", ");
-  return `${DISTRICT_LABEL} „${value}“ unbekannt (möglich: ${possible})`;
+): ValidationIssue {
+  if (value === undefined || String(value).trim() === "") return { field: "district", rule: "missing" };
+  return {
+    field: "district",
+    rule: "unknownDistrict",
+    value: String(value),
+    districts: districts.map(({ number, name }) => ({ number, name })),
+  };
 }

@@ -92,7 +92,7 @@ describe("Authentifizierungsschutz: Aktionen-Verwaltung", () => {
     const res = await PATCH(req);
     expect(res.status).toBe(401);
     const body = await jsonOf(res);
-    expect(body.error).toBe("Nicht autorisiert");
+    expect(body.code).toBe("unauthorized");
   });
 });
 

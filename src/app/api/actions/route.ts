@@ -17,8 +17,9 @@ import {
   flattenTeams,
   normalizeTeamIds,
   teamsExist,
-  UNKNOWN_TEAM_ERROR,
 } from "@/lib/aktion-teams";
+import type { ApiErrorBody } from "@/lib/api-errors";
+import { apiError, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
 const isRateLimited = createRateLimiter(60, 60 * 1000); // per minute, list endpoint
@@ -45,15 +46,12 @@ function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...pu
 
 // Declared, because TypeScript would drop the full list from an inferred
 // return type: it has every field of the public one (see src/lib/api.ts)
-type GetResponse = NextResponse<ListAction[] | ReturnType<typeof publicView>[] | { error: string }>;
+type GetResponse = NextResponse<ListAction[] | ReturnType<typeof publicView>[] | ApiErrorBody>;
 
 // GET: Public listing (active actions) or authenticated (team-filtered)
 export async function GET(req: NextRequest): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es spaeter erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   const session = await auth();
@@ -165,7 +163,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -191,7 +189,7 @@ export async function POST(req: NextRequest) {
       teamIds = [session.user.teamIds[0]];
     }
     if (!(await teamsExist(teamIds))) {
-      return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
+      return apiError("unknownTeam", 400);
     }
 
     const action = await prisma.action.create({
@@ -219,11 +217,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(action, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
-      const firstMessage = error.issues[0]?.message ?? "Validierungsfehler";
-      return NextResponse.json({ error: firstMessage, details: error }, { status: 400 });
+      return validationError(error);
     }
     logServerError("POST /api/actions", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 
@@ -238,7 +235,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -261,10 +258,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ count: result.count });
   } catch (error) {
     if (error instanceof ZodError) {
-      const firstMessage = error.issues[0]?.message ?? "Validierungsfehler";
-      return NextResponse.json({ error: firstMessage, details: error }, { status: 400 });
+      return validationError(error);
     }
     logServerError("PATCH /api/actions", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

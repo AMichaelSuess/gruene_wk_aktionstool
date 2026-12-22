@@ -4,17 +4,18 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { dailySummaryEmail } from "@/lib/email-templates";
+import { apiError } from "@/lib/api-response";
 
 const runExclusive = createRunGuard();
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const run = await runExclusive(send);
   if (!run.ran) {
-    return NextResponse.json({ error: "Läuft bereits" }, { status: 409 });
+    return apiError("alreadyRunning", 409);
   }
   return run.result;
 }
@@ -62,7 +63,7 @@ async function send() {
   });
 
   if (todaysSignups.length === 0 && actionsTomorrow.length === 0 && todaysUnsubscribes.length === 0) {
-    return NextResponse.json({ message: "Keine neuen Anmeldungen und keine Aktionen morgen" });
+    return NextResponse.json({ message: "No new signups and no actions tomorrow" });
   }
 
   // Group by ansprechpersonEmail
@@ -182,7 +183,7 @@ async function send() {
   }
 
   return NextResponse.json({
-    message: `${emailsSent} E-Mail(s) gesendet`,
+    message: `Sent ${emailsSent} email(s)`,
     signups: todaysSignups.length,
     actionsTomorrow: actionsTomorrow.length,
     unsubscribes: todaysUnsubscribes.length,

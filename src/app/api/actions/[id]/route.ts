@@ -14,9 +14,6 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import {
   TEAMS_INCLUDE,
-  KEEP_OWN_TEAM_ERROR,
-  REMOVE_FOREIGN_TEAM_ERROR,
-  UNKNOWN_TEAM_ERROR,
   flattenTeams,
   hasActionAccess,
   keepsOwnTeam,
@@ -24,6 +21,8 @@ import {
   normalizeTeamIds,
   teamsExist,
 } from "@/lib/aktion-teams";
+import type { ApiErrorBody } from "@/lib/api-errors";
+import { apiError, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute, detail endpoint
@@ -42,17 +41,14 @@ function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...pu
 
 // Declared, because TypeScript would drop the full action from an inferred
 // return type: it has every field of the public one (see src/lib/api.ts)
-type GetResponse = NextResponse<DetailAction | ReturnType<typeof publicView> | { error: string }>;
+type GetResponse = NextResponse<DetailAction | ReturnType<typeof publicView> | ApiErrorBody>;
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es spaeter erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   const { id } = await params;
@@ -63,7 +59,7 @@ export async function GET(
   });
 
   if (!found) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
   const action = flattenTeams(found);
 
@@ -89,7 +85,7 @@ export async function PUT(
 ) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id } = await params;
@@ -100,13 +96,13 @@ export async function PUT(
   });
 
   if (!existing) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   // Experts: nur Aktionen eines ihrer Teams oder selbst angelegte
   if (!hasActionAccess(session.user, existing)) {
     audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id]" });
-    return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+    return apiError("forbidden", 403);
   }
 
   try {
@@ -151,14 +147,14 @@ export async function PUT(
       validated.teamIds !== undefined ? normalizeTeamIds(validated.teamIds) : undefined;
     if (newTeamIds !== undefined) {
       if (!keepsOwnTeam(session.user, existing, newTeamIds)) {
-        return NextResponse.json({ error: KEEP_OWN_TEAM_ERROR }, { status: 400 });
+        return apiError("keepOwnTeam", 400);
       }
       if (removesForeignTeam(session.user, existing, newTeamIds)) {
-        audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id] (Team entfernen)" });
-        return NextResponse.json({ error: REMOVE_FOREIGN_TEAM_ERROR }, { status: 403 });
+        audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id] (remove team)" });
+        return apiError("removeForeignTeam", 403);
       }
       if (!(await teamsExist(newTeamIds))) {
-        return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
+        return apiError("unknownTeam", 400);
       }
     }
 
@@ -235,11 +231,10 @@ export async function PUT(
     return NextResponse.json(action);
   } catch (error) {
     if (error instanceof ZodError) {
-      const firstMessage = error.issues[0]?.message ?? "Validierungsfehler";
-      return NextResponse.json({ error: firstMessage, details: error }, { status: 400 });
+      return validationError(error);
     }
     logServerError("PUT /api/actions/[id]", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 
@@ -251,12 +246,12 @@ export async function DELETE(
 ) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   if (session.user.role !== "ADMIN") {
     audit("ACCESS_DENIED", session.user.id, { route: "DELETE /api/actions/[id]" });
-    return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+    return apiError("forbidden", 403);
   }
 
   const { id } = await params;
@@ -266,11 +261,11 @@ export async function DELETE(
   });
 
   if (!existing) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   await prisma.action.delete({ where: { id } });
   audit("ACTION_DELETED", session.user.id, { actionId: id });
 
-  return NextResponse.json({ message: "Aktion gelöscht" });
+  return NextResponse.json({ message: "Action deleted" });
 }

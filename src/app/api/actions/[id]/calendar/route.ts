@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/kalender";
+import { apiError } from "@/lib/api-response";
 
 // Public like GET /api/actions/[id] (SEC-05)
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute
@@ -12,16 +13,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   const { id } = await params;
   const action = await prisma.action.findUnique({ where: { id }, select: CALENDAR_SELECT });
   if (!action) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   return new NextResponse(icsFile(action), {

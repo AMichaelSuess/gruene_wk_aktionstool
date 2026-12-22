@@ -16,6 +16,7 @@ import TeamSelection from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/HeuteHinweis";
 import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 export default function NewActionPage() {
   const router = useRouter();
@@ -94,7 +95,7 @@ export default function NewActionPage() {
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Erstellen");
+      setError(apiErrorText(data, "Fehler beim Erstellen"));
     }
     setLoading(false);
   }

@@ -9,6 +9,7 @@ import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 // Experts get the members of their teams, admins every user with more fields
 type User = TeamMember | AdminUser;
@@ -61,7 +62,7 @@ export default function UsersPage() {
     });
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(data.error || "Der Status konnte nicht geändert werden.");
+      toast.error(apiErrorText(data, "Der Status konnte nicht geändert werden."));
       return;
     }
     setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, active: !u.active } : u)));
@@ -77,7 +78,7 @@ export default function UsersPage() {
     setDeleteTarget(null);
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(data.error || "Die Person konnte nicht gelöscht werden.");
+      toast.error(apiErrorText(data, "Die Person konnte nicht gelöscht werden."));
       return;
     }
     // Anonymisierte Konten erscheinen nicht mehr in der Liste

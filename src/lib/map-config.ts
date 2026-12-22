@@ -39,11 +39,11 @@ export const DEFAULT_MAP_ATTRIBUTION =
 export function tileSourceForCsp(tileUrl: string): string {
   const match = /^https:\/\/([^/?#]+)\//.exec(tileUrl);
   if (!match) {
-    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL muss eine https-URL sein: ${tileUrl}`);
+    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL must be an https URL: ${tileUrl}`);
   }
   const host = match[1].replace("{s}", "*");
   if (!/^(\*\.)?[a-z0-9.-]+(:\d+)?$/i.test(host)) {
-    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL hat keinen gültigen Host: ${tileUrl}`);
+    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL has no valid host: ${tileUrl}`);
   }
   return `https://${host}`;
 }

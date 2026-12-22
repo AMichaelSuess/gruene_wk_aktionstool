@@ -18,10 +18,9 @@ list is `src/__tests__/naming/german-words.ts`.
   their file names
 - Applied migrations (`prisma/migrations/`), which can't change
 
-API error messages (`error`, validation `details`) are English, like any other API
-field; the page that shows an error writes its own German text. Today the API still
-returns German messages (`"Nicht autorisiert"`) that several pages display as they
-are; they change with the remaining renames.
+API error messages (`error`) are English, like any other API field, and come with a
+`code` (and for validation errors `issues`); the page that shows an error writes its
+own German text with `apiErrorText()` from `src/lib/error-text.ts`.
 
 Comments may quote the UI: write the German text in quotes (`"Speichern"`), as the
 naming test ignores quoted text.

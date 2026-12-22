@@ -10,6 +10,7 @@ import { categoryLabel } from "@/lib/kategorien";
 import { DISTRICT_LABEL_SHORT } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
+import { apiErrorText, issueText } from "@/lib/error-text";
 
 type ValidationResult = ImportPreview["results"][number];
 
@@ -20,6 +21,15 @@ interface ExcelUploadProps {
   onTeamIdsChange: (teamIds: string[]) => void;
   ownTeamIds?: string[];
   isAdmin?: boolean;
+}
+
+/** "3 Aktion(en) importiert.", with a notice when some have no map point yet */
+function importedText({ created, withoutCoordinates, geocodeLimit }: ImportDone): string {
+  const notice =
+    withoutCoordinates > 0
+      ? ` ${withoutCoordinates} Aktion(en) haben noch keinen Kartenpunkt, weil höchstens ${geocodeLimit} verschiedene Adressen pro Import gesucht werden. Er wird ergänzt, sobald die Aktion bearbeitet und gespeichert wird.`
+      : "";
+  return `${created} Aktion(en) importiert.${notice}`;
 }
 
 export default function ExcelUpload({
@@ -101,13 +111,14 @@ export default function ExcelUpload({
     if (res.ok) {
       // Hinweis, wenn nicht alle Aktionen einen Kartenpunkt bekommen haben
       const data = await readJson<ImportDone>(res).catch(() => null);
-      if (data && data.withoutCoordinates > 0) toast.warning(data.message);
-      else toast.success(data?.message || "Der Import ist abgeschlossen.");
+      if (!data) toast.success("Der Import ist abgeschlossen.");
+      else if (data.withoutCoordinates > 0) toast.warning(importedText(data));
+      else toast.success(importedText(data));
       router.push("/manage/actions");
     } else {
       // Begruendung vom Server anzeigen (z. B. unbekanntes Team), falls vorhanden
       const data = await readJson<ErrorBody>(res).catch(() => null);
-      toast.error("Der Import ist fehlgeschlagen.", { description: data?.error });
+      toast.error("Der Import ist fehlgeschlagen.", { description: apiErrorText(data, "") || undefined });
     }
     setImporting(false);
   }
@@ -220,7 +231,7 @@ export default function ExcelUpload({
                         : "–"}
                     </td>
                     <td className="py-2 px-2 text-red-600">
-                      {r.errors.join(", ")}
+                      {r.errors.map((issue) => issueText(issue, { context: "excel" })).join(", ")}
                     </td>
                   </tr>
                 ))}

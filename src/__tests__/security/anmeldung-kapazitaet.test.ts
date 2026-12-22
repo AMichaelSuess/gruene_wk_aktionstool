@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
+import { API_ERRORS } from "@/lib/api-errors";
 
 const tx = {
   $executeRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<number>>(),
@@ -88,7 +89,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
 
     const data = await jsonOf(await POST(signup()));
 
-    expect(data.results).toEqual([{ actionId: "akt-1", error: "Aktion ist bereits voll" }]);
+    expect(data.results).toEqual([{ actionId: "akt-1", error: API_ERRORS.actionFull, code: "actionFull" }]);
     expect(tx.signup.create).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });

@@ -17,7 +17,7 @@ import { PrismaClient } from "@prisma/client";
 
 function shadowDatabaseUrl(): string {
   if (process.env.SHADOW_DATABASE_URL) return process.env.SHADOW_DATABASE_URL;
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL fehlt in .env");
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is missing in .env");
   const url = new URL(process.env.DATABASE_URL);
   url.pathname = `${url.pathname.replace(/^\//, "")}_shadow`;
   return url.toString();

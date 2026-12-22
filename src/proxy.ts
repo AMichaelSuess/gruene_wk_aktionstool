@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
+import { apiError } from "@/lib/api-response";
 
 // Seiten des internen Bereichs, die nur Admins oeffnen duerfen. Alle anderen
 // (Aktionen, Statistik, Benutzer*innen-Liste, Konto) sehen auch Expert*innen;
@@ -34,7 +35,7 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
     // Schreibende Anfragen nur von der eigenen Seite (Schutz gegen CSRF von
     // anderen Subdomains derselben Domain; die APIs pruefen Rechte selbst)
     if (isCrossOriginWrite(req.method, req.headers.get("origin"), appOrigin(req.nextUrl.origin))) {
-      return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+      return apiError("forbidden", 403);
     }
     return NextResponse.next();
   }

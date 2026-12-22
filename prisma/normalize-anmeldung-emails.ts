@@ -44,8 +44,8 @@ async function main() {
       // Nicht automatisch löschen/mergen — nur melden, damit das manuell geprüft wird.
       collisions++;
       console.warn(
-        `⚠️  Kollision bei ${key}: ${rows.length} Anmeldungen mit unterschiedlicher Groß-/Kleinschreibung ` +
-          `(IDs: ${rows.map((r) => r.id).join(", ")}). Nicht automatisch verändert — bitte manuell prüfen.`
+        `⚠️  Collision for ${key}: ${rows.length} signups that differ only in case ` +
+          `(IDs: ${rows.map((r) => r.id).join(", ")}). Not changed automatically, please check by hand.`
       );
       continue;
     }
@@ -65,10 +65,10 @@ async function main() {
   }
 
   console.log("");
-  console.log("Zusammenfassung:");
+  console.log("Summary:");
   console.log(`  Angepasst:            ${updated}`);
-  console.log(`  Bereits normalisiert: ${skippedAlreadyNormalized}`);
-  console.log(`  Kollisionen (Manuell prüfen): ${collisions}`);
+  console.log(`  Already normalized: ${skippedAlreadyNormalized}`);
+  console.log(`  Collisions (check by hand): ${collisions}`);
 }
 
 main()

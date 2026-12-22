@@ -175,7 +175,7 @@ test.describe("Aktionen lassen sich nicht laden", () => {
     const state = { errors: true };
     await page.route(/\/api\/actions\?/, (route) =>
       state.errors
-        ? route.fulfill({ status: 429, json: { error: "Zu viele Anfragen." } })
+        ? route.fulfill({ status: 429, json: { error: "Too many requests, try again later", code: "rateLimited" } })
         : route.continue()
     );
     return state;

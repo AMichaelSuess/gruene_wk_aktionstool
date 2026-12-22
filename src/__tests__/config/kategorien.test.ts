@@ -18,6 +18,8 @@ import { excelRowSchema } from "@/lib/validators";
 import { createTemplateExcel, formatSignalInfo, parseExcelFile } from "@/lib/excel";
 import { districtConfig } from "@/lib/district-config";
 import { findDistrict } from "@/lib/wahlkreis-label";
+import { toIssues } from "@/lib/api-response";
+import { issueText } from "@/lib/error-text";
 
 const EXPECTED = [
   { value: "CANVASSING", label: "Haustür" },
@@ -128,7 +130,7 @@ describe("excelRowSchema: Kategorie", () => {
   it("lehnt STRASSE ab und nennt alle erlaubten Kategorien", () => {
     const result = excelRowSchema.safeParse({ ...row, category: "STRASSE" });
     expect(result.success).toBe(false);
-    const message = result.error!.issues[0].message;
+    const message = issueText(toIssues(result.error!)[0], { context: "excel" });
     expect(message).toBe(
       "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Diskussion, Sonstiges)"
     );

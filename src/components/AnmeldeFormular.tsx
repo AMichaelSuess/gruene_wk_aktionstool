@@ -5,6 +5,8 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
 import { readJson, type ErrorBody, type SignupResult } from "@/lib/api";
+import type { ApiErrorCode } from "@/lib/api-errors";
+import { apiErrorText } from "@/lib/error-text";
 
 // Shown on every success screen. The signup response deliberately does not say
 // whether someone was already registered (otherwise anyone could look that up).
@@ -15,13 +17,13 @@ export const ALREADY_SIGNED_UP_NOTICE =
 export interface SignupOutcome {
   actionId: string;
   success?: boolean;
-  error?: string;
+  code?: ApiErrorCode;
 }
 
 /** Why a signup for an action failed, in words for the volunteer */
-export function errorText(error: string | undefined): string {
-  if (error === "Aktion ist bereits voll") return "Alle Plätze sind schon vergeben.";
-  if (error === "Aktion nicht verfügbar") return "Die Aktion wurde abgesagt oder hat schon begonnen.";
+export function errorText(code: ApiErrorCode | undefined): string {
+  if (code === "actionFull") return "Alle Plätze sind schon vergeben.";
+  if (code === "actionUnavailable") return "Die Aktion wurde abgesagt oder hat schon begonnen.";
   return "Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.";
 }
 
@@ -137,7 +139,7 @@ export default function SignupForm({
         onSuccess(results);
       } else {
         const data = await readJson<ErrorBody>(res);
-        setError(data.error || "Fehler bei der Anmeldung");
+        setError(apiErrorText(data, "Fehler bei der Anmeldung"));
       }
     } catch {
       setError("Verbindungsfehler. Bitte versuche es erneut.");

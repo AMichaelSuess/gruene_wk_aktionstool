@@ -1,6 +1,6 @@
 export class BodyTooLargeError extends Error {
   constructor() {
-    super("Anfrage zu groß");
+    super("Request body too large");
     this.name = "BodyTooLargeError";
   }
 }

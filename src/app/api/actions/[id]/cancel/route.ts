@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { cancellationEmail } from "@/lib/email-templates";
 import { hasActionAccess } from "@/lib/aktion-teams";
+import { apiError } from "@/lib/api-response";
 
 // POST: Aktion absagen. Sie bleibt erhalten (Status CANCELLED), alle
 // Angemeldeten bekommen eine Absage-Mail. Endgueltiges Loeschen ohne Mails:
@@ -15,7 +16,7 @@ export async function POST(
 ) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id } = await params;
@@ -27,12 +28,12 @@ export async function POST(
   });
 
   if (!existing) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   if (!hasActionAccess(session.user, existing)) {
     audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "POST /api/actions/[id]/cancel" });
-    return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+    return apiError("forbidden", 403);
   }
 
   await prisma.action.update({
@@ -64,5 +65,5 @@ export async function POST(
     }
   }
 
-  return NextResponse.json({ message: "Aktion abgesagt" });
+  return NextResponse.json({ message: "Action cancelled" });
 }

@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { districtUpdateSchema } from "@/lib/validators";
-import { DISTRICT_LABEL } from "@/lib/wahlkreis-label";
 import { logServerError } from "@/lib/audit";
+import { ZodError } from "zod";
+import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -27,8 +28,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json(district);
   } catch (error) {
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json({ error: "Validierungsfehler", details: error }, { status: 400 });
+    if (error instanceof ZodError) {
+      return validationError(error);
     }
     // Prisma unique constraint violation (doppelte Nummer)
     if (
@@ -36,12 +37,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       "code" in error &&
       (error as { code: string }).code === "P2002"
     ) {
-      return NextResponse.json(
-        { error: `Diese Nummer ist bereits für einen anderen ${DISTRICT_LABEL} vergeben.` },
-        { status: 409 }
-      );
+      return apiError("districtNumberTaken", 409);
     }
     logServerError("PUT /api/districts/[id]", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

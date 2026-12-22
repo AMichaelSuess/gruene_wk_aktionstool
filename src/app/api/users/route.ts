@@ -5,6 +5,9 @@ import { audit, logServerError } from "@/lib/audit";
 import { userSchema } from "@/lib/validators";
 import { ANONYMOUS_DOMAIN } from "@/lib/anonym";
 import bcrypt from "bcryptjs";
+import { ZodError } from "zod";
+import type { ApiErrorBody } from "@/lib/api-errors";
+import { apiError, validationError } from "@/lib/api-response";
 
 // Expert*innen sehen aktive Mitglieder ihrer eigenen Teams (bei jeder Person nur
 // die gemeinsamen Teams) und alle aktiven Admins als Ansprechpersonen.
@@ -48,13 +51,13 @@ async function allUsers() {
 // Declared, because TypeScript would drop the admin list from an inferred
 // return type: it has every field of the experts' one (see src/lib/api.ts)
 type GetResponse = NextResponse<
-  Awaited<ReturnType<typeof teamMembers>> | Awaited<ReturnType<typeof allUsers>> | { error: string }
+  Awaited<ReturnType<typeof teamMembers>> | Awaited<ReturnType<typeof allUsers>> | ApiErrorBody
 >;
 
 export async function GET(): Promise<GetResponse> {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   if (session.user.role !== "ADMIN") {
@@ -67,7 +70,7 @@ export async function GET(): Promise<GetResponse> {
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -79,10 +82,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "Ein Benutzer mit dieser E-Mail existiert bereits" },
-        { status: 400 }
-      );
+      return apiError("emailTaken", 400);
     }
 
     const hashedPassword = await bcrypt.hash(validated.password, 12);
@@ -114,11 +114,11 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json({ error: "Validierungsfehler", details: error }, { status: 400 });
+    if (error instanceof ZodError) {
+      return validationError(error);
     }
     logServerError("POST /api/users", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 

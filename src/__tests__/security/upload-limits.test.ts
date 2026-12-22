@@ -117,7 +117,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     parseSpy.mockReturnValue(Promise.resolve(Array.from({ length: 2001 }, () => row)));
     const res = await POST(upload(await xlsxBuffer()));
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toContain("2000");
+    expect(await jsonOf(res)).toMatchObject({ code: "tooManyRows", limit: 2000 });
   });
 
   it("gültige kleine Datei wird eingelesen", async () => {
@@ -163,7 +163,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(body.created).toBe(150);
     expect(geocodeAddress).toHaveBeenCalledTimes(100);
     expect(body.withoutCoordinates).toBe(50);
-    expect(body.message).toContain("Kartenpunkt");
+    expect(body.geocodeLimit).toBe(100);
   });
 });
 

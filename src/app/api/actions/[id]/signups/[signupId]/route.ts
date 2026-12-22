@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { hasActionAccess } from "@/lib/aktion-teams";
+import { apiError } from "@/lib/api-response";
 
 export async function DELETE(
   _req: NextRequest,
@@ -10,7 +11,7 @@ export async function DELETE(
 ) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id, signupId: signupId } = await params;
@@ -21,12 +22,12 @@ export async function DELETE(
   });
 
   if (!action) {
-    return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
+    return apiError("actionNotFound", 404);
   }
 
   if (!hasActionAccess(session.user, action)) {
     audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "DELETE /api/actions/[id]/signups/[signupId]" });
-    return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
+    return apiError("forbidden", 403);
   }
 
   // Scope the delete to the Aktion whose access was just checked, so a
@@ -35,8 +36,8 @@ export async function DELETE(
     where: { id: signupId, actionId: id },
   });
   if (result.count === 0) {
-    return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });
+    return apiError("signupNotFound", 404);
   }
   audit("SIGNUP_DELETED", session.user.id, { signupId, actionId: id });
-  return NextResponse.json({ message: "Anmeldung gelöscht" });
+  return NextResponse.json({ message: "Signup deleted" });
 }

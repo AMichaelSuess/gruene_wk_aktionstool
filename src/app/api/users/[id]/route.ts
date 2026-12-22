@@ -7,11 +7,13 @@ import { userUpdateSchema } from "@/lib/validators";
 import { ANONYMOUS_DOMAIN, ANONYMOUS_NAME } from "@/lib/anonym";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import { ZodError } from "zod";
+import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -24,10 +26,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // den letzten Admin aussperren. Da die handelnde Person selbst aktiver Admin
     // ist, bleibt so immer mindestens ein Admin uebrig.
     if (validated.id === session.user.id && (validated.role === "EXPERT" || validated.active === false)) {
-      return NextResponse.json(
-        { error: "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren." },
-        { status: 400 }
-      );
+      return apiError("cannotChangeOwnRole", 400);
     }
 
     const updateData: Prisma.UserUpdateInput = {};
@@ -75,11 +74,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const { password: _, ...sanitized } = user;
     return NextResponse.json({ ...sanitized, teams: sanitized.teams.map((ut) => ut.team) });
   } catch (error) {
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json({ error: "Validierungsfehler", details: error }, { status: 400 });
+    if (error instanceof ZodError) {
+      return validationError(error);
     }
     logServerError("PUT /api/users/[id]", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 
@@ -92,13 +91,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id } = await params;
 
   if (id === session.user.id) {
-    return NextResponse.json({ error: "Du kannst dich nicht selbst löschen." }, { status: 400 });
+    return apiError("cannotDeleteSelf", 400);
   }
 
   try {
@@ -107,7 +106,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       select: { id: true, _count: { select: { actions: true } } },
     });
     if (!user) {
-      return NextResponse.json({ error: "Benutzer*in nicht gefunden" }, { status: 404 });
+      return apiError("userNotFound", 404);
     }
 
     if (user._count.actions === 0) {
@@ -134,6 +133,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ anonymized: true });
   } catch (error) {
     logServerError("DELETE /api/users/[id]", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

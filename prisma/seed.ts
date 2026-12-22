@@ -18,7 +18,7 @@ async function main() {
     createdDistricts.push(created);
   }
 
-  console.log(`${createdDistricts.length} Wahlkreise angelegt`);
+  console.log(`Created ${createdDistricts.length} districts`);
 
   // Team
   const team = await prisma.team.upsert({
@@ -41,7 +41,7 @@ async function main() {
     },
   });
 
-  console.log(`Teams angelegt: ${team.name}, ${localTeam.name}`);
+  console.log(`Created teams: ${team.name}, ${localTeam.name}`);
 
   // Admin user
   const hashedPassword = await bcrypt.hash("admin1234", 12);
@@ -76,7 +76,7 @@ async function main() {
     create: { userId: expert.id, teamId: team.id },
   });
 
-  console.log(`User angelegt: ${admin.email} (Admin), ${expert.email} (Expert)`);
+  console.log(`Created users: ${admin.email} (admin), ${expert.email} (expert)`);
 
   // Test-Aktionen
   const actions = [
@@ -137,7 +137,7 @@ async function main() {
     await prisma.action.create({ data: action });
   }
 
-  console.log(`${actions.length} Test-Aktionen angelegt`);
+  console.log(`Created ${actions.length} test actions`);
 }
 
 main()

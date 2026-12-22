@@ -1,0 +1,204 @@
+{
+  "action: title too short": [
+    "Titel muss mindestens 3 Zeichen lang sein"
+  ],
+  "action: title too long": [
+    "Titel darf höchstens 200 Zeichen lang sein"
+  ],
+  "action: title with line break": [
+    "Titel darf keine Zeilenumbrüche enthalten"
+  ],
+  "action: description too long": [
+    "Beschreibung darf höchstens 500 Zeichen lang sein"
+  ],
+  "action: description with control character": [
+    "Beschreibung enthält ungültige Zeichen"
+  ],
+  "action: date in wrong format": [
+    "Datum im Format JJJJ-MM-TT",
+    "Das Datum darf nicht in der Vergangenheit liegen"
+  ],
+  "action: date in the past": [
+    "Das Datum darf nicht in der Vergangenheit liegen"
+  ],
+  "action: start time in wrong format": [
+    "Startzeit im Format HH:MM"
+  ],
+  "action: end time in wrong format": [
+    "Endzeit im Format HH:MM"
+  ],
+  "action: end before start": [
+    "Endzeit muss nach der Startzeit liegen"
+  ],
+  "action: address too short": [
+    "Adresse muss mindestens 5 Zeichen lang sein"
+  ],
+  "action: district missing": [
+    "Bitte Wahlkreis auswählen"
+  ],
+  "action: district empty": [
+    "Bitte Wahlkreis auswählen"
+  ],
+  "action: category missing": [
+    "Bitte wähle eine Art der Aktion"
+  ],
+  "action: category unknown": [
+    "Bitte wähle eine Art der Aktion"
+  ],
+  "action: contact name empty": [
+    "Name der Ansprechperson erforderlich"
+  ],
+  "action: contact name too long": [
+    "Name der Ansprechperson darf höchstens 100 Zeichen lang sein"
+  ],
+  "action: contact email invalid": [
+    "Bitte gib eine gültige E-Mail-Adresse ein"
+  ],
+  "action: contact email too long": [
+    "E-Mail-Adresse ist zu lang"
+  ],
+  "action: contact phone empty": [
+    "Telefonnummer erforderlich"
+  ],
+  "action: max participants zero": [
+    "Max. Teilnehmer muss eine positive ganze Zahl sein"
+  ],
+  "action: too many teams": [
+    "Höchstens 50 Teams"
+  ],
+  "actionUpdate: new date in the past": [
+    "Das Datum darf nicht in der Vergangenheit liegen"
+  ],
+  "signup: no action": [
+    "Bitte wähle mindestens eine Aktion"
+  ],
+  "signup: too many actions": [
+    "Bitte wähle höchstens 100 Aktionen auf einmal"
+  ],
+  "signup: first name too short": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
+  ],
+  "signup: first name too long": [
+    "Vorname darf höchstens 100 Zeichen lang sein"
+  ],
+  "signup: first name with line break": [
+    "Vorname darf keine Zeilenumbrüche enthalten"
+  ],
+  "signup: last name too short": [
+    "Nachname muss mindestens 2 Zeichen lang sein"
+  ],
+  "signup: last name with line break": [
+    "Nachname darf keine Zeilenumbrüche enthalten"
+  ],
+  "signup: email invalid": [
+    "Bitte gib eine gültige E-Mail-Adresse ein"
+  ],
+  "signup: phone invalid": [
+    "Bitte gib eine gültige Telefonnummer ein"
+  ],
+  "signup: signal name invalid": [
+    "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)"
+  ],
+  "signup: neither phone nor signal": [
+    "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an"
+  ],
+  "signup: privacy not accepted": [
+    "Du musst der Datenschutzerklärung zustimmen"
+  ],
+  "user: name too short": [
+    "Name muss mindestens 2 Zeichen lang sein"
+  ],
+  "user: email invalid": [
+    "Bitte gib eine gültige E-Mail-Adresse ein"
+  ],
+  "user: password too short": [
+    "Passwort muss mindestens 12 Zeichen lang sein"
+  ],
+  "user: password too long in bytes": [
+    "Passwort darf höchstens 72 Zeichen lang sein"
+  ],
+  "user: role unknown": [
+    "Rolle ist ungültig"
+  ],
+  "userUpdate: id missing": [
+    "ID fehlt"
+  ],
+  "userUpdate: name too long": [
+    "Name darf höchstens 100 Zeichen lang sein"
+  ],
+  "account: name too short": [
+    "Name muss mindestens 2 Zeichen lang sein"
+  ],
+  "account: name too long": [
+    "Name darf höchstens 100 Zeichen lang sein"
+  ],
+  "account: name with line break": [
+    "Name darf keine Zeilenumbrüche enthalten"
+  ],
+  "passwordChange: current password missing": [
+    "Bitte gib dein aktuelles Passwort ein"
+  ],
+  "passwordChange: new password too short": [
+    "Passwort muss mindestens 12 Zeichen lang sein"
+  ],
+  "passwordChange: new password same as current": [
+    "Das neue Passwort muss sich vom aktuellen unterscheiden"
+  ],
+  "team: name too short": [
+    "Teamname muss mindestens 2 Zeichen lang sein"
+  ],
+  "team: name with line break": [
+    "Teamname darf keine Zeilenumbrüche enthalten"
+  ],
+  "excelRow: title missing": [
+    "Titel fehlt"
+  ],
+  "excelRow: title too long": [
+    "Titel darf höchstens 200 Zeichen lang sein"
+  ],
+  "excelRow: date missing": [
+    "Datum fehlt"
+  ],
+  "excelRow: start time in wrong format": [
+    "Startzeit im Format HH:MM"
+  ],
+  "excelRow: end before start": [
+    "Endzeit muss nach der Startzeit liegen"
+  ],
+  "excelRow: address missing": [
+    "Adresse fehlt"
+  ],
+  "excelRow: category unknown": [
+    "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Diskussion, Sonstiges)"
+  ],
+  "excelRow: contact name missing": [
+    "Ansprechperson Name fehlt"
+  ],
+  "excelRow: contact name too long": [
+    "Name der Ansprechperson darf höchstens 100 Zeichen lang sein"
+  ],
+  "excelRow: contact email invalid": [
+    "Ungültige E-Mail der Ansprechperson"
+  ],
+  "excelRow: contact phone missing": [
+    "Telefon der Ansprechperson fehlt"
+  ],
+  "excelRow: too many teams": [
+    "Höchstens 50 Teams"
+  ],
+  "bulkCategory: no action": [
+    "Bitte wähle mindestens eine Aktion"
+  ],
+  "bulkCategory: too many actions": [
+    "Bitte wähle höchstens 1000 Aktionen auf einmal"
+  ],
+  "bulkCategory: category unknown": [
+    "Bitte wähle eine Art der Aktion"
+  ],
+  "districtUpdate: name too short": [
+    "Name muss mindestens 2 Zeichen lang sein"
+  ],
+  "districtUpdate: number zero": [
+    "Nummer muss eine positive ganze Zahl sein"
+  ]
+}

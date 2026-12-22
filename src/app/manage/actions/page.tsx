@@ -17,6 +17,7 @@ import { CATEGORIES, isCategoryValue, categoryLabel, type CategoryValue } from "
 import PageHeader from "@/components/PageHeader";
 import ShareLinkButton from "@/components/LinkTeilenButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 import type { ActionStatus } from "@prisma/client";
 
 type Action = ActionListItem;
@@ -298,7 +299,7 @@ export default function DashboardPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(data.error || "Die Kategorie konnte nicht geändert werden.");
+      toast.error(apiErrorText(data, "Die Kategorie konnte nicht geändert werden."));
       return;
     }
 

@@ -7,11 +7,12 @@ import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { expertActionWhere } from "@/lib/aktion-teams";
+import { apiError } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { searchParams } = new URL(req.url);

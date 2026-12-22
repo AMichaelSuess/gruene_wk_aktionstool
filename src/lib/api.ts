@@ -21,6 +21,7 @@ import type { POST as postSignupLookup } from "@/app/api/signups/lookup/route";
 import type { GET as getStatistics } from "@/app/api/statistics/route";
 import type { GET as getTeams } from "@/app/api/teams/route";
 import type { GET as getUsers } from "@/app/api/users/route";
+import type { ApiErrorBody } from "@/lib/api-errors";
 
 /** What JSON.stringify makes of a value: dates become ISO strings. */
 export type Jsonify<T> = T extends Date
@@ -39,7 +40,7 @@ type BodyOf<R> = R extends NextResponse<infer B> ? B : never;
 export type ApiBody<H extends Handler> = Jsonify<BodyOf<Awaited<ReturnType<H>>>>;
 /** The bodies of a successful response (everything but `{ error }`). */
 export type ApiData<H extends Handler> = Exclude<ApiBody<H>, { error: unknown }>;
-/** The error bodies (`{ error }`, after validation also `details`). */
+/** The error bodies (`{ error, code }`, after validation also `issues`). */
 export type ApiError<H extends Handler> = Extract<ApiBody<H>, { error: unknown }>;
 
 /**
@@ -85,7 +86,9 @@ export type AdminUser = Extract<UserBody, { _count: unknown }>;
 export type Me = ApiData<typeof getMe>;
 export type Statistics = ApiData<typeof getStatistics>;
 
-/** Error body of any route: every error response carries `error`. */
-export interface ErrorBody {
-  error?: string;
-}
+/**
+ * Error body of any route, as pages read it: the code and the rejected
+ * fields. The English `error` message is left out on purpose: pages show
+ * German text from apiErrorText() in src/lib/error-text.ts.
+ */
+export type ErrorBody = Partial<Omit<ApiErrorBody, "error">>;

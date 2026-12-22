@@ -9,6 +9,7 @@ import { hasStarted } from "@/lib/aktion-zeit";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { NextRequest } from "next/server";
+import { API_ERRORS } from "@/lib/api-errors";
 
 const mockPrisma = {
   action: mockModel("action", "findUnique"),
@@ -55,7 +56,7 @@ describe("hatBegonnen (Berliner Zeit)", () => {
 });
 
 describe("POST /api/signups: vergangene Aktionen", () => {
-  it("Anmeldung für eine Aktion von gestern → 'Aktion nicht verfügbar', keine Anmeldung angelegt", async () => {
+  it("Anmeldung für eine Aktion von gestern → actionUnavailable, keine Anmeldung angelegt", async () => {
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "alt",
       title: "Vorbei",
@@ -88,7 +89,7 @@ describe("POST /api/signups: vergangene Aktionen", () => {
     );
 
     const body = await jsonOf(res);
-    expect(body.results).toEqual([{ actionId: "alt", error: "Aktion nicht verfügbar" }]);
+    expect(body.results).toEqual([{ actionId: "alt", error: API_ERRORS.actionUnavailable, code: "actionUnavailable" }]);
     expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

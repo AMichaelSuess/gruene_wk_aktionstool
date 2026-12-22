@@ -27,6 +27,7 @@ import {
   type PublicActionDetail,
   type Team,
 } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -112,7 +113,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Speichern");
+      setError(apiErrorText(data, "Fehler beim Speichern"));
     }
     setSaving(false);
   }

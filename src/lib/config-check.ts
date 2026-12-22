@@ -11,31 +11,31 @@ export function checkConfig(env: Record<string, string | undefined> = process.en
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (!env.DATABASE_URL) errors.push("DATABASE_URL fehlt");
+  if (!env.DATABASE_URL) errors.push("DATABASE_URL is missing");
 
   const url = env.NEXTAUTH_URL;
   if (!url) {
-    errors.push("NEXTAUTH_URL fehlt (Basis für alle Links in E-Mails)");
+    errors.push("NEXTAUTH_URL is missing (base of every link in emails)");
   } else {
     try {
       new URL(url);
     } catch {
-      errors.push("NEXTAUTH_URL ist keine gültige URL");
+      errors.push("NEXTAUTH_URL is not a valid URL");
     }
   }
 
   const secret = env.AUTH_SECRET || env.NEXTAUTH_SECRET;
   if (!secret || secret.length < 32) {
-    errors.push("NEXTAUTH_SECRET (oder AUTH_SECRET) fehlt oder ist kürzer als 32 Zeichen");
+    errors.push("NEXTAUTH_SECRET (or AUTH_SECRET) is missing or shorter than 32 characters");
   }
 
   if (!env.CRON_SECRET || env.CRON_SECRET.length < 32) {
-    errors.push("CRON_SECRET fehlt oder ist kürzer als 32 Zeichen");
+    errors.push("CRON_SECRET is missing or shorter than 32 characters");
   }
 
   // Allowed to be empty (no emails are sent), but worth a visible hint
-  if (!env.SMTP_HOST) warnings.push("SMTP_HOST ist leer – es werden keine E-Mails versendet");
-  if (!env.EMAIL_FROM) warnings.push("EMAIL_FROM fehlt – Absender ist der Standardwert");
+  if (!env.SMTP_HOST) warnings.push("SMTP_HOST is empty, no emails are sent");
+  if (!env.EMAIL_FROM) warnings.push("EMAIL_FROM is missing, the default sender is used");
 
   return { errors, warnings };
 }

@@ -4,11 +4,12 @@ import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { teamSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
+import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -16,7 +17,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // The ID comes from the path, never from the body
     const parsed = teamSchema.extend({ id: z.string().min(1) }).safeParse({ ...((await req.json()) as Record<string, unknown>), id: pathId });
     if (!parsed.success) {
-      return NextResponse.json({ error: "Validierungsfehler", details: parsed.error }, { status: 400 });
+      return validationError(parsed.error);
     }
     const { id, name, districtId } = parsed.data;
 
@@ -32,14 +33,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json(team);
   } catch (error) {
     logServerError("PUT /api/teams/[id]", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const { id } = await params;
@@ -51,12 +52,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   });
 
   if (team && (team._count.members > 0 || team._count.actions > 0)) {
-    return NextResponse.json(
-      { error: "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat." },
-      { status: 400 }
-    );
+    return apiError("teamInUse", 400);
   }
 
   await prisma.team.delete({ where: { id } });
-  return NextResponse.json({ message: "Team gelöscht" });
+  return NextResponse.json({ message: "Team deleted" });
 }

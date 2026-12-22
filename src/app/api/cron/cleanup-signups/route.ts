@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { logServerError } from "@/lib/audit";
+import { apiError } from "@/lib/api-response";
 
 const EMAIL_LOG_RETENTION_DAYS = 7;
 
@@ -11,7 +12,7 @@ function computeDeletionThreshold(date: Date, endTime: string): Date {
   const minutes = parseInt(parts[1], 10);
 
   if (isNaN(hours) || isNaN(minutes)) {
-    throw new Error(`Ungültiges endzeit-Format: ${endTime}`);
+    throw new Error(`Invalid end time format: ${endTime}`);
   }
 
   const end = new Date(date);
@@ -21,7 +22,7 @@ function computeDeletionThreshold(date: Date, endTime: string): Date {
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const actionsToClean = await prisma.action.findMany({
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({
-    message: `${processed} Aktionen bereinigt, ${deleted} Anmeldungen gelöscht, ${emailLogsDeleted} Versandprotokolle gelöscht`,
+    message: `Cleaned up ${processed} actions, deleted ${deleted} signups and ${emailLogsDeleted} email log entries`,
     processed,
     deleted,
     emailLogsDeleted,

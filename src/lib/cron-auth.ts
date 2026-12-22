@@ -14,7 +14,7 @@ export function isCronAuthorized(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret || secret.length < MIN_SECRET_LENGTH) {
     console.error(
-      `CRON_SECRET fehlt oder ist kürzer als ${MIN_SECRET_LENGTH} Zeichen – Cron-Endpunkte gesperrt`
+      `CRON_SECRET is missing or shorter than ${MIN_SECRET_LENGTH} characters, cron endpoints are locked`
     );
     return false;
   }

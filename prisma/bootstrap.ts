@@ -21,7 +21,7 @@ import { districtConfig } from "../src/lib/district-config";
 const prisma = new PrismaClient();
 
 function fail(message: string): never {
-  console.error(`FEHLER: ${message}`);
+  console.error(`ERROR: ${message}`);
   process.exit(1);
 }
 
@@ -31,10 +31,10 @@ async function main() {
   const name = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || "Admin";
 
   if (!email || !password) {
-    fail("BOOTSTRAP_ADMIN_EMAIL und BOOTSTRAP_ADMIN_PASSWORD müssen gesetzt sein");
+    fail("BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must be set");
   }
   if (password.length < 12) {
-    fail("BOOTSTRAP_ADMIN_PASSWORD muss mindestens 12 Zeichen lang sein");
+    fail("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters long");
   }
 
   // district-config fällt bei ungültigem JSON still auf die Berlin-Mitte-Defaults
@@ -44,10 +44,10 @@ async function main() {
     try {
       JSON.parse(districtsJson);
     } catch {
-      fail("WAHLKREISE_JSON ist kein gültiges JSON");
+      fail("DISTRICTS_JSON is not valid JSON");
     }
   } else {
-    console.warn("WARNUNG: WAHLKREISE_JSON ist nicht gesetzt – es werden die Berlin-Mitte-Defaults verwendet");
+    console.warn("WARNING: DISTRICTS_JSON is not set, using the Berlin-Mitte defaults");
   }
 
   for (const dist of districtConfig.districts) {
@@ -56,7 +56,7 @@ async function main() {
       update: { name: dist.name },
       create: dist,
     });
-    console.log(`Wahlkreis ${dist.number}: ${dist.name}`);
+    console.log(`District ${dist.number}: ${dist.name}`);
 
     // Ein Team pro Wahlkreis. Vorhandene Teams (auch umbenannte) bleiben unverändert.
     const team = await prisma.team.findFirst({ where: { districtId: district.id } });
@@ -66,7 +66,7 @@ async function main() {
       const created = await prisma.team.create({
         data: { name: `Team ${dist.name}`, districtId: district.id },
       });
-      console.log(`  Team angelegt: ${created.name}`);
+      console.log(`  Team created: ${created.name}`);
     }
   }
 
@@ -75,12 +75,12 @@ async function main() {
     where: { number: { notIn: [...configured] } },
   });
   for (const dist of extra) {
-    console.warn(`WARNUNG: Wahlkreis ${dist.number} (${dist.name}) ist nicht konfiguriert, bleibt aber bestehen`);
+    console.warn(`WARNING: district ${dist.number} (${dist.name}) is not configured, but is kept`);
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    console.log(`Account ${email} existiert bereits (Rolle ${existing.role}) – unverändert`);
+    console.log(`Account ${email} already exists (role ${existing.role}), left unchanged`);
   } else {
     await prisma.user.create({
       data: {
@@ -90,7 +90,7 @@ async function main() {
         role: "ADMIN",
       },
     });
-    console.log(`Admin-Account ${email} angelegt`);
+    console.log(`Admin account ${email} created`);
   }
 }
 

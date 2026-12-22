@@ -139,7 +139,7 @@ function SignupPageContent() {
                 {failed.map((r) => (
                   <li key={r.actionId}>
                     <span className="font-bold">{actionTitles.get(r.actionId) ?? "Aktion"}:</span>{" "}
-                    {errorText(r.error)}
+                    {errorText(r.code)}
                   </li>
                 ))}
               </ul>

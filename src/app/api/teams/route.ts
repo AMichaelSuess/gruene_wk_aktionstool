@@ -4,6 +4,9 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { teamSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
+import { ZodError } from "zod";
+import type { ApiErrorBody } from "@/lib/api-errors";
+import { apiError, validationError } from "@/lib/api-response";
 
 // Alle Teams. Fuer die Team-Auswahl bei Aktionen reichen ID und Name (Experts
 // duerfen Aktionen auch fremden Teams zuordnen, z. B. Themen-Team + Bezirks-Team);
@@ -19,13 +22,13 @@ const ADMIN_INCLUDE = {
 type GetResponse = NextResponse<
   | Prisma.TeamGetPayload<{ select: typeof NAME_SELECT }>[]
   | Prisma.TeamGetPayload<{ include: typeof ADMIN_INCLUDE }>[]
-  | { error: string }
+  | ApiErrorBody
 >;
 
 export async function GET(): Promise<GetResponse> {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   if (session.user.role !== "ADMIN") {
@@ -47,7 +50,7 @@ export async function GET(): Promise<GetResponse> {
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   try {
@@ -64,11 +67,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(team, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json({ error: "Validierungsfehler", details: error }, { status: 400 });
+    if (error instanceof ZodError) {
+      return validationError(error);
     }
     logServerError("POST /api/teams", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }
 

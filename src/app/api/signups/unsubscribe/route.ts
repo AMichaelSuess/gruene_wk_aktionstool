@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
+import { apiError } from "@/lib/api-response";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
 
@@ -14,16 +15,13 @@ const isRateLimited = createRateLimiter(20, 60 * 1000); // per minute and IP
 // POST: performs the unsubscribe after the person confirmed it.
 export async function POST(req: NextRequest) {
   if (isRateLimited(clientIp(req))) {
-    return NextResponse.json(
-      { error: "Zu viele Anfragen. Bitte versuche es später erneut." },
-      { status: 429 }
-    );
+    return apiError("rateLimited", 429);
   }
 
   try {
     const parsed = tokenSchema.safeParse(await readJsonLimited(req, MAX_BODY_BYTES));
     if (!parsed.success) {
-      return NextResponse.json({ error: "Ungültiger Abmelde-Link" }, { status: 400 });
+      return apiError("invalidUnsubscribeLink", 400);
     }
     const { token } = parsed.data;
 
@@ -39,7 +37,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!signup) {
-      return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });
+      return apiError("signupNotFound", 404);
     }
 
     await prisma.signup.delete({ where: { cancelToken: token } });
@@ -57,12 +55,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: "Abgemeldet" });
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
-      return NextResponse.json({ error: "Anfrage zu groß" }, { status: 413 });
+      return apiError("bodyTooLarge", 413);
     }
     if (error instanceof SyntaxError) {
-      return NextResponse.json({ error: "Ungültiger Abmelde-Link" }, { status: 400 });
+      return apiError("invalidUnsubscribeLink", 400);
     }
     logServerError("POST /api/signups/unsubscribe", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

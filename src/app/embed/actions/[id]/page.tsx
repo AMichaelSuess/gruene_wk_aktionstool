@@ -79,7 +79,7 @@ export default function EmbedActionPage() {
         <h2 className="font-headline text-xl font-bold case-ui text-danger mb-2">
           Anmeldung nicht möglich
         </h2>
-        <p>{errorText(result.error)}</p>
+        <p>{errorText(result.code)}</p>
       </div>
     );
   }

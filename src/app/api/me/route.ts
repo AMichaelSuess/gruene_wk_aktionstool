@@ -3,12 +3,13 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
+import { apiError, validationError } from "@/lib/api-response";
 
 // GET: eigene Kontodaten (Name, E-Mail)
 export async function GET() {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const user = await prisma.user.findUnique({
@@ -16,7 +17,7 @@ export async function GET() {
     select: { name: true, email: true },
   });
   if (!user) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
   return NextResponse.json(user);
 }
@@ -25,22 +26,19 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });
+    return apiError("invalidRequest", 400);
   }
 
   const parsed = accountSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Validierungsfehler" },
-      { status: 400 }
-    );
+    return validationError(parsed.error);
   }
 
   try {
@@ -52,6 +50,6 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ name: parsed.data.name });
   } catch (error) {
     logServerError("PATCH /api/me", error);
-    return NextResponse.json({ error: "Serverfehler" }, { status: 500 });
+    return apiError("serverError", 500);
   }
 }

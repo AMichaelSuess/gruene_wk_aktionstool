@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
-import { actionSchema, actionUpdateSchema, DATE_IN_PAST_ERROR } from "@/lib/validators";
+import { actionSchema, actionUpdateSchema } from "@/lib/validators";
 import { todayInBerlin } from "@/lib/aktion-zeit";
 import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
@@ -84,7 +84,7 @@ describe("aktionSchema (Anlegen)", () => {
   it("lehnt gestern ab, auch wenn in UTC noch gestern ist", () => {
     const result = actionSchema.safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(DATE_IN_PAST_ERROR);
+    expect(result.error?.issues[0].message).toBe("dateInPast");
     expect(result.error?.issues[0].path).toEqual(["date"]);
   });
 });
@@ -105,7 +105,7 @@ describe("aktionUpdateSchema (Bearbeiten)", () => {
   it("lehnt ein neues Datum in der Vergangenheit ab", () => {
     const result = actionUpdateSchema(TODAY).safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(DATE_IN_PAST_ERROR);
+    expect(result.error?.issues[0].message).toBe("dateInPast");
   });
 });
 
@@ -157,7 +157,7 @@ describe("PUT /api/actions/[id]", () => {
   it("verschiebt keine Aktion in die Vergangenheit", async () => {
     const res = await put(TODAY, { ...actionBody, date: YESTERDAY });
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(DATE_IN_PAST_ERROR);
+    expect(await jsonOf(res)).toMatchObject({ code: "validation", issues: [{ field: "date", rule: "dateInPast" }] });
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 });
@@ -181,6 +181,6 @@ describe("POST /api/actions/import", () => {
     expect(res.status).toBe(200);
     const { results } = await jsonOf(res);
     expect(results.map((r: { valid: boolean }) => r.valid)).toEqual([true, false]);
-    expect(results[1].errors).toContain(DATE_IN_PAST_ERROR);
+    expect(results[1].errors).toContainEqual({ field: "date", rule: "dateInPast" });
   });
 });

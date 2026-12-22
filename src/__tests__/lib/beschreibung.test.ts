@@ -17,6 +17,7 @@ import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 import { actionRow } from "../action-row";
+import { apiErrorText } from "@/lib/error-text";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
@@ -81,7 +82,7 @@ describe("aktionSchema: Beschreibung", () => {
     expect(parse("a".repeat(DESCRIPTION_MAX)).success).toBe(true);
     const tooLong = parse("a".repeat(DESCRIPTION_MAX + 1));
     expect(tooLong.success).toBe(false);
-    expect(tooLong.error?.issues[0].message).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
+    expect(tooLong.error?.issues[0].message).toBe("tooLong");
   });
 
   it("lehnt andere Steuerzeichen ab", () => {
@@ -125,7 +126,9 @@ describe("POST /api/actions: Beschreibung", () => {
   it("lehnt eine zu lange Beschreibung mit deutscher Meldung ab", async () => {
     const res = await post({ ...actionBody, description: "a".repeat(DESCRIPTION_MAX + 1) });
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toContain("Beschreibung darf höchstens");
+    const body = await jsonOf(res);
+    expect(body).toMatchObject({ code: "validation", issues: [{ field: "description", rule: "tooLong", limit: DESCRIPTION_MAX }] });
+    expect(apiErrorText(body, "")).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
     expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });

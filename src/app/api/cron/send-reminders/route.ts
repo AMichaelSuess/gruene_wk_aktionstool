@@ -4,17 +4,18 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { reminderEmail } from "@/lib/email-templates";
+import { apiError } from "@/lib/api-response";
 
 const runExclusive = createRunGuard();
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
-    return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
+    return apiError("unauthorized", 401);
   }
 
   const run = await runExclusive(send);
   if (!run.ran) {
-    return NextResponse.json({ error: "Läuft bereits" }, { status: 409 });
+    return apiError("alreadyRunning", 409);
   }
   return run.result;
 }
@@ -52,7 +53,7 @@ async function send() {
   });
 
   if (signups.length === 0) {
-    return NextResponse.json({ message: "Keine Anmeldungen für morgen", emailsSent: 0 });
+    return NextResponse.json({ message: "No signups for tomorrow", emailsSent: 0 });
   }
 
   // Group by volunteer email – one person may be registered for several actions tomorrow
@@ -122,7 +123,7 @@ async function send() {
   }
 
   return NextResponse.json({
-    message: `${emailsSent} Erinnerungs-E-Mail(s) gesendet`,
+    message: `Sent ${emailsSent} reminder email(s)`,
     emailsSent,
     signups: signups.length,
   });

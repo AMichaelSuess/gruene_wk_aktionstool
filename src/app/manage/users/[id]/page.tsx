@@ -10,6 +10,7 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -88,7 +89,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Speichern");
+      setError(apiErrorText(data, "Fehler beim Speichern"));
     }
 
     setLoading(false);

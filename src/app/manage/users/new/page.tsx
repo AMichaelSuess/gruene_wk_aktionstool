@@ -9,6 +9,7 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Team } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
 
 export default function NewUserPage() {
   const router = useRouter();
@@ -55,7 +56,7 @@ export default function NewUserPage() {
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(data.error || "Fehler beim Erstellen");
+      setError(apiErrorText(data, "Fehler beim Erstellen"));
     }
 
     setLoading(false);

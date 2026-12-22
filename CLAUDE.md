@@ -80,11 +80,12 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
-- `src/lib/email-templates.ts` — HTML email template functions (`anmeldebestaetigungEmail`, `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`, `erinnerungsEmail`)
+- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`)
 - `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
 - `src/lib/api.ts` — types of every API response, derived from the route handlers, and `readJson`
+- `src/lib/api-errors.ts` — error codes with their English messages and the validation rules (shared by routes and pages); `src/lib/api-response.ts` builds the error responses (`apiError`, `validationError`); `src/lib/error-text.ts` is the German text pages show for them
 - `src/lib/theme.ts` — active visual theme (from `NEXT_PUBLIC_THEME`): logo, campaign hero, map marker, email palette
 
 ### Theming
@@ -120,7 +121,7 @@ Two layers:
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
 - `e2e/golden.spec.ts` (Playwright project `golden`, runs before the specs that change data): the accessibility tree of every page as public visitor, expert and admin, and every download (Excel/Signal exports, statistics export, import template, calendar), stored in `e2e/golden/`. Dates, weekdays, calendar weeks and generated IDs are replaced with placeholders (`e2e/golden.ts`); the E2E actions all fall into one calendar week so the statistics don't depend on the weekday. If `golden` fails, the other projects are skipped; `--no-deps` runs them anyway. New page or download → add it to the spec.
-- `src/__tests__/golden/` (Vitest): every email template (`emails/*.html`, open in a browser) and the Excel import parse result, rendered with the configuration blanked (`pinned-env.ts`), because the Docker build runs the tests with production values set.
+- `src/__tests__/golden/` (Vitest): every email template (`emails/*.html`, open in a browser), the Excel import parse result and the German text of every validation error (`validation/`), rendered with the configuration blanked (`pinned-env.ts`), because the Docker build runs the tests with production values set.
 - After an intended change: `npx playwright test --project=golden -u` or `npx vitest run src/__tests__/golden -u`, then review the diff. Never update them to make a refactoring pass.
 
 ## Environment Variables
@@ -216,7 +217,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Language
 - UI text is German: page content, labels, form errors, emails, Excel headers
 - Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names; the code that still has them (request bodies and `src/lib/validators.ts` with `ansprechpersonName`, …, email template functions, several components and lib modules) is listed in `src/__tests__/naming/german-baseline.json` and gets renamed
-- API error messages are English too: the page that shows an error writes its own German text. Today the API still returns German messages (`"Nicht autorisiert"`, `"Kein Zugriff"`, `"Aktion nicht gefunden"`, `"Serverfehler"`, the Zod messages in `src/lib/validators.ts`) that pages show as they are; they change with the remaining renames
+- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `src/lib/error-text.ts`, which has German text for every code and rule; a new code without one is a compile error
 - Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
 - Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`
 - Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
@@ -256,7 +257,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 - `const [saving, setSaving] = useState(false)` — submit-specific loading
 - Render guard: `if (loading) return <div>Lade...</div>`
 - Client-side `useEffect` + `fetch` — no React Query or SWR
-- Read every response with `readJson<T>(res)` and a type from `src/lib/api.ts`, never `res.json()` (enforced by ESLint in pages and components); error bodies with `readJson<ErrorBody>(res)`
+- Read every response with `readJson<T>(res)` and a type from `src/lib/api.ts`, never `res.json()` (enforced by ESLint in pages and components); error bodies with `readJson<ErrorBody>(res)`, shown with `apiErrorText(data, "…")`
 - Multiple parallel fetches: `Promise.all([fetch(...).then((r) => readJson<A>(r)), …])`
 ## Styling & Theming
 All UI must work in every theme. See `docs/design/theming.md` for the token table and component class patterns.
@@ -276,14 +277,14 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - **Fonts are self-hosted** in `public/fonts/` (DSGVO: no font CDNs).
 ## API Route Patterns
 ## Validation
-- One schema per entity: `loginSchema`, `userSchema`, `teamSchema`, `aktionSchema`, `anmeldungSchema`, `excelRowSchema`
-- Validation messages are still German (`"Bitte gib eine gültige E-Mail-Adresse ein"`) and become English with the API error messages (see "Language")
-- Inferred TypeScript types exported alongside schemas: `type AktionInput = z.infer<typeof aktionSchema>`
-- Complex cross-field validation using `.refine()`: telefon or signalName must be present
+- One schema per entity: `loginSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
+- The message of every check is a validation rule, not text: `.min(2, rule("tooShort"))`. The route turns the issues into `{ field, rule, limit }` (`toIssues`), the page into German (`issueText`); a new wording goes into `src/lib/error-text.ts`, checked by the golden master `src/__tests__/golden/validation-messages.test.ts`
+- Inferred TypeScript types exported alongside schemas: `type ActionInput = z.infer<typeof actionSchema>`
+- Complex cross-field validation using `.refine()`: phone or signalName must be present
 ## Error Handling
 - Wrap Prisma/validation calls in `try/catch`
-- Specifically check `error.name === "ZodError"` for 400 vs generic 500
-- Do not re-throw — always return a `NextResponse.json` with an appropriate status
+- `error instanceof ZodError` → `return validationError(error)` (400), otherwise `apiError("serverError", 500)`
+- Do not re-throw — always return a response: errors with `apiError(code, status)`
 - `sendEmail` catches all errors internally, logs to `EmailLog` with `FEHLER:` prefix, returns `false`
 - Callers do not need to catch email errors
 - `setError(...)` on failed API calls, displayed inline
@@ -340,15 +341,15 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## Key Abstractions
 - Purpose: Restrict EXPERTs to only their team's data
 - Implementation: `session.user.teamIds` (array of team IDs) embedded in JWT at login (`src/lib/auth.ts`)
-- Enforcement: list/export queries use `expertAktionWhere()` and single-Aktion handlers use `hasAktionAccess()` from `src/lib/aktion-teams.ts` (access = member of any assigned team, or creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
+- Enforcement: list/export queries use `expertActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/aktion-teams.ts` (access = member of any assigned team, or creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
 - Examples: `src/app/api/actions/route.ts`, `src/app/api/actions/[id]/route.ts`, `src/app/api/signups/export/route.ts`
 - Purpose: Single source of truth for all input shapes
 - Location: `src/lib/validators.ts`
-- Schemas: `loginSchema`, `userSchema`, `teamSchema`, `aktionSchema`, `anmeldungSchema`, `excelRowSchema`
-- Pattern: Every API POST/PUT parses body with `schema.parse(body)` and catches `ZodError` → 400 response
+- Schemas: `loginSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
+- Pattern: Every API POST/PUT parses body with `schema.parse(body)` and catches `ZodError` → `validationError()` (400)
 - Purpose: Notify volunteers of registration and changes; notify contact persons of daily summaries
 - Sending: `src/lib/email.ts` (`sendEmail()`) wraps nodemailer, always writes to `EmailLog` regardless of success/failure
-- Templates: `src/lib/email-templates.ts` — named export functions per type (`anmeldebestaetigungEmail`, `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`, `erinnerungsEmail`)
+- Templates: `src/lib/email-templates.ts` — named export functions per type (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`)
 - Purpose: Retain historical participation counts when the cleanup cron deletes `Signup` records
 - Note: `ActionStatistic.actionId` is `onDelete: Cascade`, so an admin hard-delete of an `Action` removes its statistic record too (hard delete is for test data, duplicates and mistakes; real cancellations use CANCELLED)
 ## Entry Points
@@ -363,9 +364,9 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## Error Handling
 - 401 returned when `auth()` returns null (no session) — used consistently across all protected routes
 - 403 returned when session exists but role/team check fails
-- 400 returned on `ZodError` with `{ error: "Validierungsfehler", details: error }`
+- 400 returned on `ZodError` with `{ error, code: "validation", issues }`
 - 404 returned when Prisma `findUnique` returns null
-- 500 returned as catch-all for unexpected errors (message: "Serverfehler")
+- 500 returned as catch-all for unexpected errors (`code: "serverError"`)
 - Email send failures are silently logged to `EmailLog` (return value not checked at call sites — fire-and-forget pattern)
 ## Cross-Cutting Concerns
 <!-- GSD:architecture-end -->

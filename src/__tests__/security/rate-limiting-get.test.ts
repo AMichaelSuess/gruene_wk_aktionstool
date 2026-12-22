@@ -67,7 +67,7 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
     }
   });
 
-  it("Test 2: Blockiert die 61. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
+  it("Test 2: Blockiert die 61. Anfrage von derselben IP mit 429 und rateLimited", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -86,7 +86,7 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
     expect(res.status).toBe(429);
 
     const body = await jsonOf(res);
-    expect(body.error).toContain("Zu viele Anfragen");
+    expect(body.code).toBe("rateLimited");
   });
 
   it("Test 6: Unterschiedliche IPs werden unabhängig limitiert", async () => {
@@ -131,7 +131,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     }
   });
 
-  it("Test 4: Blockiert die 31. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
+  it("Test 4: Blockiert die 31. Anfrage von derselben IP mit 429 und rateLimited", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -158,7 +158,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     expect(res.status).toBe(429);
 
     const body = await jsonOf(res);
-    expect(body.error).toContain("Zu viele Anfragen");
+    expect(body.code).toBe("rateLimited");
   });
 
   it("Test 5: Rate-Limit-Fenster läuft ab — neue Anfragen werden wieder erlaubt", async () => {

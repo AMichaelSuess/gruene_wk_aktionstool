@@ -8,7 +8,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, type MockSession } from "./helpers";
-import { KEEP_OWN_TEAM_ERROR, REMOVE_FOREIGN_TEAM_ERROR, UNKNOWN_TEAM_ERROR } from "@/lib/aktion-teams";
 import type { Prisma } from "@prisma/client";
 import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
@@ -204,7 +203,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     );
 
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(UNKNOWN_TEAM_ERROR);
+    expect((await jsonOf(res)).code).toBe("unknownTeam");
     expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });
@@ -259,7 +258,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...actionBody, teamIds: ["team-c"] });
 
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(KEEP_OWN_TEAM_ERROR);
+    expect((await jsonOf(res)).code).toBe("keepOwnTeam");
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
@@ -299,7 +298,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...actionBody, teamIds: ["team-a"] }, shared);
 
     expect(res.status).toBe(403);
-    expect((await jsonOf(res)).error).toBe(REMOVE_FOREIGN_TEAM_ERROR);
+    expect((await jsonOf(res)).code).toBe("removeForeignTeam");
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
@@ -449,7 +448,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(res.status).toBe(200);
     const data = await jsonOf(res);
     expect(data.results[0].valid).toBe(false);
-    expect(data.results[0].errors).toContain("Unbekanntes Team: Team Nirgendwo");
+    expect(data.results[0].errors).toContainEqual({ field: "teams", rule: "unknownTeam", value: "Team Nirgendwo" });
   });
 
   it("Unbekannte Team-ID in der Auswahl → 400, nichts importiert", async () => {
