@@ -94,9 +94,9 @@ function BestaetigenContent() {
             </p>
             {aktion && (
               <p className="text-ink mt-2">
-                <strong>{aktion.titel}</strong>
+                <strong>{aktion.title}</strong>
                 <br />
-                {format(new Date(aktion.datum), "EEEE, d. MMMM yyyy", { locale: de })}, {aktion.startzeit} Uhr
+                {format(new Date(aktion.date), "EEEE, d. MMMM yyyy", { locale: de })}, {aktion.startTime} Uhr
               </p>
             )}
             <p className="text-ink mt-4 mb-6">

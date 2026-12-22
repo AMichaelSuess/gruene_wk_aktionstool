@@ -37,8 +37,8 @@ export default function EmbedAktionPage() {
     fetch(`/api/actions/${aktionId}`)
       .then((res) => (res.ok ? readJson<ActionDetail | PublicActionDetail>(res) : null))
       .then((data) => {
-        if (data?.titel) setAktionTitle(data.titel);
-        if (data?.beschreibung) setBeschreibung(data.beschreibung);
+        if (data?.title) setAktionTitle(data.title);
+        if (data?.description) setBeschreibung(data.description);
         setLoading(false);
       })
       .catch(() => setLoading(false));

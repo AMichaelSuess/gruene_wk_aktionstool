@@ -10,10 +10,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, type MockSession } from "./helpers";
 import { EIGENES_TEAM_BEHALTEN_FEHLER, FREMDES_TEAM_ENTFERNEN_FEHLER, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
 import type { Prisma } from "@prisma/client";
-import type { MockRow } from "../prisma-mock";
+import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 import { field } from "../fields";
+import { actionRow } from "../action-row";
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
@@ -24,10 +25,10 @@ vi.mock("@/lib/auth", () => ({
 const mockPrisma = await vi.hoisted(async () => {
   const { mockModel } = await import("../prisma-mock");
   return {
-    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    action: mockModel("action", "findUnique", "findFirst", "create", "update"),
     team: mockModel("team", "count", "findMany"),
-    wahlkreis: mockModel("wahlkreis", "findMany"),
-  };
+    district: mockModel("district", "findMany"),
+  } satisfies MockClient;
 });
 
 vi.mock("@/lib/db", () => ({
@@ -48,7 +49,7 @@ const excelRow = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreis: 1,
-  kategorie: "INFOSTAND" as const,
+  kategorie: "INFO_STAND" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -68,7 +69,7 @@ const KNOWN_TEAMS = [
   { id: "team-a", name: "Team A" },
   { id: "team-b", name: "Team B" },
   { id: "team-c", name: "Team Ost" },
-];
+] satisfies MockRow<"team">[];
 
 // Admin, der selbst genau einem Team angehört
 const ADMIN_IN_TEAM_A: MockSession = {
@@ -88,7 +89,7 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "INFOSTAND" as const,
+  kategorie: "INFO_STAND" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -109,16 +110,16 @@ function previewRequest(): NextRequest {
 }
 
 function createdTeamIds(callIndex = 0): string[] {
-  const data = mockPrisma.aktion.create.mock.calls[callIndex][0].data;
-  const created = data.teams?.create as Prisma.AktionTeamUncheckedCreateWithoutAktionInput[];
+  const data = mockPrisma.action.create.mock.calls[callIndex][0].data;
+  const created = data.teams?.create as Prisma.ActionTeamUncheckedCreateWithoutActionInput[];
   return created.map((t) => t.teamId);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.aktion.create.mockResolvedValue({ id: "neu" });
-  mockPrisma.aktion.findFirst.mockResolvedValue(null);
-  mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1 }]);
+  mockPrisma.action.create.mockResolvedValue({ id: "neu" });
+  mockPrisma.action.findFirst.mockResolvedValue(null);
+  mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1 }]);
   mockPrisma.team.findMany.mockResolvedValue(KNOWN_TEAMS);
   mockPrisma.team.count.mockImplementation(
     async ({ where }) =>
@@ -169,7 +170,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual(["team-c"]);
-    expect(mockPrisma.aktion.create.mock.calls[0][0].data.createdById).toBe("expert-a");
+    expect(mockPrisma.action.create.mock.calls[0][0].data.createdById).toBe("expert-a");
   });
 
   it("EXPERT ohne Teamwahl bekommt sein eigenes Team", async () => {
@@ -204,7 +205,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     expect(res.status).toBe(400);
     expect((await jsonOf(res)).error).toBe(UNBEKANNTES_TEAM_FEHLER);
-    expect(mockPrisma.aktion.create).not.toHaveBeenCalled();
+    expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });
 
@@ -212,17 +213,17 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   // Aktion von jemand anderem, zugeordnet zu Team A
   const existing = {
     id: "aktion-1",
-    ...aktionBody,
-    datum: new Date("2099-06-01"),
+    ...actionRow(aktionBody),
+    date: new Date("2099-06-01"),
     teams: [{ teamId: "team-a" }],
-    status: "AKTIV",
+    status: "ACTIVE",
     createdById: "expert-x",
-    anmeldungen: [],
-  } satisfies MockRow<"aktion">;
+    signups: [],
+  } satisfies MockRow<"action">;
 
   async function put(body: Record<string, unknown>, aktion = existing) {
-    mockPrisma.aktion.findUnique.mockResolvedValue(aktion);
-    mockPrisma.aktion.update.mockResolvedValue(aktion);
+    mockPrisma.action.findUnique.mockResolvedValue(aktion);
+    mockPrisma.action.update.mockResolvedValue(aktion);
     const { PUT } = await import("@/app/api/actions/[id]/route");
     const req = createJsonRequest("/api/actions/aktion-1", body, "PUT");
     return PUT(req, { params: Promise.resolve({ id: "aktion-1" }) });
@@ -234,7 +235,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: [] });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.teams).toEqual({
+    expect(mockPrisma.action.update.mock.calls[0][0].data.teams).toEqual({
       deleteMany: {},
       create: [],
     });
@@ -246,7 +247,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["team-a", "team-c"] });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.teams).toEqual({
+    expect(mockPrisma.action.update.mock.calls[0][0].data.teams).toEqual({
       deleteMany: {},
       create: [{ teamId: "team-a" }, { teamId: "team-c" }],
     });
@@ -259,7 +260,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
 
     expect(res.status).toBe(400);
     expect((await jsonOf(res)).error).toBe(EIGENES_TEAM_BEHALTEN_FEHLER);
-    expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
+    expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   it("EXPERT, der die Aktion angelegt hat, darf sein eigenes Team entfernen", async () => {
@@ -268,7 +269,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["team-c"] }, { ...existing, createdById: "expert-a" });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data).toMatchObject({ teams: { create: [{ teamId: "team-c" }] } });
+    expect(mockPrisma.action.update.mock.calls[0][0].data).toMatchObject({ teams: { create: [{ teamId: "team-c" }] } });
   });
 
   it("Ohne teamIds im Body bleibt die Team-Zuordnung unverändert", async () => {
@@ -277,7 +278,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put(aktionBody);
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data).not.toHaveProperty(field<Prisma.AktionUpdateInput>("teams"));
+    expect(mockPrisma.action.update.mock.calls[0][0].data).not.toHaveProperty(field<Prisma.ActionUpdateInput>("teams"));
   });
 
   it("Unbekannte Team-ID → 400, keine Änderung", async () => {
@@ -286,7 +287,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["gibt-es-nicht"] });
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
+    expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   // Gemeinsame Aktion von Team A und Team B, angelegt von jemand Drittem
@@ -299,7 +300,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
 
     expect(res.status).toBe(403);
     expect((await jsonOf(res)).error).toBe(FREMDES_TEAM_ENTFERNEN_FEHLER);
-    expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
+    expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   it("EXPERT darf sein eigenes Team aus einer gemeinsamen Aktion entfernen, wenn ein eigenes bleibt", async () => {
@@ -333,16 +334,24 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
 describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
   const fremd = {
     id: "aktion-9",
-    ...aktionBody,
-    datum: new Date("2099-06-01"),
+    title: aktionBody.titel,
+    date: new Date("2099-06-01"),
+    startTime: aktionBody.startzeit,
+    endTime: aktionBody.endzeit,
+    address: aktionBody.adresse,
+    districtId: aktionBody.wahlkreisId,
+    category: aktionBody.kategorie,
+    contactName: aktionBody.ansprechpersonName,
+    contactEmail: aktionBody.ansprechpersonEmail,
+    contactPhone: aktionBody.ansprechpersonTelefon,
     teams: [{ team: { id: "team-b", name: "Team B" } }],
-    _count: { anmeldungen: 0 },
-    wahlkreis: null,
+    _count: { signups: 0 },
+    district: null,
     createdById: "expert-b",
-  };
+  } satisfies MockRow<"action">;
 
-  async function get(aktion: Record<string, unknown>) {
-    mockPrisma.aktion.findUnique.mockResolvedValue(aktion);
+  async function get(aktion: MockRow<"action">) {
+    mockPrisma.action.findUnique.mockResolvedValue(aktion);
     const { GET } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-9");
     return jsonOf(await GET(req, { params: Promise.resolve({ id: "aktion-9" }) }));
@@ -351,22 +360,22 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
   it("EXPERT eines anderen Teams sieht keine E-Mail/Telefon der Ansprechperson", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const data = await get(fremd);
-    expect(data.titel).toBe(aktionBody.titel);
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
+    expect(data.title).toBe(aktionBody.titel);
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
   it("EXPERT mit Zugriff (eigenes Team) sieht die Kontaktdaten", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const data = await get({ ...fremd, teams: [{ team: { id: "team-a", name: "Team A" } }] });
-    expect(data.ansprechpersonEmail).toBe(aktionBody.ansprechpersonEmail);
+    expect(data.contactEmail).toBe(aktionBody.ansprechpersonEmail);
   });
 
   it("ADMIN sieht die Kontaktdaten", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
     const data = await get(fremd);
-    expect(data.ansprechpersonEmail).toBe(aktionBody.ansprechpersonEmail);
+    expect(data.contactEmail).toBe(aktionBody.ansprechpersonEmail);
   });
 });
 
@@ -450,6 +459,6 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     const res = await POST(importRequest(["gibt-es-nicht"]));
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.aktion.create).not.toHaveBeenCalled();
+    expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });

@@ -66,17 +66,17 @@ test.describe("Admin: Verwaltung", () => {
     await page.getByRole("button", { name: "Speichern" }).click();
 
     await expect(page).toHaveURL("/manage/districts");
-    expect((await db.wahlkreis.findUnique({ where: { id } }))?.name).toBe("E2E Bezirk");
+    expect((await db.district.findUnique({ where: { id } }))?.name).toBe("E2E Bezirk");
   });
 
   test("Aktion endgültig löschen", async ({ page }) => {
-    const { id, titel } = AKTIONEN.loeschen;
+    const { id, title: titel } = AKTIONEN.loeschen;
     await page.goto("/manage/actions");
     await karte(page, titel).getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Endgültig löschen" }).click();
 
     await expect(page.getByText(`„${titel}“ wurde gelöscht.`)).toBeVisible();
-    expect(await db.aktion.findUnique({ where: { id } })).toBeNull();
+    expect(await db.action.findUnique({ where: { id } })).toBeNull();
   });
 });
 
@@ -88,10 +88,10 @@ test.describe("Admin: schmale Bildschirme", () => {
   // Browsern oft etwas breiter laufen als im Test-Chromium.
   test("keine interne Seite ist zu breit", async ({ page }) => {
     const [aktion, team, user, wahlkreis] = await Promise.all([
-      db.aktion.findFirstOrThrow(),
+      db.action.findFirstOrThrow(),
       db.team.findFirstOrThrow(),
       db.user.findFirstOrThrow({ where: { role: "EXPERT" } }),
-      db.wahlkreis.findFirstOrThrow(),
+      db.district.findFirstOrThrow(),
     ]);
     const pfade = [
       "/manage/actions",

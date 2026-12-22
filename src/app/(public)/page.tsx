@@ -70,14 +70,14 @@ function AktionenPageInner() {
           // Nur, was noch stattfindet und nicht voll ist
           const ids = data
             .filter((a) => vorauswahl.current.includes(a.id))
-            .filter((a) => a.maxTeilnehmer === null || a._count.anmeldungen < a.maxTeilnehmer)
+            .filter((a) => a.maxParticipants === null || a._count.signups < a.maxParticipants)
             .map((a) => a.id);
           vorauswahl.current = [];
           if (ids.length > 0) setSelectedIds(new Set(ids));
         }
         setAktionTitles((prev) => {
           const next = new Map(prev);
-          for (const a of data) next.set(a.id, a.titel);
+          for (const a of data) next.set(a.id, a.title);
           return next;
         });
         setLoading(false);

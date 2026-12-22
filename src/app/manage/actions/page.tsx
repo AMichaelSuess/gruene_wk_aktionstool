@@ -17,6 +17,7 @@ import { KATEGORIEN, isKategorieValue, kategorieLabel, type KategorieValue } fro
 import PageHeader from "@/components/PageHeader";
 import LinkTeilenButton from "@/components/LinkTeilenButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
+import type { ActionStatus } from "@prisma/client";
 
 type Aktion = ActionListItem;
 type TeamOption = Team | MyTeam;
@@ -179,7 +180,7 @@ export default function DashboardPage() {
     setCancelId(null);
     const res = await fetch(`/api/actions/${id}/cancel`, { method: "POST" });
     if (res.ok) {
-      setAktionen((prev) => prev.map((a) => (a.id === id ? { ...a, status: "ABGESAGT" } : a)));
+      setAktionen((prev) => prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a)));
       toast.success("Die Aktion wurde abgesagt.");
     } else {
       toast.error("Die Aktion konnte nicht abgesagt werden.");
@@ -188,7 +189,7 @@ export default function DashboardPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const { id, titel } = deleteTarget;
+    const { id, title: titel } = deleteTarget;
     setDeleteTarget(null);
     const res = await fetch(`/api/actions/${id}`, { method: "DELETE" });
     if (res.ok) {
@@ -207,7 +208,7 @@ export default function DashboardPage() {
   // Aktionen filtern
   const filteredAktionen = aktionen.filter((a) => {
     // Status Filter
-    if (activeOnly && a.status === "ABGESAGT") return false;
+    if (activeOnly && a.status === "CANCELLED") return false;
 
     // Team Filter
     if (teamFilter && !a.teams.some((t) => t.id === teamFilter)) return false;
@@ -220,14 +221,14 @@ export default function DashboardPage() {
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 1);
       cutoff.setHours(0, 0, 0, 0);
-      if (new Date(a.datum) < cutoff) return false;
+      if (new Date(a.date) < cutoff) return false;
     }
 
     // Kategorie Filter
-    if (kategorieFilter.length > 0 && !kategorieFilter.includes(a.kategorie)) return false;
+    if (kategorieFilter.length > 0 && !kategorieFilter.includes(a.category)) return false;
 
     // Datums Filter
-    const date = new Date(a.datum);
+    const date = new Date(a.date);
     if (dateFilter === "heute" && !isToday(date)) return false;
     if (dateFilter === "morgen" && !isTomorrow(date)) return false;
     // weekStartsOn: 1 setzt Montag als ersten Tag der Woche
@@ -264,7 +265,7 @@ export default function DashboardPage() {
     });
   }
 
-  const teilbareAuswahl = aktionen.filter((a) => selectedIds.has(a.id) && a.status !== "ABGESAGT");
+  const teilbareAuswahl = aktionen.filter((a) => selectedIds.has(a.id) && a.status !== "CANCELLED");
 
   const allVisibleSelected =
     filteredAktionen.length > 0 && filteredAktionen.every((a) => selectedIds.has(a.id));
@@ -452,22 +453,22 @@ export default function DashboardPage() {
                     type="checkbox"
                     checked={selectedIds.has(aktion.id)}
                     onChange={() => toggleSelection(aktion.id)}
-                    aria-label={`${aktion.titel} auswählen`}
+                    aria-label={`${aktion.title} auswählen`}
                     className="w-4 h-4 mt-1 accent-primary cursor-pointer shrink-0"
                   />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center flex-wrap gap-2 mb-1">
-                    <h3 className="min-w-0 break-words hyphens-auto font-headline font-bold text-primary case-ui tracking-ui">{aktion.titel}</h3>
+                    <h3 className="min-w-0 break-words hyphens-auto font-headline font-bold text-primary case-ui tracking-ui">{aktion.title}</h3>
                     <StatusBadge status={aktion.status} />
-                    {aktion.kategorie && (
-                      <Badge variant="info">{kategorieLabel(aktion.kategorie)}</Badge>
+                    {aktion.category && (
+                      <Badge variant="info">{kategorieLabel(aktion.category)}</Badge>
                     )}
                   </div>
                   <div className="text-sm text-ink space-y-0.5">
                     <p>
-                      📅 {format(new Date(aktion.datum), "EEEE, d. MMMM yyyy", { locale: de })} · {aktion.startzeit} – {aktion.endzeit}
+                      📅 {format(new Date(aktion.date), "EEEE, d. MMMM yyyy", { locale: de })} · {aktion.startTime} – {aktion.endTime}
                     </p>
-                    <p>📍 {aktion.adresse}</p>
+                    <p>📍 {aktion.address}</p>
                     {aktion.teams.length > 0 && (
                       <p className="flex flex-wrap gap-1">
                         {aktion.teams.map((team) => (
@@ -481,8 +482,8 @@ export default function DashboardPage() {
                       </p>
                     )}
                     <p className="pt-1">
-                      👥 {aktion._count.anmeldungen} Anmeldungen
-                      {aktion.maxTeilnehmer ? ` / ${aktion.maxTeilnehmer} Plätze` : ""}
+                      👥 {aktion._count.signups} Anmeldungen
+                      {aktion.maxParticipants ? ` / ${aktion.maxParticipants} Plätze` : ""}
                     </p>
                   </div>
                 </div>
@@ -501,16 +502,16 @@ export default function DashboardPage() {
                         Bearbeiten
                       </Button>
                     </Link>
-                    {aktion.status !== "ABGESAGT" && (
+                    {aktion.status !== "CANCELLED" && (
                       <LinkTeilenButton
                         aktionIds={[aktion.id]}
-                        titel={[aktion.titel]}
+                        titel={[aktion.title]}
                         variant="outline"
                         size="sm"
                         className="flex-none self-start"
                       />
                     )}
-                    {aktion.status !== "ABGESAGT" && (
+                    {aktion.status !== "CANCELLED" && (
                       <Button
                         variant="danger"
                         size="sm"
@@ -563,7 +564,7 @@ export default function DashboardPage() {
               {/* Abgesagte Aktionen gehoeren nicht in einen Link zum Mitmachen */}
               <LinkTeilenButton
                 aktionIds={teilbareAuswahl.map((a) => a.id)}
-                titel={teilbareAuswahl.map((a) => a.titel)}
+                titel={teilbareAuswahl.map((a) => a.title)}
               />
               <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>
                 Auswahl aufheben
@@ -617,9 +618,9 @@ export default function DashboardPage() {
         title="Aktion endgültig löschen"
       >
         <p className="mb-6 text-gray-700">
-          &bdquo;{deleteTarget?.titel}&ldquo; wird endgültig gelöscht
-          {deleteTarget && deleteTarget._count.anmeldungen > 0
-            ? `, zusammen mit ${deleteTarget._count.anmeldungen} Anmeldung${deleteTarget._count.anmeldungen !== 1 ? "en" : ""}`
+          &bdquo;{deleteTarget?.title}&ldquo; wird endgültig gelöscht
+          {deleteTarget && deleteTarget._count.signups > 0
+            ? `, zusammen mit ${deleteTarget._count.signups} Anmeldung${deleteTarget._count.signups !== 1 ? "en" : ""}`
             : ""}
           . Es werden <strong>keine</strong> E-Mails verschickt. Das kann nicht rückgängig gemacht
           werden. Wenn die Angemeldeten benachrichtigt werden sollen, sage die Aktion stattdessen ab.
@@ -669,13 +670,13 @@ function FilterCheckbox({
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status }: { status: ActionStatus }) {
   switch (status) {
-    case "AKTIV":
+    case "ACTIVE":
       return <Badge variant="success">Aktiv</Badge>;
-    case "GEAENDERT":
+    case "CHANGED":
       return <Badge variant="warning">Geändert</Badge>;
-    case "ABGESAGT":
+    case "CANCELLED":
       return <Badge variant="danger">Abgesagt</Badge>;
     default:
       return <Badge>{status}</Badge>;

@@ -1,4 +1,4 @@
-import type { EmailTyp } from "@prisma/client";
+import type { EmailType } from "@prisma/client";
 import { prisma } from "./db";
 
 /**
@@ -24,14 +24,14 @@ export function createRunGuard() {
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 /** Recipients who already received a mail of this type in the last 12 hours. */
-export async function bereitsBenachrichtigt(typ: EmailTyp, now = new Date()): Promise<Set<string>> {
+export async function bereitsBenachrichtigt(typ: EmailType, now = new Date()): Promise<Set<string>> {
   const logs = await prisma.emailLog.findMany({
     where: {
-      typ,
+      type: typ,
       status: "GESENDET",
-      gesendetAm: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) },
+      sentAt: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) },
     },
-    select: { empfaengerEmail: true },
+    select: { recipientEmail: true },
   });
-  return new Set(logs.map((l) => l.empfaengerEmail));
+  return new Set(logs.map((l) => l.recipientEmail));
 }

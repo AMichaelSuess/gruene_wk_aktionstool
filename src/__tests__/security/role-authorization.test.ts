@@ -7,19 +7,19 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -103,10 +103,10 @@ describe("EXPERT darf Teams nur lesen", () => {
 describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
   it("GET /api/districts → EXPERT bekommt keine Zahlen", async () => {
     const { GET } = await import("@/app/api/districts/route");
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
+    mockPrisma.district.findMany.mockResolvedValue([]);
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(mockPrisma.wahlkreis.findMany).toHaveBeenCalledWith({ orderBy: { nummer: "asc" } });
+    expect(mockPrisma.district.findMany).toHaveBeenCalledWith({ orderBy: { number: "asc" } });
   });
 
   it("PUT /api/districts/[id] → 401 für EXPERT", async () => {
@@ -127,7 +127,7 @@ describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
     const req = createRequest("/api/actions/aktion-1", { method: "DELETE" });
     const res = await DELETE(req, { params: Promise.resolve({ id: "aktion-1" }) });
     expect(res.status).toBe(403);
-    expect(mockPrisma.aktion.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.action.delete).not.toHaveBeenCalled();
   });
 });
 
@@ -141,9 +141,9 @@ describe("Ohne Login kein Zugriff auf Admin-Endpunkte", () => {
   it("GET /api/districts ist öffentlich, aber ohne Zahlen", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/districts/route");
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
+    mockPrisma.district.findMany.mockResolvedValue([]);
     expect((await GET()).status).toBe(200);
-    expect(mockPrisma.wahlkreis.findMany).toHaveBeenCalledWith({ orderBy: { nummer: "asc" } });
+    expect(mockPrisma.district.findMany).toHaveBeenCalledWith({ orderBy: { number: "asc" } });
   });
 });
 
@@ -153,11 +153,11 @@ describe("ADMIN bekommt für die Verwaltung die Zahlen", () => {
     const teams = await import("@/app/api/teams/route");
     const districts = await import("@/app/api/districts/route");
     mockPrisma.team.findMany.mockResolvedValue([]);
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
+    mockPrisma.district.findMany.mockResolvedValue([]);
 
     expect((await teams.GET()).status).toBe(200);
     expect((await districts.GET()).status).toBe(200);
     expect(mockPrisma.team.findMany.mock.calls[0][0]?.include?._count).toBeTruthy();
-    expect(mockPrisma.wahlkreis.findMany.mock.calls[0][0]?.include?._count).toBeTruthy();
+    expect(mockPrisma.district.findMany.mock.calls[0][0]?.include?._count).toBeTruthy();
   });
 });

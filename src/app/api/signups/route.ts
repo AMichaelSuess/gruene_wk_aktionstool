@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { anmeldebestaetigungEmail } from "@/lib/email-templates";
 import { icsDatei, icsDateiname } from "@/lib/kalender";
 import { logServerError } from "@/lib/audit";
+import type { ActionStatus } from "@prisma/client";
 
 // Rate limiting per client IP
 const isRateLimited = createRateLimiter(10, 60 * 1000); // per minute
@@ -27,21 +28,21 @@ type PostResponse = NextResponse<
 
 interface AktionWithCount {
   id: string;
-  titel: string;
-  beschreibung: string | null;
-  datum: Date;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
+  title: string;
+  description: string | null;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  address: string;
   latitude: number | null;
   longitude: number | null;
-  ansprechpersonName: string;
-  ansprechpersonEmail: string;
-  ansprechpersonTelefon: string;
-  maxTeilnehmer: number | null;
-  status: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  maxParticipants: number | null;
+  status: ActionStatus;
   updatedAt: Date;
-  _count: { anmeldungen: number };
+  _count: { signups: number };
 }
 
 /**
@@ -54,9 +55,9 @@ function kalenderAnhaenge(aktionen: AktionWithCount[]) {
     return aktionen.map((aktion) => ({
       filename: icsDateiname(aktion),
       content: icsDatei(aktion, {
-        name: aktion.ansprechpersonName,
-        email: aktion.ansprechpersonEmail,
-        telefon: aktion.ansprechpersonTelefon,
+        name: aktion.contactName,
+        email: aktion.contactEmail,
+        telefon: aktion.contactPhone,
       }),
       contentType: "text/calendar; charset=utf-8; method=PUBLISH",
     }));
@@ -98,20 +99,20 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // Each action only once, even if the request lists it several times
     for (const aktionId of new Set(validated.aktionIds)) {
       // Check if action exists and is active
-      const aktion = await prisma.aktion.findUnique({
+      const aktion = await prisma.action.findUnique({
         where: { id: aktionId },
-        include: { _count: { select: { anmeldungen: true } } },
+        include: { _count: { select: { signups: true } } },
       });
 
       // Started or past actions take no new signups (they would escape the
       // 72 h cleanup, which has already run for them)
-      if (!aktion || aktion.status === "ABGESAGT" || hatBegonnen(aktion)) {
+      if (!aktion || aktion.status === "CANCELLED" || hatBegonnen(aktion)) {
         results.push({ aktionId, error: "Aktion nicht verfügbar" });
         continue;
       }
 
       // Check max participants
-      if (aktion.maxTeilnehmer && aktion._count.anmeldungen >= aktion.maxTeilnehmer) {
+      if (aktion.maxParticipants && aktion._count.signups >= aktion.maxParticipants) {
         results.push({ aktionId, error: "Aktion ist bereits voll" });
         continue;
       }
@@ -119,15 +120,15 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
       try {
         const cancelToken = crypto.randomBytes(32).toString("hex");
         const data = {
-          aktionId,
-          vorname: validated.vorname,
-          nachname: validated.nachname,
+          actionId: aktionId,
+          firstName: validated.vorname,
+          lastName: validated.nachname,
           email: validated.email,
-          telefon: validated.telefon || null,
+          phone: validated.telefon || null,
           signalName: validated.signalName || null,
           cancelToken,
         };
-        const maxTeilnehmer = aktion.maxTeilnehmer;
+        const maxTeilnehmer = aktion.maxParticipants;
         if (maxTeilnehmer) {
           // The check above can pass for several parallel signups at once.
           // A transaction-scoped advisory lock per action serializes them,
@@ -135,12 +136,12 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           // not blocked.
           await prisma.$transaction(async (tx) => {
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${aktionId}))`;
-            const count = await tx.anmeldung.count({ where: { aktionId } });
+            const count = await tx.signup.count({ where: { actionId: aktionId } });
             if (count >= maxTeilnehmer) throw new AktionVollError();
-            await tx.anmeldung.create({ data });
+            await tx.signup.create({ data });
           });
         } else {
-          await prisma.anmeldung.create({ data });
+          await prisma.signup.create({ data });
         }
         successfulAktionen.push({ aktion, cancelToken });
         results.push({ aktionId, success: true });
@@ -151,8 +152,8 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
         }
         // Unique constraint violation
         if (err instanceof Error && err.message.includes("Unique")) {
-          const existing = await prisma.anmeldung.findUnique({
-            where: { aktionId_email: { aktionId, email: validated.email } },
+          const existing = await prisma.signup.findUnique({
+            where: { actionId_email: { actionId: aktionId, email: validated.email } },
             select: { cancelToken: true },
           });
           if (existing?.cancelToken) {
@@ -174,15 +175,15 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
         validated.email,
         confirmed.map((s) => ({
           id: s.aktion.id,
-          titel: s.aktion.titel,
-          beschreibung: s.aktion.beschreibung,
-          datum: s.aktion.datum,
-          startzeit: s.aktion.startzeit,
-          endzeit: s.aktion.endzeit,
-          adresse: s.aktion.adresse,
-          ansprechpersonName: s.aktion.ansprechpersonName,
-          ansprechpersonEmail: s.aktion.ansprechpersonEmail,
-          ansprechpersonTelefon: s.aktion.ansprechpersonTelefon,
+          titel: s.aktion.title,
+          beschreibung: s.aktion.description,
+          datum: s.aktion.date,
+          startzeit: s.aktion.startTime,
+          endzeit: s.aktion.endTime,
+          adresse: s.aktion.address,
+          ansprechpersonName: s.aktion.contactName,
+          ansprechpersonEmail: s.aktion.contactEmail,
+          ansprechpersonTelefon: s.aktion.contactPhone,
         })),
         confirmed.map((s) => s.cancelToken)
       );
@@ -198,7 +199,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           to: validated.email,
           subject: emailData.subject,
           html: emailData.html,
-          typ: "BESTAETIGUNG",
+          typ: "CONFIRMATION",
           attachments,
         })
       );

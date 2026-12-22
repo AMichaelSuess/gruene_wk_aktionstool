@@ -45,7 +45,7 @@ type ModelRow<P extends ModelProp> = Row<Prisma.TypeMap["model"][Capitalize<P>][
 
 /**
  * A fixture record of a model, for `const AKTION = { … } satisfies MockRow<"aktion">`:
- * `satisfies` keeps the literal types (`status: "AKTIV"`), so the fixture
+ * `satisfies` keeps the literal types (`status: "ACTIVE"`), so the fixture
  * still fits the mocks after a spread.
  */
 export type MockRow<P extends ModelProp> = DeepPartial<ModelRow<P>>;
@@ -66,6 +66,16 @@ export type MockedOperation<P extends ModelProp, O extends OperationName<P>> = M
 >;
 
 export type MockedModel<P extends ModelProp, O extends OperationName<P>> = { [K in O]: MockedOperation<P, K> };
+
+/**
+ * A mocked client: `const mockPrisma = { action: mockModel("action", …) } satisfies MockClient`.
+ * The keys are checked against the client's models, so a model renamed in
+ * schema.prisma is a compile error here too; otherwise the mock would keep
+ * the old key and the route would find nothing under the new one at runtime.
+ */
+export type MockClient = { [P in ModelProp]?: Partial<MockedModel<P, OperationName<P>>> } & {
+  [K in `$${string}`]?: unknown;
+};
 
 /** A mock of `prisma.<model>` with the given operations. */
 export function mockModel<P extends ModelProp, O extends OperationName<P>>(

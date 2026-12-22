@@ -80,14 +80,14 @@ export function alleWahlkreiseLabel(labels: WahlkreisLabels): string {
 }
 
 interface WahlkreisAnzeige {
-  nummer: number;
+  number: number;
   name: string;
 }
 
 /** "3: Ost" bzw. nur "Ost", wenn die Gebiete keine Nummern tragen; ohne Wahlkreis "Alle Stadtbezirke" */
 export function formatWahlkreis(wk: WahlkreisAnzeige | null, mitNummer = WAHLKREIS_NUMMERN_ANZEIGEN): string {
   if (!wk) return ALLE_WAHLKREISE_LABEL;
-  return mitNummer ? `${wk.nummer}: ${wk.name}` : wk.name;
+  return mitNummer ? `${wk.number}: ${wk.name}` : wk.name;
 }
 
 /** "WK 3: Charité, …" bzw. "Stadtbezirk Ost"; ohne Wahlkreis "Alle Stadtbezirke" */
@@ -131,7 +131,7 @@ export function findWahlkreis<T extends WahlkreisAnzeige>(
   value: number | string | null | undefined,
   wahlkreise: T[],
 ): T | undefined {
-  if (typeof value === "number") return wahlkreise.find((wk) => wk.nummer === value);
+  if (typeof value === "number") return wahlkreise.find((wk) => wk.number === value);
 
   const text = normalisieren(value ?? "");
   if (!text) return undefined;
@@ -146,5 +146,5 @@ export function findWahlkreis<T extends WahlkreisAnzeige>(
   if (treffer) return treffer;
 
   const nummer = ohneLabel.match(/^(\d+)(?=$|\s*[:–-])/);
-  return nummer ? wahlkreise.find((wk) => wk.nummer === Number(nummer[1])) : undefined;
+  return nummer ? wahlkreise.find((wk) => wk.number === Number(nummer[1])) : undefined;
 }

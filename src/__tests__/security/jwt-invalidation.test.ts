@@ -5,12 +5,12 @@
  * Tests laufen gegen den jwt-Callback der NextAuth-Konfiguration.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 
 // DB-Mock muss vor dem Importieren von auth gesetzt sein
 const mockPrisma = {
   user: mockModel("user", "findUnique"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 // next-auth muss gemockt werden, damit der Import von auth.ts keine Initialisierung startet

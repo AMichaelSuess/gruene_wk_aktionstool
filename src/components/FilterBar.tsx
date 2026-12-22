@@ -18,7 +18,7 @@ interface FilterState {
 interface FilterBarProps {
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
-  wahlkreise: { nummer: number; name: string }[];
+  wahlkreise: { number: number; name: string }[];
 }
 
 const TAGESZEITEN = [
@@ -182,14 +182,14 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
               </Chip>
               {wahlkreise.map((wk) => (
                 <Chip
-                  key={wk.nummer}
-                  active={filters.wahlkreise.includes(wk.nummer)}
-                  onClick={() => toggleWahlkreis(wk.nummer)}
+                  key={wk.number}
+                  active={filters.wahlkreise.includes(wk.number)}
+                  onClick={() => toggleWahlkreis(wk.number)}
                   // Nummern-Chips bleiben kompakt (lange Berliner Namen); der Name steht im Tooltip
                   title={WAHLKREIS_NUMMERN_ANZEIGEN ? wk.name : undefined}
                   compact={WAHLKREIS_NUMMERN_ANZEIGEN}
                 >
-                  {WAHLKREIS_NUMMERN_ANZEIGEN ? wk.nummer : wk.name}
+                  {WAHLKREIS_NUMMERN_ANZEIGEN ? wk.number : wk.name}
                 </Chip>
               ))}
             </FilterRow>

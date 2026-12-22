@@ -15,31 +15,31 @@ export const AKTIONEN = {
   // Public sign-up through the list and the form
   oeffentlich: {
     id: "e2e-aktion-oeffentlich",
-    titel: "E2E Infostand am Markt",
-    beschreibung: "Wir sprechen Leute am Stand an.\nFlyer liegen bereit.",
+    title: "E2E Infostand am Markt",
+    description: "Wir sprechen Leute am Stand an.\nFlyer liegen bereit.",
   },
   // Volunteer with a known unsubscribe token
   abmelden: {
     id: "e2e-aktion-abmelden",
-    titel: "E2E Haustür Abmeldung",
-    anmeldung: { email: "abmelden@e2e.test", cancelToken: token("a") },
+    title: "E2E Haustür Abmeldung",
+    signup: { email: "abmelden@e2e.test", cancelToken: token("a") },
   },
   // Expert edits it
-  bearbeiten: { id: "e2e-aktion-bearbeiten", titel: "E2E Flyern zum Bearbeiten" },
+  bearbeiten: { id: "e2e-aktion-bearbeiten", title: "E2E Flyern zum Bearbeiten" },
   // Expert deletes a sign-up on the signups page
   anmeldungLoeschen: {
     id: "e2e-aktion-anmeldung-loeschen",
-    titel: "E2E Plakatieren mit Anmeldung",
-    anmeldung: { vorname: "Erika", nachname: "Löschmich", email: "loeschen@e2e.test", cancelToken: token("b") },
+    title: "E2E Plakatieren mit Anmeldung",
+    signup: { firstName: "Erika", lastName: "Löschmich", email: "loeschen@e2e.test", cancelToken: token("b") },
   },
   // Expert cancels it
-  absagen: { id: "e2e-aktion-absagen", titel: "E2E Infostand zum Absagen" },
+  absagen: { id: "e2e-aktion-absagen", title: "E2E Infostand zum Absagen" },
   // Admin deletes it for good
-  loeschen: { id: "e2e-aktion-loeschen", titel: "E2E Aktion zum Löschen" },
+  loeschen: { id: "e2e-aktion-loeschen", title: "E2E Aktion zum Löschen" },
   // Its only place is taken: a sign-up fails
   voll: {
     id: "e2e-aktion-voll",
-    titel: "E2E Haustür ohne freie Plätze",
-    anmeldung: { vorname: "Volle", nachname: "Liste", email: "voll@e2e.test", cancelToken: token("c") },
+    title: "E2E Haustür ohne freie Plätze",
+    signup: { firstName: "Volle", lastName: "Liste", email: "voll@e2e.test", cancelToken: token("c") },
   },
 } as const;

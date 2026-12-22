@@ -6,6 +6,7 @@
  */
 import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL } from "./env";
 import { AKTIONEN, TEAM_MITTE_ID } from "./fixtures";
 
@@ -41,58 +42,58 @@ function inTagen(tage: number): Date {
 
 async function main() {
   const expert = await prisma.user.findUniqueOrThrow({ where: { email: "expert@gruene-mitte.de" } });
-  const wahlkreis = await prisma.wahlkreis.findFirstOrThrow({ orderBy: { nummer: "asc" } });
+  const wahlkreis = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
 
   const basis = (tage: number) => ({
-    datum: inTagen(tage),
-    startzeit: "10:00",
-    endzeit: "12:00",
-    adresse: "Alexanderplatz 1",
+    date: inTagen(tage),
+    startTime: "10:00",
+    endTime: "12:00",
+    address: "Alexanderplatz 1",
     latitude: 52.5219,
     longitude: 13.4132,
-    wahlkreisId: wahlkreis.id,
-    ansprechpersonName: "Erna Kontakt",
-    ansprechpersonEmail: "kontakt@e2e.test",
-    ansprechpersonTelefon: "030 1234567",
-    maxTeilnehmer: 10,
+    districtId: wahlkreis.id,
+    contactName: "Erna Kontakt",
+    contactEmail: "kontakt@e2e.test",
+    contactPhone: "030 1234567",
+    maxParticipants: 10,
     createdById: expert.id,
     teams: { create: [{ teamId: TEAM_MITTE_ID }] },
-  });
+  }) satisfies Partial<Prisma.ActionUncheckedCreateInput>;
 
   const { oeffentlich, abmelden, bearbeiten, anmeldungLoeschen, absagen, loeschen, voll } = AKTIONEN;
 
-  await prisma.aktion.create({ data: { ...basis(14), id: oeffentlich.id, titel: oeffentlich.titel, beschreibung: oeffentlich.beschreibung, kategorie: "INFOSTAND" } });
-  await prisma.aktion.create({
+  await prisma.action.create({ data: { ...basis(14), id: oeffentlich.id, title: oeffentlich.title, description: oeffentlich.description, category: "INFO_STAND" } });
+  await prisma.action.create({
     data: {
       ...basis(15),
       id: abmelden.id,
-      titel: abmelden.titel,
-      kategorie: "HAUSTUER",
-      anmeldungen: {
-        create: [{ vorname: "Abmelde", nachname: "Person", telefon: "0170 1111111", ...abmelden.anmeldung }],
+      title: abmelden.title,
+      category: "CANVASSING",
+      signups: {
+        create: [{ firstName: "Abmelde", lastName: "Person", phone: "0170 1111111", ...abmelden.signup }],
       },
     },
   });
-  await prisma.aktion.create({ data: { ...basis(16), id: bearbeiten.id, titel: bearbeiten.titel, kategorie: "FLYERN" } });
-  await prisma.aktion.create({
+  await prisma.action.create({ data: { ...basis(16), id: bearbeiten.id, title: bearbeiten.title, category: "FLYERING" } });
+  await prisma.action.create({
     data: {
       ...basis(17),
       id: anmeldungLoeschen.id,
-      titel: anmeldungLoeschen.titel,
-      kategorie: "PLAKATIEREN",
-      anmeldungen: { create: [{ telefon: "0170 2222222", ...anmeldungLoeschen.anmeldung }] },
+      title: anmeldungLoeschen.title,
+      category: "POSTERING",
+      signups: { create: [{ phone: "0170 2222222", ...anmeldungLoeschen.signup }] },
     },
   });
-  await prisma.aktion.create({ data: { ...basis(18), id: absagen.id, titel: absagen.titel, kategorie: "INFOSTAND" } });
-  await prisma.aktion.create({ data: { ...basis(19), id: loeschen.id, titel: loeschen.titel } });
-  await prisma.aktion.create({
+  await prisma.action.create({ data: { ...basis(18), id: absagen.id, title: absagen.title, category: "INFO_STAND" } });
+  await prisma.action.create({ data: { ...basis(19), id: loeschen.id, title: loeschen.title } });
+  await prisma.action.create({
     data: {
       ...basis(20),
       id: voll.id,
-      titel: voll.titel,
-      kategorie: "HAUSTUER",
-      maxTeilnehmer: 1,
-      anmeldungen: { create: [{ telefon: "0170 4444444", ...voll.anmeldung }] },
+      title: voll.title,
+      category: "CANVASSING",
+      maxParticipants: 1,
+      signups: { create: [{ phone: "0170 4444444", ...voll.signup }] },
     },
   });
 

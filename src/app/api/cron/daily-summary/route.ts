@@ -26,7 +26,7 @@ async function versenden() {
   const dayAfterTomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2));
 
   // Find all registrations from today
-  const todaysAnmeldungen = await prisma.anmeldung.findMany({
+  const todaysAnmeldungen = await prisma.signup.findMany({
     where: {
       createdAt: {
         gte: todayUTC,
@@ -34,30 +34,30 @@ async function versenden() {
       },
     },
     include: {
-      aktion: true,
+      action: true,
     },
   });
 
   // Find all active actions happening tomorrow
-  const aktionenMorgen = await prisma.aktion.findMany({
+  const aktionenMorgen = await prisma.action.findMany({
     where: {
-      datum: { gte: tomorrowUTC, lt: dayAfterTomorrowUTC },
-      status: { in: ["AKTIV", "GEAENDERT"] },
+      date: { gte: tomorrowUTC, lt: dayAfterTomorrowUTC },
+      status: { in: ["ACTIVE", "CHANGED"] },
     },
-    include: { anmeldungen: true },
+    include: { signups: true },
   });
 
   // Find today's self-cancellations via EmailLog
   const todaysAbmeldungen = await prisma.emailLog.findMany({
     where: {
-      typ: "ABMELDUNG",
-      gesendetAm: {
+      type: "UNSUBSCRIBE",
+      sentAt: {
         gte: todayUTC,
         lt: tomorrowUTC,
       },
     },
     include: {
-      aktion: { select: { titel: true, datum: true, ansprechpersonEmail: true, ansprechpersonName: true } },
+      action: { select: { title: true, date: true, contactEmail: true, contactName: true } },
     },
   });
 
@@ -77,44 +77,44 @@ async function versenden() {
   >();
 
   for (const anmeldung of todaysAnmeldungen) {
-    const { ansprechpersonEmail: email, ansprechpersonName: name } = anmeldung.aktion;
+    const { contactEmail: email, contactName: name } = anmeldung.action;
 
     if (!byAnsprechperson.has(email)) {
       byAnsprechperson.set(email, { name, aktionen: new Map(), aktionenMorgen: [], abmeldungen: [] });
     }
 
     const entry = byAnsprechperson.get(email)!;
-    if (!entry.aktionen.has(anmeldung.aktionId)) {
-      entry.aktionen.set(anmeldung.aktionId, {
-        titel: anmeldung.aktion.titel,
-        datum: anmeldung.aktion.datum,
-        startzeit: anmeldung.aktion.startzeit,
+    if (!entry.aktionen.has(anmeldung.actionId)) {
+      entry.aktionen.set(anmeldung.actionId, {
+        titel: anmeldung.action.title,
+        datum: anmeldung.action.date,
+        startzeit: anmeldung.action.startTime,
         anmeldungen: [],
       });
     }
 
-    entry.aktionen.get(anmeldung.aktionId)!.anmeldungen.push(anmeldung);
+    entry.aktionen.get(anmeldung.actionId)!.anmeldungen.push(anmeldung);
   }
 
   // Add tomorrow's actions to the map
   for (const aktion of aktionenMorgen) {
-    const { ansprechpersonEmail: email, ansprechpersonName: name } = aktion;
+    const { contactEmail: email, contactName: name } = aktion;
 
     if (!byAnsprechperson.has(email)) {
       byAnsprechperson.set(email, { name, aktionen: new Map(), aktionenMorgen: [], abmeldungen: [] });
     }
 
     byAnsprechperson.get(email)!.aktionenMorgen.push({
-      titel: aktion.titel,
-      datum: aktion.datum,
-      startzeit: aktion.startzeit,
-      endzeit: aktion.endzeit,
-      adresse: aktion.adresse,
-      anmeldungen: aktion.anmeldungen.map((an: { vorname: string; nachname: string; email: string; telefon: string | null; signalName: string | null }) => ({
-        vorname: an.vorname,
-        nachname: an.nachname,
+      titel: aktion.title,
+      datum: aktion.date,
+      startzeit: aktion.startTime,
+      endzeit: aktion.endTime,
+      adresse: aktion.address,
+      anmeldungen: aktion.signups.map((an) => ({
+        vorname: an.firstName,
+        nachname: an.lastName,
         email: an.email,
-        telefon: an.telefon,
+        telefon: an.phone,
         signalName: an.signalName,
       })),
     });
@@ -122,9 +122,9 @@ async function versenden() {
 
   // Add today's cancellations to the map
   for (const log of todaysAbmeldungen) {
-    if (!log.aktion) continue; // aktion was deleted
+    if (!log.action) continue; // aktion was deleted
 
-    const { ansprechpersonEmail: email, ansprechpersonName: name } = log.aktion;
+    const { contactEmail: email, contactName: name } = log.action;
 
     if (!byAnsprechperson.has(email)) {
       byAnsprechperson.set(email, { name, aktionen: new Map(), aktionenMorgen: [], abmeldungen: [] });
@@ -138,8 +138,8 @@ async function versenden() {
     byAnsprechperson.get(email)!.abmeldungen.push({
       vorname,
       nachname,
-      aktionTitel: log.aktion.titel,
-      aktionDatum: log.aktion.datum,
+      aktionTitel: log.action.title,
+      aktionDatum: log.action.date,
     });
   }
 
@@ -150,7 +150,7 @@ async function versenden() {
 
   // Send one email per Ansprechperson, skipping anyone who already got
   // today's summary from an earlier run
-  const bereits = await bereitsBenachrichtigt("TAEGLICHE_UEBERSICHT");
+  const bereits = await bereitsBenachrichtigt("DAILY_SUMMARY");
   let emailsSent = 0;
   let first = true;
 
@@ -162,11 +162,11 @@ async function versenden() {
       titel: a.titel,
       datum: a.datum,
       startzeit: a.startzeit,
-      anmeldungen: a.anmeldungen.map((an: { vorname: string; nachname: string; email: string; telefon: string | null; signalName: string | null }) => ({
-        vorname: an.vorname,
-        nachname: an.nachname,
+      anmeldungen: a.anmeldungen.map((an) => ({
+        vorname: an.firstName,
+        nachname: an.lastName,
         email: an.email,
-        telefon: an.telefon,
+        telefon: an.phone,
         signalName: an.signalName,
       })),
     }));
@@ -176,7 +176,7 @@ async function versenden() {
       to: email,
       subject: emailData.subject,
       html: emailData.html,
-      typ: "TAEGLICHE_UEBERSICHT",
+      typ: "DAILY_SUMMARY",
     });
     emailsSent++;
   }

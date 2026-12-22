@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
 // Mocks für auth und Prisma
@@ -15,12 +15,12 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({
@@ -86,7 +86,7 @@ describe("Authentifizierungsschutz: Aktionen-Verwaltung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["test-id"], kategorie: "HAUSTUER" },
+      { ids: ["test-id"], kategorie: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);

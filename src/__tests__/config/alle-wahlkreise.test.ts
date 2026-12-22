@@ -21,21 +21,21 @@ import {
   wahlkreisOptionen,
 } from "@/lib/wahlkreis-label";
 import { aktionSchema, excelRowSchema } from "@/lib/validators";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "count", "findMany", "findFirst", "create"),
-  anmeldung: mockModel("anmeldung", "count"),
+  action: mockModel("action", "count", "findMany", "findFirst", "create"),
+  signup: mockModel("signup", "count"),
   team: mockModel("team", "count", "findMany"),
   user: mockModel("user", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-  aktionStatistik: mockModel("aktionStatistik", "aggregate", "groupBy", "findMany"),
-  aktionStatistikTeam: mockModel("aktionStatistikTeam", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+  actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
+  actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 
@@ -64,7 +64,7 @@ describe("Bezeichnung", () => {
 
 describe("Auswahlfeld im Formular", () => {
   it("bietet die Wahlkreise und als letzte Option alle Wahlkreise an", () => {
-    const optionen = wahlkreisOptionen([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
+    const optionen = wahlkreisOptionen([{ id: "wk-1", number: 1, name: "Mitte" }]);
     expect(optionen.at(-1)).toEqual({ value: ALLE_WAHLKREISE_WERT, label: ALLE_WAHLKREISE_LABEL });
     expect(optionen[0].value).toBe("wk-1");
   });
@@ -83,7 +83,7 @@ describe("aktionSchema: Wahlkreis", () => {
     startzeit: "18:00",
     endzeit: "23:00",
     adresse: "Markt 1, 04109 Leipzig",
-    kategorie: "SONSTIGES",
+    kategorie: "OTHER",
     ansprechpersonName: "Lara",
     ansprechpersonEmail: "lara@example.org",
     ansprechpersonTelefon: "0341 123456",
@@ -103,19 +103,19 @@ describe("aktionSchema: Wahlkreis", () => {
 describe("GET /api/actions: Wahlkreis-Filter", () => {
   it("zeigt bei einem Wahlkreis-Filter auch die Aktionen für alle Wahlkreise", async () => {
     await mockAuth(null);
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
     await GET(new NextRequest("http://localhost:3000/api/actions?public=true&district=2"));
-    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where?.AND).toEqual([{ OR: [{ wahlkreis: { nummer: { in: [2] } } }, { wahlkreisId: null }] }]);
+    const { where } = mockPrisma.action.findMany.mock.calls[0][0];
+    expect(where?.AND).toEqual([{ OR: [{ district: { number: { in: [2] } } }, { districtId: null }] }]);
   });
 
   it("behält für Experts die Team-Einschränkung (OR) neben dem Filter", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
     await GET(new NextRequest("http://localhost:3000/api/actions?district=2"));
-    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
+    const { where } = mockPrisma.action.findMany.mock.calls[0][0];
     expect(where?.OR).toBeDefined();
     expect(where?.AND).toHaveLength(1);
   });
@@ -139,7 +139,7 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
       startzeit: "18:00",
       endzeit: "23:00",
       adresse: "Markt 1",
-      kategorie: "SONSTIGES",
+      kategorie: "OTHER",
       ansprechpersonName: "Lara",
       ansprechpersonEmail: "lara@example.org",
       ansprechpersonTelefon: "0341 123456",
@@ -150,18 +150,18 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
 
   it("legt eine Zeile mit 'alle' ohne Wahlkreis an", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.aktion.findFirst.mockResolvedValue(null);
-    mockPrisma.aktion.create.mockResolvedValue({});
+    mockPrisma.action.findFirst.mockResolvedValue(null);
+    mockPrisma.action.create.mockResolvedValue({});
     const zeile = {
       titel: "Wahlparty",
       datum: "01.05.2099",
       startzeit: "18:00",
       endzeit: "23:00",
       adresse: "Markt 1",
-      kategorie: "SONSTIGES",
+      kategorie: "OTHER",
       ansprechpersonName: "Lara",
       ansprechpersonEmail: "lara@example.org",
       ansprechpersonTelefon: "0341 123456",
@@ -179,32 +179,32 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
 
     expect(res.status).toBe(200);
     expect((await jsonOf(res)).created).toBe(2);
-    const angelegt = mockPrisma.aktion.create.mock.calls.map((c) => c[0].data.wahlkreisId);
+    const angelegt = mockPrisma.action.create.mock.calls.map((c) => c[0].data.districtId);
     expect(angelegt).toEqual([null, "wk-1"]);
   });
 });
 
 describe("Statistik: Anmeldungen nach Wahlkreis", () => {
   beforeEach(() => {
-    mockPrisma.aktion.count.mockResolvedValue(0);
+    mockPrisma.action.count.mockResolvedValue(0);
     mockPrisma.team.count.mockResolvedValue(0);
     mockPrisma.user.count.mockResolvedValue(0);
     mockPrisma.team.findMany.mockResolvedValue([]);
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
-    mockPrisma.aktionStatistik.aggregate.mockResolvedValue({ _sum: { anmeldungenCount: 0 } });
-    mockPrisma.aktionStatistik.findMany.mockResolvedValue([]);
-    mockPrisma.aktionStatistikTeam.findMany.mockResolvedValue([]);
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([
-      { id: "wk-1", nummer: 1, name: "Mitte", aktionen: [{ _count: { anmeldungen: 3 } }] },
+    mockPrisma.action.findMany.mockResolvedValue([]);
+    mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 0 } });
+    mockPrisma.actionStatistic.findMany.mockResolvedValue([]);
+    mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([]);
+    mockPrisma.district.findMany.mockResolvedValue([
+      { id: "wk-1", number: 1, name: "Mitte", actions: [{ _count: { signups: 3 } }] },
     ]);
   });
 
   it("zählt Aktionen für alle Wahlkreise in einer eigenen Zeile (live + archiviert)", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.anmeldung.count.mockImplementation(async (args) =>
-      args?.where?.aktion && "wahlkreisId" in args.where.aktion ? 4 : 0
+    mockPrisma.signup.count.mockImplementation(async (args) =>
+      args?.where?.action && "districtId" in args.where.action ? 4 : 0
     );
-    mockPrisma.aktionStatistik.groupBy.mockResolvedValue([{ wahlkreisId: null, _sum: { anmeldungenCount: 2 } }]);
+    mockPrisma.actionStatistic.groupBy.mockResolvedValue([{ districtId: null, _sum: { signupCount: 2 } }]);
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());
 
@@ -216,8 +216,8 @@ describe("Statistik: Anmeldungen nach Wahlkreis", () => {
 
   it("lässt die Zeile weg, solange es dort keine Anmeldungen gibt", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.anmeldung.count.mockResolvedValue(0);
-    mockPrisma.aktionStatistik.groupBy.mockResolvedValue([]);
+    mockPrisma.signup.count.mockResolvedValue(0);
+    mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());
 

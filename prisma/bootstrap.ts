@@ -51,31 +51,31 @@ async function main() {
   }
 
   for (const wk of districtConfig.wahlkreise) {
-    const wahlkreis = await prisma.wahlkreis.upsert({
-      where: { nummer: wk.nummer },
+    const wahlkreis = await prisma.district.upsert({
+      where: { number: wk.number },
       update: { name: wk.name },
       create: wk,
     });
-    console.log(`Wahlkreis ${wk.nummer}: ${wk.name}`);
+    console.log(`Wahlkreis ${wk.number}: ${wk.name}`);
 
     // Ein Team pro Wahlkreis. Vorhandene Teams (auch umbenannte) bleiben unverändert.
-    const team = await prisma.team.findFirst({ where: { wahlkreisId: wahlkreis.id } });
+    const team = await prisma.team.findFirst({ where: { districtId: wahlkreis.id } });
     if (team) {
       console.log(`  Team vorhanden: ${team.name}`);
     } else {
       const created = await prisma.team.create({
-        data: { name: `Team ${wk.name}`, wahlkreisId: wahlkreis.id },
+        data: { name: `Team ${wk.name}`, districtId: wahlkreis.id },
       });
       console.log(`  Team angelegt: ${created.name}`);
     }
   }
 
-  const configured = new Set(districtConfig.wahlkreise.map((wk) => wk.nummer));
-  const extra = await prisma.wahlkreis.findMany({
-    where: { nummer: { notIn: [...configured] } },
+  const configured = new Set(districtConfig.wahlkreise.map((wk) => wk.number));
+  const extra = await prisma.district.findMany({
+    where: { number: { notIn: [...configured] } },
   });
   for (const wk of extra) {
-    console.warn(`WARNUNG: Wahlkreis ${wk.nummer} (${wk.name}) ist nicht konfiguriert, bleibt aber bestehen`);
+    console.warn(`WARNUNG: Wahlkreis ${wk.number} (${wk.name}) ist nicht konfiguriert, bleibt aber bestehen`);
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });

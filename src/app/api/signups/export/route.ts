@@ -20,13 +20,13 @@ export async function GET(req: NextRequest) {
   const wahlkreisId = searchParams.get("districtId");
   const teamId = searchParams.get("teamId");
 
-  const where: Prisma.AnmeldungWhereInput = {};
+  const where: Prisma.SignupWhereInput = {};
 
   if (aktionId) {
-    where.aktionId = aktionId;
+    where.actionId = aktionId;
   }
 
-  let aktionWhere: Prisma.AktionWhereInput | undefined;
+  let aktionWhere: Prisma.ActionWhereInput | undefined;
   if (session.user.role === "EXPERT") {
     // Team-Isolation: nur Anmeldungen von Aktionen der eigenen Teams oder
     // selbst erstellter Aktionen
@@ -36,15 +36,15 @@ export async function GET(req: NextRequest) {
   }
 
   if (wahlkreisId) {
-    aktionWhere = { ...aktionWhere, wahlkreisId };
+    aktionWhere = { ...aktionWhere, districtId: wahlkreisId };
   }
   if (aktionWhere) {
-    where.aktion = aktionWhere;
+    where.action = aktionWhere;
   }
 
-  const anmeldungen = await prisma.anmeldung.findMany({
+  const anmeldungen = await prisma.signup.findMany({
     where,
-    include: { aktion: true },
+    include: { action: true },
     orderBy: { createdAt: "desc" },
   });
 
@@ -57,18 +57,18 @@ export async function GET(req: NextRequest) {
   });
 
   const exportData = anmeldungen.map((a) => ({
-    vorname: a.vorname,
-    nachname: a.nachname,
+    vorname: a.firstName,
+    nachname: a.lastName,
     email: a.email,
-    telefon: a.telefon,
+    telefon: a.phone,
     signalName: a.signalName,
-    aktionTitel: a.aktion.titel,
-    aktionDatum: format(a.aktion.datum, "dd.MM.yyyy", { locale: de }),
-    aktionOrt: a.aktion.adresse,
-    aktionDatumMitTag: format(a.aktion.datum, "dd.MM.yy (EEE)", { locale: de }),
-    aktionStartzeit: a.aktion.startzeit,
-    aktionEndzeit: a.aktion.endzeit,
-    aktionAnsprechpersonName: a.aktion.ansprechpersonName,
+    aktionTitel: a.action.title,
+    aktionDatum: format(a.action.date, "dd.MM.yyyy", { locale: de }),
+    aktionOrt: a.action.address,
+    aktionDatumMitTag: format(a.action.date, "dd.MM.yy (EEE)", { locale: de }),
+    aktionStartzeit: a.action.startTime,
+    aktionEndzeit: a.action.endTime,
+    aktionAnsprechpersonName: a.action.contactName,
   }));
 
   if (exportFormat === "txt") {

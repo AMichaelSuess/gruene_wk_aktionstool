@@ -9,13 +9,13 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createJsonRequest, EXPERT_TEAM_A, EXPERT_TEAM_B } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
   user: mockModel("user", "findUnique", "update"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const AKTUELL = "altes-passwort-123";

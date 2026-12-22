@@ -6,39 +6,39 @@
  *   gelöscht; die vorhandene Statistik wird dann hochgezählt statt doppelt angelegt.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { field } from "../fields";
 import type { Prisma } from "@prisma/client";
 
 const tx = {
-  anmeldung: mockModel("anmeldung", "count", "deleteMany"),
-  aktionStatistik: mockModel("aktionStatistik", "create", "update"),
+  signup: mockModel("signup", "count", "deleteMany"),
+  actionStatistic: mockModel("actionStatistic", "create", "update"),
   emailLog: mockModel("emailLog", "deleteMany"),
-};
+} satisfies MockClient;
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findMany"),
+  action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "deleteMany"),
   $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const CRON_SECRET = "test-cron-secret-0123456789abcdef";
 
 const VOR_EINER_WOCHE = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-function aktion(overrides: Record<string, unknown> = {}) {
+function aktion(overrides: MockRow<"action"> = {}) {
   return {
     id: "aktion-1",
-    datum: VOR_EINER_WOCHE,
-    endzeit: "12:00",
-    wahlkreisId: "wk-1",
-    statistik: null,
+    date: VOR_EINER_WOCHE,
+    endTime: "12:00",
+    districtId: "wk-1",
+    statistic: null,
     teams: [{ teamId: "team-a" }],
-    _count: { anmeldungen: 1 },
+    _count: { signups: 1 },
     ...overrides,
-  };
+  } satisfies MockRow<"action">;
 }
 
 async function runCleanup() {
@@ -55,46 +55,46 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
   mockPrisma.emailLog.deleteMany.mockResolvedValue({ count: 0 });
-  tx.anmeldung.count.mockResolvedValue(1);
+  tx.signup.count.mockResolvedValue(1);
 });
 
 describe("cleanup-anmeldungen", () => {
   it("bezieht auch bereits bereinigte Aktionen ein (kein Filter statistik: null)", async () => {
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     await runCleanup();
-    const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where).not.toHaveProperty(field<Prisma.AktionWhereInput>("statistik"));
+    const { where } = mockPrisma.action.findMany.mock.calls[0][0];
+    expect(where).not.toHaveProperty(field<Prisma.ActionWhereInput>("statistic"));
   });
 
   it("erste Bereinigung: Statistik anlegen, Anmeldungen und Versandprotokolle der Aktion löschen", async () => {
-    mockPrisma.aktion.findMany.mockResolvedValue([aktion()]);
-    tx.anmeldung.count.mockResolvedValue(3);
+    mockPrisma.action.findMany.mockResolvedValue([aktion()]);
+    tx.signup.count.mockResolvedValue(3);
 
     const res = await runCleanup();
     expect(res.status).toBe(200);
 
-    expect(tx.aktionStatistik.create).toHaveBeenCalledTimes(1);
-    expect(tx.aktionStatistik.create.mock.calls[0][0].data).toMatchObject({ aktionId: "aktion-1", anmeldungenCount: 3 });
-    expect(tx.aktionStatistik.update).not.toHaveBeenCalled();
-    expect(tx.anmeldung.deleteMany).toHaveBeenCalledWith({ where: { aktionId: "aktion-1" } });
-    expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { aktionId: "aktion-1" } });
+    expect(tx.actionStatistic.create).toHaveBeenCalledTimes(1);
+    expect(tx.actionStatistic.create.mock.calls[0][0].data).toMatchObject({ actionId: "aktion-1", signupCount: 3 });
+    expect(tx.actionStatistic.update).not.toHaveBeenCalled();
+    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
+    expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
   });
 
   it("nachträgliche Anmeldung: vorhandene Statistik hochzählen und Anmeldung löschen", async () => {
-    mockPrisma.aktion.findMany.mockResolvedValue([aktion({ statistik: { id: "stat-1" } })]);
+    mockPrisma.action.findMany.mockResolvedValue([aktion({ statistic: { id: "stat-1" } })]);
 
     await runCleanup();
 
-    expect(tx.aktionStatistik.update).toHaveBeenCalledWith({
+    expect(tx.actionStatistic.update).toHaveBeenCalledWith({
       where: { id: "stat-1" },
-      data: { anmeldungenCount: { increment: 1 } },
+      data: { signupCount: { increment: 1 } },
     });
-    expect(tx.aktionStatistik.create).not.toHaveBeenCalled();
-    expect(tx.anmeldung.deleteMany).toHaveBeenCalledWith({ where: { aktionId: "aktion-1" } });
+    expect(tx.actionStatistic.create).not.toHaveBeenCalled();
+    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
   });
 
   it("Aktion, die erst vor kurzem endete, wird noch nicht bereinigt", async () => {
-    mockPrisma.aktion.findMany.mockResolvedValue([aktion({ datum: new Date(), endzeit: "23:59" })]);
+    mockPrisma.action.findMany.mockResolvedValue([aktion({ date: new Date(), endTime: "23:59" })]);
     await runCleanup();
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });

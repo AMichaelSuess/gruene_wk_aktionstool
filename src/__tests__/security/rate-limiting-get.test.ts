@@ -5,17 +5,17 @@
  * vor systematischem Datenharvesting geschützt sind.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/auth", () => ({
@@ -55,7 +55,7 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
   it("Test 1: Erlaubt 60 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.10";
 
@@ -70,7 +70,7 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
   it("Test 2: Blockiert die 61. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.20";
 
@@ -92,7 +92,7 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
   it("Test 6: Unterschiedliche IPs werden unabhängig limitiert", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
 
     // 60 Anfragen von IP A durchlassen (Rate-Limit erreicht)
     for (let i = 0; i < 60; i++) {
@@ -111,14 +111,14 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
   it("Test 3: Erlaubt 30 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      titel: "Test Aktion",
-      kategorie: "SONSTIGES",
-      ansprechpersonName: "Test Person",
-      wahlkreis: { id: "wk-1", name: "Mitte", nummer: 1 },
+      title: "Test Aktion",
+      category: "OTHER",
+      contactName: "Test Person",
+      district: { id: "wk-1", name: "Mitte", number: 1 },
       teams: [],
-      _count: { anmeldungen: 0 },
+      _count: { signups: 0 },
     });
 
     const testIp = "192.168.1.30";
@@ -134,14 +134,14 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
   it("Test 4: Blockiert die 31. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      titel: "Test Aktion",
-      kategorie: "SONSTIGES",
-      ansprechpersonName: "Test Person",
-      wahlkreis: { id: "wk-1", name: "Mitte", nummer: 1 },
+      title: "Test Aktion",
+      category: "OTHER",
+      contactName: "Test Person",
+      district: { id: "wk-1", name: "Mitte", number: 1 },
       teams: [],
-      _count: { anmeldungen: 0 },
+      _count: { signups: 0 },
     });
 
     const testIp = "192.168.1.40";
@@ -164,14 +164,14 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
   it("Test 5: Rate-Limit-Fenster läuft ab — neue Anfragen werden wieder erlaubt", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      titel: "Test Aktion",
-      kategorie: "SONSTIGES",
-      ansprechpersonName: "Test Person",
-      wahlkreis: { id: "wk-1", name: "Mitte", nummer: 1 },
+      title: "Test Aktion",
+      category: "OTHER",
+      contactName: "Test Person",
+      district: { id: "wk-1", name: "Mitte", number: 1 },
       teams: [],
-      _count: { anmeldungen: 0 },
+      _count: { signups: 0 },
     });
 
     const testIp = "192.168.1.50";

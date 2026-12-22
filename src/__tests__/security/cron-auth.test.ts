@@ -7,15 +7,15 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Prisma } from "@prisma/client";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 const mockPrisma = {
-  anmeldung: mockModel("anmeldung", "findMany"),
-  aktion: mockModel("aktion", "findMany"),
+  signup: mockModel("signup", "findMany"),
+  action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "findMany", "deleteMany"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -60,8 +60,8 @@ describe("Cron-Endpunkt-Schutz", () => {
   it("Mit korrektem Bearer-Token → Zugriff erlaubt", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
-    mockPrisma.anmeldung.findMany.mockResolvedValue([]);
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.signup.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
     const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
@@ -127,7 +127,7 @@ describe("Cleanup-Cron löscht Versandprotokolle (DSGVO)", () => {
   it("löscht EmailLog-Einträge, die älter als 7 Tage sind", async () => {
     const { POST } = await import("@/app/api/cron/cleanup-signups/route");
 
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     mockPrisma.emailLog.deleteMany.mockResolvedValue({ count: 3 });
 
     const before = Date.now();
@@ -142,7 +142,7 @@ describe("Cleanup-Cron löscht Versandprotokolle (DSGVO)", () => {
     expect((await jsonOf(res)).emailLogsDeleted).toBe(3);
 
     const { where } = mockPrisma.emailLog.deleteMany.mock.calls[0][0];
-    const cutoff = ((where?.gesendetAm as Prisma.DateTimeFilter).lt as Date).getTime();
+    const cutoff = ((where?.sentAt as Prisma.DateTimeFilter).lt as Date).getTime();
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
     expect(cutoff).toBeGreaterThanOrEqual(before - sevenDays - 1000);
     expect(cutoff).toBeLessThanOrEqual(Date.now() - sevenDays);

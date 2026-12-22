@@ -7,15 +7,15 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
-import { mockModel, type MockRow } from "../prisma-mock";
+import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
   user: mockModel("user", "findUnique"),
-  aktion: mockModel("aktion", "findUnique", "update"),
+  action: mockModel("action", "findUnique", "update"),
   team: mockModel("team", "count"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
@@ -89,7 +89,7 @@ describe("Login-Protokoll", () => {
 describe("Verweigerter Zugriff", () => {
   it("Expert eines fremden Teams liest Anmeldungen → 403 und Protokollzeile", async () => {
     await mockAuth(EXPERT_TEAM_B);
-    mockPrisma.aktion.findUnique.mockResolvedValue({ createdById: "someone", teams: [{ teamId: "team-a" }] });
+    mockPrisma.action.findUnique.mockResolvedValue({ createdById: "someone", teams: [{ teamId: "team-a" }] });
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
 
     const res = await GET(createRequest("/api/actions/akt-1/signups"), {
@@ -126,32 +126,32 @@ describe("Serverfehler", () => {
 describe("Adresse der Ansprechperson", () => {
   const BESTEHEND = {
     id: "aktion-1",
-    titel: "Infostand",
-    datum: new Date("2099-06-01"),
-    startzeit: "10:00",
-    endzeit: "12:00",
-    adresse: "Alexanderplatz 1",
-    wahlkreisId: "wk-1",
-    kategorie: "INFOSTAND",
-    ansprechpersonName: "Lara",
-    ansprechpersonEmail: "lara@example.org",
-    ansprechpersonTelefon: "030123456",
-    maxTeilnehmer: null,
-    status: "AKTIV",
+    title: "Infostand",
+    date: new Date("2099-06-01"),
+    startTime: "10:00",
+    endTime: "12:00",
+    address: "Alexanderplatz 1",
+    districtId: "wk-1",
+    category: "INFO_STAND",
+    contactName: "Lara",
+    contactEmail: "lara@example.org",
+    contactPhone: "030123456",
+    maxParticipants: null,
+    status: "ACTIVE",
     createdById: EXPERT_TEAM_A.user.id,
     teams: [{ teamId: "team-a" }],
-    anmeldungen: [],
-  } satisfies MockRow<"aktion">;
+    signups: [],
+  } satisfies MockRow<"action">;
 
   function body(ansprechpersonEmail: string) {
     return {
-      titel: BESTEHEND.titel,
+      titel: BESTEHEND.title,
       datum: "2099-06-01",
       startzeit: "10:00",
       endzeit: "12:00",
-      adresse: BESTEHEND.adresse,
+      adresse: BESTEHEND.address,
       wahlkreisId: "wk-1",
-      kategorie: "INFOSTAND",
+      kategorie: "INFO_STAND",
       ansprechpersonName: "Lara",
       ansprechpersonEmail,
       ansprechpersonTelefon: "030123456",
@@ -160,8 +160,8 @@ describe("Adresse der Ansprechperson", () => {
 
   async function put(ansprechpersonEmail: string) {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.aktion.findUnique.mockResolvedValue(BESTEHEND);
-    mockPrisma.aktion.update.mockResolvedValue({ ...BESTEHEND, ansprechpersonEmail });
+    mockPrisma.action.findUnique.mockResolvedValue(BESTEHEND);
+    mockPrisma.action.update.mockResolvedValue({ ...BESTEHEND, contactEmail: ansprechpersonEmail });
     const { PUT } = await import("@/app/api/actions/[id]/route");
     return PUT(createJsonRequest("/api/actions/aktion-1", body(ansprechpersonEmail), "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),

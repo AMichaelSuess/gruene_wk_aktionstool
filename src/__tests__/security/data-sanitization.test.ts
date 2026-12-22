@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest } from "./helpers";
-import { mockModel, type MockRow } from "../prisma-mock";
+import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 import { field } from "../fields";
@@ -16,12 +16,12 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 
 vi.mock("@/lib/db", () => ({
   prisma: mockPrisma,
@@ -139,25 +139,25 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     const mockAktionen = [
       {
         id: "aktion-1",
-        titel: "Haustürwahlkampf",
-        beschreibung: "Test",
+        title: "Haustürwahlkampf",
+        description: "Test",
         // Zukünftiges Datum, da vergangene Aktionen öffentlich ausgeblendet werden
-        datum: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        startzeit: "10:00",
-        endzeit: "12:00",
-        adresse: "Musterstr. 1",
-        status: "AKTIV",
-        wahlkreis: { id: "wk-1", name: "Wahlkreis 1", nummer: 1 },
+        date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        startTime: "10:00",
+        endTime: "12:00",
+        address: "Musterstr. 1",
+        status: "ACTIVE",
+        district: { id: "wk-1", name: "Wahlkreis 1", number: 1 },
         teams: [{ team: { id: "team-1", name: "Team 1" } }],
-        _count: { anmeldungen: 5 },
+        _count: { signups: 5 },
         // Persönliche Daten die NICHT exponiert werden sollten:
-        ansprechpersonName: "Kontakt Person",
-        ansprechpersonEmail: "kontakt@gruene.de",
-        ansprechpersonTelefon: "030123456",
+        contactName: "Kontakt Person",
+        contactEmail: "kontakt@gruene.de",
+        contactPhone: "030123456",
       },
-    ] satisfies MockRow<"aktion">[];
+    ] satisfies MockRow<"action">[];
 
-    mockPrisma.aktion.findMany.mockResolvedValue(mockAktionen);
+    mockPrisma.action.findMany.mockResolvedValue(mockAktionen);
 
     const { GET } = await import("@/app/api/actions/route");
     const req = new NextRequest("http://localhost:3000/api/actions");
@@ -169,33 +169,33 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
 
     // Anmeldungsdaten (vorname, nachname, email, telefon) dürfen NICHT enthalten sein
     const responseText = JSON.stringify(data);
-    expect(responseText).not.toContain(field<MockRow<"anmeldung">>("vorname"));
-    expect(responseText).not.toContain(field<MockRow<"anmeldung">>("nachname"));
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("anmeldungen"));
+    expect(responseText).not.toContain(field<MockRow<"signup">>("firstName"));
+    expect(responseText).not.toContain(field<MockRow<"signup">>("lastName"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("signups"));
 
     // Kontaktdaten der Ansprechperson und interne User-IDs sind nicht öffentlich
-    expect(data[0].ansprechpersonName).toBe("K.P.");
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
+    expect(data[0].contactName).toBe("K.P.");
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
   it("GET /api/actions?public=true (eingeloggt) → keine Kontaktdaten der Ansprechperson", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    mockPrisma.aktion.findMany.mockResolvedValue([
+    mockPrisma.action.findMany.mockResolvedValue([
       {
         id: "aktion-1",
-        titel: "Haustürwahlkampf",
-        datum: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        startzeit: "10:00",
-        status: "AKTIV",
+        title: "Haustürwahlkampf",
+        date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        startTime: "10:00",
+        status: "ACTIVE",
         teams: [],
-        _count: { anmeldungen: 0 },
+        _count: { signups: 0 },
         createdById: "user-1",
-        ansprechpersonName: "Kontakt Person",
-        ansprechpersonEmail: "kontakt@gruene.de",
-        ansprechpersonTelefon: "030123456",
+        contactName: "Kontakt Person",
+        contactEmail: "kontakt@gruene.de",
+        contactPhone: "030123456",
       },
     ]);
 
@@ -203,23 +203,23 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     const res = await GET(new NextRequest("http://localhost:3000/api/actions?public=true"));
     const data = await jsonOf(res);
 
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
-    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
   it("GET /api/actions/[id] (öffentlich) → keine Kontaktdaten und keine User-ID", async () => {
     await mockAuth(null);
 
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      titel: "Haustürwahlkampf",
+      title: "Haustürwahlkampf",
       teams: [],
-      _count: { anmeldungen: 0 },
+      _count: { signups: 0 },
       createdById: "user-1",
-      ansprechpersonName: "Kontakt Person",
-      ansprechpersonEmail: "kontakt@gruene.de",
-      ansprechpersonTelefon: "030123456",
+      contactName: "Kontakt Person",
+      contactEmail: "kontakt@gruene.de",
+      contactPhone: "030123456",
     });
 
     const { GET } = await import("@/app/api/actions/[id]/route");
@@ -229,9 +229,9 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     const data = await jsonOf(res);
 
     expect(res.status).toBe(200);
-    expect(data.ansprechpersonName).toBe("K.P.");
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
-    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
+    expect(data.contactName).toBe("K.P.");
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
+    expect(data).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 });

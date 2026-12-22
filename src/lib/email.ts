@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import { prisma } from "./db";
 import { htmlToText } from "./plaintext";
-import type { EmailTyp } from "@prisma/client";
+import type { EmailType } from "@prisma/client";
 
 const smtpSecure = process.env.SMTP_SECURE === "true";
 
@@ -27,7 +27,7 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
-  typ: EmailTyp;
+  typ: EmailType;
   aktionId?: string;
   attachments?: { filename: string; content: string; contentType: string }[];
 }
@@ -45,9 +45,9 @@ export async function sendEmail({ to, subject, html, typ, aktionId, attachments 
 
     await prisma.emailLog.create({
       data: {
-        typ,
-        empfaengerEmail: to,
-        aktionId: aktionId || null,
+        type: typ,
+        recipientEmail: to,
+        actionId: aktionId || null,
         status: "GESENDET",
       },
     });
@@ -56,9 +56,9 @@ export async function sendEmail({ to, subject, html, typ, aktionId, attachments 
   } catch (err) {
     await prisma.emailLog.create({
       data: {
-        typ,
-        empfaengerEmail: to,
-        aktionId: aktionId || null,
+        type: typ,
+        recipientEmail: to,
+        actionId: aktionId || null,
         status: `FEHLER: ${err instanceof Error ? err.message : "Unbekannter Fehler"}`,
       },
     });

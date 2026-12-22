@@ -17,11 +17,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // The ID comes from the path, never from the body
     const validated = wahlkreisUpdateSchema.parse({ ...body, id });
 
-    const wahlkreis = await prisma.wahlkreis.update({
+    const wahlkreis = await prisma.district.update({
       where: { id: validated.id },
       data: {
         name: validated.name,
-        nummer: validated.nummer,
+        number: validated.nummer,
       },
     });
 

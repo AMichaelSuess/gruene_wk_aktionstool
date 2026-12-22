@@ -64,8 +64,8 @@ export default function TeamsPage() {
               <div>
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">{team.name}</h3>
                 <p className="text-sm text-gray-600 mt-1">
-                  {team.wahlkreis
-                    ? formatWahlkreisMitLabel(team.wahlkreis, WAHLKREIS_LABEL)
+                  {team.district
+                    ? formatWahlkreisMitLabel(team.district, WAHLKREIS_LABEL)
                     : "Bezirksweit"}
                 </p>
               </div>
@@ -80,7 +80,7 @@ export default function TeamsPage() {
             </div>
             <div className="flex gap-4 mt-3 text-sm text-gray-700 border-t-ui border-line pt-3">
               <span>👤 {team._count.members} Mitglieder</span>
-              <span>📋 {team._count.aktionen} Aktionen</span>
+              <span>📋 {team._count.actions} Aktionen</span>
             </div>
           </div>
         ))}
@@ -91,7 +91,7 @@ export default function TeamsPage() {
         onClose={() => setDeleteTarget(null)}
         title="Team löschen"
       >
-        {deleteTarget && (deleteTarget._count.members > 0 || deleteTarget._count.aktionen > 0) ? (
+        {deleteTarget && (deleteTarget._count.members > 0 || deleteTarget._count.actions > 0) ? (
           // Die API lehnt das Loeschen dann ab; besser gleich erklaeren als einen Fehler zeigen
           <>
             <p className="mb-6 text-gray-700">
@@ -99,8 +99,8 @@ export default function TeamsPage() {
               {[
                 deleteTarget._count.members > 0 &&
                   `${deleteTarget._count.members} Mitglied${deleteTarget._count.members !== 1 ? "er" : ""}`,
-                deleteTarget._count.aktionen > 0 &&
-                  `${deleteTarget._count.aktionen} Aktion${deleteTarget._count.aktionen !== 1 ? "en" : ""}`,
+                deleteTarget._count.actions > 0 &&
+                  `${deleteTarget._count.actions} Aktion${deleteTarget._count.actions !== 1 ? "en" : ""}`,
               ]
                 .filter(Boolean)
                 .join(" und ")}{" "}

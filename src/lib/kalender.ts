@@ -5,6 +5,7 @@
  * `datum`). In der Datei stehen sie in UTC, so zeigt jeder Kalender sie in
  * seiner eigenen Zeitzone richtig an, auch über die Zeitumstellung hinweg.
  */
+import type { ActionStatus } from "@prisma/client";
 
 const ZONE = "Europe/Berlin";
 
@@ -13,27 +14,27 @@ const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
 
 export interface KalenderAktion {
   id: string;
-  titel: string;
-  beschreibung?: string | null;
-  datum: Date | string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
+  title: string;
+  description?: string | null;
+  date: Date | string;
+  startTime: string;
+  endTime: string;
+  address: string;
   latitude?: number | null;
   longitude?: number | null;
-  status?: string;
+  status?: ActionStatus;
   updatedAt?: Date | string;
 }
 
 /** Prisma select for the public calendar routes: what the action list shows, no contact details */
 export const KALENDER_SELECT = {
   id: true,
-  titel: true,
-  beschreibung: true,
-  datum: true,
-  startzeit: true,
-  endzeit: true,
-  adresse: true,
+  title: true,
+  description: true,
+  date: true,
+  startTime: true,
+  endTime: true,
+  address: true,
   latitude: true,
   longitude: true,
   status: true,
@@ -77,9 +78,9 @@ function kalenderTag(datum: Date | string): string {
   return new Date(datum).toLocaleDateString("sv-SE", { timeZone: ZONE }); // YYYY-MM-DD
 }
 
-export function zeitraum(aktion: Pick<KalenderAktion, "datum" | "startzeit" | "endzeit">) {
-  const tag = kalenderTag(aktion.datum);
-  return { start: berlinZuUtc(tag, aktion.startzeit), ende: berlinZuUtc(tag, aktion.endzeit) };
+export function zeitraum(aktion: Pick<KalenderAktion, "date" | "startTime" | "endTime">) {
+  const tag = kalenderTag(aktion.date);
+  return { start: berlinZuUtc(tag, aktion.startTime), ende: berlinZuUtc(tag, aktion.endTime) };
 }
 
 /** 20261210T090000Z */
@@ -125,7 +126,7 @@ const AENDERUNGS_HINWEIS =
 
 function beschreibungText(aktion: KalenderAktion, kontakt?: KalenderKontakt): string {
   const absaetze: string[] = [];
-  if (aktion.beschreibung?.trim()) absaetze.push(aktion.beschreibung.trim());
+  if (aktion.description?.trim()) absaetze.push(aktion.description.trim());
   if (kontakt) {
     absaetze.push(`Ansprechperson: ${kontakt.name} · ${kontakt.email} · ${kontakt.telefon}`);
   }
@@ -154,16 +155,16 @@ export function icsDatei(aktion: KalenderAktion, kontakt?: KalenderKontakt, jetz
     ...(aktion.updatedAt ? [`LAST-MODIFIED:${utcStempel(new Date(aktion.updatedAt))}`] : []),
     `DTSTART:${utcStempel(start)}`,
     `DTEND:${utcStempel(ende)}`,
-    `SUMMARY:${text(aktion.titel)}`,
-    `LOCATION:${text(aktion.adresse)}`,
+    `SUMMARY:${text(aktion.title)}`,
+    `LOCATION:${text(aktion.address)}`,
     ...(aktion.latitude != null && aktion.longitude != null
       ? [`GEO:${aktion.latitude};${aktion.longitude}`]
       : []),
     `DESCRIPTION:${text(beschreibungText(aktion, kontakt))}`,
-    `STATUS:${aktion.status === "ABGESAGT" ? "CANCELLED" : "CONFIRMED"}`,
+    `STATUS:${aktion.status === "CANCELLED" ? "CANCELLED" : "CONFIRMED"}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
-    `DESCRIPTION:${text(`Morgen: ${aktion.titel}`)}`,
+    `DESCRIPTION:${text(`Morgen: ${aktion.title}`)}`,
     "TRIGGER:-P1D",
     "END:VALARM",
     "END:VEVENT",
@@ -173,8 +174,8 @@ export function icsDatei(aktion: KalenderAktion, kontakt?: KalenderKontakt, jetz
 }
 
 /** Dateiname aus Datum und Titel, nur ASCII: 2026-12-10-infostand-am-markt.ics */
-export function icsDateiname(aktion: Pick<KalenderAktion, "datum" | "titel">): string {
-  const slug = aktion.titel
+export function icsDateiname(aktion: Pick<KalenderAktion, "date" | "title">): string {
+  const slug = aktion.title
     .toLowerCase()
     .replace(/ä/g, "ae")
     .replace(/ö/g, "oe")
@@ -185,7 +186,7 @@ export function icsDateiname(aktion: Pick<KalenderAktion, "datum" | "titel">): s
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/, "");
-  return `${kalenderTag(aktion.datum)}-${slug || "aktion"}.ics`;
+  return `${kalenderTag(aktion.date)}-${slug || "aktion"}.ics`;
 }
 
 // Lange Beschreibungen machen die URL zu lang für manche Browser und Server
@@ -198,9 +199,9 @@ export function googleKalenderUrl(aktion: KalenderAktion): string {
   if (details.length > GOOGLE_DETAILS_MAX) details = `${details.slice(0, GOOGLE_DETAILS_MAX - 1)}…`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: aktion.titel,
+    text: aktion.title,
     dates: `${utcStempel(start)}/${utcStempel(ende)}`,
-    location: aktion.adresse,
+    location: aktion.address,
     details,
     ctz: ZONE,
   });

@@ -15,7 +15,8 @@ This fork runs natively (no DDEV): Node.js 24 via nvm (`.nvmrc`) and a shared lo
 ```bash
 npm run dev -- -p 3200                        # Start Next.js dev server (VS Code task "Dev: Next.js" auto-starts it)
 npm run build                                 # Production build
-npm run check                                 # typecheck + lint + vitest: run after every change
+npm run check                                 # typecheck + lint + vitest + db:check-migrations: run after every change
+npm run db:check-migrations                   # schema.prisma must match the migrations (own <db>_shadow database)
 npm run typecheck                             # tsc --noEmit (vitest does not type-check)
 npm run lint                                  # ESLint, fails on any warning
 npm test                                      # Run all tests (vitest)
@@ -50,28 +51,28 @@ Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub
 - `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users`, `/manage/account` for experts and admins; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
-API routes (English, resource-style; JSON fields stay German like the Prisma model):
-- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets ABGESAGT and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
+API routes (English, resource-style; response fields follow the Prisma model, request bodies still use German keys from `src/lib/validators.ts`):
+- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets CANCELLED and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
 - `/api/actions/[id]/signups` — signups of one action, `DELETE …/signups/[signupId]` (EXPERT+)
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
 - `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/send-overview` — email a volunteer their signups; `/api/signups/export` — export signups (EXPERT+)
 - `/api/statistics`, `/api/statistics/export` — statistics (experts: own teams)
 - `/api/me`, `/api/me/password`, `/api/me/teams` — own account
 - `/api/users`, `/api/users/[id]` — list (experts: members of their teams), create/update/delete (ADMIN)
-- `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets Wahlkreis and counts), create/update/delete (ADMIN)
+- `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
 - `/api/districts`, `/api/districts/[id]` — public list (ADMIN also gets counts), update (ADMIN)
 - `/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/send-reminders` — cron jobs
 
 ### Data Model
 
-Core entities in `prisma/schema.prisma`:
+Core entities in `prisma/schema.prisma`. Prisma names are English; `@map`/`@@map` keep the German table, column and enum names in the database until a rename migration removes them:
 - **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
-- **Team** → belongs to Wahlkreis; linked to Aktionen many-to-many via AktionTeam (an Aktion can belong to several teams, e.g. a topic team plus a local team)
-- **Wahlkreis** — electoral district
-- **Aktion** — campaign action with geocoordinates, contact person, status (AKTIV/ABGESAGT/GEAENDERT)
-- **Anmeldung** — volunteer registration, unique per (aktionId, email), has `cancelToken` for self-service unsubscribe
-- **EmailLog** — audit trail for sent emails (types: BESTAETIGUNG, AENDERUNG, ABSAGE, TAEGLICHE_UEBERSICHT, ABMELDUNG, ERINNERUNG)
-- **AktionStatistik** — snapshot preserved when an Aktion is deleted (for historical reporting)
+- **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
+- **District** (Wahlkreis) — electoral district
+- **Action** (Aktion) — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
+- **Signup** (Anmeldung) — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
+- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER)
+- **ActionStatistic** (AktionStatistik) — snapshot preserved when an action is deleted (for historical reporting)
 
 ### Key Lib Modules
 
@@ -109,10 +110,11 @@ Two layers:
 
 - **Vitest** (`src/__tests__/`, `npm test`, runs in the Docker build): unit tests and route handler tests with mocked `auth()` and Prisma — auth protection, role authorization, data sanitization, input validation, team isolation, rate limiting, cron auth. Environment `node` (no jsdom), see `vitest.config.ts`. `src/__tests__/routing/route-links.test.ts` checks that every path in the code (`fetch`, `href`, `router.push`, email links) resolves to a page, API route or file in `public/`.
   Tests are typed like the app code (same lint rules, no `any`), so a field renamed in `schema.prisma` or in a route is a compile error in every test that still uses the old name:
-  - Prisma mocks: `const mockPrisma = { aktion: mockModel("aktion", "findUnique", "update") }` (`src/__tests__/prisma-mock.ts`). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const AKTION = { … } satisfies MockRow<"aktion">`.
+  - Prisma mocks: `const mockPrisma = { action: mockModel("action", "findUnique", "update") } satisfies MockClient` (`src/__tests__/prisma-mock.ts`; `satisfies MockClient` rejects a model key that is not on the client). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const AKTION = { … } satisfies MockRow<"action">`: without `satisfies`, a fixture in a variable is not checked for unknown keys, and neither are keys spread in with `...`. A row built from a request body uses `...actionRow(body)` (`src/__tests__/action-row.ts`), never `...body`.
   - Requests are `NextRequest` (`createRequest`/`createJsonRequest` in `security/helpers.ts`, or `new NextRequest(…)`), never cast.
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
-  - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
+  - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
+- **Migrations:** `src/__tests__/db/migrations.test.ts` pins the checksum of every applied migration (never edit one, add a new one), requires new migrations to sort after them, and fails on `DROP TABLE/COLUMN/TYPE`, `TRUNCATE` or `DELETE FROM` unless the migration has a line `-- data loss reviewed: <reason>`. `npm run db:check-migrations` fails when `schema.prisma` and the migrations differ. Before a migration that renames or moves data, compare `prisma/fingerprint.sql` (row count and checksum per table) before and after on a copy of the production database.
 - **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FEHLER` in `EmailLog`). A test fails on any browser console error; expected ones are allowed per test via `erlaubteFehler`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, so it runs on the built-in defaults (Berlin-Mitte, brutalist) on every machine.
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
@@ -224,9 +226,9 @@ Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen 
 - `Tageszeit` — time of day (filter)
 - `Uebersicht` — overview/summary
 - Umlaut-free spellings in code: `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`
-- Prisma schema and API response fields match German: `ansprechpersonName`, `ansprechpersonEmail`, `ansprechpersonTelefon`, `createdById`
+- Prisma schema and API response fields are English: `contactName`, `contactEmail`, `contactPhone`, `createdById`; request bodies and `src/lib/validators.ts` still use German keys (`ansprechpersonName`, …)
 - Error messages returned from API in German: `"Nicht autorisiert"`, `"Kein Zugriff"`, `"Aktion nicht gefunden"`, `"Serverfehler"`
-- Status enum values are German uppercase strings: `AKTIV`, `ABGESAGT`, `GEAENDERT`
+- Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
 ## Naming Patterns
 - React page files: `page.tsx` (Next.js convention)
 - Route handler files: `route.ts`
@@ -357,8 +359,8 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Purpose: Notify volunteers of registration and changes; notify contact persons of daily summaries
 - Sending: `src/lib/email.ts` (`sendEmail()`) wraps nodemailer, always writes to `EmailLog` regardless of success/failure
 - Templates: `src/lib/email-templates.ts` — named export functions per type (`anmeldebestaetigungEmail`, `aenderungsEmail`, `absageEmail`, `tagesUebersichtEmail`, `erinnerungsEmail`)
-- Purpose: Retain historical participation counts when the cleanup cron deletes `Anmeldung` records
-- Note: `AktionStatistik.aktionId` is `onDelete: Cascade`, so an admin hard-delete of an `Aktion` removes its statistik record too (hard delete is for test data, duplicates and mistakes; real cancellations use ABGESAGT)
+- Purpose: Retain historical participation counts when the cleanup cron deletes `Signup` records
+- Note: `ActionStatistic.actionId` is `onDelete: Cascade`, so an admin hard-delete of an `Action` removes its statistic record too (hard delete is for test data, duplicates and mistakes; real cancellations use CANCELLED)
 ## Entry Points
 - Location: `src/app/(public)/page.tsx`
 - Triggers: Any unauthenticated browser request to `/`

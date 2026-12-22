@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { absageEmail } from "@/lib/email-templates";
 import { hasAktionAccess } from "@/lib/aktion-teams";
 
-// POST: Aktion absagen. Sie bleibt erhalten (Status ABGESAGT), alle
+// POST: Aktion absagen. Sie bleibt erhalten (Status CANCELLED), alle
 // Angemeldeten bekommen eine Absage-Mail. Endgueltiges Loeschen ohne Mails:
 // DELETE /api/actions/[id] (nur Admins).
 export async function POST(
@@ -20,9 +20,9 @@ export async function POST(
 
   const { id } = await params;
 
-  const existing = await prisma.aktion.findUnique({
+  const existing = await prisma.action.findUnique({
     where: { id },
-    include: { anmeldungen: true, teams: { select: { teamId: true } } },
+    include: { signups: true, teams: { select: { teamId: true } } },
     // createdById is a scalar field – included automatically
   });
 
@@ -35,30 +35,30 @@ export async function POST(
     return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
   }
 
-  await prisma.aktion.update({
+  await prisma.action.update({
     where: { id },
-    data: { status: "ABGESAGT" },
+    data: { status: "CANCELLED" },
   });
 
   // Send cancellation email to all registrants
-  if (existing.anmeldungen.length > 0) {
+  if (existing.signups.length > 0) {
     const emailData = absageEmail({
-      titel: existing.titel,
-      datum: existing.datum,
-      startzeit: existing.startzeit,
-      endzeit: existing.endzeit,
-      adresse: existing.adresse,
-      ansprechpersonName: existing.ansprechpersonName,
-      ansprechpersonEmail: existing.ansprechpersonEmail,
-      ansprechpersonTelefon: existing.ansprechpersonTelefon,
+      titel: existing.title,
+      datum: existing.date,
+      startzeit: existing.startTime,
+      endzeit: existing.endTime,
+      adresse: existing.address,
+      ansprechpersonName: existing.contactName,
+      ansprechpersonEmail: existing.contactEmail,
+      ansprechpersonTelefon: existing.contactPhone,
     });
 
-    for (const anmeldung of existing.anmeldungen) {
+    for (const anmeldung of existing.signups) {
       await sendEmail({
         to: anmeldung.email,
         subject: emailData.subject,
         html: emailData.html,
-        typ: "ABSAGE",
+        typ: "CANCELLATION",
         aktionId: existing.id,
       });
     }

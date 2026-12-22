@@ -56,7 +56,7 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
     <div>
       <PageHeader
         title="Anmeldungen"
-        description={aktion?.titel}
+        description={aktion?.title}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => downloadExport("xlsx")}>
@@ -82,9 +82,9 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
           <div className="block md:hidden divide-y divide-gray-100">
             {anmeldungen.map((a) => (
               <div key={a.id} className="py-3">
-                <div className="font-medium">{a.vorname} {a.nachname}</div>
+                <div className="font-medium">{a.firstName} {a.lastName}</div>
                 <div className="text-sm text-gray-600 break-all">{a.email}</div>
-                {a.telefon && <div className="text-sm text-gray-600">{a.telefon}</div>}
+                {a.phone && <div className="text-sm text-gray-600">{a.phone}</div>}
                 {a.signalName && <div className="text-sm text-gray-600">Signal: {a.signalName}</div>}
                 <Button variant="danger" size="sm" className="mt-2" onClick={() => setDeleteTarget(a)}>
                   Löschen
@@ -108,10 +108,10 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
                 {anmeldungen.map((a) => (
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="py-2 font-medium">
-                      {a.vorname} {a.nachname}
+                      {a.firstName} {a.lastName}
                     </td>
                     <td className="py-2 text-gray-600">{a.email}</td>
-                    <td className="py-2 text-gray-600">{a.telefon || "–"}</td>
+                    <td className="py-2 text-gray-600">{a.phone || "–"}</td>
                     <td className="py-2 text-gray-600">{a.signalName || "–"}</td>
                     <td className="py-2 text-right">
                       <Button variant="danger" size="sm" onClick={() => setDeleteTarget(a)}>
@@ -132,7 +132,7 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
         title="Anmeldung löschen"
       >
         <p className="mb-6 text-gray-700">
-          Die Anmeldung von &bdquo;{deleteTarget?.vorname} {deleteTarget?.nachname}&ldquo; wird
+          Die Anmeldung von &bdquo;{deleteTarget?.firstName} {deleteTarget?.lastName}&ldquo; wird
           endgültig gelöscht. Die Person wird darüber nicht per E-Mail benachrichtigt.
         </p>
         <div className="flex flex-wrap gap-3 justify-end">

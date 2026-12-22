@@ -2,18 +2,18 @@
  * Kalendereinträge: Berliner Ortszeit → UTC, .ics nach RFC 5545, Google-Link.
  */
 import { describe, it, expect } from "vitest";
-import { berlinZuUtc, googleKalenderUrl, icsDatei, icsDateiname, zeitraum } from "@/lib/kalender";
+import { berlinZuUtc, googleKalenderUrl, icsDatei, icsDateiname, zeitraum, type KalenderAktion } from "@/lib/kalender";
 
 // So liefert Prisma ein @db.Date-Feld
 const AKTION = {
   id: "aktion-1",
-  titel: "Infostand am Markt",
-  beschreibung: null,
-  datum: new Date("2026-12-10T00:00:00.000Z"),
-  startzeit: "10:00",
-  endzeit: "12:30",
-  adresse: "Alexanderplatz 1, 10178 Berlin",
-};
+  title: "Infostand am Markt",
+  description: null,
+  date: new Date("2026-12-10T00:00:00.000Z"),
+  startTime: "10:00",
+  endTime: "12:30",
+  address: "Alexanderplatz 1, 10178 Berlin",
+} satisfies KalenderAktion;
 
 const JETZT = new Date("2026-12-01T08:00:00Z");
 
@@ -41,7 +41,7 @@ describe("berlinZuUtc", () => {
   });
 
   it("zeitraum nimmt den Kalendertag aus datum, auch als JSON-String", () => {
-    const { start, ende } = zeitraum({ ...AKTION, datum: "2026-12-10T00:00:00.000Z" });
+    const { start, ende } = zeitraum({ ...AKTION, date: "2026-12-10T00:00:00.000Z" });
     expect(start.toISOString()).toBe("2026-12-10T09:00:00.000Z");
     expect(ende.toISOString()).toBe("2026-12-10T11:30:00.000Z");
   });
@@ -69,7 +69,7 @@ describe("icsDatei", () => {
 
   it("maskiert Komma, Semikolon, Backslash und Zeilenumbrüche", () => {
     const z = zeilen(
-      icsDatei({ ...AKTION, titel: "A, B; C\\D", beschreibung: "Zeile 1\r\nZeile 2" }, undefined, JETZT)
+      icsDatei({ ...AKTION, title: "A, B; C\\D", description: "Zeile 1\r\nZeile 2" }, undefined, JETZT)
     );
     expect(z).toContain("SUMMARY:A\\, B\\; C\\\\D");
     expect(z.find((l) => l.startsWith("DESCRIPTION:Zeile"))).toMatch(/^DESCRIPTION:Zeile 1\\nZeile 2\\n\\n/);
@@ -77,13 +77,13 @@ describe("icsDatei", () => {
   });
 
   it("ein Titel kann keine eigenen Felder einschleusen", () => {
-    const z = zeilen(icsDatei({ ...AKTION, titel: "X\nATTENDEE:mailto:a@b.de" }, undefined, JETZT));
+    const z = zeilen(icsDatei({ ...AKTION, title: "X\nATTENDEE:mailto:a@b.de" }, undefined, JETZT));
     expect(z.filter((l) => l.startsWith("ATTENDEE"))).toEqual([]);
   });
 
   it("faltet lange Zeilen bei 75 Byte, ohne Umlaute zu teilen", () => {
     const beschreibung = "Wir verteilen Flyer für die Grünen am Mauerpark. ".repeat(10);
-    const ics = icsDatei({ ...AKTION, beschreibung }, undefined, JETZT);
+    const ics = icsDatei({ ...AKTION, description: beschreibung }, undefined, JETZT);
     for (const zeile of ics.split("\r\n")) {
       expect(Buffer.byteLength(zeile, "utf8")).toBeLessThanOrEqual(75);
     }
@@ -99,7 +99,7 @@ describe("icsDatei", () => {
   });
 
   it("abgesagte Aktion: STATUS:CANCELLED", () => {
-    expect(zeilen(icsDatei({ ...AKTION, status: "ABGESAGT" }, undefined, JETZT))).toContain("STATUS:CANCELLED");
+    expect(zeilen(icsDatei({ ...AKTION, status: "CANCELLED" }, undefined, JETZT))).toContain("STATUS:CANCELLED");
   });
 
   it("Koordinaten als GEO, wenn vorhanden", () => {
@@ -112,29 +112,29 @@ describe("icsDatei", () => {
 
 describe("icsDateiname", () => {
   it("nur ASCII, mit Datum", () => {
-    expect(icsDateiname({ ...AKTION, titel: "Straßenfest Grüne Woche!" })).toBe(
+    expect(icsDateiname({ ...AKTION, title: "Straßenfest Grüne Woche!" })).toBe(
       "2026-12-10-strassenfest-gruene-woche.ics"
     );
   });
 
   it("Titel ohne Buchstaben → aktion", () => {
-    expect(icsDateiname({ ...AKTION, titel: "🌻🌻🌻" })).toBe("2026-12-10-aktion.ics");
+    expect(icsDateiname({ ...AKTION, title: "🌻🌻🌻" })).toBe("2026-12-10-aktion.ics");
   });
 });
 
 describe("googleKalenderUrl", () => {
   it("führt immer zu calendar.google.com, mit den Angaben der Aktion", () => {
-    const url = new URL(googleKalenderUrl({ ...AKTION, titel: "javascript:alert(1)" }));
+    const url = new URL(googleKalenderUrl({ ...AKTION, title: "javascript:alert(1)" }));
     expect(url.origin).toBe("https://calendar.google.com");
     expect(url.searchParams.get("action")).toBe("TEMPLATE");
     expect(url.searchParams.get("text")).toBe("javascript:alert(1)");
     expect(url.searchParams.get("dates")).toBe("20261210T090000Z/20261210T113000Z");
-    expect(url.searchParams.get("location")).toBe(AKTION.adresse);
+    expect(url.searchParams.get("location")).toBe(AKTION.address);
     expect(url.searchParams.get("ctz")).toBe("Europe/Berlin");
   });
 
   it("kürzt lange Beschreibungen", () => {
-    const url = new URL(googleKalenderUrl({ ...AKTION, beschreibung: "x".repeat(5000) }));
+    const url = new URL(googleKalenderUrl({ ...AKTION, description: "x".repeat(5000) }));
     expect(url.searchParams.get("details")!.length).toBeLessThanOrEqual(1500);
   });
 });

@@ -30,17 +30,17 @@ function parseIsoDate(value: string | null): Date | null {
 }
 
 const LIST_INCLUDE = {
-  wahlkreis: true,
-  _count: { select: { anmeldungen: true } },
+  district: true,
+  _count: { select: { signups: true } },
   teams: TEAMS_INCLUDE,
-} satisfies Prisma.AktionInclude;
+} satisfies Prisma.ActionInclude;
 
-type ListAktion = ReturnType<typeof flattenTeams<Prisma.AktionGetPayload<{ include: typeof LIST_INCLUDE }>>>;
+type ListAktion = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof LIST_INCLUDE }>>>;
 
 // Public view: never expose the contact person's email/phone or internal user IDs.
 // The public pages only show the contact person's initials.
-function publicView({ ansprechpersonEmail: _e, ansprechpersonTelefon: _t, createdById: _c, ...publicAktion }: ListAktion) {
-  return { ...publicAktion, ansprechpersonName: initialen(publicAktion.ansprechpersonName) };
+function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAktion }: ListAktion) {
+  return { ...publicAktion, contactName: initialen(publicAktion.contactName) };
 }
 
 // Declared, because TypeScript would drop the full list from an inferred
@@ -69,12 +69,12 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   // Geteilter Link ("Mit dir geteilt"): nur diese Aktionen
   const geteilteIds = parseAktionIds(searchParams.get("actions"));
 
-  let where: Prisma.AktionWhereInput = {};
+  let where: Prisma.ActionWhereInput = {};
   const datumFilter: Prisma.DateTimeFilter = {};
 
   // Public: only active/changed, future actions
   if (!session || isPublic) {
-    where.status = { in: ["AKTIV", "GEAENDERT"] };
+    where.status = { in: ["ACTIVE", "CHANGED"] };
     datumFilter.gte = new Date(new Date().toISOString().split("T")[0]);
   } else if (session.user.role === "EXPERT") {
     where = expertAktionWhere(session.user);
@@ -98,7 +98,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
       const and = where.AND === undefined ? [] : Array.isArray(where.AND) ? where.AND : [where.AND];
       where.AND = [
         ...and,
-        { OR: [{ wahlkreis: { nummer: { in: wahlkreisNummern } } }, { wahlkreisId: null }] },
+        { OR: [{ district: { number: { in: wahlkreisNummern } } }, { districtId: null }] },
       ];
     }
   }
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
       .map((k) => k.trim())
       .filter(isKategorieValue);
     if (kategorien.length > 0) {
-      where.kategorie = { in: kategorien };
+      where.category = { in: kategorien };
     }
   }
 
@@ -123,13 +123,13 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     }
   }
   if (Object.keys(datumFilter).length > 0) {
-    where.datum = datumFilter;
+    where.date = datumFilter;
   }
 
-  const aktionen = await prisma.aktion.findMany({
+  const aktionen = await prisma.action.findMany({
     where,
     include: LIST_INCLUDE,
-    orderBy: [{ datum: "asc" }, { startzeit: "asc" }],
+    orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
   // Filter by tageszeit client-side (based on startzeit); supports multiple values (comma-separated)
@@ -144,7 +144,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   if (tageszeit) {
     const tagszeiten = tageszeit.split(",");
     filtered = filtered.filter((a) => {
-      const hour = parseInt(a.startzeit.split(":")[0], 10);
+      const hour = parseInt(a.startTime.split(":")[0], 10);
       return tagszeiten.some((tz) => {
         if (tz === "vormittags") return hour < 10;
         if (tz === "tagsueber") return hour >= 10 && hour < 16;
@@ -194,26 +194,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: UNBEKANNTES_TEAM_FEHLER }, { status: 400 });
     }
 
-    const aktion = await prisma.aktion.create({
+    const aktion = await prisma.action.create({
       data: {
-        titel: validated.titel,
-        beschreibung: validated.beschreibung ?? null,
-        datum: new Date(validated.datum),
-        startzeit: validated.startzeit,
-        endzeit: validated.endzeit,
-        adresse: validated.adresse,
+        title: validated.titel,
+        description: validated.beschreibung ?? null,
+        date: new Date(validated.datum),
+        startTime: validated.startzeit,
+        endTime: validated.endzeit,
+        address: validated.adresse,
         latitude,
         longitude,
-        wahlkreisId: validated.wahlkreisId,
-        kategorie: validated.kategorie,
-        ansprechpersonName: validated.ansprechpersonName,
-        ansprechpersonEmail: validated.ansprechpersonEmail,
-        ansprechpersonTelefon: validated.ansprechpersonTelefon,
-        maxTeilnehmer: validated.maxTeilnehmer || null,
+        districtId: validated.wahlkreisId,
+        category: validated.kategorie,
+        contactName: validated.ansprechpersonName,
+        contactEmail: validated.ansprechpersonEmail,
+        contactPhone: validated.ansprechpersonTelefon,
+        maxParticipants: validated.maxTeilnehmer || null,
         createdById: session.user.id,
         teams: { create: teamIds.map((teamId) => ({ teamId })) },
       },
-      include: { wahlkreis: true },
+      include: { district: true },
     });
 
     return NextResponse.json(aktion, { status: 201 });
@@ -245,7 +245,7 @@ export async function PATCH(req: NextRequest) {
     const body: unknown = await req.json();
     const validated = bulkKategorieSchema.parse(body);
 
-    const where: Prisma.AktionWhereInput = { id: { in: validated.ids } };
+    const where: Prisma.ActionWhereInput = { id: { in: validated.ids } };
 
     // Team-Isolation: EXPERT darf nur Aktionen seiner Teams oder selbst
     // angelegte umkategorisieren
@@ -253,9 +253,9 @@ export async function PATCH(req: NextRequest) {
       Object.assign(where, expertAktionWhere(session.user));
     }
 
-    const result = await prisma.aktion.updateMany({
+    const result = await prisma.action.updateMany({
       where,
-      data: { kategorie: validated.kategorie },
+      data: { category: validated.kategorie },
     });
 
     return NextResponse.json({ count: result.count });

@@ -13,19 +13,20 @@ import { aktionSchema, excelRowSchema } from "@/lib/validators";
 import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 import { anmeldebestaetigungEmail } from "@/lib/email-templates";
 import { htmlToText } from "@/lib/plaintext";
-import type { MockRow } from "../prisma-mock";
+import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
+import { actionRow } from "../action-row";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = await vi.hoisted(async () => {
   const { mockModel } = await import("../prisma-mock");
   return {
-    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    action: mockModel("action", "findUnique", "findFirst", "create", "update"),
     team: mockModel("team", "count", "findMany"),
-    wahlkreis: mockModel("wahlkreis", "findMany"),
-  };
+    district: mockModel("district", "findMany"),
+  } satisfies MockClient;
 });
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
@@ -49,7 +50,7 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "SONSTIGES" as const,
+  kategorie: "OTHER" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -101,7 +102,7 @@ describe("aktionSchema: Beschreibung", () => {
 describe("POST /api/actions: Beschreibung", () => {
   beforeEach(() => {
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.aktion.create.mockResolvedValue({ id: "neu" });
+    mockPrisma.action.create.mockResolvedValue({ id: "neu" });
   });
 
   async function post(body: Record<string, unknown>) {
@@ -113,38 +114,38 @@ describe("POST /api/actions: Beschreibung", () => {
   it("speichert die Beschreibung", async () => {
     const res = await post({ ...aktionBody, beschreibung: "Wir laufen los und klingeln." });
     expect(res.status).toBe(201);
-    expect(mockPrisma.aktion.create.mock.calls[0][0].data.beschreibung).toBe("Wir laufen los und klingeln.");
+    expect(mockPrisma.action.create.mock.calls[0][0].data.description).toBe("Wir laufen los und klingeln.");
   });
 
   it("speichert ohne Beschreibung null", async () => {
     await post(aktionBody);
-    expect(mockPrisma.aktion.create.mock.calls[0][0].data.beschreibung).toBeNull();
+    expect(mockPrisma.action.create.mock.calls[0][0].data.description).toBeNull();
   });
 
   it("lehnt eine zu lange Beschreibung mit deutscher Meldung ab", async () => {
     const res = await post({ ...aktionBody, beschreibung: "a".repeat(BESCHREIBUNG_MAX + 1) });
     expect(res.status).toBe(400);
     expect((await jsonOf(res)).error).toContain("Beschreibung darf höchstens");
-    expect(mockPrisma.aktion.create).not.toHaveBeenCalled();
+    expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });
 
 describe("PUT /api/actions/[id]: Beschreibung", () => {
   const existing = {
     id: "aktion-1",
-    ...aktionBody,
-    beschreibung: "Alte Beschreibung",
-    datum: new Date("2099-06-01"),
+    ...actionRow(aktionBody),
+    description: "Alte Beschreibung",
+    date: new Date("2099-06-01"),
     teams: [{ teamId: "team-1" }],
-    status: "AKTIV",
+    status: "ACTIVE",
     createdById: "admin-1",
-    anmeldungen: [{ email: "erika@example.org", cancelToken: "tok" }],
-  } satisfies MockRow<"aktion">;
+    signups: [{ email: "erika@example.org", cancelToken: "tok" }],
+  } satisfies MockRow<"action">;
 
   async function put(body: Record<string, unknown>) {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.aktion.findUnique.mockResolvedValue(existing);
-    mockPrisma.aktion.update.mockResolvedValue(existing);
+    mockPrisma.action.findUnique.mockResolvedValue(existing);
+    mockPrisma.action.update.mockResolvedValue(existing);
     const { PUT } = await import("@/app/api/actions/[id]/route");
     return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
@@ -154,21 +155,21 @@ describe("PUT /api/actions/[id]: Beschreibung", () => {
   it("ändert die Beschreibung ohne Änderungs-Mail und ohne Status GEAENDERT", async () => {
     const res = await put({ ...aktionBody, beschreibung: "Neue Beschreibung" });
     expect(res.status).toBe(200);
-    const { data } = mockPrisma.aktion.update.mock.calls[0][0];
-    expect(data.beschreibung).toBe("Neue Beschreibung");
-    expect(data.status).toBe("AKTIV");
+    const { data } = mockPrisma.action.update.mock.calls[0][0];
+    expect(data.description).toBe("Neue Beschreibung");
+    expect(data.status).toBe("ACTIVE");
     const { sendEmail } = await import("@/lib/email");
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("löscht die Beschreibung bei leerem Feld", async () => {
     await put({ ...aktionBody, beschreibung: "" });
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.beschreibung).toBeNull();
+    expect(mockPrisma.action.update.mock.calls[0][0].data.description).toBeNull();
   });
 
   it("lässt die Beschreibung unverändert, wenn das Feld fehlt", async () => {
     await put(aktionBody);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.beschreibung).toBeUndefined();
+    expect(mockPrisma.action.update.mock.calls[0][0].data.description).toBeUndefined();
   });
 });
 
@@ -208,11 +209,11 @@ describe("Excel: Spalte Beschreibung", () => {
 
   it("der Import speichert die bereinigte Beschreibung", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.aktion.findFirst.mockResolvedValue(null);
-    mockPrisma.aktion.create.mockResolvedValue({});
+    mockPrisma.action.findFirst.mockResolvedValue(null);
+    mockPrisma.action.create.mockResolvedValue({});
     const zeile = { ...aktionBody, datum: "01.06.2099", wahlkreis: 1 };
     parseSpy.mockResolvedValue([
       { ...zeile, beschreibung: "  Zeile 1\r\nZeile 2 " },
@@ -226,7 +227,7 @@ describe("Excel: Spalte Beschreibung", () => {
     const res = await POST(new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form }));
 
     expect(res.status).toBe(200);
-    const gespeichert = mockPrisma.aktion.create.mock.calls.map((c) => c[0].data.beschreibung);
+    const gespeichert = mockPrisma.action.create.mock.calls.map((c) => c[0].data.description);
     expect(gespeichert).toEqual(["Zeile 1\nZeile 2", null]);
   });
 });

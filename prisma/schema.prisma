@@ -12,56 +12,62 @@ enum Role {
   EXPERT
 }
 
-enum AktionStatus {
-  AKTIV
-  ABGESAGT
-  GEAENDERT
+enum ActionStatus {
+  ACTIVE    @map("AKTIV")
+  CANCELLED @map("ABGESAGT")
+  CHANGED   @map("GEAENDERT")
+
+  @@map("AktionStatus")
 }
 
-enum AktionKategorie {
-  HAUSTUER
-  FLYERN
-  INFOSTAND
-  PLAKATIEREN
-  DISKUSSION
-  SONSTIGES
+enum ActionCategory {
+  CANVASSING @map("HAUSTUER")
+  FLYERING   @map("FLYERN")
+  INFO_STAND @map("INFOSTAND")
+  POSTERING  @map("PLAKATIEREN")
+  DISCUSSION @map("DISKUSSION")
+  OTHER      @map("SONSTIGES")
+
+  @@map("AktionKategorie")
 }
 
-enum EmailTyp {
-  BESTAETIGUNG
-  AENDERUNG
-  ABSAGE
-  TAEGLICHE_UEBERSICHT
-  ABMELDUNG
-  ERINNERUNG
+enum EmailType {
+  CONFIRMATION  @map("BESTAETIGUNG")
+  CHANGE        @map("AENDERUNG")
+  CANCELLATION  @map("ABSAGE")
+  DAILY_SUMMARY @map("TAEGLICHE_UEBERSICHT")
+  UNSUBSCRIBE   @map("ABMELDUNG")
+  REMINDER      @map("ERINNERUNG")
+
+  @@map("EmailTyp")
 }
 
 model User {
-  id        String     @id @default(cuid())
-  email     String     @unique
-  password  String
-  name      String
-  role      Role       @default(EXPERT)
-  active    Boolean    @default(true)
+  id             String     @id @default(cuid())
+  email          String     @unique
+  password       String
+  name           String
+  role           Role       @default(EXPERT)
+  active         Boolean    @default(true)
   // Wird bei jedem Passwortwechsel erhoeht; Sitzungen mit aelterer Version enden
-  sessionVersion Int   @default(0)
-  teams     UserTeam[]
-  aktionen  Aktion[]
-  createdAt DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  sessionVersion Int        @default(0)
+  teams          UserTeam[]
+  actions        Action[]
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
 
   @@map("users")
 }
 
 model Team {
-  id          String            @id @default(cuid())
-  name        String
-  wahlkreisId String?
-  wahlkreis   Wahlkreis?        @relation(fields: [wahlkreisId], references: [id])
-  members     UserTeam[]
-  aktionen    AktionTeam[]
-  statistiken AktionStatistikTeam[]
-  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  id         String                @id @default(cuid())
+  name       String
+  districtId String?               @map("wahlkreisId")
+  district   District?             @relation(fields: [districtId], references: [id])
+  members    UserTeam[]
+  actions    ActionTeam[]
+  statistics ActionStatisticTeam[]
+  createdAt  DateTime              @default(now()) @db.Timestamptz(3)
 
   @@map("teams")
 }
@@ -76,116 +82,116 @@ model UserTeam {
   @@map("user_teams")
 }
 
-model Wahlkreis {
-  id          String            @id @default(cuid())
-  nummer      Int               @unique
-  name        String
-  teams       Team[]
-  aktionen    Aktion[]
-  statistiken AktionStatistik[]
-  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+model District {
+  id         String            @id @default(cuid())
+  number     Int               @unique @map("nummer")
+  name       String
+  teams      Team[]
+  actions    Action[]
+  statistics ActionStatistic[]
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
 
   @@map("wahlkreise")
 }
 
-model Aktion {
-  id                    String       @id @default(cuid())
-  titel                 String
-  beschreibung          String?
-  datum                 DateTime     @db.Date
-  startzeit             String
-  endzeit               String
-  adresse               String
-  latitude              Float?
-  longitude             Float?
+model Action {
+  id              String           @id @default(cuid())
+  title           String           @map("titel")
+  description     String?          @map("beschreibung")
+  date            DateTime         @map("datum") @db.Date
+  startTime       String           @map("startzeit")
+  endTime         String           @map("endzeit")
+  address         String           @map("adresse")
+  latitude        Float?
+  longitude       Float?
   // null = alle Wahlkreise (z. B. zentrale Wahlparty, Termine für die ganze Mitgliedschaft)
-  wahlkreisId           String?
-  wahlkreis             Wahlkreis?   @relation(fields: [wahlkreisId], references: [id], onDelete: Restrict)
-  ansprechpersonName    String
-  ansprechpersonEmail   String
-  ansprechpersonTelefon String
-  maxTeilnehmer         Int?
-  status                AktionStatus @default(AKTIV)
-  kategorie             AktionKategorie @default(SONSTIGES)
-  createdById           String
-  createdBy             User         @relation(fields: [createdById], references: [id])
-  teams                 AktionTeam[]
-  anmeldungen           Anmeldung[]
-  emailLogs             EmailLog[]
-  statistik             AktionStatistik?
-  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+  districtId      String?          @map("wahlkreisId")
+  district        District?        @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  contactName     String           @map("ansprechpersonName")
+  contactEmail    String           @map("ansprechpersonEmail")
+  contactPhone    String           @map("ansprechpersonTelefon")
+  maxParticipants Int?             @map("maxTeilnehmer")
+  status          ActionStatus     @default(ACTIVE)
+  category        ActionCategory   @default(OTHER) @map("kategorie")
+  createdById     String
+  createdBy       User             @relation(fields: [createdById], references: [id])
+  teams           ActionTeam[]
+  signups         Signup[]
+  emailLogs       EmailLog[]
+  statistic       ActionStatistic?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@map("aktionen")
 }
 
 // Eine Aktion kann mehreren Teams gehoeren (z. B. Themen-Team + Bezirks-Team).
 // Keine Zeile = Aktion ohne Team (nur Admins und die Person, die sie angelegt hat).
-model AktionTeam {
-  aktionId String
+model ActionTeam {
+  actionId String @map("aktionId")
   teamId   String
-  aktion   Aktion @relation(fields: [aktionId], references: [id], onDelete: Cascade)
+  action   Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
   team     Team   @relation(fields: [teamId], references: [id])
 
-  @@id([aktionId, teamId])
+  @@id([actionId, teamId])
   @@index([teamId])
   @@map("aktion_teams")
 }
 
-model Anmeldung {
-  id         String   @id @default(cuid())
-  aktionId   String
-  aktion     Aktion   @relation(fields: [aktionId], references: [id], onDelete: Cascade)
-  vorname    String
-  nachname   String
-  email      String
-  telefon    String?
+model Signup {
+  id          String   @id @default(cuid())
+  actionId    String   @map("aktionId")
+  action      Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  firstName   String   @map("vorname")
+  lastName    String   @map("nachname")
+  email       String
+  phone       String?  @map("telefon")
   signalName  String?
   cancelToken String?  @unique
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
-  @@unique([aktionId, email])
+  @@unique([actionId, email])
   @@map("anmeldungen")
 }
 
 model EmailLog {
-  id              String   @id @default(cuid())
-  typ             EmailTyp
-  empfaengerEmail String
-  aktionId        String?
-  aktion          Aktion?  @relation(fields: [aktionId], references: [id], onDelete: SetNull)
-  gesendetAm      DateTime @default(now()) @db.Timestamptz(3)
-  status          String
+  id             String    @id @default(cuid())
+  type           EmailType @map("typ")
+  recipientEmail String    @map("empfaengerEmail")
+  actionId       String?   @map("aktionId")
+  action         Action?   @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  sentAt         DateTime  @default(now()) @map("gesendetAm") @db.Timestamptz(3)
+  status         String
 
   @@map("email_logs")
 }
 
-model AktionStatistik {
-  id               String    @id @default(cuid())
+model ActionStatistic {
+  id          String                @id @default(cuid())
   // Wird mit der Aktion geloescht: eine endgueltig geloeschte Aktion (Test,
   // Dublette, Fehleingabe) soll in keiner Statistik mehr auftauchen. Echte
   // Absagen laufen ueber ABGESAGT und behalten ihre Statistik.
-  aktionId         String?   @unique
-  aktion           Aktion?   @relation(fields: [aktionId], references: [id], onDelete: Cascade)
-  anmeldungenCount Int
-  aktionDatum      DateTime  @db.Date
-  wahlkreisId      String?
-  wahlkreis        Wahlkreis? @relation(fields: [wahlkreisId], references: [id], onDelete: Restrict)
-  teams            AktionStatistikTeam[]
-  geloeschtAm      DateTime  @default(now()) @db.Timestamptz(3)
+  actionId    String?               @unique @map("aktionId")
+  action      Action?               @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  signupCount Int                   @map("anmeldungenCount")
+  actionDate  DateTime              @map("aktionDatum") @db.Date
+  districtId  String?               @map("wahlkreisId")
+  district    District?             @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  teams       ActionStatisticTeam[]
+  archivedAt  DateTime              @default(now()) @map("geloeschtAm") @db.Timestamptz(3)
 
   @@map("aktion_statistiken")
 }
 
 // Teams einer archivierten Aktion. Wird ein Team geloescht, verschwindet nur
 // die Zuordnung, die Statistik selbst bleibt erhalten.
-model AktionStatistikTeam {
-  statistikId String
+model ActionStatisticTeam {
+  statisticId String          @map("statistikId")
   teamId      String
-  statistik   AktionStatistik @relation(fields: [statistikId], references: [id], onDelete: Cascade)
+  statistic   ActionStatistic @relation(fields: [statisticId], references: [id], onDelete: Cascade)
   team        Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
-  @@id([statistikId, teamId])
+  @@id([statisticId, teamId])
   @@index([teamId])
   @@map("aktion_statistik_teams")
 }

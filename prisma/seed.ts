@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { districtConfig } from "../src/lib/district-config";
 
@@ -10,8 +10,8 @@ async function main() {
 
   const createdWahlkreise = [];
   for (const wk of wahlkreise) {
-    const created = await prisma.wahlkreis.upsert({
-      where: { nummer: wk.nummer },
+    const created = await prisma.district.upsert({
+      where: { number: wk.number },
       update: { name: wk.name },
       create: wk,
     });
@@ -27,7 +27,7 @@ async function main() {
     create: {
       id: "seed-team-1",
       name: "Team Mitte",
-      wahlkreisId: createdWahlkreise[0].id,
+      districtId: createdWahlkreise[0].id,
     },
   });
 
@@ -37,7 +37,7 @@ async function main() {
     create: {
       id: "seed-team-bezirk",
       name: "Bezirksteam BVV",
-      wahlkreisId: null,
+      districtId: null,
     },
   });
 
@@ -81,60 +81,60 @@ async function main() {
   // Test-Aktionen
   const aktionen = [
     {
-      titel: "Infostand Alexanderplatz",
-      datum: new Date("2026-04-15"),
-      startzeit: "10:00",
-      endzeit: "13:00",
-      adresse: "Alexanderplatz 1, 10178 Berlin",
+      title: "Infostand Alexanderplatz",
+      date: new Date("2026-04-15"),
+      startTime: "10:00",
+      endTime: "13:00",
+      address: "Alexanderplatz 1, 10178 Berlin",
       latitude: 52.5219,
       longitude: 13.4132,
-      wahlkreisId: createdWahlkreise[0].id,
-      ansprechpersonName: "Max Mustermann",
-      ansprechpersonEmail: "max@gruene-mitte.de",
-      ansprechpersonTelefon: "030 1234567",
-      maxTeilnehmer: 8,
-      kategorie: "SONSTIGES" as const,
+      districtId: createdWahlkreise[0].id,
+      contactName: "Max Mustermann",
+      contactEmail: "max@gruene-mitte.de",
+      contactPhone: "030 1234567",
+      maxParticipants: 8,
+      category: "OTHER" as const,
       createdById: expert.id,
       teams: { create: [{ teamId: team.id }] },
     },
     {
-      titel: "Haustürwahlkampf Moabit",
-      datum: new Date("2026-04-18"),
-      startzeit: "15:00",
-      endzeit: "18:00",
-      adresse: "Turmstraße 75, 10551 Berlin",
+      title: "Haustürwahlkampf Moabit",
+      date: new Date("2026-04-18"),
+      startTime: "15:00",
+      endTime: "18:00",
+      address: "Turmstraße 75, 10551 Berlin",
       latitude: 52.5264,
       longitude: 13.3432,
-      wahlkreisId: createdWahlkreise[1].id,
-      ansprechpersonName: "Erika Musterfrau",
-      ansprechpersonEmail: "erika@gruene-mitte.de",
-      ansprechpersonTelefon: "030 7654321",
-      maxTeilnehmer: null,
-      kategorie: "HAUSTUER" as const,
+      districtId: createdWahlkreise[1].id,
+      contactName: "Erika Musterfrau",
+      contactEmail: "erika@gruene-mitte.de",
+      contactPhone: "030 7654321",
+      maxParticipants: null,
+      category: "CANVASSING" as const,
       createdById: expert.id,
       teams: { create: [{ teamId: team.id }] },
     },
     {
-      titel: "Plakate kleben Wedding",
-      datum: new Date("2026-04-20"),
-      startzeit: "09:00",
-      endzeit: "12:00",
-      adresse: "Müllerstraße 56, 13349 Berlin",
+      title: "Plakate kleben Wedding",
+      date: new Date("2026-04-20"),
+      startTime: "09:00",
+      endTime: "12:00",
+      address: "Müllerstraße 56, 13349 Berlin",
       latitude: 52.5497,
       longitude: 13.3594,
-      wahlkreisId: createdWahlkreise[3].id,
-      ansprechpersonName: "Max Mustermann",
-      ansprechpersonEmail: "max@gruene-mitte.de",
-      ansprechpersonTelefon: "030 1234567",
-      maxTeilnehmer: 5,
-      kategorie: "SONSTIGES" as const,
+      districtId: createdWahlkreise[3].id,
+      contactName: "Max Mustermann",
+      contactEmail: "max@gruene-mitte.de",
+      contactPhone: "030 1234567",
+      maxParticipants: 5,
+      category: "OTHER" as const,
       createdById: expert.id,
       teams: { create: [{ teamId: team.id }] },
     },
-  ];
+  ] satisfies Prisma.ActionUncheckedCreateInput[];
 
   for (const aktion of aktionen) {
-    await prisma.aktion.create({ data: aktion });
+    await prisma.action.create({ data: aktion });
   }
 
   console.log(`${aktionen.length} Test-Aktionen angelegt`);

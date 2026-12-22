@@ -32,7 +32,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
       if (team) {
         setForm({
           name: team.name,
-          wahlkreisId: team.wahlkreis?.id ?? "",
+          wahlkreisId: team.district?.id ?? "",
         });
       }
       setWahlkreise(wk);

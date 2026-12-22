@@ -31,59 +31,59 @@ export async function GET() {
     archivedForKW,
     anmeldungenAlleWahlkreise,
   ] = await Promise.all([
-    prisma.aktion.count(),
-    prisma.aktion.count({ where: { status: "ABGESAGT" } }),
-    prisma.anmeldung.count(),
-    prisma.wahlkreis.findMany({
+    prisma.action.count(),
+    prisma.action.count({ where: { status: "CANCELLED" } }),
+    prisma.signup.count(),
+    prisma.district.findMany({
       include: {
-        aktionen: {
-          include: { _count: { select: { anmeldungen: true } } },
+        actions: {
+          include: { _count: { select: { signups: true } } },
         },
       },
-      orderBy: { nummer: "asc" },
+      orderBy: { number: "asc" },
     }),
-    prisma.aktionStatistik.aggregate({ _sum: { anmeldungenCount: true } }),
-    prisma.aktionStatistik.groupBy({
-      by: ["wahlkreisId"],
-      _sum: { anmeldungenCount: true },
+    prisma.actionStatistic.aggregate({ _sum: { signupCount: true } }),
+    prisma.actionStatistic.groupBy({
+      by: ["districtId"],
+      _sum: { signupCount: true },
     }),
-    prisma.aktion.count({ where: { datum: { lt: today } } }),
-    prisma.aktion.count({ where: { datum: { gte: today } } }),
+    prisma.action.count({ where: { date: { lt: today } } }),
+    prisma.action.count({ where: { date: { gte: today } } }),
     prisma.team.findMany({
       select: {
         id: true,
         name: true,
-        _count: { select: { aktionen: true } },
-        aktionen: {
-          select: { aktion: { select: { _count: { select: { anmeldungen: true } } } } },
+        _count: { select: { actions: true } },
+        actions: {
+          select: { action: { select: { _count: { select: { signups: true } } } } },
         },
       },
       orderBy: { name: "asc" },
     }),
     // Eine archivierte Aktion zaehlt fuer jedes ihrer Teams
-    prisma.aktionStatistikTeam.findMany({
-      select: { teamId: true, statistik: { select: { anmeldungenCount: true, aktionId: true } } },
+    prisma.actionStatisticTeam.findMany({
+      select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
     }),
-    prisma.aktion.findMany({
-      select: { datum: true, anmeldungen: { select: { id: true } } },
+    prisma.action.findMany({
+      select: { date: true, signups: { select: { id: true } } },
     }),
-    prisma.aktionStatistik.findMany({
-      select: { aktionDatum: true, anmeldungenCount: true, aktionId: true },
+    prisma.actionStatistic.findMany({
+      select: { actionDate: true, signupCount: true, actionId: true },
     }),
-    prisma.anmeldung.count({ where: { aktion: { wahlkreisId: null } } }),
+    prisma.signup.count({ where: { action: { districtId: null } } }),
   ]);
 
-  const historicalSum = historicalAggregate._sum.anmeldungenCount ?? 0;
+  const historicalSum = historicalAggregate._sum.signupCount ?? 0;
   const archivedMap = new Map(
-    archivedByWahlkreis.map((r) => [r.wahlkreisId, r._sum.anmeldungenCount ?? 0])
+    archivedByWahlkreis.map((r) => [r.districtId, r._sum.signupCount ?? 0])
   );
 
   const anmeldungenByWahlkreis: { wahlkreis: string; nummer: number | null; count: number }[] =
     wahlkreise.map((wk) => ({
       wahlkreis: wk.name,
-      nummer: wk.nummer,
+      nummer: wk.number,
       count:
-        wk.aktionen.reduce((sum, a) => sum + a._count.anmeldungen, 0) +
+        wk.actions.reduce((sum, a) => sum + a._count.signups, 0) +
         (archivedMap.get(wk.id) ?? 0),
     }));
   // Aktionen fuer alle Wahlkreise: eigene Zeile, nur wenn es dort Anmeldungen gibt
@@ -96,15 +96,15 @@ export async function GET() {
   for (const r of archivedByTeam) {
     const entry = archivedTeamMap.get(r.teamId) ?? { staende: 0, anmeldungen: 0 };
     // Gibt es die Aktion noch, zaehlt sie schon als Stand ueber die Live-Daten
-    if (r.statistik.aktionId === null) entry.staende += 1;
-    entry.anmeldungen += r.statistik.anmeldungenCount;
+    if (r.statistic.actionId === null) entry.staende += 1;
+    entry.anmeldungen += r.statistic.signupCount;
     archivedTeamMap.set(r.teamId, entry);
   }
 
   const staendeByTeam = teams
     .map((t) => ({
       team: t.name,
-      count: t._count.aktionen + (archivedTeamMap.get(t.id)?.staende ?? 0),
+      count: t._count.actions + (archivedTeamMap.get(t.id)?.staende ?? 0),
     }))
     .sort((a, b) => b.count - a.count);
 
@@ -112,7 +112,7 @@ export async function GET() {
     .map((t) => ({
       team: t.name,
       count:
-        t.aktionen.reduce((sum, a) => sum + a.aktion._count.anmeldungen, 0) +
+        t.actions.reduce((sum, a) => sum + a.action._count.signups, 0) +
         (archivedTeamMap.get(t.id)?.anmeldungen ?? 0),
     }))
     .sort((a, b) => b.count - a.count);
@@ -123,22 +123,22 @@ export async function GET() {
   >();
 
   for (const a of liveAktionenForKW) {
-    const kw = getISOWeek(a.datum);
-    const year = getISOWeekYear(a.datum);
+    const kw = getISOWeek(a.date);
+    const year = getISOWeekYear(a.date);
     const key = `${year}-${String(kw).padStart(2, "0")}`;
     const existing = kwMap.get(key) ?? { kw, year, staende: 0, anmeldungen: 0 };
     existing.staende += 1;
-    existing.anmeldungen += a.anmeldungen.length;
+    existing.anmeldungen += a.signups.length;
     kwMap.set(key, existing);
   }
 
   for (const s of archivedForKW) {
-    const kw = getISOWeek(s.aktionDatum);
-    const year = getISOWeekYear(s.aktionDatum);
+    const kw = getISOWeek(s.actionDate);
+    const year = getISOWeekYear(s.actionDate);
     const key = `${year}-${String(kw).padStart(2, "0")}`;
     const existing = kwMap.get(key) ?? { kw, year, staende: 0, anmeldungen: 0 };
-    if (s.aktionId === null) existing.staende += 1;
-    existing.anmeldungen += s.anmeldungenCount;
+    if (s.actionId === null) existing.staende += 1;
+    existing.anmeldungen += s.signupCount;
     kwMap.set(key, existing);
   }
 

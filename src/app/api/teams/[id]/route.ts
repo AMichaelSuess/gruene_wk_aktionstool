@@ -24,9 +24,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       where: { id },
       data: {
         name,
-        wahlkreisId: wahlkreisId || null,
+        districtId: wahlkreisId || null,
       },
-      include: { wahlkreis: true },
+      include: { district: true },
     });
 
     return NextResponse.json(team);
@@ -47,10 +47,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   // Check if team has users or aktionen
   const team = await prisma.team.findUnique({
     where: { id },
-    include: { _count: { select: { members: true, aktionen: true } } },
+    include: { _count: { select: { members: true, actions: true } } },
   });
 
-  if (team && (team._count.members > 0 || team._count.aktionen > 0)) {
+  if (team && (team._count.members > 0 || team._count.actions > 0)) {
     return NextResponse.json(
       { error: "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat." },
       { status: 400 }

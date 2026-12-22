@@ -7,16 +7,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import ExcelJS from "exceljs";
 import { mockAuth, EXPERT_TEAM_A } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 const mockPrisma = {
-  wahlkreis: mockModel("wahlkreis", "findMany"),
+  district: mockModel("district", "findMany"),
   team: mockModel("team", "findMany", "count"),
-  aktion: mockModel("aktion", "findFirst", "create"),
-};
+  action: mockModel("action", "findFirst", "create"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 
@@ -44,7 +44,7 @@ function upload(content: BlobPart, name = "aktionen.xlsx") {
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
+  mockPrisma.district.findMany.mockResolvedValue([]);
   mockPrisma.team.findMany.mockResolvedValue([]);
   mockPrisma.team.count.mockResolvedValue(1);
   parseSpy.mockReturnValue(undefined);
@@ -109,7 +109,7 @@ describe("POST /api/actions/import: Grenzen", () => {
       endzeit: "12:00",
       adresse: "Alexanderplatz 1",
       wahlkreis: 1,
-      kategorie: "INFOSTAND",
+      kategorie: "INFO_STAND",
       ansprechpersonName: "Lara Test",
       ansprechpersonEmail: "lara@test.de",
       ansprechpersonTelefon: "030123456",
@@ -131,9 +131,9 @@ describe("POST /api/actions/import: Grenzen", () => {
   it("Import sucht höchstens 100 verschiedene Adressen (Geocoding-Warteschlange bleibt frei)", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const { geocodeAddress } = await import("@/lib/geocoding");
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
-    mockPrisma.aktion.findFirst.mockResolvedValue(null);
-    mockPrisma.aktion.create.mockResolvedValue({});
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    mockPrisma.action.findFirst.mockResolvedValue(null);
+    mockPrisma.action.create.mockResolvedValue({});
     vi.mocked(geocodeAddress).mockResolvedValue({ latitude: 52.5, longitude: 13.4, displayName: "" });
 
     parseSpy.mockReturnValue(
@@ -145,7 +145,7 @@ describe("POST /api/actions/import: Grenzen", () => {
           endzeit: "12:00",
           adresse: `Teststraße ${i}`,
           wahlkreis: 1,
-          kategorie: "INFOSTAND",
+          kategorie: "INFO_STAND",
           ansprechpersonName: "Lara",
           ansprechpersonEmail: "lara@example.org",
           ansprechpersonTelefon: "030123456",

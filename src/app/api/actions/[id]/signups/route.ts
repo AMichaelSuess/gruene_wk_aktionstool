@@ -15,7 +15,7 @@ export async function GET(
 
   const { id } = await params;
 
-  const aktion = await prisma.aktion.findUnique({
+  const aktion = await prisma.action.findUnique({
     where: { id },
     select: { createdById: true, teams: { select: { teamId: true } } },
   });
@@ -31,14 +31,14 @@ export async function GET(
 
   // Explicit fields: the cancel token is a volunteer's credential and must
   // not leave the server
-  const anmeldungen = await prisma.anmeldung.findMany({
-    where: { aktionId: id },
+  const anmeldungen = await prisma.signup.findMany({
+    where: { actionId: id },
     select: {
       id: true,
-      vorname: true,
-      nachname: true,
+      firstName: true,
+      lastName: true,
       email: true,
-      telefon: true,
+      phone: true,
       signalName: true,
       createdAt: true,
     },

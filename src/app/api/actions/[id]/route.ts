@@ -29,15 +29,15 @@ import {
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute, detail endpoint
 
 const DETAIL_INCLUDE = {
-  wahlkreis: true,
+  district: true,
   teams: TEAMS_INCLUDE,
-  _count: { select: { anmeldungen: true } },
-} satisfies Prisma.AktionInclude;
+  _count: { select: { signups: true } },
+} satisfies Prisma.ActionInclude;
 
-type DetailAktion = ReturnType<typeof flattenTeams<Prisma.AktionGetPayload<{ include: typeof DETAIL_INCLUDE }>>>;
+type DetailAktion = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof DETAIL_INCLUDE }>>>;
 
-function publicView({ ansprechpersonEmail: _e, ansprechpersonTelefon: _t, createdById: _c, ...publicAktion }: DetailAktion) {
-  return { ...publicAktion, ansprechpersonName: initialen(publicAktion.ansprechpersonName) };
+function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAktion }: DetailAktion) {
+  return { ...publicAktion, contactName: initialen(publicAktion.contactName) };
 }
 
 // Declared, because TypeScript would drop the full action from an inferred
@@ -57,7 +57,7 @@ export async function GET(
 
   const { id } = await params;
 
-  const found = await prisma.aktion.findUnique({
+  const found = await prisma.action.findUnique({
     where: { id },
     include: DETAIL_INCLUDE,
   });
@@ -94,9 +94,9 @@ export async function PUT(
 
   const { id } = await params;
 
-  const existing = await prisma.aktion.findUnique({
+  const existing = await prisma.action.findUnique({
     where: { id },
-    include: { anmeldungen: true, teams: { select: { teamId: true } } },
+    include: { signups: true, teams: { select: { teamId: true } } },
   });
 
   if (!existing) {
@@ -112,14 +112,14 @@ export async function PUT(
   try {
     const body: unknown = await req.json();
     // Gespeichert als Mitternacht UTC des Kalendertags
-    const bisherigesDatum = existing.datum.toISOString().slice(0, 10);
+    const bisherigesDatum = existing.date.toISOString().slice(0, 10);
     const validated = aktionUpdateSchema(bisherigesDatum).parse(body);
 
     let latitude = validated.latitude;
     let longitude = validated.longitude;
     // Neue Adresse, oder noch kein Kartenpunkt (z. B. aus einem grossen Import)
     const ohnePunkt = existing.latitude == null || existing.longitude == null;
-    if ((validated.adresse !== existing.adresse || ohnePunkt) && (!latitude || !longitude)) {
+    if ((validated.adresse !== existing.address || ohnePunkt) && (!latitude || !longitude)) {
       const geo = await geocodeAddress(validated.adresse);
       if (geo) {
         latitude = geo.latitude;
@@ -132,18 +132,18 @@ export async function PUT(
     if (validated.datum !== bisherigesDatum) {
       changes.push({
         field: "Datum",
-        oldValue: format(existing.datum, "d. MMMM yyyy", { locale: de }),
+        oldValue: format(existing.date, "d. MMMM yyyy", { locale: de }),
         newValue: format(new Date(validated.datum), "d. MMMM yyyy", { locale: de }),
       });
     }
-    if (validated.startzeit !== existing.startzeit) {
-      changes.push({ field: "Startzeit", oldValue: existing.startzeit, newValue: validated.startzeit });
+    if (validated.startzeit !== existing.startTime) {
+      changes.push({ field: "Startzeit", oldValue: existing.startTime, newValue: validated.startzeit });
     }
-    if (validated.endzeit !== existing.endzeit) {
-      changes.push({ field: "Endzeit", oldValue: existing.endzeit, newValue: validated.endzeit });
+    if (validated.endzeit !== existing.endTime) {
+      changes.push({ field: "Endzeit", oldValue: existing.endTime, newValue: validated.endzeit });
     }
-    if (validated.adresse !== existing.adresse) {
-      changes.push({ field: "Adresse", oldValue: existing.adresse, newValue: validated.adresse });
+    if (validated.adresse !== existing.address) {
+      changes.push({ field: "Adresse", oldValue: existing.address, newValue: validated.adresse });
     }
 
     // Team-Zuordnung ersetzen, falls mitgeschickt (leere Liste = kein Team)
@@ -162,30 +162,30 @@ export async function PUT(
       }
     }
 
-    const aktion = await prisma.aktion.update({
+    const aktion = await prisma.action.update({
       where: { id },
       data: {
-        titel: validated.titel,
+        title: validated.titel,
         // Wie die Kategorie bewusst nicht in `changes`: eine korrigierte
         // Beschreibung soll keine Aenderungs-Mails an alle Angemeldeten
         // ausloesen. Fehlt das Feld, bleibt sie unveraendert (undefined).
-        beschreibung: validated.beschreibung,
-        datum: new Date(validated.datum),
-        startzeit: validated.startzeit,
-        endzeit: validated.endzeit,
-        adresse: validated.adresse,
+        description: validated.beschreibung,
+        date: new Date(validated.datum),
+        startTime: validated.startzeit,
+        endTime: validated.endzeit,
+        address: validated.adresse,
         latitude,
         longitude,
-        wahlkreisId: validated.wahlkreisId,
+        districtId: validated.wahlkreisId,
         // Bewusst nicht in `changes`: eine Kategorie-Korrektur ist eine reine
         // Verwaltungsangabe und darf weder Aenderungs-Mails ausloesen noch den
-        // Status auf GEAENDERT setzen.
-        kategorie: validated.kategorie,
-        ansprechpersonName: validated.ansprechpersonName,
-        ansprechpersonEmail: validated.ansprechpersonEmail,
-        ansprechpersonTelefon: validated.ansprechpersonTelefon,
-        maxTeilnehmer: validated.maxTeilnehmer || null,
-        status: changes.length > 0 ? "GEAENDERT" : existing.status,
+        // Status auf CHANGED setzen.
+        category: validated.kategorie,
+        contactName: validated.ansprechpersonName,
+        contactEmail: validated.ansprechpersonEmail,
+        contactPhone: validated.ansprechpersonTelefon,
+        maxParticipants: validated.maxTeilnehmer || null,
+        status: changes.length > 0 ? "CHANGED" : existing.status,
         ...(newTeamIds !== undefined
           ? {
               teams: {
@@ -195,29 +195,29 @@ export async function PUT(
             }
           : {}),
       },
-      include: { wahlkreis: true },
+      include: { district: true },
     });
 
     // Diese Adresse bekommt taeglich die Kontaktdaten aller Angemeldeten.
     // Eine Aenderung ist damit ein Weg, auf dem Daten die App verlassen:
     // protokollieren (nur die Aktion, nie die Adresse).
-    if (validated.ansprechpersonEmail !== existing.ansprechpersonEmail) {
+    if (validated.ansprechpersonEmail !== existing.contactEmail) {
       audit("ANSPRECHPERSON_GEAENDERT", session.user.id, { aktionId: id });
     }
 
     // Send change notification to all registrants
-    if (changes.length > 0 && existing.anmeldungen.length > 0) {
-      for (const anmeldung of existing.anmeldungen) {
+    if (changes.length > 0 && existing.signups.length > 0) {
+      for (const anmeldung of existing.signups) {
         const emailData = aenderungsEmail(
           {
-            titel: aktion.titel,
-            datum: aktion.datum,
-            startzeit: aktion.startzeit,
-            endzeit: aktion.endzeit,
-            adresse: aktion.adresse,
-            ansprechpersonName: aktion.ansprechpersonName,
-            ansprechpersonEmail: aktion.ansprechpersonEmail,
-            ansprechpersonTelefon: aktion.ansprechpersonTelefon,
+            titel: aktion.title,
+            datum: aktion.date,
+            startzeit: aktion.startTime,
+            endzeit: aktion.endTime,
+            adresse: aktion.address,
+            ansprechpersonName: aktion.contactName,
+            ansprechpersonEmail: aktion.contactEmail,
+            ansprechpersonTelefon: aktion.contactPhone,
           },
           changes,
           anmeldung.cancelToken ?? undefined
@@ -226,7 +226,7 @@ export async function PUT(
           to: anmeldung.email,
           subject: emailData.subject,
           html: emailData.html,
-          typ: "AENDERUNG",
+          typ: "CHANGE",
           aktionId: aktion.id,
         });
       }
@@ -261,7 +261,7 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const existing = await prisma.aktion.findUnique({
+  const existing = await prisma.action.findUnique({
     where: { id },
   });
 
@@ -269,7 +269,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
   }
 
-  await prisma.aktion.delete({ where: { id } });
+  await prisma.action.delete({ where: { id } });
   audit("AKTION_ENDGUELTIG_GELOESCHT", session.user.id, { aktionId: id });
 
   return NextResponse.json({ message: "Aktion gelöscht" });

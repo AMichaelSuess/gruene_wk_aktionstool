@@ -15,7 +15,7 @@ export async function DELETE(
 
   const { id, signupId: anmeldungId } = await params;
 
-  const aktion = await prisma.aktion.findUnique({
+  const aktion = await prisma.action.findUnique({
     where: { id },
     select: { createdById: true, teams: { select: { teamId: true } } },
   });
@@ -31,8 +31,8 @@ export async function DELETE(
 
   // Scope the delete to the Aktion whose access was just checked, so a
   // registration of another Aktion cannot be deleted through this one.
-  const result = await prisma.anmeldung.deleteMany({
-    where: { id: anmeldungId, aktionId: id },
+  const result = await prisma.signup.deleteMany({
+    where: { id: anmeldungId, actionId: id },
   });
   if (result.count === 0) {
     return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });

@@ -104,13 +104,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   try {
     const user = await prisma.user.findUnique({
       where: { id },
-      select: { id: true, _count: { select: { aktionen: true } } },
+      select: { id: true, _count: { select: { actions: true } } },
     });
     if (!user) {
       return NextResponse.json({ error: "Benutzer*in nicht gefunden" }, { status: 404 });
     }
 
-    if (user._count.aktionen === 0) {
+    if (user._count.actions === 0) {
       await prisma.user.delete({ where: { id } });
       audit("USER_GELOESCHT", session.user.id, { userId: id, anonymisiert: false });
       return NextResponse.json({ anonymisiert: false });

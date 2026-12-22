@@ -9,52 +9,52 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION } from "../security/helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "count", "findMany"),
-  anmeldung: mockModel("anmeldung", "count"),
+  action: mockModel("action", "count", "findMany"),
+  signup: mockModel("signup", "count"),
   team: mockModel("team", "count", "findMany"),
   user: mockModel("user", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-  aktionStatistik: mockModel("aktionStatistik", "aggregate", "groupBy", "findMany"),
-  aktionStatistikTeam: mockModel("aktionStatistikTeam", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+  actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
+  actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const DATUM = new Date("2026-11-10T00:00:00Z"); // KW 46
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.aktion.count.mockResolvedValue(0);
-  mockPrisma.anmeldung.count.mockResolvedValue(0);
+  mockPrisma.action.count.mockResolvedValue(0);
+  mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.team.count.mockResolvedValue(0);
   mockPrisma.user.count.mockResolvedValue(0);
-  mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
-  mockPrisma.aktionStatistik.aggregate.mockResolvedValue({ _sum: { anmeldungenCount: 5 } });
-  mockPrisma.aktionStatistik.groupBy.mockResolvedValue([]);
+  mockPrisma.district.findMany.mockResolvedValue([]);
+  mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 5 } });
+  mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
 
   // Team A: eine bestehende Aktion (bereinigt, 1 spaete Anmeldung) ...
   mockPrisma.team.findMany.mockResolvedValue([
     {
       id: "team-a",
       name: "Team A",
-      _count: { aktionen: 1 },
-      aktionen: [{ aktion: { _count: { anmeldungen: 1 } } }],
+      _count: { actions: 1 },
+      actions: [{ action: { _count: { signups: 1 } } }],
     },
   ]);
-  mockPrisma.aktion.findMany.mockResolvedValue([{ datum: DATUM, anmeldungen: [{ id: "x" }] }]);
+  mockPrisma.action.findMany.mockResolvedValue([{ date: DATUM, signups: [{ id: "x" }] }]);
   // ... mit Statistik (3 archivierte Anmeldungen), plus eine geloeschte Aktion (2)
-  mockPrisma.aktionStatistikTeam.findMany.mockResolvedValue([
-    { teamId: "team-a", statistik: { anmeldungenCount: 3, aktionId: "aktion-1" } },
-    { teamId: "team-a", statistik: { anmeldungenCount: 2, aktionId: null } },
+  mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([
+    { teamId: "team-a", statistic: { signupCount: 3, actionId: "aktion-1" } },
+    { teamId: "team-a", statistic: { signupCount: 2, actionId: null } },
   ]);
-  mockPrisma.aktionStatistik.findMany.mockResolvedValue([
-    { aktionDatum: DATUM, anmeldungenCount: 3, aktionId: "aktion-1" },
-    { aktionDatum: DATUM, anmeldungenCount: 2, aktionId: null },
+  mockPrisma.actionStatistic.findMany.mockResolvedValue([
+    { actionDate: DATUM, signupCount: 3, actionId: "aktion-1" },
+    { actionDate: DATUM, signupCount: 2, actionId: null },
   ]);
 });
 

@@ -35,8 +35,8 @@ test.describe("public", () => {
     ["public-actions-shared", `/?actions=${oeffentlich.id},${voll.id}`],
     ["public-signup", `/signup?actions=${oeffentlich.id},${abmelden.id}`],
     ["public-signup-full", `/signup?actions=${voll.id}`],
-    ["public-my-signups", `/my-signups?email=${abmelden.anmeldung.email}`],
-    ["public-unsubscribe", `/unsubscribe?token=${abmelden.anmeldung.cancelToken}`],
+    ["public-my-signups", `/my-signups?email=${abmelden.signup.email}`],
+    ["public-unsubscribe", `/unsubscribe?token=${abmelden.signup.cancelToken}`],
     ["public-privacy", "/privacy"],
     ["public-imprint", "/imprint"],
     ["public-login", "/login"],
@@ -50,7 +50,7 @@ test.describe("public", () => {
 
 const expertUserId = async () => (await db.user.findUniqueOrThrow({ where: { email: EXPERT.email } })).id;
 const adminUserId = async () => (await db.user.findUniqueOrThrow({ where: { email: ADMIN.email } })).id;
-const firstDistrictId = async () => (await db.wahlkreis.findFirstOrThrow({ orderBy: { nummer: "asc" } })).id;
+const firstDistrictId = async () => (await db.district.findFirstOrThrow({ orderBy: { number: "asc" } })).id;
 
 test.describe("expert", () => {
   test.use({ storageState: "e2e/.auth/expert.json" });

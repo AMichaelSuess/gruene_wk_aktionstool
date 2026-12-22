@@ -5,7 +5,7 @@
  */
 
 interface WahlkreisConfig {
-  nummer: number;
+  number: number;
   name: string;
 }
 
@@ -13,19 +13,21 @@ function parseWahlkreise(): WahlkreisConfig[] {
   const json = process.env.WAHLKREISE_JSON;
   if (json) {
     try {
-      return JSON.parse(json) as WahlkreisConfig[];
+      // The configured JSON names the number "nummer" (still accepted) or "number"
+      const parsed = JSON.parse(json) as { number?: number; nummer?: number; name: string }[];
+      return parsed.map(({ number, nummer, name }) => ({ number: (number ?? nummer) as number, name }));
     } catch {
       console.error("WAHLKREISE_JSON ist kein gültiges JSON, verwende Defaults");
     }
   }
   return [
-    { nummer: 1, name: "Charité, Oranienburger Tor, Zionskirchplatz" },
-    { nummer: 2, name: "Alexanderplatz, Engelbecken, Leipziger Platz" },
-    { nummer: 3, name: "Südliches Moabit, Hansaviertel, Großer Tiergarten" },
-    { nummer: 4, name: "Nördliches Moabit, Westhafen" },
-    { nummer: 5, name: "Schillerpark, Rehberge" },
-    { nummer: 6, name: "Soldiner Straße, an der Panke entlang" },
-    { nummer: 7, name: "Humboldthain, Nettelbeckplatz" },
+    { number: 1, name: "Charité, Oranienburger Tor, Zionskirchplatz" },
+    { number: 2, name: "Alexanderplatz, Engelbecken, Leipziger Platz" },
+    { number: 3, name: "Südliches Moabit, Hansaviertel, Großer Tiergarten" },
+    { number: 4, name: "Nördliches Moabit, Westhafen" },
+    { number: 5, name: "Schillerpark, Rehberge" },
+    { number: 6, name: "Soldiner Straße, an der Panke entlang" },
+    { number: 7, name: "Humboldthain, Nettelbeckplatz" },
   ];
 }
 

@@ -1,6 +1,6 @@
 /**
  * Zentrale Konfiguration der Aktions-Kategorien.
- * Die Werte entsprechen dem Prisma-Enum `AktionKategorie`.
+ * Die Werte entsprechen dem Prisma-Enum `ActionCategory`.
  */
 
 export interface KategorieConfig {
@@ -9,15 +9,15 @@ export interface KategorieConfig {
 }
 
 export const KATEGORIEN: KategorieConfig[] = [
-  { value: "HAUSTUER", label: "Haustür" },
-  { value: "FLYERN", label: "Flyern" },
-  { value: "INFOSTAND", label: "Infostand" },
-  { value: "PLAKATIEREN", label: "Plakatieren" },
-  { value: "DISKUSSION", label: "Diskussion" },
-  { value: "SONSTIGES", label: "Sonstiges" },
+  { value: "CANVASSING", label: "Haustür" },
+  { value: "FLYERING", label: "Flyern" },
+  { value: "INFO_STAND", label: "Infostand" },
+  { value: "POSTERING", label: "Plakatieren" },
+  { value: "DISCUSSION", label: "Diskussion" },
+  { value: "OTHER", label: "Sonstiges" },
 ];
 
-export const KATEGORIE_VALUES = ["HAUSTUER", "FLYERN", "INFOSTAND", "PLAKATIEREN", "DISKUSSION", "SONSTIGES"] as const;
+export const KATEGORIE_VALUES = ["CANVASSING", "FLYERING", "INFO_STAND", "POSTERING", "DISCUSSION", "OTHER"] as const;
 
 export type KategorieValue = (typeof KATEGORIE_VALUES)[number];
 
@@ -33,7 +33,7 @@ export function kategorieLabel(value: string | null | undefined): string {
 
 /**
  * Tolerante Eingabe-Erkennung für Excel-Import und URL-Parameter.
- * Akzeptiert Enum-Werte ("HAUSTUER"), deutsche Labels ("Haustür", "Infostand")
+ * Akzeptiert Enum-Werte ("CANVASSING", auch die früheren "HAUSTUER"), deutsche Labels ("Haustür", "Infostand")
  * sowie umlautfreie Schreibweisen ("Haustuer") — jeweils case-insensitiv.
  * Gibt bei unbekannten Werten `null` zurück.
  */
@@ -51,24 +51,29 @@ export function parseKategorie(value: unknown): string | null {
   if (!normalized) return null;
 
   switch (normalized) {
+    case "canvassing":
     case "haustuer":
     case "haustuere":
     case "haustuerwahlkampf":
-      return "HAUSTUER";
+      return "CANVASSING";
+    case "flyering":
     case "flyern":
     case "flyer":
     case "flyer verteilen":
-      return "FLYERN";
+      return "FLYERING";
+    case "info_stand":
     case "infostand":
     case "infostaende":
     // Frühere Kategorie "Straße" — heißt jetzt "Infostand".
     case "strasse":
     case "strassenwahlkampf":
-      return "INFOSTAND";
+      return "INFO_STAND";
+    case "postering":
     case "plakatieren":
     case "plakate":
     case "plakatierung":
-      return "PLAKATIEREN";
+      return "POSTERING";
+    case "discussion":
     case "diskussion":
     case "diskussionen":
     case "diskussionsrunde":
@@ -78,10 +83,11 @@ export function parseKategorie(value: unknown): string | null {
     case "podiumsdiskussion":
     case "wahlpodium":
     case "wahlpodien":
-      return "DISKUSSION";
+      return "DISCUSSION";
+    case "other":
     case "sonstiges":
     case "sonstige":
-      return "SONSTIGES";
+      return "OTHER";
     default:
       return null;
   }

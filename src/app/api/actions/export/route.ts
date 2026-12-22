@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   const hidePast = searchParams.get("hidePast") === "true";
   const nurEigene = searchParams.get("mine") === "true";
 
-  const where: Prisma.AktionWhereInput = {};
+  const where: Prisma.ActionWhereInput = {};
 
   if (session.user.role === "EXPERT") {
     // Team-Isolation: nur Aktionen der eigenen Teams oder selbst erstellte
@@ -77,12 +77,12 @@ export async function GET(req: NextRequest) {
     datumFilter = { ...datumFilter, gte: datumFilter ? max([datumFilter.gte, cutoff]) : cutoff };
   }
   if (datumFilter) {
-    where.datum = datumFilter;
+    where.date = datumFilter;
   }
 
   // Status-Filter auf Prisma anwenden
   if (activeOnly) {
-    where.status = { in: ["AKTIV", "GEAENDERT"] };
+    where.status = { in: ["ACTIVE", "CHANGED"] };
   }
 
   // Kategorie-Filter auf Prisma anwenden
@@ -92,18 +92,18 @@ export async function GET(req: NextRequest) {
       .map((k) => k.trim())
       .filter(isKategorieValue);
     if (kategorien.length > 0) {
-      where.kategorie = { in: kategorien };
+      where.category = { in: kategorien };
     }
   }
 
-  const aktionen = await prisma.aktion.findMany({
+  const aktionen = await prisma.action.findMany({
     where,
     include: {
-      wahlkreis: true,
+      district: true,
       teams: TEAMS_INCLUDE,
-      _count: { select: { anmeldungen: true } },
+      _count: { select: { signups: true } },
     },
-    orderBy: [{ datum: "asc" }, { startzeit: "asc" }],
+    orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
   audit("EXPORT_AKTIONEN", session.user.id, {
@@ -117,20 +117,20 @@ export async function GET(req: NextRequest) {
   });
 
   const exportData = aktionen.map((a) => ({
-    titel: a.titel,
-    beschreibung: a.beschreibung,
-    datum: format(a.datum, "dd.MM.yyyy", { locale: de }),
-    datumMitTag: format(a.datum, "dd.MM.yyyy (EEE)", { locale: de }),
-    startzeit: a.startzeit,
-    endzeit: a.endzeit,
-    adresse: a.adresse,
-    wahlkreis: formatWahlkreis(a.wahlkreis),
-    kategorie: kategorieLabel(a.kategorie),
+    titel: a.title,
+    beschreibung: a.description,
+    datum: format(a.date, "dd.MM.yyyy", { locale: de }),
+    datumMitTag: format(a.date, "dd.MM.yyyy (EEE)", { locale: de }),
+    startzeit: a.startTime,
+    endzeit: a.endTime,
+    adresse: a.address,
+    wahlkreis: formatWahlkreis(a.district),
+    kategorie: kategorieLabel(a.category),
     teams: a.teams.map((t) => t.team.name).join(", "),
     status: a.status,
-    anmeldungen: a._count.anmeldungen,
-    maxTeilnehmer: a.maxTeilnehmer,
-    ansprechpersonName: a.ansprechpersonName,
+    anmeldungen: a._count.signups,
+    maxTeilnehmer: a.maxParticipants,
+    ansprechpersonName: a.contactName,
   }));
 
   if (exportFormat === "txt") {

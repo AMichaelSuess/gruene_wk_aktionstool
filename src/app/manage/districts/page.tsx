@@ -39,7 +39,7 @@ export default function WahlkreisePage() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">
-                  {WAHLKREIS_LABEL} {WAHLKREIS_NUMMERN_ANZEIGEN ? wk.nummer : wk.name}
+                  {WAHLKREIS_LABEL} {WAHLKREIS_NUMMERN_ANZEIGEN ? wk.number : wk.name}
                 </h3>
                 {WAHLKREIS_NUMMERN_ANZEIGEN && <p className="text-sm text-gray-700 mt-1">{wk.name}</p>}
               </div>
@@ -49,7 +49,7 @@ export default function WahlkreisePage() {
             </div>
             <div className="flex gap-4 mt-3 text-sm text-gray-700 border-t-ui border-line pt-3">
               <span>👥 {wk._count.teams} Teams</span>
-              <span>📋 {wk._count.aktionen} Aktionen</span>
+              <span>📋 {wk._count.actions} Aktionen</span>
             </div>
           </div>
         ))}

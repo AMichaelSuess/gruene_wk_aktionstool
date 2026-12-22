@@ -11,19 +11,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import { aktionSchema, aktionUpdateSchema, DATUM_VERGANGEN_FEHLER } from "@/lib/validators";
 import { heuteInBerlin } from "@/lib/aktion-zeit";
-import type { MockRow } from "../prisma-mock";
+import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
+import { actionRow } from "../action-row";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = await vi.hoisted(async () => {
   const { mockModel } = await import("../prisma-mock");
   return {
-    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    action: mockModel("action", "findUnique", "findFirst", "create", "update"),
     team: mockModel("team", "count", "findMany"),
-    wahlkreis: mockModel("wahlkreis", "findMany"),
-  };
+    district: mockModel("district", "findMany"),
+  } satisfies MockClient;
 });
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
@@ -57,7 +58,7 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "SONSTIGES" as const,
+  kategorie: "OTHER" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -112,13 +113,13 @@ describe("POST /api/actions", () => {
   it("legt eine Aktion für heute an", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.aktion.create.mockResolvedValue({ id: "neu" });
+    mockPrisma.action.create.mockResolvedValue({ id: "neu" });
     const { POST } = await import("@/app/api/actions/route");
 
     const res = await POST(createJsonRequest("/api/actions", aktionBody));
 
     expect(res.status).toBe(201);
-    expect(mockPrisma.aktion.create).toHaveBeenCalled();
+    expect(mockPrisma.action.create).toHaveBeenCalled();
   });
 });
 
@@ -126,16 +127,16 @@ describe("PUT /api/actions/[id]", () => {
   async function put(bisherigesDatum: string, body: Record<string, unknown>) {
     const existing = {
       id: "aktion-1",
-      ...aktionBody,
-      datum: new Date(bisherigesDatum),
+      ...actionRow(aktionBody),
+      date: new Date(bisherigesDatum),
       teams: [{ teamId: "team-1" }],
-      status: "AKTIV",
+      status: "ACTIVE",
       createdById: "admin-1",
-      anmeldungen: [],
-    } satisfies MockRow<"aktion">;
+      signups: [],
+    } satisfies MockRow<"action">;
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.aktion.findUnique.mockResolvedValue(existing);
-    mockPrisma.aktion.update.mockResolvedValue(existing);
+    mockPrisma.action.findUnique.mockResolvedValue(existing);
+    mockPrisma.action.update.mockResolvedValue(existing);
     const { PUT } = await import("@/app/api/actions/[id]/route");
     return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
@@ -145,7 +146,7 @@ describe("PUT /api/actions/[id]", () => {
   it("ändert am Aktionstag den Treffpunkt", async () => {
     const res = await put(HEUTE, { ...aktionBody, adresse: "Rosenthaler Platz, 10119 Berlin" });
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.adresse).toBe("Rosenthaler Platz, 10119 Berlin");
+    expect(mockPrisma.action.update.mock.calls[0][0].data.address).toBe("Rosenthaler Platz, 10119 Berlin");
   });
 
   it("korrigiert eine vergangene Aktion, ohne das Datum zu ändern", async () => {
@@ -157,14 +158,14 @@ describe("PUT /api/actions/[id]", () => {
     const res = await put(HEUTE, { ...aktionBody, datum: GESTERN });
     expect(res.status).toBe(400);
     expect((await jsonOf(res)).error).toBe(DATUM_VERGANGEN_FEHLER);
-    expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
+    expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 });
 
 describe("POST /api/actions/import", () => {
   it("nimmt Zeilen für heute an und lehnt gestern ab", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
     const zeile = { ...aktionBody, wahlkreis: 1 };
     parseSpy.mockResolvedValue([

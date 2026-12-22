@@ -21,14 +21,14 @@ function normalize(email: string): string {
 }
 
 async function main() {
-  const anmeldungen = await prisma.anmeldung.findMany({
-    select: { id: true, aktionId: true, email: true, createdAt: true },
+  const anmeldungen = await prisma.signup.findMany({
+    select: { id: true, actionId: true, email: true, createdAt: true },
   });
 
   // Aktueller Stand pro (aktionId, normalisierte E-Mail), um Kollisionen zu erkennen
   const byKey = new Map<string, { id: string; email: string; createdAt: Date }[]>();
   for (const a of anmeldungen) {
-    const key = `${a.aktionId}::${normalize(a.email)}`;
+    const key = `${a.actionId}::${normalize(a.email)}`;
     const list = byKey.get(key) ?? [];
     list.push(a);
     byKey.set(key, list);
@@ -57,7 +57,7 @@ async function main() {
       continue;
     }
 
-    await prisma.anmeldung.update({
+    await prisma.signup.update({
       where: { id: row.id },
       data: { email: normalizedEmail },
     });

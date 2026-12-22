@@ -52,23 +52,23 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const anmeldungen = await prisma.anmeldung.findMany({
+    const anmeldungen = await prisma.signup.findMany({
       // Zusätzliche Absicherung als case-insensitive Vergleich (mode: "insensitive"),
       // falls in der DB noch nicht normalisierte Alt-Datensätze liegen.
       where: { email: { equals: email, mode: "insensitive" } },
-      include: { aktion: true },
-      orderBy: { aktion: { datum: "asc" } },
+      include: { action: true },
+      orderBy: { action: { date: "asc" } },
     });
 
     const aktionen = anmeldungen.map((a) => ({
-      titel: a.aktion.titel,
-      datum: a.aktion.datum,
-      startzeit: a.aktion.startzeit,
-      endzeit: a.aktion.endzeit,
-      adresse: a.aktion.adresse,
-      ansprechpersonName: a.aktion.ansprechpersonName,
-      ansprechpersonEmail: a.aktion.ansprechpersonEmail,
-      ansprechpersonTelefon: a.aktion.ansprechpersonTelefon,
+      titel: a.action.title,
+      datum: a.action.date,
+      startzeit: a.action.startTime,
+      endzeit: a.action.endTime,
+      adresse: a.action.address,
+      ansprechpersonName: a.action.contactName,
+      ansprechpersonEmail: a.action.contactEmail,
+      ansprechpersonTelefon: a.action.contactPhone,
       cancelToken: a.cancelToken ?? undefined,
     }));
 
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       to: email,
       subject: emailData.subject,
       html: emailData.html,
-      typ: "BESTAETIGUNG",
+      typ: "CONFIRMATION",
     });
 
     return NextResponse.json({ message: "E-Mail wurde gesendet" });

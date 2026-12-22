@@ -70,9 +70,9 @@ export async function POST(req: NextRequest) {
 
     // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen;
     // "alle" ergibt null (Aktion für alle Wahlkreise)
-    const wahlkreise = await prisma.wahlkreis.findMany({
-      select: { id: true, nummer: true, name: true },
-      orderBy: { nummer: "asc" },
+    const wahlkreise = await prisma.district.findMany({
+      select: { id: true, number: true, name: true },
+      orderBy: { number: "asc" },
     });
     const rowWahlkreisIds = new Map<number, string | null>();
 
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
       const wahlkreis = alle ? undefined : findWahlkreis(row.wahlkreis, wahlkreise);
       if (alle) rowWahlkreisIds.set(index, null);
       else if (wahlkreis) rowWahlkreisIds.set(index, wahlkreis.id);
-      const validation = excelRowSchema.safeParse({ ...row, wahlkreis: alle ? null : wahlkreis?.nummer });
+      const validation = excelRowSchema.safeParse({ ...row, wahlkreis: alle ? null : wahlkreis?.number });
       return {
         index,
         row,
@@ -130,11 +130,11 @@ export async function POST(req: NextRequest) {
     for (const result of results) {
       if (!result.valid) continue;
       const isoDate = convertDatumToISO(result.row.datum);
-      const existing = await prisma.aktion.findFirst({
+      const existing = await prisma.action.findFirst({
         where: {
-          titel: result.row.titel,
-          datum: new Date(isoDate),
-          startzeit: result.row.startzeit,
+          title: result.row.titel,
+          date: new Date(isoDate),
+          startTime: result.row.startzeit,
         },
       });
       if (existing) {
@@ -194,24 +194,24 @@ export async function POST(req: NextRequest) {
           longitude = geo.longitude;
         }
 
-        const aktion = await prisma.aktion.create({
+        const aktion = await prisma.action.create({
           data: {
-            titel: row.titel,
-            beschreibung,
-            datum: new Date(isoDate),
-            startzeit: row.startzeit,
-            endzeit: row.endzeit,
-            adresse: row.adresse,
+            title: row.titel,
+            description: beschreibung,
+            date: new Date(isoDate),
+            startTime: row.startzeit,
+            endTime: row.endzeit,
+            address: row.adresse,
             latitude,
             longitude,
-            wahlkreisId,
+            districtId: wahlkreisId,
             // Zeile wurde bereits gegen excelRowSchema validiert, daher ist der
             // Wert garantiert ein gueltiger AktionKategorie-Enumwert.
-            kategorie: row.kategorie as ExcelRowInput["kategorie"],
-            ansprechpersonName: row.ansprechpersonName,
-            ansprechpersonEmail: row.ansprechpersonEmail,
-            ansprechpersonTelefon: row.ansprechpersonTelefon,
-            maxTeilnehmer: row.maxTeilnehmer || null,
+            category: row.kategorie as ExcelRowInput["kategorie"],
+            contactName: row.ansprechpersonName,
+            contactEmail: row.ansprechpersonEmail,
+            contactPhone: row.ansprechpersonTelefon,
+            maxParticipants: row.maxTeilnehmer || null,
             createdById: session.user.id,
             teams: { create: teamIds.map((teamId) => ({ teamId })) },
           },
@@ -249,7 +249,7 @@ export async function POST(req: NextRequest) {
 
 function wahlkreisFehler(
   value: number | string | undefined,
-  wahlkreise: { nummer: number; name: string }[]
+  wahlkreise: { number: number; name: string }[]
 ): string {
   if (value === undefined || String(value).trim() === "") return `${WAHLKREIS_LABEL} fehlt`;
   const moeglich = [...wahlkreise.map((wk) => formatWahlkreis(wk)), ALLE_WAHLKREISE_LABEL].join(", ");

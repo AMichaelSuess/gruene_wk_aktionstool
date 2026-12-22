@@ -35,7 +35,7 @@ async function teamMembers(teamIds: string[]) {
 async function allUsers() {
   const users = await prisma.user.findMany({
     where: { NOT: { email: { endsWith: ANONYM_DOMAIN } } },
-    include: { teams: { include: { team: true } }, _count: { select: { aktionen: true } } },
+    include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
     orderBy: { createdAt: "desc" },
   });
 

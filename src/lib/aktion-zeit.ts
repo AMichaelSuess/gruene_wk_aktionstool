@@ -14,7 +14,7 @@ export function heuteInBerlin(now: Date = new Date()): string {
  * signups for them.
  */
 export function hatBegonnen(
-  aktion: { datum: Date | string; startzeit: string },
+  aktion: { date: Date | string; startTime: string },
   now: Date = new Date()
 ): boolean {
   const currentDate = heuteInBerlin(now);
@@ -23,11 +23,11 @@ export function hatBegonnen(
     hour: "2-digit",
     minute: "2-digit",
   }); // HH:MM
-  const aktionDate = new Date(aktion.datum).toLocaleDateString("sv-SE", {
+  const aktionDate = new Date(aktion.date).toLocaleDateString("sv-SE", {
     timeZone: "Europe/Berlin",
   });
 
   if (aktionDate > currentDate) return false;
-  if (aktionDate === currentDate) return aktion.startzeit <= currentTime;
+  if (aktionDate === currentDate) return aktion.startTime <= currentTime;
   return true;
 }

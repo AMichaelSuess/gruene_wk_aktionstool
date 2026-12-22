@@ -7,19 +7,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
 import type { Prisma } from "@prisma/client";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "count", "findMany"),
-  anmeldung: mockModel("anmeldung", "count"),
+  action: mockModel("action", "count", "findMany"),
+  signup: mockModel("signup", "count"),
   team: mockModel("team", "count", "findMany"),
   user: mockModel("user", "count", "findMany"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-  aktionStatistik: mockModel("aktionStatistik", "aggregate", "groupBy", "findMany"),
-  aktionStatistikTeam: mockModel("aktionStatistikTeam", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+  actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
+  actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const EXPERT_WHERE = {
@@ -28,18 +28,18 @@ const EXPERT_WHERE = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.aktion.count.mockResolvedValue(0);
-  mockPrisma.aktion.findMany.mockResolvedValue([]);
-  mockPrisma.anmeldung.count.mockResolvedValue(0);
+  mockPrisma.action.count.mockResolvedValue(0);
+  mockPrisma.action.findMany.mockResolvedValue([]);
+  mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.team.count.mockResolvedValue(0);
   mockPrisma.team.findMany.mockResolvedValue([]);
   mockPrisma.user.count.mockResolvedValue(0);
   mockPrisma.user.findMany.mockResolvedValue([]);
-  mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
-  mockPrisma.aktionStatistik.aggregate.mockResolvedValue({ _sum: { anmeldungenCount: 0 } });
-  mockPrisma.aktionStatistik.groupBy.mockResolvedValue([]);
-  mockPrisma.aktionStatistik.findMany.mockResolvedValue([]);
-  mockPrisma.aktionStatistikTeam.findMany.mockResolvedValue([]);
+  mockPrisma.district.findMany.mockResolvedValue([]);
+  mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 0 } });
+  mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
+  mockPrisma.actionStatistic.findMany.mockResolvedValue([]);
+  mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([]);
 });
 
 describe("Statistik (GET /api/statistics)", () => {
@@ -54,22 +54,22 @@ describe("Statistik (GET /api/statistics)", () => {
     const { GET } = await import("@/app/api/statistics/route");
     expect((await GET()).status).toBe(200);
 
-    for (const [args] of mockPrisma.aktion.count.mock.calls) {
+    for (const [args] of mockPrisma.action.count.mock.calls) {
       expect(args?.where?.OR).toEqual(EXPERT_WHERE.OR);
     }
-    for (const [args] of mockPrisma.aktion.findMany.mock.calls) {
+    for (const [args] of mockPrisma.action.findMany.mock.calls) {
       expect(args.where).toEqual(EXPERT_WHERE);
     }
-    expect(mockPrisma.anmeldung.count.mock.calls[0][0].where).toEqual({ aktion: EXPERT_WHERE });
+    expect(mockPrisma.signup.count.mock.calls[0][0].where).toEqual({ action: EXPERT_WHERE });
     expect(mockPrisma.team.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["team-a"] } });
-    const aktionen = mockPrisma.wahlkreis.findMany.mock.calls[0][0]?.include?.aktionen as Prisma.Wahlkreis$aktionenArgs;
+    const aktionen = mockPrisma.district.findMany.mock.calls[0][0]?.include?.actions as Prisma.District$actionsArgs;
     expect(aktionen.where).toEqual(EXPERT_WHERE);
 
     const statistikWhere = { teams: { some: { teamId: { in: ["team-a"] } } } };
-    expect(mockPrisma.aktionStatistik.aggregate.mock.calls[0][0].where).toEqual(statistikWhere);
-    expect(mockPrisma.aktionStatistik.groupBy.mock.calls[0][0].where).toEqual(statistikWhere);
-    expect(mockPrisma.aktionStatistik.findMany.mock.calls[0][0].where).toEqual(statistikWhere);
-    expect(mockPrisma.aktionStatistikTeam.findMany.mock.calls[0][0].where).toEqual({
+    expect(mockPrisma.actionStatistic.aggregate.mock.calls[0][0].where).toEqual(statistikWhere);
+    expect(mockPrisma.actionStatistic.groupBy.mock.calls[0][0].where).toEqual(statistikWhere);
+    expect(mockPrisma.actionStatistic.findMany.mock.calls[0][0].where).toEqual(statistikWhere);
+    expect(mockPrisma.actionStatisticTeam.findMany.mock.calls[0][0].where).toEqual({
       teamId: { in: ["team-a"] },
     });
   });
@@ -79,7 +79,7 @@ describe("Statistik (GET /api/statistics)", () => {
     const { GET } = await import("@/app/api/statistics/route");
     expect((await GET()).status).toBe(200);
     expect(mockPrisma.team.findMany.mock.calls[0][0].where).toEqual({});
-    expect(mockPrisma.aktion.findMany.mock.calls[0][0].where).toEqual({});
+    expect(mockPrisma.action.findMany.mock.calls[0][0].where).toEqual({});
   });
 });
 

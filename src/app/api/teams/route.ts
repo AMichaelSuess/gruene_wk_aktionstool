@@ -10,8 +10,8 @@ import { logServerError } from "@/lib/audit";
 // Admins bekommen fuer die Verwaltung Wahlkreis und Anzahl Mitglieder/Aktionen.
 const NAME_SELECT = { id: true, name: true } satisfies Prisma.TeamSelect;
 const ADMIN_INCLUDE = {
-  wahlkreis: true,
-  _count: { select: { members: true, aktionen: true } },
+  district: true,
+  _count: { select: { members: true, actions: true } },
 } satisfies Prisma.TeamInclude;
 
 // Declared, because TypeScript would drop the admin list from an inferred
@@ -57,9 +57,9 @@ export async function POST(req: NextRequest) {
     const team = await prisma.team.create({
       data: {
         name: validated.name,
-        wahlkreisId: validated.wahlkreisId || null,
+        districtId: validated.wahlkreisId || null,
       },
-      include: { wahlkreis: true },
+      include: { district: true },
     });
 
     return NextResponse.json(team, { status: 201 });

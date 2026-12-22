@@ -27,13 +27,13 @@ export async function POST(req: NextRequest) {
     }
     const { token } = parsed.data;
 
-    const anmeldung = await prisma.anmeldung.findUnique({
+    const anmeldung = await prisma.signup.findUnique({
       where: { cancelToken: token },
       select: {
         id: true,
-        aktionId: true,
-        vorname: true,
-        nachname: true,
+        actionId: true,
+        firstName: true,
+        lastName: true,
         email: true,
       },
     });
@@ -42,15 +42,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });
     }
 
-    await prisma.anmeldung.delete({ where: { cancelToken: token } });
+    await prisma.signup.delete({ where: { cancelToken: token } });
 
     // Log cancellation for daily summary (per D-10)
     await prisma.emailLog.create({
       data: {
-        typ: "ABMELDUNG",
-        empfaengerEmail: anmeldung.email,
-        aktionId: anmeldung.aktionId,
-        status: `ABMELDUNG: ${anmeldung.vorname} ${anmeldung.nachname}`,
+        type: "UNSUBSCRIBE",
+        recipientEmail: anmeldung.email,
+        actionId: anmeldung.actionId,
+        status: `ABMELDUNG: ${anmeldung.firstName} ${anmeldung.lastName}`,
       },
     });
 

@@ -6,14 +6,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { hatBegonnen } from "@/lib/aktion-zeit";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { NextRequest } from "next/server";
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique"),
-  anmeldung: mockModel("anmeldung", "create", "findUnique"),
-};
+  action: mockModel("action", "findUnique"),
+  signup: mockModel("signup", "create", "findUnique"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
@@ -30,45 +30,45 @@ describe("hatBegonnen (Berliner Zeit)", () => {
   const now = new Date("2026-11-17T13:30:00Z");
 
   it("Aktion morgen → noch nicht begonnen", () => {
-    expect(hatBegonnen({ datum: new Date("2026-11-18"), startzeit: "09:00" }, now)).toBe(false);
+    expect(hatBegonnen({ date: new Date("2026-11-18"), startTime: "09:00" }, now)).toBe(false);
   });
 
   it("heute, Start später → noch nicht begonnen", () => {
-    expect(hatBegonnen({ datum: new Date("2026-11-17"), startzeit: "15:00" }, now)).toBe(false);
+    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "15:00" }, now)).toBe(false);
   });
 
   it("heute, Start genau jetzt oder früher → begonnen", () => {
-    expect(hatBegonnen({ datum: new Date("2026-11-17"), startzeit: "14:30" }, now)).toBe(true);
-    expect(hatBegonnen({ datum: new Date("2026-11-17"), startzeit: "10:00" }, now)).toBe(true);
+    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "14:30" }, now)).toBe(true);
+    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "10:00" }, now)).toBe(true);
   });
 
   it("gestern → begonnen", () => {
-    expect(hatBegonnen({ datum: new Date("2026-11-16"), startzeit: "23:00" }, now)).toBe(true);
+    expect(hatBegonnen({ date: new Date("2026-11-16"), startTime: "23:00" }, now)).toBe(true);
   });
 
   it("kurz nach Mitternacht Berliner Zeit zählt schon der neue Tag", () => {
     // 23:30 UTC am 17.11. = 00:30 Uhr am 18.11. in Berlin
     const nachMitternacht = new Date("2026-11-17T23:30:00Z");
-    expect(hatBegonnen({ datum: new Date("2026-11-17"), startzeit: "20:00" }, nachMitternacht)).toBe(true);
-    expect(hatBegonnen({ datum: new Date("2026-11-18"), startzeit: "08:00" }, nachMitternacht)).toBe(false);
+    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "20:00" }, nachMitternacht)).toBe(true);
+    expect(hatBegonnen({ date: new Date("2026-11-18"), startTime: "08:00" }, nachMitternacht)).toBe(false);
   });
 });
 
 describe("POST /api/signups: vergangene Aktionen", () => {
   it("Anmeldung für eine Aktion von gestern → 'Aktion nicht verfügbar', keine Anmeldung angelegt", async () => {
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "alt",
-      titel: "Vorbei",
-      datum: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      startzeit: "10:00",
-      endzeit: "12:00",
-      adresse: "A",
-      ansprechpersonName: "N",
-      ansprechpersonEmail: "n@test.de",
-      ansprechpersonTelefon: "030",
-      maxTeilnehmer: null,
-      status: "AKTIV",
-      _count: { anmeldungen: 0 },
+      title: "Vorbei",
+      date: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      startTime: "10:00",
+      endTime: "12:00",
+      address: "A",
+      contactName: "N",
+      contactEmail: "n@test.de",
+      contactPhone: "030",
+      maxParticipants: null,
+      status: "ACTIVE",
+      _count: { signups: 0 },
     });
 
     const { POST } = await import("@/app/api/signups/route");
@@ -89,6 +89,6 @@ describe("POST /api/signups: vergangene Aktionen", () => {
 
     const body = await jsonOf(res);
     expect(body.results).toEqual([{ aktionId: "alt", error: "Aktion nicht verfügbar" }]);
-    expect(mockPrisma.anmeldung.create).not.toHaveBeenCalled();
+    expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

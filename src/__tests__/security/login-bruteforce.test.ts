@@ -7,9 +7,9 @@
  *   unbekannte Konten, damit die Antwortzeit nichts verrät.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mockModel, type MockRow } from "../prisma-mock";
+import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 
-const mockPrisma = { user: mockModel("user", "findUnique") };
+const mockPrisma = { user: mockModel("user", "findUnique") } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const compare = vi.fn<(password: string, hash: string) => Promise<boolean>>();

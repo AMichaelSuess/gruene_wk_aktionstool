@@ -61,7 +61,7 @@ function AnmeldenPageContent() {
   }
 
   const aktionTitles = useMemo(
-    () => new Map(aktionen.map((a) => [a.id, a.titel])),
+    () => new Map(aktionen.map((a) => [a.id, a.title])),
     [aktionen]
   );
   const aktionenById = useMemo(
@@ -109,11 +109,11 @@ function AnmeldenPageContent() {
                   const aktion = aktionenById.get(aktionId);
                   return (
                     <li key={aktionId} className="rounded-card border-ui border-line p-4">
-                      <p className="font-bold text-ink">{aktion?.titel ?? "Aktion"}</p>
+                      <p className="font-bold text-ink">{aktion?.title ?? "Aktion"}</p>
                       {aktion && (
                         <p className="text-ink text-sm mt-1">
-                          {format(new Date(aktion.datum), "EEEE, d. MMMM yyyy", { locale: de })} ·{" "}
-                          {aktion.startzeit} – {aktion.endzeit} Uhr
+                          {format(new Date(aktion.date), "EEEE, d. MMMM yyyy", { locale: de })} ·{" "}
+                          {aktion.startTime} – {aktion.endTime} Uhr
                         </p>
                       )}
                       <KalenderEintragen aktionId={aktionId} className="mt-3" />

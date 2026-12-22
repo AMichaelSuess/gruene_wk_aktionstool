@@ -57,7 +57,7 @@ test.describe("Expert*in: Aktionen", () => {
 
     await expect(page).toHaveURL("/manage/actions");
     await expect(karte(page, titel)).toBeVisible();
-    expect(await db.aktion.count({ where: { titel } })).toBe(1);
+    expect(await db.action.count({ where: { title: titel } })).toBe(1);
   });
 
   test("Aktion für alle Wahlkreise erscheint bei jedem Wahlkreis-Filter", async ({ page }) => {
@@ -70,31 +70,31 @@ test.describe("Expert*in: Aktionen", () => {
     await page.getByLabel("Adresse").fill("Alexanderplatz 1");
     // Last option of the Wahlkreis select: "Alle Wahlkreise" / "Alle Stadtbezirke"
     await page.getByRole("combobox").nth(0).selectOption("alle");
-    await page.getByLabel("Art der Aktion").selectOption("SONSTIGES");
+    await page.getByLabel("Art der Aktion").selectOption("OTHER");
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
     await page.getByLabel("E-Mail", { exact: true }).fill("kontakt@e2e.test");
     await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
     await page.getByRole("button", { name: "Aktion erstellen" }).click();
 
     await expect(page).toHaveURL("/manage/actions");
-    const aktion = await db.aktion.findFirstOrThrow({ where: { titel } });
-    expect(aktion.wahlkreisId).toBeNull();
+    const aktion = await db.action.findFirstOrThrow({ where: { title: titel } });
+    expect(aktion.districtId).toBeNull();
 
     // Edit form shows the choice again
     await page.goto(`/manage/actions/${aktion.id}`);
     await expect(page.getByRole("combobox").nth(0)).toHaveValue("alle");
 
     // Public list filtered to a district without the fixture actions: only the party remains
-    const andererWahlkreis = await db.wahlkreis.findFirstOrThrow({ orderBy: { nummer: "desc" } });
-    await page.goto(`/?district=${andererWahlkreis.nummer}`);
+    const andererWahlkreis = await db.district.findFirstOrThrow({ orderBy: { number: "desc" } });
+    await page.goto(`/?district=${andererWahlkreis.number}`);
     const party = page.getByRole("heading", { name: titel, exact: true });
     await expect(party).toBeVisible();
     await expect(page.getByText(/^Alle /).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.titel, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: AKTIONEN.oeffentlich.title, exact: true })).toHaveCount(0);
   });
 
   test("Link zu einer Aktion teilen", async ({ page, context }) => {
-    const { id, titel } = AKTIONEN.oeffentlich;
+    const { id, title: titel } = AKTIONEN.oeffentlich;
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/manage/actions");
     await karte(page, titel).getByRole("button", { name: "Link teilen" }).click();
@@ -104,7 +104,7 @@ test.describe("Expert*in: Aktionen", () => {
   });
 
   test("Aktion bearbeiten", async ({ page }) => {
-    const { id, titel } = AKTIONEN.bearbeiten;
+    const { id, title: titel } = AKTIONEN.bearbeiten;
     const neuerTitel = `${titel} (geändert)`;
     await page.goto("/manage/actions");
     await karte(page, titel).getByRole("button", { name: "Bearbeiten" }).click();
@@ -116,33 +116,33 @@ test.describe("Expert*in: Aktionen", () => {
 
     await expect(page).toHaveURL("/manage/actions");
     await expect(karte(page, neuerTitel)).toBeVisible();
-    const aktion = await db.aktion.findUnique({ where: { id } });
-    expect(aktion?.beschreibung).toBe("Erst Flyer abholen,\ndann verteilen.");
+    const aktion = await db.action.findUnique({ where: { id } });
+    expect(aktion?.description).toBe("Erst Flyer abholen,\ndann verteilen.");
   });
 
   test("Anmeldungen ansehen und eine löschen", async ({ page }) => {
-    const { id, titel, anmeldung } = AKTIONEN.anmeldungLoeschen;
+    const { id, title: titel, signup: anmeldung } = AKTIONEN.anmeldungLoeschen;
     await page.goto("/manage/actions");
     await karte(page, titel).getByRole("button", { name: "Anmeldungen" }).click();
     await expect(page).toHaveURL(`/manage/actions/${id}/signups`);
 
-    const zeile = page.getByRole("row").filter({ hasText: anmeldung.nachname });
+    const zeile = page.getByRole("row").filter({ hasText: anmeldung.lastName });
     await expect(zeile).toBeVisible();
     await zeile.getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Anmeldung löschen" }).click();
 
     await expect(page.getByText("Die Anmeldung wurde gelöscht.")).toBeVisible();
-    expect(await db.anmeldung.count({ where: { aktionId: id } })).toBe(0);
+    expect(await db.signup.count({ where: { actionId: id } })).toBe(0);
   });
 
   test("Aktion absagen", async ({ page }) => {
-    const { id, titel } = AKTIONEN.absagen;
+    const { id, title: titel } = AKTIONEN.absagen;
     await page.goto("/manage/actions");
     await karte(page, titel).getByRole("button", { name: "Absagen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Absagen" }).click();
 
     await expect(page.getByText("Die Aktion wurde abgesagt.")).toBeVisible();
-    expect((await db.aktion.findUnique({ where: { id } }))?.status).toBe("ABGESAGT");
+    expect((await db.action.findUnique({ where: { id } }))?.status).toBe("CANCELLED");
   });
 
   test("Excel-Vorlage für den Import herunterladen", async ({ page }) => {

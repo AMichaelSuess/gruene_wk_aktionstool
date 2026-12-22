@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
@@ -15,12 +15,12 @@ vi.mock("@/lib/auth", () => ({
 }));
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "updateMany", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "updateMany", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -89,13 +89,13 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     // Aktion existiert
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      status: "AKTIV",
-      maxTeilnehmer: null,
-      _count: { anmeldungen: 0 },
+      status: "ACTIVE",
+      maxParticipants: null,
+      _count: { signups: 0 },
     });
-    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
@@ -112,9 +112,9 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     // Der Request kann durchgehen (Zod akzeptiert den String), aber Prisma
     // behandelt ihn als sicheren String-Parameter.
     if (res.status === 200) {
-      const createCall = mockPrisma.anmeldung.create.mock.calls[0][0];
+      const createCall = mockPrisma.signup.create.mock.calls[0][0];
       // Der Wert wird als String-Parameter übergeben, NICHT als SQL ausgeführt
-      expect(createCall.data.vorname).toBe("Robert'; DROP TABLE anmeldungen;--");
+      expect(createCall.data.firstName).toBe("Robert'; DROP TABLE anmeldungen;--");
     }
     // Alternativ: Zod könnte den Wert ablehnen – beides ist akzeptabel
     expect([200, 400]).toContain(res.status);
@@ -268,7 +268,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
     const res = await PATCH(req);
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
   it("Leeres ids-Array wird abgelehnt (400)", async () => {
@@ -277,14 +277,14 @@ describe("Input-Validierung: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: [], kategorie: "HAUSTUER" },
+      { ids: [], kategorie: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);
 
     expect(res.status).toBe(400);
     // Ohne diese Pruefung wuerde updateMany ohne id-Filter laufen
-    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
   it("Fehlende Kategorie wird abgelehnt (400)", async () => {
@@ -299,17 +299,17 @@ describe("Input-Validierung: PATCH /api/actions", () => {
     const res = await PATCH(req);
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
   it("Gueltige Eingabe wird akzeptiert (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
-    mockPrisma.aktion.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], kategorie: "INFOSTAND" },
+      { ids: ["aktion-1"], kategorie: "INFO_STAND" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -347,7 +347,7 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
     const body = JSON.stringify(createAnmeldungBody({ nachname: "x".repeat(40_000) }));
     const res = await POST(post(body, "10.1.0.3"));
     expect(res.status).toBe(413);
-    expect(mockPrisma.aktion.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.action.findUnique).not.toHaveBeenCalled();
   });
 
   it("Content-Length über dem Limit → 413 vor dem Lesen", async () => {
@@ -364,27 +364,27 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
 
   it("doppelte Aktions-IDs → nur eine Anmeldung", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      titel: "T",
-      datum: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      startzeit: "10:00",
-      endzeit: "12:00",
-      adresse: "A",
-      ansprechpersonName: "N",
-      ansprechpersonEmail: "n@test.de",
-      ansprechpersonTelefon: "030",
-      maxTeilnehmer: null,
-      status: "AKTIV",
-      _count: { anmeldungen: 0 },
+      title: "T",
+      date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      startTime: "10:00",
+      endTime: "12:00",
+      address: "A",
+      contactName: "N",
+      contactEmail: "n@test.de",
+      contactPhone: "030",
+      maxParticipants: null,
+      status: "ACTIVE",
+      _count: { signups: 0 },
     });
-    mockPrisma.anmeldung.create.mockResolvedValue({});
+    mockPrisma.signup.create.mockResolvedValue({});
 
     const res = await POST(
       post(createAnmeldungBody({ aktionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6")
     );
     expect(res.status).toBe(200);
-    expect(mockPrisma.anmeldung.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.signup.create).toHaveBeenCalledTimes(1);
   });
 });
 

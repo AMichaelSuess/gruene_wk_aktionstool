@@ -59,7 +59,7 @@ describe("parseNummernAnzeigen", () => {
 });
 
 describe("formatWahlkreis", () => {
-  const ost = { nummer: 3, name: "Ost" };
+  const ost = { number: 3, name: "Ost" };
 
   it("zeigt Nummer und Name, wenn Nummern angezeigt werden", () => {
     expect(formatWahlkreis(ost, true)).toBe("3: Ost");
@@ -74,9 +74,9 @@ describe("formatWahlkreis", () => {
 
 describe("findWahlkreis (Excel-Import)", () => {
   const wahlkreise = [
-    { id: "wk-1", nummer: 1, name: "Mitte" },
-    { id: "wk-2", nummer: 2, name: "Nordost" },
-    { id: "wk-8", nummer: 8, name: "Alt-West" },
+    { id: "wk-1", number: 1, name: "Mitte" },
+    { id: "wk-2", number: 2, name: "Nordost" },
+    { id: "wk-8", number: 8, name: "Alt-West" },
   ];
 
   it("findet per Nummer", () => {

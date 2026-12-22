@@ -9,14 +9,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createRequest, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
   user: mockModel("user", "findUnique", "findMany", "delete", "update", "create"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe("Benutzer*in löschen", () => {
 
   it("ohne angelegte Aktionen wird das Konto gelöscht", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { aktionen: 0 } });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 0 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ anonymisiert: false });
@@ -66,7 +66,7 @@ describe("Benutzer*in löschen", () => {
 
   it("mit angelegten Aktionen wird das Konto anonymisiert und deaktiviert", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { aktionen: 3 } });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 3 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ anonymisiert: true });

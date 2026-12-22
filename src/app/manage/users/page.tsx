@@ -89,7 +89,7 @@ export default function UsersPage() {
     return <div className="text-gray-500">Lade Benutzer*innen...</div>;
   }
 
-  const anzahlAktionen = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.aktionen : 0;
+  const anzahlAktionen = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
 
   function renderActions(user: User, align: string) {
     return (

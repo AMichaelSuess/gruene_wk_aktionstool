@@ -20,7 +20,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
     name: "",
     nummer: "",
   });
-  const [counts, setCounts] = useState({ teams: 0, aktionen: 0 });
+  const [counts, setCounts] = useState({ teams: 0, actions: 0 });
 
   useEffect(() => {
     fetch("/api/districts")
@@ -28,7 +28,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
       .then((data) => {
         const wk = data.find((w) => w.id === id);
         if (wk) {
-          setForm({ name: wk.name, nummer: String(wk.nummer) });
+          setForm({ name: wk.name, nummer: String(wk.number) });
           setCounts(wk._count);
         }
         setFetchLoading(false);
@@ -96,7 +96,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
 
           <div className="text-sm text-gray-600 border-t-ui border-line pt-3">
             <span className="mr-4">👥 {counts.teams} Teams</span>
-            <span>📋 {counts.aktionen} Aktionen</span>
+            <span>📋 {counts.actions} Aktionen</span>
           </div>
 
           {error && (

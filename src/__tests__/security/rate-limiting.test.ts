@@ -5,17 +5,17 @@
  * und Spam-Angriffen geschützt ist.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 const mockPrisma = {
-  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
-  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
+  signup: mockModel("signup", "findMany", "create", "count"),
   user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
-  wahlkreis: mockModel("wahlkreis", "findMany"),
-};
+  district: mockModel("district", "findMany"),
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -52,13 +52,13 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     // Mock: Aktion existiert und ist aktiv
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      status: "AKTIV",
-      maxTeilnehmer: null,
-      _count: { anmeldungen: 0 },
+      status: "ACTIVE",
+      maxParticipants: null,
+      _count: { signups: 0 },
     });
-    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
     const testIp = "192.168.1.100";
 
@@ -81,13 +81,13 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
   it("Unterschiedliche IPs werden unabhängig limitiert", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    mockPrisma.aktion.findUnique.mockResolvedValue({
+    mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
-      status: "AKTIV",
-      maxTeilnehmer: null,
-      _count: { anmeldungen: 0 },
+      status: "ACTIVE",
+      maxParticipants: null,
+      _count: { signups: 0 },
     });
-    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
     // 10 Anfragen von IP A
     for (let i = 0; i < 10; i++) {
@@ -127,6 +127,6 @@ describe("Honeypot-Schutz gegen Spam-Bots", () => {
     expect(res.status).toBe(200); // Akzeptiert, aber...
 
     // ...es wurde NICHTS in die Datenbank geschrieben
-    expect(mockPrisma.anmeldung.create).not.toHaveBeenCalled();
+    expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

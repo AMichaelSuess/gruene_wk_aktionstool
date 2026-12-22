@@ -41,14 +41,14 @@ async function versenden() {
   const dayAfterBerlinStart = new Date(Date.UTC(berlinYear, berlinMonth, berlinDay + 2));
 
   // Find all registrations for active actions happening tomorrow
-  const anmeldungen = await prisma.anmeldung.findMany({
+  const anmeldungen = await prisma.signup.findMany({
     where: {
-      aktion: {
-        datum: { gte: tomorrowBerlinStart, lt: dayAfterBerlinStart },
-        status: { in: ["AKTIV", "GEAENDERT"] },
+      action: {
+        date: { gte: tomorrowBerlinStart, lt: dayAfterBerlinStart },
+        status: { in: ["ACTIVE", "CHANGED"] },
       },
     },
-    include: { aktion: true },
+    include: { action: true },
   });
 
   if (anmeldungen.length === 0) {
@@ -76,22 +76,22 @@ async function versenden() {
   >();
 
   for (const anmeldung of anmeldungen) {
-    const { email, vorname, cancelToken, aktion } = anmeldung;
+    const { email, firstName: vorname, cancelToken, action: aktion } = anmeldung;
 
     if (!byEmail.has(email)) {
       byEmail.set(email, { vorname, aktionen: [] });
     }
 
     byEmail.get(email)!.aktionen.push({
-      titel: aktion.titel,
-      beschreibung: aktion.beschreibung,
-      datum: aktion.datum,
-      startzeit: aktion.startzeit,
-      endzeit: aktion.endzeit,
-      adresse: aktion.adresse,
-      ansprechpersonName: aktion.ansprechpersonName,
-      ansprechpersonEmail: aktion.ansprechpersonEmail,
-      ansprechpersonTelefon: aktion.ansprechpersonTelefon,
+      titel: aktion.title,
+      beschreibung: aktion.description,
+      datum: aktion.date,
+      startzeit: aktion.startTime,
+      endzeit: aktion.endTime,
+      adresse: aktion.address,
+      ansprechpersonName: aktion.contactName,
+      ansprechpersonEmail: aktion.contactEmail,
+      ansprechpersonTelefon: aktion.contactPhone,
       cancelToken,
     });
   }
@@ -103,7 +103,7 @@ async function versenden() {
 
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
-  const bereits = await bereitsBenachrichtigt("ERINNERUNG");
+  const bereits = await bereitsBenachrichtigt("REMINDER");
   let emailsSent = 0;
   let first = true;
 
@@ -116,7 +116,7 @@ async function versenden() {
       to: email,
       subject: emailData.subject,
       html: emailData.html,
-      typ: "ERINNERUNG",
+      typ: "REMINDER",
     });
     emailsSent++;
   }

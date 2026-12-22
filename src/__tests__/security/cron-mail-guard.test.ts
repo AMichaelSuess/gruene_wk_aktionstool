@@ -6,14 +6,14 @@
  *   erneuten Lauf keine zweite
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { NextRequest } from "next/server";
 
 const mockPrisma = {
-  anmeldung: mockModel("anmeldung", "findMany"),
-  aktion: mockModel("aktion", "findMany"),
+  signup: mockModel("signup", "findMany"),
+  action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "findMany"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const sendEmail = vi.fn(async () => true);
@@ -34,19 +34,19 @@ function cronRequest(name: string) {
 
 const ANMELDUNG = (email: string) => ({
   email,
-  vorname: "Max",
+  firstName: "Max",
   cancelToken: "t",
-  aktion: {
-    titel: "Infostand",
-    datum: new Date(),
-    startzeit: "10:00",
-    endzeit: "12:00",
-    adresse: "A",
-    ansprechpersonName: "Lara",
-    ansprechpersonEmail: "lara@test.de",
-    ansprechpersonTelefon: "030",
+  action: {
+    title: "Infostand",
+    date: new Date(),
+    startTime: "10:00",
+    endTime: "12:00",
+    address: "A",
+    contactName: "Lara",
+    contactEmail: "lara@test.de",
+    contactPhone: "030",
   },
-});
+}) satisfies MockRow<"signup">;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,8 +56,8 @@ beforeEach(() => {
 
 describe("send-erinnerungen", () => {
   it("überspringt Empfänger, die in den letzten 12 h schon erinnert wurden", async () => {
-    mockPrisma.anmeldung.findMany.mockResolvedValue([ANMELDUNG("schon@test.de")]);
-    mockPrisma.emailLog.findMany.mockResolvedValue([{ empfaengerEmail: "schon@test.de" }]);
+    mockPrisma.signup.findMany.mockResolvedValue([ANMELDUNG("schon@test.de")]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([{ recipientEmail: "schon@test.de" }]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
     const res = await POST(cronRequest("send-erinnerungen"));
@@ -65,11 +65,11 @@ describe("send-erinnerungen", () => {
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
     const { where } = mockPrisma.emailLog.findMany.mock.calls[0][0];
-    expect(where).toMatchObject({ typ: "ERINNERUNG", status: "GESENDET" });
+    expect(where).toMatchObject({ type: "REMINDER", status: "GESENDET" });
   });
 
   it("sendet an Empfänger ohne heutige Erinnerung", async () => {
-    mockPrisma.anmeldung.findMany.mockResolvedValue([ANMELDUNG("neu@test.de")]);
+    mockPrisma.signup.findMany.mockResolvedValue([ANMELDUNG("neu@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
@@ -80,7 +80,7 @@ describe("send-erinnerungen", () => {
 
   it("zweiter Start während eines laufenden Laufs → 409", async () => {
     let release!: (v: []) => void;
-    mockPrisma.anmeldung.findMany.mockReturnValue(new Promise((r) => (release = r)));
+    mockPrisma.signup.findMany.mockReturnValue(new Promise((r) => (release = r)));
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
     const first = POST(cronRequest("send-erinnerungen"));
@@ -91,19 +91,19 @@ describe("send-erinnerungen", () => {
     expect((await first).status).toBe(200);
 
     // nach Ende des Laufs ist ein neuer Start wieder möglich
-    mockPrisma.anmeldung.findMany.mockResolvedValue([]);
+    mockPrisma.signup.findMany.mockResolvedValue([]);
     expect((await POST(cronRequest("send-erinnerungen"))).status).toBe(200);
   });
 });
 
 describe("daily-summary", () => {
   it("überspringt Ansprechpersonen, die heute schon eine Übersicht bekommen haben", async () => {
-    mockPrisma.anmeldung.findMany.mockResolvedValue([
-      { ...ANMELDUNG("max@test.de"), aktionId: "a1", nachname: "Muster", telefon: null, signalName: null },
+    mockPrisma.signup.findMany.mockResolvedValue([
+      { ...ANMELDUNG("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
     ]);
-    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
     mockPrisma.emailLog.findMany.mockImplementation(async ({ where }) =>
-      where?.typ === "TAEGLICHE_UEBERSICHT" ? [{ empfaengerEmail: "lara@test.de" }] : []
+      where?.type === "DAILY_SUMMARY" ? [{ recipientEmail: "lara@test.de" }] : []
     );
 
     const { POST } = await import("@/app/api/cron/daily-summary/route");

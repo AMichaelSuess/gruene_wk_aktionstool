@@ -67,20 +67,20 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
       setWahlkreise(wk);
       setTeams(tm);
       setTeamIds((aktion.teams ?? []).map((t) => t.id));
-      setBisherigesDatum(aktion.datum.split("T")[0]);
+      setBisherigesDatum(aktion.date.split("T")[0]);
       setForm({
-        titel: aktion.titel,
-        beschreibung: aktion.beschreibung ?? "",
-        datum: aktion.datum.split("T")[0],
-        startzeit: aktion.startzeit,
-        endzeit: aktion.endzeit,
-        adresse: aktion.adresse,
-        wahlkreisId: aktion.wahlkreisId ?? ALLE_WAHLKREISE_WERT,
-        kategorie: aktion.kategorie ?? "",
-        ansprechpersonName: aktion.ansprechpersonName,
-        ansprechpersonEmail: "ansprechpersonEmail" in aktion ? aktion.ansprechpersonEmail : "",
-        ansprechpersonTelefon: "ansprechpersonTelefon" in aktion ? aktion.ansprechpersonTelefon : "",
-        maxTeilnehmer: aktion.maxTeilnehmer?.toString() || "",
+        titel: aktion.title,
+        beschreibung: aktion.description ?? "",
+        datum: aktion.date.split("T")[0],
+        startzeit: aktion.startTime,
+        endzeit: aktion.endTime,
+        adresse: aktion.address,
+        wahlkreisId: aktion.districtId ?? ALLE_WAHLKREISE_WERT,
+        kategorie: aktion.category ?? "",
+        ansprechpersonName: aktion.contactName,
+        ansprechpersonEmail: "contactEmail" in aktion ? aktion.contactEmail : "",
+        ansprechpersonTelefon: "contactPhone" in aktion ? aktion.contactPhone : "",
+        maxTeilnehmer: aktion.maxParticipants?.toString() || "",
       });
       setLoading(false);
     });

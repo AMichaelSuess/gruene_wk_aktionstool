@@ -40,18 +40,18 @@ L.Marker.prototype.options.icon = theme.mapMarker ? themedIcon(theme.mapMarker) 
 interface AktionMapProps {
   aktionen: {
     id: string;
-    titel: string;
-    datum: string;
-    startzeit: string;
-    endzeit: string;
-    adresse: string;
+    title: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    address: string;
     latitude: number | null;
     longitude: number | null;
-    wahlkreis: { nummer: number; name: string } | null;
-    kategorie: string;
-    ansprechpersonName: string;
-    _count: { anmeldungen: number };
-    maxTeilnehmer: number | null;
+    district: { number: number; name: string } | null;
+    category: string;
+    contactName: string;
+    _count: { signups: number };
+    maxParticipants: number | null;
   }[];
   onSelect: (id: string) => void;
 }
@@ -140,23 +140,23 @@ export default function AktionMap({ aktionen, onSelect }: AktionMapProps) {
           >
             <Popup>
               <div className="min-w-[200px]">
-                <h3 className="font-bold text-primary mb-1">{aktion.titel}</h3>
+                <h3 className="font-bold text-primary mb-1">{aktion.title}</h3>
                 <p className="text-sm text-gray-600">
-                  📅 {format(new Date(aktion.datum), "d. MMMM yyyy", { locale: de })}
+                  📅 {format(new Date(aktion.date), "d. MMMM yyyy", { locale: de })}
                 </p>
                 <p className="text-sm text-gray-600">
-                  🕐 {aktion.startzeit} – {aktion.endzeit} Uhr
+                  🕐 {aktion.startTime} – {aktion.endTime} Uhr
                 </p>
-                <p className="text-sm text-gray-600">📍 {aktion.adresse}</p>
+                <p className="text-sm text-gray-600">📍 {aktion.address}</p>
                 <p className="text-sm text-gray-600">
-                  {aktion.wahlkreis
-                    ? `${WAHLKREIS_LABEL_SHORT} ${WAHLKREIS_NUMMERN_ANZEIGEN ? aktion.wahlkreis.nummer : aktion.wahlkreis.name}`
+                  {aktion.district
+                    ? `${WAHLKREIS_LABEL_SHORT} ${WAHLKREIS_NUMMERN_ANZEIGEN ? aktion.district.number : aktion.district.name}`
                     : ALLE_WAHLKREISE_LABEL}{" "}
-                  · 👤 {aktion.ansprechpersonName}
+                  · 👤 {aktion.contactName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  {aktion._count.anmeldungen} Anmeldung{aktion._count.anmeldungen !== 1 ? "en" : ""}
-                  {aktion.maxTeilnehmer ? ` / ${aktion.maxTeilnehmer}` : ""}
+                  {aktion._count.signups} Anmeldung{aktion._count.signups !== 1 ? "en" : ""}
+                  {aktion.maxParticipants ? ` / ${aktion.maxParticipants}` : ""}
                 </p>
                 <button
                   onClick={() => onSelect(aktion.id)}

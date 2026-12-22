@@ -19,7 +19,7 @@ export async function GET(
   }
 
   const { id } = await params;
-  const aktion = await prisma.aktion.findUnique({ where: { id }, select: KALENDER_SELECT });
+  const aktion = await prisma.action.findUnique({ where: { id }, select: KALENDER_SELECT });
   if (!aktion) {
     return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
   }

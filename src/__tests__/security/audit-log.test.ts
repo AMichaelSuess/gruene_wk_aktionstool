@@ -7,15 +7,15 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION, createJsonRequest } from "./helpers";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  anmeldung: mockModel("anmeldung", "findMany"),
+  signup: mockModel("signup", "findMany"),
   user: mockModel("user", "update", "delete", "findUnique"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/excel", () => ({
   createAnmeldungenExcel: vi.fn(async () => new ArrayBuffer(0)),
@@ -44,20 +44,20 @@ afterEach(() => {
 describe("Audit-Protokoll", () => {
   it("Export von Anmeldungen → eine Zeile mit Anzahl, ohne E-Mail-Adressen oder Namen", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.anmeldung.findMany.mockResolvedValue([
+    mockPrisma.signup.findMany.mockResolvedValue([
       {
-        vorname: "Max",
-        nachname: "Muster",
+        firstName: "Max",
+        lastName: "Muster",
         email: "max@test.de",
-        telefon: "0171234",
+        phone: "0171234",
         signalName: null,
-        aktion: {
-          titel: "T",
-          datum: new Date("2099-01-01"),
-          adresse: "A",
-          startzeit: "10:00",
-          endzeit: "12:00",
-          ansprechpersonName: "Lara",
+        action: {
+          title: "T",
+          date: new Date("2099-01-01"),
+          address: "A",
+          startTime: "10:00",
+          endTime: "12:00",
+          contactName: "Lara",
         },
       },
     ]);
@@ -114,7 +114,7 @@ describe("Audit-Protokoll", () => {
 
   it("Account löschen → Zeile USER_GELOESCHT", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-9", _count: { aktionen: 0 } });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-9", _count: { actions: 0 } });
     mockPrisma.user.delete.mockResolvedValue({});
 
     const { DELETE } = await import("@/app/api/users/[id]/route");

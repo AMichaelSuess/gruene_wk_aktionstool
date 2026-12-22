@@ -28,16 +28,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Ungültiger Abmelde-Link" }, { status: 400 });
     }
 
-    const anmeldung = await prisma.anmeldung.findUnique({
+    const anmeldung = await prisma.signup.findUnique({
       where: { cancelToken: parsed.data.token },
-      select: { aktion: { select: { titel: true, datum: true, startzeit: true } } },
+      select: { action: { select: { title: true, date: true, startTime: true } } },
     });
 
     if (!anmeldung) {
       return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });
     }
 
-    return NextResponse.json(anmeldung.aktion);
+    return NextResponse.json(anmeldung.action);
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
       return NextResponse.json({ error: "Anfrage zu groß" }, { status: 413 });

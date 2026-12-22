@@ -3,6 +3,7 @@ import { parseKategorie } from "@/lib/kategorien";
 import { districtConfig } from "@/lib/district-config";
 import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
 import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
+import type { ActionStatus } from "@prisma/client";
 
 function kategorieEmoji(kategorie?: string): string {
   switch (kategorie) {
@@ -254,11 +255,18 @@ export interface AktionExport {
   wahlkreis: string;
   kategorie: string;
   teams: string;
-  status: string;
+  status: ActionStatus;
   anmeldungen: number;
   maxTeilnehmer?: number | null;
   ansprechpersonName: string;
 }
+
+// The export shows the status as it always has: German, upper case
+const STATUS_LABELS: Record<ActionStatus, string> = {
+  ACTIVE: "AKTIV",
+  CANCELLED: "ABGESAGT",
+  CHANGED: "GEAENDERT",
+};
 
 export async function createAktionenExcel(aktionen: AktionExport[]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
@@ -290,7 +298,7 @@ export async function createAktionenExcel(aktionen: AktionExport[]): Promise<Buf
       wahlkreis: a.wahlkreis,
       kategorie: a.kategorie,
       teams: a.teams,
-      status: a.status,
+      status: STATUS_LABELS[a.status],
       anmeldungen: a.anmeldungen,
       maxTeilnehmer: a.maxTeilnehmer ?? "",
     });

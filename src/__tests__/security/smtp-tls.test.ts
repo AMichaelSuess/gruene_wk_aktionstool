@@ -5,13 +5,13 @@
  * unterdrücken und SMTP-Passwort sowie Mail-Inhalte mitlesen.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockClient } from "../prisma-mock";
 
 const createTransport = vi.fn(() => ({ sendMail: vi.fn() }));
 vi.mock("nodemailer", () => ({ default: { createTransport } }));
 const mockPrisma = {
   emailLog: mockModel("emailLog", "create"),
-};
+} satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 beforeEach(() => {
