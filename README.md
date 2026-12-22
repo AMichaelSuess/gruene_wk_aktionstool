@@ -81,8 +81,10 @@ Diese Testkonten legt nur der Seed an. **Den Seed nie auf einer Produktionsdaten
 Weitere Befehle:
 
 ```bash
+npm run check                 # Typprüfung, Lint (ohne Warnungen) und Vitest
 npm test                      # Vitest
 npm run e2e                   # Playwright (eigene Datenbank, Port 3300)
+npm run typecheck
 npm run lint
 npx prisma migrate reset      # Datenbank zurücksetzen und neu befüllen
 npx prisma studio             # Datenbank-Browser

@@ -15,7 +15,9 @@ This fork runs natively (no DDEV): Node.js 24 via nvm (`.nvmrc`) and a shared lo
 ```bash
 npm run dev -- -p 3200                        # Start Next.js dev server (VS Code task "Dev: Next.js" auto-starts it)
 npm run build                                 # Production build
-npm run lint                                  # ESLint
+npm run check                                 # typecheck + lint + vitest: run after every change
+npm run typecheck                             # tsc --noEmit (vitest does not type-check)
+npm run lint                                  # ESLint, fails on any warning
 npm test                                      # Run all tests (vitest)
 npm run e2e                                   # End-to-end tests (Playwright, own DB and port 3300)
 npx prisma migrate dev --name <n>             # Create migration
