@@ -1,0 +1,8 @@
+GET /api/actions/import-template
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="aktionen-vorlage.xlsx"
+
+## Sheet "Aktionen"
+1: Titel | Beschreibung | Datum | Startzeit | Endzeit | Adresse | Wahlkreis | Kategorie | Ansprechperson Name | Ansprechperson E-Mail | Ansprechperson Telefon | Max. Teilnehmer | Teams
+2: Infostand Alexanderplatz |  | <DATE> | 10:00 | 13:00 | Alexanderplatz 1, 10178 Berlin | 1 | Infostand | Max Mustermann | max@example.com | 030 1234567 |  | 

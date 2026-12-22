@@ -1,0 +1,18 @@
+GET /api/actions/export?format=xlsx
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="aktionen.xlsx"
+
+## Sheet "Aktionen"
+1: Titel | Beschreibung | Datum | Startzeit | Endzeit | Adresse | Wahlkreis | Kategorie | Teams | Status | Anmeldungen | Max. Teilnehmer
+2: Infostand Alexanderplatz |  | <DATE> | 10:00 | 13:00 | Alexanderplatz 1, 10178 Berlin | 1: Charité, Oranienburger Tor, Zionskirchplatz | Sonstiges | Team Mitte | AKTIV | 0 | 8
+3: Haustürwahlkampf Moabit |  | <DATE> | 15:00 | 18:00 | Turmstraße 75, 10551 Berlin | 2: Alexanderplatz, Engelbecken, Leipziger Platz | Haustür | Team Mitte | AKTIV | 0 | 
+4: Plakate kleben Wedding |  | <DATE> | 09:00 | 12:00 | Müllerstraße 56, 13349 Berlin | 4: Nördliches Moabit, Westhafen | Sonstiges | Team Mitte | AKTIV | 0 | 5
+5: E2E Infostand am Markt | Wir sprechen Leute am Stand an.
+Flyer liegen bereit. | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Infostand | Team Mitte | AKTIV | 0 | 10
+6: E2E Haustür Abmeldung |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Haustür | Team Mitte | AKTIV | 1 | 10
+7: E2E Flyern zum Bearbeiten |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Flyern | Team Mitte | AKTIV | 0 | 10
+8: E2E Plakatieren mit Anmeldung |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Plakatieren | Team Mitte | AKTIV | 1 | 10
+9: E2E Infostand zum Absagen |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Infostand | Team Mitte | AKTIV | 0 | 10
+10: E2E Aktion zum Löschen |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Sonstiges | Team Mitte | AKTIV | 0 | 10
+11: E2E Haustür ohne freie Plätze |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Haustür | Team Mitte | AKTIV | 1 | 1

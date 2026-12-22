@@ -1,0 +1,165 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Angemeldet als Expert*in
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Aktionen" [level=1]
+  - link "Excel exportieren":
+    - /url: /api/actions/export?format=xlsx&hidePast=true
+    - button "Excel exportieren"
+  - link "Signal-Text":
+    - /url: /api/actions/export?format=txt&hidePast=true
+    - button "Signal-Text"
+  - link "Neue Aktion":
+    - /url: /manage/actions/new
+    - button "Neue Aktion"
+  - heading "Filter" [level=2]
+  - group "Zeitraum":
+    - text: Zeitraum
+    - button "Alle" [pressed]
+    - button "Heute"
+    - button "Morgen"
+    - button "Diese Woche"
+  - group "Art":
+    - text: Art
+    - button "Alle" [pressed]
+    - button "Haustür"
+    - button "Flyern"
+    - button "Infostand"
+    - button "Plakatieren"
+    - button "Diskussion"
+    - button "Sonstiges"
+  - group "Ausblenden":
+    - text: Ausblenden
+    - checkbox "Abgesagte"
+    - text: Abgesagte
+    - checkbox "Vergangene (älter als 1 Tag)" [checked]
+    - text: Vergangene (älter als 1 Tag)
+    - checkbox "Von anderen angelegte"
+    - text: Von anderen angelegte
+  - checkbox "Alle auswählen"
+  - text: Alle auswählen
+  - checkbox "E2E Infostand am Markt auswählen"
+  - heading "E2E Infostand am Markt" [level=3]
+  - text: Aktiv Infostand
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-oeffentlich/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-oeffentlich
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Haustür Abmeldung auswählen"
+  - heading "E2E Haustür Abmeldung" [level=3]
+  - text: Aktiv Haustür
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-abmelden/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-abmelden
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Flyern zum Bearbeiten auswählen"
+  - heading "E2E Flyern zum Bearbeiten" [level=3]
+  - text: Aktiv Flyern
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-bearbeiten/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-bearbeiten
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Plakatieren mit Anmeldung auswählen"
+  - heading "E2E Plakatieren mit Anmeldung" [level=3]
+  - text: Aktiv Plakatieren
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-anmeldung-loeschen/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-anmeldung-loeschen
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Infostand zum Absagen auswählen"
+  - heading "E2E Infostand zum Absagen" [level=3]
+  - text: Aktiv Infostand
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-absagen/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-absagen
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Aktion zum Löschen auswählen"
+  - heading "E2E Aktion zum Löschen" [level=3]
+  - text: Aktiv Sonstiges
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 Anmeldungen / 10 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-loeschen/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-loeschen
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+  - checkbox "E2E Haustür ohne freie Plätze auswählen"
+  - heading "E2E Haustür ohne freie Plätze" [level=3]
+  - text: Aktiv Haustür
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 Anmeldungen / 1 Plätze
+  - link "Anmeldungen":
+    - /url: /manage/actions/e2e-aktion-voll/signups
+    - button "Anmeldungen"
+  - link "Bearbeiten":
+    - /url: /manage/actions/e2e-aktion-voll
+    - button "Bearbeiten"
+  - button "Link teilen"
+  - button "Absagen"
+- region "Benachrichtigungen alt+T"
+- alert

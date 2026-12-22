@@ -1,0 +1,33 @@
+GET /api/statistics/export
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="auswertung.xlsx"
+
+## Sheet "Zusammenfassung"
+1: Kennzahl | Wert
+2: Aktionen gesamt | 10
+3: Anmeldungen gesamt | 3
+4: Bevorstehende Veranstaltungen | 7
+5: Vergangene Veranstaltungen | 3
+6: Abgesagte Veranstaltungen | 0
+
+## Sheet "Anmeldungen nach Wahlkreis"
+1: Nr. | Wahlkreis | Anmeldungen
+2: 1 | Charité, Oranienburger Tor, Zionskirchplatz | 3
+3: 2 | Alexanderplatz, Engelbecken, Leipziger Platz | 0
+4: 3 | Südliches Moabit, Hansaviertel, Großer Tiergarten | 0
+5: 4 | Nördliches Moabit, Westhafen | 0
+6: 5 | Schillerpark, Rehberge | 0
+7: 6 | Soldiner Straße, an der Panke entlang | 0
+8: 7 | Humboldthain, Nettelbeckplatz | 0
+
+## Sheet "Nach Team"
+1: Team | Stände | Anmeldungen
+2: Team Mitte | 10 | 3
+3: Bezirksteam BVV | 0 | 0
+
+## Sheet "Nach Kalenderwoche"
+1: KW | Jahr | Stände | Anmeldungen
+2: <WEEK> | <YEAR> | 2 | 0
+3: <WEEK> | <YEAR> | 1 | 0
+4: <WEEK> | <YEAR> | 7 | 3

@@ -1,0 +1,45 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Neues Team" [level=1]
+  - heading "Team anlegen" [level=3]
+  - text: Teamname
+  - textbox "Teamname"
+  - text: Wahlkreis (optional)
+  - combobox "Wahlkreis (optional)":
+    - option "– Bezirksweit –" [selected]
+    - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz"'
+    - 'option "2: Alexanderplatz, Engelbecken, Leipziger Platz"'
+    - 'option "3: Südliches Moabit, Hansaviertel, Großer Tiergarten"'
+    - 'option "4: Nördliches Moabit, Westhafen"'
+    - 'option "5: Schillerpark, Rehberge"'
+    - 'option "6: Soldiner Straße, an der Panke entlang"'
+    - 'option "7: Humboldthain, Nettelbeckplatz"'
+  - button "Erstellen"
+  - button "Abbrechen"
+- region "Benachrichtigungen alt+T"
+- alert

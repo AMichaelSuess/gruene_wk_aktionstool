@@ -1,0 +1,123 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+- main:
+  - heading "Datenschutzerklärung" [level=1]
+  - heading "Verantwortliche Stelle" [level=2]
+  - paragraph: "BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte Tegeler Straße 31 13353 Berlin E-Mail: info@gruene-mitte.de"
+  - heading "Datenschutzbeauftragte*r" [level=2]
+  - paragraph: "Den Datenschutzbeauftragten für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte erreichst du unter:"
+  - paragraph:
+    - text: "SCO-CON:SULT Hauptstraße 27 53604 Bad Honnef E-Mail:"
+    - link "datenschutz@gruene-berlin.de":
+      - /url: mailto:datenschutz@gruene-berlin.de
+    - text: "Tel.: 02224/988290"
+  - heading "Erhobene Daten und Zweck der Verarbeitung" [level=2]
+  - paragraph: "Bei der Anmeldung zu Wahlkampfaktionen werden folgende personenbezogene Daten erhoben und ausschließlich zur Koordination dieser Aktionen genutzt:"
+  - list:
+    - listitem: Vorname und Nachname
+    - listitem: E-Mail-Adresse
+    - listitem: "Telefonnummer (alternativ: Signal-Nutzername)"
+    - listitem: Signal-Name (optional)
+  - paragraph: "Die Daten werden konkret verwendet für:"
+  - list:
+    - listitem: Bestätigung und Erinnerung der Anmeldung per E-Mail
+    - listitem: Benachrichtigung bei Änderungen oder Absagen von Aktionen
+    - listitem: Koordination der Aktionen durch die zuständigen Ansprechpersonen
+  - heading "Rechtsgrundlage" [level=2]
+  - paragraph: Die Verarbeitung erfolgt auf Grundlage deiner Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO, die du durch das Setzen des Häkchens im Anmeldeformular erteilst.
+  - paragraph:
+    - text: Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen – formlos per E-Mail an
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+    - text: oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
+  - heading "Empfänger und Auftragsverarbeiter" [level=2]
+  - paragraph: "Deine Daten werden nicht an Dritte verkauft oder zu anderen Zwecken weitergegeben. Zur technischen Bereitstellung dieser Plattform setzen wir folgende Dienstleister als Auftragsverarbeiter ein, mit denen Auftragsverarbeitungsverträge gemäß Art. 28 DSGVO geschlossen wurden:"
+  - paragraph: Hosting
+  - paragraph:
+    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Serverstandort: Deutschland"
+    - link "https://www.hetzner.com/de/legal/privacy-policy":
+      - /url: https://www.hetzner.com/de/legal/privacy-policy
+  - paragraph: E-Mail-Versand
+  - paragraph:
+    - text: Verdigado eG
+    - link "https://www.verdigado.com/datenschutz":
+      - /url: https://www.verdigado.com/datenschutz
+  - heading "Kartendarstellung" [level=2]
+  - paragraph: Auf der Startseite zeigen wir die Orte der Aktionen auf einer Karte. Die Kartenbilder lädt dein Browser direkt vom Kartendienst FOSSGIS e.V. (OpenStreetMap Deutschland), Server in Deutschland und Finnland. Dabei erhält der Kartendienst deine IP-Adresse, Angaben zu deinem Browser, die Adresse unserer Website und den Zeitpunkt des Abrufs. Ohne diese Übermittlung kann die Karte nicht angezeigt werden. Der Kartendienst setzt keine Cookies.
+  - paragraph: "Rechtsgrundlage ist unser berechtigtes Interesse, die Orte der Aktionen anschaulich darzustellen (Art. 6 Abs. 1 lit. f DSGVO). Für die Verarbeitung beim Kartendienst ist dieser selbst verantwortlich. Näheres in seiner Datenschutzerklärung:"
+  - paragraph:
+    - link "https://www.fossgis.de/datenschutzerklärung/":
+      - /url: https://www.fossgis.de/datenschutzerklärung/
+  - heading "Kalendereintrag" [level=2]
+  - paragraph: Nach der Anmeldung und in der Bestätigungs-E-Mail bieten wir dir an, eine Aktion in deinen Kalender einzutragen. Die Kalenderdatei (Endung .ics) erstellt unser Server. Sie enthält nur Angaben zur Aktion (Titel, Beschreibung, Zeit, Ort; in der E-Mail zusätzlich die Kontaktdaten der Ansprechperson), keine Angaben zu dir. Dabei wird nichts an Dritte übermittelt.
+  - paragraph:
+    - text: "Wenn du auf „Google Kalender“ tippst, öffnet dein Browser die Seite von Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) und übergibt ihr Titel, Beschreibung, Zeit und Ort der Aktion. Name und E-Mail-Adresse geben wir nicht weiter. Google erhält dabei aber deine IP-Adresse und kann den Termin deinem Google-Konto zuordnen; Daten können dabei auch in die USA übermittelt werden. Das geschieht nur, wenn du diesen Knopf selbst nutzt. Für die Verarbeitung bei Google ist Google verantwortlich:"
+    - link "https://policies.google.com/privacy":
+      - /url: https://policies.google.com/privacy
+  - heading "Übermittlung in Drittländer" [level=2]
+  - paragraph: Eine Übermittlung deiner Daten in Länder außerhalb der Europäischen Union oder des Europäischen Wirtschaftsraums findet durch uns nicht statt. Nur wenn du selbst den Knopf „Google Kalender“ nutzt, kann Google Daten in die USA übermitteln (siehe „Kalendereintrag“).
+  - heading "Speicherdauer und Löschung" [level=2]
+  - paragraph:
+    - text: Deine Anmeldedaten (Vorname, Nachname, E-Mail-Adresse, Telefonnummer, Signal-Name) werden
+    - strong: 72 Stunden nach Ende der jeweiligen Aktion automatisch gelöscht
+    - text: . Anschließend werden ausschließlich anonymisierte Gesamtzahlen (Anzahl der Anmeldungen pro Aktion) zu statistischen Zwecken gespeichert. Aus diesen Zahlen ist kein Rückschluss auf einzelne Personen möglich.
+  - paragraph:
+    - text: Zu jeder E-Mail, die wir verschicken, speichern wir ein kurzes Versandprotokoll (E-Mail-Adresse, Art der Nachricht, Zeitpunkt; bei einer Abmeldung auch deinen Namen). Diese Versandprotokolle werden
+    - strong: nach 7 Tagen automatisch gelöscht
+    - text: .
+  - paragraph: Nutzer-Accounts der Expert*innen und Administrator*innen sowie Team-Zuordnungen werden spätestens am <DATE> gelöscht.
+  - heading "Automatisierte Entscheidungsfindung" [level=2]
+  - paragraph: Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO statt.
+  - heading "Cookies" [level=2]
+  - paragraph: Diese Website verwendet keine Tracking-Cookies. Wenn du dich nur für Aktionen anmeldest, setzen wir überhaupt keine Cookies.
+  - paragraph: "Nur beim Login von Expert*innen und Administrator*innen setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Es gilt 24 Stunden ab der letzten Nutzung, eine Sitzung endet spätestens 7 Tage nach dem Login. Beim Abmelden wird es gelöscht. Im internen Bereich merkt sich dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese Angaben werden nicht an uns übertragen."
+  - heading "Deine Rechte" [level=2]
+  - paragraph: "Dir stehen gegenüber der verantwortlichen Stelle folgende Rechte zu:"
+  - list:
+    - listitem: Auskunft (Art. 15 DSGVO)
+    - listitem: Berichtigung (Art. 16 DSGVO)
+    - listitem: Löschung (Art. 17 DSGVO)
+    - listitem: Einschränkung der Verarbeitung (Art. 18 DSGVO)
+    - listitem: Datenübertragbarkeit (Art. 20 DSGVO)
+    - listitem: Widerruf der Einwilligung (Art. 7 Abs. 3 DSGVO)
+    - listitem: Selbstabmeldung über den Link in der Bestätigungs-E-Mail
+    - listitem: Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO)
+  - paragraph:
+    - text: "Zur Ausübung deiner Rechte wende dich an:"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+  - heading "Zuständige Aufsichtsbehörde" [level=2]
+  - paragraph: "Du hast das Recht, dich bei der zuständigen Datenschutzaufsichtsbehörde zu beschweren:"
+  - paragraph:
+    - text: "Berliner Beauftragte für Datenschutz und Informationsfreiheit Alt-Moabit 59–61 10555 Berlin Telefon: 030 / 138 89-0 E-Mail:"
+    - link "mailbox@datenschutz-berlin.de":
+      - /url: mailto:mailbox@datenschutz-berlin.de
+    - link "https://www.datenschutz-berlin.de":
+      - /url: https://www.datenschutz-berlin.de
+  - heading "Kontakt bei Datenschutzfragen" [level=2]
+  - paragraph:
+    - text: "Bei Fragen zum Datenschutz wende dich an:"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+  - paragraph: "BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte · Stand: <MONTH>"
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Login":
+    - /url: /login
+  - link "Datenschutz":
+    - /url: /privacy
+  - link "Impressum":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

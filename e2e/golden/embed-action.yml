@@ -1,0 +1,21 @@
+- heading "Anmeldung E2E Infostand am Markt" [level=2]
+- paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+- text: Vorname Pflichtfeld
+- textbox "Vorname Pflichtfeld"
+- text: Nachname Pflichtfeld
+- textbox "Nachname Pflichtfeld"
+- text: E-Mail Pflichtfeld
+- textbox "E-Mail Pflichtfeld"
+- paragraph: Bitte gib mindestens eine Telefonnummer ODER einen Signal-Nutzernamen an.
+- text: Telefonnummer Alternativ Signal-Nutzername
+- textbox "Telefonnummer Alternativ Signal-Nutzername"
+- text: Signal-Nutzername Alternativ Telefonnummer
+- textbox "Signal-Nutzername Alternativ Telefonnummer":
+  - /placeholder: z.B. name.123
+- checkbox "Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu. Datenschutzerklärung"
+- text: Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu.
+- link "Datenschutzerklärung":
+  - /url: /privacy
+- paragraph: Pflichtfeld
+- button "Jetzt anmelden"
+- alert

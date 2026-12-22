@@ -1,0 +1,47 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Teams" [level=1]
+  - link "Neues Team":
+    - /url: /manage/teams/new
+    - button "Neues Team"
+  - heading "Bezirksteam BVV" [level=3]
+  - paragraph: Bezirksweit
+  - link "Bearbeiten":
+    - /url: /manage/teams/seed-team-bezirk
+    - button "Bearbeiten"
+  - button "Löschen"
+  - text: 👤 0 Mitglieder 📋 0 Aktionen
+  - heading "Team Mitte" [level=3]
+  - paragraph: "Wahlkreis 1: Charité, Oranienburger Tor, Zionskirchplatz"
+  - link "Bearbeiten":
+    - /url: /manage/teams/seed-team-1
+    - button "Bearbeiten"
+  - button "Löschen"
+  - text: 👤 1 Mitglieder 📋 10 Aktionen
+- region "Benachrichtigungen alt+T"
+- alert

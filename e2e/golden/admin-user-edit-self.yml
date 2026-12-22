@@ -1,0 +1,50 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Benutzer*in bearbeiten" [level=1]
+  - heading "Daten ändern" [level=3]
+  - text: Name
+  - textbox "Name": Admin
+  - text: E-Mail
+  - textbox "E-Mail": admin@gruene-mitte.de
+  - text: Rolle
+  - combobox "Rolle" [disabled]:
+    - option "Expert*in"
+    - option "Admin" [selected]
+  - text: Status
+  - combobox "Status" [disabled]:
+    - option "Aktiv" [selected]
+    - option "Inaktiv"
+  - paragraph: Deine eigene Rolle und deinen Status kann nur eine andere Admin-Person ändern.
+  - text: Teams
+  - paragraph: Admins haben automatisch Zugriff auf alle Teams und Aktionen. Eine Team-Zuordnung ist nicht nötig.
+  - text: Neues Passwort (leer lassen = unverändert)
+  - textbox "Neues Passwort (leer lassen = unverändert)"
+  - button "Speichern"
+  - button "Abbrechen"
+- region "Benachrichtigungen alt+T"
+- alert

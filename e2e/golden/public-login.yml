@@ -1,0 +1,13 @@
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Anmelden" [level=2]
+- text: E-Mail
+- textbox "E-Mail"
+- text: Passwort
+- textbox "Passwort"
+- button "Anmelden"
+- paragraph: Nur für Wahlkampfexpert*innen und Administrator*innen.
+- link "← Zurück zur Übersicht":
+  - /url: /
+- alert

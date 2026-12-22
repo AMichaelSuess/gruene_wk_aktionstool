@@ -1,0 +1,33 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+- main:
+  - heading "Impressum" [level=1]
+  - heading "Angaben gemäß § 5 TMG" [level=2]
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte Tegeler Straße 31 13353 Berlin
+  - heading "Kontakt" [level=2]
+  - paragraph: "E-Mail: info@gruene-mitte.de Website: www.gruene-mitte.de"
+  - heading "Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV" [level=2]
+  - paragraph: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Tegeler Straße 31 13353 Berlin
+  - heading "Haftungsausschluss" [level=2]
+  - paragraph: Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich deren Betreiber verantwortlich.
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Login":
+    - /url: /login
+  - link "Datenschutz":
+    - /url: /privacy
+  - link "Impressum":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

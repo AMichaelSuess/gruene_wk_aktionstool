@@ -1,0 +1,6 @@
+GET /api/signups/export?format=txt&actionId=e2e-aktion-abmelden
+status: 200
+content-type: text/plain; charset=utf-8
+content-disposition: attachment; filename="anmeldungen.txt"
+
+Abmelde Person – Tel: 0170 1111111

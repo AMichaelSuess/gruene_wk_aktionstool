@@ -1,0 +1,65 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Benutzer*innen" [level=1]
+  - link "Neue*r Benutzer*in":
+    - /url: /manage/users/new
+    - button "Neue*r Benutzer*in"
+  - table:
+    - rowgroup:
+      - row "Name E-Mail Rolle Teams Status Aktionen":
+        - columnheader "Name"
+        - columnheader "E-Mail"
+        - columnheader "Rolle"
+        - columnheader "Teams"
+        - columnheader "Status"
+        - columnheader "Aktionen"
+    - rowgroup:
+      - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte Aktiv Bearbeiten Deaktivieren Löschen":
+        - cell "Expert Testperson"
+        - cell "expert@gruene-mitte.de"
+        - cell "Expert*in"
+        - cell "Team Mitte"
+        - cell "Aktiv"
+        - cell "Bearbeiten Deaktivieren Löschen":
+          - link "Bearbeiten":
+            - /url: /manage/users/<ID>
+            - button "Bearbeiten"
+          - button "Deaktivieren"
+          - button "Löschen"
+      - row "Admin admin@gruene-mitte.de Admin Alle Teams Aktiv Bearbeiten":
+        - cell "Admin"
+        - cell "admin@gruene-mitte.de"
+        - cell "Admin"
+        - cell "Alle Teams"
+        - cell "Aktiv"
+        - cell "Bearbeiten":
+          - link "Bearbeiten":
+            - /url: /manage/users/<ID>
+            - button "Bearbeiten"
+- region "Benachrichtigungen alt+T"
+- alert

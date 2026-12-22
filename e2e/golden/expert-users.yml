@@ -1,0 +1,44 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Angemeldet als Expert*in
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Benutzer*innen" [level=1]
+  - text: Die Mitglieder deiner Teams und die Admins.
+  - table:
+    - rowgroup:
+      - row "Name E-Mail Rolle Teams":
+        - columnheader "Name"
+        - columnheader "E-Mail"
+        - columnheader "Rolle"
+        - columnheader "Teams"
+    - rowgroup:
+      - row "Admin admin@gruene-mitte.de Admin Alle Teams":
+        - cell "Admin"
+        - cell "admin@gruene-mitte.de"
+        - cell "Admin"
+        - cell "Alle Teams"
+      - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte":
+        - cell "Expert Testperson"
+        - cell "expert@gruene-mitte.de"
+        - cell "Expert*in"
+        - cell "Team Mitte"
+- region "Benachrichtigungen alt+T"
+- alert

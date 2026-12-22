@@ -1,0 +1,8 @@
+GET /api/signups/export?format=txt
+status: 200
+content-type: text/plain; charset=utf-8
+content-disposition: attachment; filename="anmeldungen.txt"
+
+Volle Liste – Tel: 0170 4444444
+Erika Löschmich – Tel: 0170 2222222
+Abmelde Person – Tel: 0170 1111111

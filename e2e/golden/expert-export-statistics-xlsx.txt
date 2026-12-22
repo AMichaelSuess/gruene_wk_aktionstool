@@ -1,0 +1,6 @@
+GET /api/statistics/export
+status: 401
+content-type: application/json
+content-disposition: 
+
+{"error":"Nicht autorisiert"}

@@ -25,11 +25,17 @@ execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
 
 const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
 
-/** Date (UTC midnight) a number of days from today. */
+/**
+ * Date (UTC midnight) of the E2E actions: day 14 is the Monday of the week
+ * after next, day 20 its Sunday. Keeping all of them in one calendar week
+ * makes the statistics per week the same on every weekday, which the golden
+ * masters (e2e/golden.spec.ts) rely on.
+ */
 function inTagen(tage: number): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
-  d.setUTCDate(d.getUTCDate() + tage);
+  const tageSeitMontag = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - tageSeitMontag + tage);
   return d;
 }
 

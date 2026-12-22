@@ -1,0 +1,41 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Angemeldet als Expert*in
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Mein Konto" [level=1]
+  - heading "Name" [level=3]
+  - text: Name
+  - textbox "Name": Expert Testperson
+  - paragraph:
+    - text: "E-Mail-Adresse (Login):"
+    - strong: expert@gruene-mitte.de
+    - text: Die E-Mail-Adresse kann nur ein Admin ändern.
+  - button "Name speichern"
+  - heading "Passwort ändern" [level=3]
+  - text: Aktuelles Passwort
+  - textbox "Aktuelles Passwort"
+  - text: Neues Passwort mindestens 12 Zeichen
+  - textbox "Neues Passwort mindestens 12 Zeichen"
+  - text: Neues Passwort wiederholen
+  - textbox "Neues Passwort wiederholen"
+  - button "Passwort ändern"
+- region "Benachrichtigungen alt+T"
+- alert

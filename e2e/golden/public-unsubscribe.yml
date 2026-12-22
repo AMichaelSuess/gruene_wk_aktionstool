@@ -1,0 +1,32 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+- main:
+  - paragraph: Von der Aktion abmelden?
+  - paragraph:
+    - strong: E2E Haustür Abmeldung
+    - text: <WEEKDAY>, <DATE>, 10:00 Uhr
+  - paragraph: Bitte klicke auf den Knopf, um dich abzumelden.
+  - button "Jetzt von der Aktion abmelden"
+  - link "Abbrechen":
+    - /url: /
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Login":
+    - /url: /login
+  - link "Datenschutz":
+    - /url: /privacy
+  - link "Impressum":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

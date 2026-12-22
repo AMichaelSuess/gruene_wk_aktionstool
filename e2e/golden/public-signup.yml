@@ -1,0 +1,50 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+- main:
+  - link "← Zurück zur Aktionsübersicht":
+    - /url: /
+  - heading "Anmeldung" [level=1]
+  - paragraph: "Du hast 2 Aktionen ausgewählt:"
+  - text: E2E Infostand am Markt
+  - button "E2E Infostand am Markt entfernen": ×
+  - text: E2E Haustür Abmeldung
+  - button "E2E Haustür Abmeldung entfernen": ×
+  - text: Vorname Pflichtfeld
+  - textbox "Vorname Pflichtfeld"
+  - text: Nachname Pflichtfeld
+  - textbox "Nachname Pflichtfeld"
+  - text: E-Mail Pflichtfeld
+  - textbox "E-Mail Pflichtfeld"
+  - paragraph: Bitte gib mindestens eine Telefonnummer ODER einen Signal-Nutzernamen an.
+  - text: Telefonnummer Alternativ Signal-Nutzername
+  - textbox "Telefonnummer Alternativ Signal-Nutzername"
+  - text: Signal-Nutzername Alternativ Telefonnummer
+  - textbox "Signal-Nutzername Alternativ Telefonnummer":
+    - /placeholder: z.B. name.123
+  - checkbox "Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu. Datenschutzerklärung"
+  - text: Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu.
+  - link "Datenschutzerklärung":
+    - /url: /privacy
+  - paragraph: Pflichtfeld
+  - button "Jetzt anmelden"
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Login":
+    - /url: /login
+  - link "Datenschutz":
+    - /url: /privacy
+  - link "Impressum":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

@@ -1,12 +1,33 @@
 /**
  * Environment of the E2E server and of the test helpers.
  *
- * Starts from the local .env (organisation, theme, secrets), but always
- * points at a separate database and never at a real mail server.
+ * Takes only the database URL from the local .env. Everything else in it
+ * (organisation, theme, districts, legal texts) is blanked, so the app runs
+ * on its built-in defaults (Berlin-Mitte, brutalist theme) on every machine
+ * and the golden masters in e2e/golden.spec.ts don't depend on how this
+ * machine is configured. Always points at a separate database and never at
+ * a real mail server.
  */
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
+import { parseEnv } from "util";
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+const lokaleVariablen: Record<string, string | undefined> = existsSync(".env")
+  ? parseEnv(readFileSync(".env", "utf8"))
+  : {};
+const UEBERNOMMEN = ["DATABASE_URL", "E2E_DATABASE_URL"];
+// Child processes of the E2E server already have them (from e2eEnv)
+for (const name of UEBERNOMMEN) {
+  const wert = lokaleVariablen[name];
+  if (wert !== undefined && process.env[name] === undefined) process.env[name] = wert;
+}
+
+// An empty value hides the .env entry from Next.js (it never overrides a set
+// variable), and every setting treats an empty value as "use the default".
+const ausgeblendet = Object.fromEntries(
+  Object.keys(lokaleVariablen)
+    .filter((name) => !UEBERNOMMEN.includes(name))
+    .map((name) => [name, ""]),
+);
 
 export const E2E_PORT = 3300;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
@@ -31,6 +52,7 @@ if (!new URL(E2E_DATABASE_URL).pathname.endsWith("_e2e")) {
 }
 
 export const e2eEnv: Record<string, string> = {
+  ...ausgeblendet,
   DATABASE_URL: E2E_DATABASE_URL,
   NEXTAUTH_URL: E2E_BASE_URL,
   AUTH_TRUST_HOST: "true",
@@ -45,3 +67,6 @@ export const e2eEnv: Record<string, string> = {
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "e2e-secret-e2e-secret-e2e-secret-e2e",
   CRON_SECRET: process.env.CRON_SECRET || "e2e-cron-secret-e2e-cron-secret-e2e",
 };
+
+// Specs that import app modules (e.g. email templates) see what the server sees
+Object.assign(process.env, e2eEnv);

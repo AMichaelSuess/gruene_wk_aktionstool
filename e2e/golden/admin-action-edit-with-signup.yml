@@ -1,0 +1,82 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Aktion bearbeiten" [level=1]
+  - heading "E2E Haustür Abmeldung" [level=3]
+  - text: Titel
+  - textbox "Titel": E2E Haustür Abmeldung
+  - text: Beschreibung optional, wird öffentlich bei der Aktion angezeigt
+  - textbox "Beschreibung optional, wird öffentlich bei der Aktion angezeigt":
+    - /placeholder: z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?
+  - text: Datum
+  - textbox "Datum": <DATE>
+  - text: Startzeit
+  - textbox "Startzeit": 10:00
+  - text: Endzeit
+  - textbox "Endzeit": 12:00
+  - text: Adresse
+  - textbox "Adresse": Alexanderplatz 1
+  - text: Wahlkreis
+  - combobox "Wahlkreis":
+    - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz" [selected]'
+    - 'option "2: Alexanderplatz, Engelbecken, Leipziger Platz"'
+    - 'option "3: Südliches Moabit, Hansaviertel, Großer Tiergarten"'
+    - 'option "4: Nördliches Moabit, Westhafen"'
+    - 'option "5: Schillerpark, Rehberge"'
+    - 'option "6: Soldiner Straße, an der Panke entlang"'
+    - 'option "7: Humboldthain, Nettelbeckplatz"'
+    - option "Alle Wahlkreise"
+  - text: Art der Aktion
+  - combobox "Art der Aktion":
+    - option "Bitte wählen"
+    - option "Haustür" [selected]
+    - option "Flyern"
+    - option "Infostand"
+    - option "Plakatieren"
+    - option "Diskussion"
+    - option "Sonstiges"
+  - group "Teams":
+    - text: Teams
+    - paragraph: Du kannst mehrere Teams auswählen, z. B. euer Themen-Team und das Team vor Ort. Alle Mitglieder dieser Teams können die Aktion bearbeiten und die Anmeldungen sehen. Ohne Auswahl sehen die Aktion nur Admins.
+    - checkbox "Bezirksteam BVV"
+    - text: Bezirksteam BVV
+    - checkbox "Team Mitte" [checked]
+    - text: Team Mitte
+  - heading "Ansprechperson" [level=3]
+  - text: Name
+  - textbox "Name": Erna Kontakt
+  - text: E-Mail
+  - textbox "E-Mail": kontakt@e2e.test
+  - text: Telefon
+  - textbox "Telefon": 030 1234567
+  - paragraph: An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten aller Angemeldeten. Bitte prüfe sie genau.
+  - text: Max. Teilnehmer (optional)
+  - spinbutton "Max. Teilnehmer (optional)": "10"
+  - button "Änderungen speichern"
+  - button "Abbrechen"
+- region "Benachrichtigungen alt+T"
+- alert

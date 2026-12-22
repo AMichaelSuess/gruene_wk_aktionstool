@@ -1,0 +1,57 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Gesamtübersicht" [level=1]
+  - link "Auswertung exportieren":
+    - /url: /api/statistics/export
+  - text: 📋
+  - paragraph: "10"
+  - paragraph: Aktionen gesamt
+  - text: 👥
+  - paragraph: "3"
+  - paragraph: Anmeldungen gesamt
+  - text: 🗓️
+  - paragraph: "7"
+  - paragraph: Bevorstehende Veranstaltungen
+  - text: 📅
+  - paragraph: "3"
+  - paragraph: Vergangene Veranstaltungen
+  - text: 🚫
+  - paragraph: "0"
+  - paragraph: Abgesagte Veranstaltungen
+  - heading "Anmeldungen nach Wahlkreis" [level=3]
+  - text: 1 Charité, Oranienburger Tor, Zionskirchplatz 3 2 Alexanderplatz, Engelbecken, Leipziger Platz 0 3 Südliches Moabit, Hansaviertel, Großer Tiergarten 0 4 Nördliches Moabit, Westhafen 0 5 Schillerpark, Rehberge 0 6 Soldiner Straße, an der Panke entlang 0 7 Humboldthain, Nettelbeckplatz 0
+  - heading "Stände nach Team" [level=3]
+  - text: Team Mitte 10 Bezirksteam BVV 0
+  - heading "Anmeldungen nach Team" [level=3]
+  - text: Team Mitte 3 Bezirksteam BVV 0
+  - heading "Stände nach Kalenderwoche" [level=3]
+  - text: KW <WEEK> 2 KW <WEEK> 1 KW <WEEK> 7
+  - heading "Anmeldungen nach Kalenderwoche" [level=3]
+  - text: KW <WEEK> 0 KW <WEEK> 0 KW <WEEK> 3
+- region "Benachrichtigungen alt+T"
+- alert

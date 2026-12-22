@@ -24,17 +24,32 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/ },
-    { name: "public", testMatch: /public\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    // Golden masters read the untouched E2E data, so they run before the specs
+    // that change it. If they fail, the other projects are skipped; run those
+    // anyway with --no-deps.
+    {
+      name: "golden",
+      testMatch: /golden\.spec\.ts/,
+      dependencies: ["setup"],
+      snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "public",
+      testMatch: /public\.spec\.ts/,
+      dependencies: ["golden"],
+      use: { ...devices["Desktop Chrome"] },
+    },
     {
       name: "expert",
       testMatch: /expert\.spec\.ts/,
-      dependencies: ["setup"],
+      dependencies: ["setup", "golden"],
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/expert.json" },
     },
     {
       name: "admin",
       testMatch: /admin\.spec\.ts/,
-      dependencies: ["setup"],
+      dependencies: ["setup", "golden"],
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" },
     },
   ],
