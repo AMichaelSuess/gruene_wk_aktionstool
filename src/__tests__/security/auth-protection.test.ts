@@ -32,9 +32,9 @@ vi.mock("@/lib/geocoding", () => ({
 }));
 
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
-  aenderungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  absageEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
+  changeEmail: vi.fn(() => ({ subject: "", html: "" })),
+  cancellationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(async () => {
@@ -63,14 +63,14 @@ describe("Authentifizierungsschutz: Anmeldungen (persönliche Daten)", () => {
 describe("Authentifizierungsschutz: Aktionen-Verwaltung", () => {
   it("POST /api/actions → 401 ohne Auth", async () => {
     const { POST } = await import("@/app/api/actions/route");
-    const req = createJsonRequest("/api/actions", { titel: "Test" });
+    const req = createJsonRequest("/api/actions", { title: "Test" });
     const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
   it("PUT /api/actions/[id] → 401 ohne Auth", async () => {
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    const req = createJsonRequest("/api/actions/test-id", { titel: "Test" }, "PUT");
+    const req = createJsonRequest("/api/actions/test-id", { title: "Test" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "test-id" }) });
     expect(res.status).toBe(401);
   });
@@ -86,7 +86,7 @@ describe("Authentifizierungsschutz: Aktionen-Verwaltung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["test-id"], kategorie: "CANVASSING" },
+      { ids: ["test-id"], category: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);

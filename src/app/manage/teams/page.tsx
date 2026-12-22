@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import { WAHLKREIS_LABEL, formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
@@ -65,7 +65,7 @@ export default function TeamsPage() {
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">{team.name}</h3>
                 <p className="text-sm text-gray-600 mt-1">
                   {team.district
-                    ? formatWahlkreisMitLabel(team.district, WAHLKREIS_LABEL)
+                    ? formatDistrictWithLabel(team.district, DISTRICT_LABEL)
                     : "Bezirksweit"}
                 </p>
               </div>

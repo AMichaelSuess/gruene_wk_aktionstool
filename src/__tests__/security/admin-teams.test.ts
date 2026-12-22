@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, type MockSession } from "./helpers";
-import { EIGENES_TEAM_BEHALTEN_FEHLER, FREMDES_TEAM_ENTFERNEN_FEHLER, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
+import { KEEP_OWN_TEAM_ERROR, REMOVE_FOREIGN_TEAM_ERROR, UNKNOWN_TEAM_ERROR } from "@/lib/aktion-teams";
 import type { Prisma } from "@prisma/client";
 import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
@@ -38,30 +38,30 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  aenderungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  absageEmail: vi.fn(() => ({ subject: "", html: "" })),
+  changeEmail: vi.fn(() => ({ subject: "", html: "" })),
+  cancellationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 const excelRow = {
-  titel: "Infostand",
-  datum: "01.06.2099",
-  startzeit: "10:00",
-  endzeit: "12:00",
-  adresse: "Alexanderplatz 1, 10178 Berlin",
-  wahlkreis: 1,
-  kategorie: "INFO_STAND" as const,
-  ansprechpersonName: "Max Muster",
-  ansprechpersonEmail: "max@test.de",
-  ansprechpersonTelefon: "0171234567",
+  title: "Infostand",
+  date: "01.06.2099",
+  startTime: "10:00",
+  endTime: "12:00",
+  address: "Alexanderplatz 1, 10178 Berlin",
+  district: 1,
+  category: "INFO_STAND" as const,
+  contactName: "Max Muster",
+  contactEmail: "max@test.de",
+  contactPhone: "0171234567",
 };
 
 vi.mock("@/lib/excel", () => ({
   parseExcelFile: vi.fn(async () => [excelRow]),
   // Die Testdatei ist kein echtes .xlsx; Größenprüfung hier als bestanden annehmen
   xlsxUncompressedSize: vi.fn(() => 1),
-  convertDatumToISO: (datum: string) => {
-    const m = datum.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : datum;
+  convertDateToISO: (date: string) => {
+    const m = date.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : date;
   },
 }));
 
@@ -82,17 +82,17 @@ const ADMIN_IN_TEAM_A: MockSession = {
   },
 };
 
-const aktionBody = {
-  titel: "Infostand",
-  datum: "2099-06-01",
-  startzeit: "10:00",
-  endzeit: "12:00",
-  adresse: "Alexanderplatz 1, 10178 Berlin",
-  wahlkreisId: "wk-1",
-  kategorie: "INFO_STAND" as const,
-  ansprechpersonName: "Max Muster",
-  ansprechpersonEmail: "max@test.de",
-  ansprechpersonTelefon: "0171234567",
+const actionBody = {
+  title: "Infostand",
+  date: "2099-06-01",
+  startTime: "10:00",
+  endTime: "12:00",
+  address: "Alexanderplatz 1, 10178 Berlin",
+  districtId: "wk-1",
+  category: "INFO_STAND" as const,
+  contactName: "Max Muster",
+  contactEmail: "max@test.de",
+  contactPhone: "0171234567",
 };
 
 function importRequest(teamIds: string[] = []): NextRequest {
@@ -133,7 +133,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-b", "team-c"] })
+      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-b", "team-c"] })
     );
 
     expect(res.status).toBe(201);
@@ -144,7 +144,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: [] }));
+    const res = await POST(createJsonRequest("/api/actions", { ...actionBody, teamIds: [] }));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual([]);
@@ -155,7 +155,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-c"] })
+      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-a", "team-c"] })
     );
 
     expect(res.status).toBe(201);
@@ -166,7 +166,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-c"] }));
+    const res = await POST(createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-c"] }));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual(["team-c"]);
@@ -177,7 +177,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", aktionBody));
+    const res = await POST(createJsonRequest("/api/actions", actionBody));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual(["team-a"]);
@@ -188,7 +188,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-a"] })
+      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-a", "team-a"] })
     );
 
     expect(res.status).toBe(201);
@@ -200,11 +200,11 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "gibt-es-nicht"] })
+      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-a", "gibt-es-nicht"] })
     );
 
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(UNBEKANNTES_TEAM_FEHLER);
+    expect((await jsonOf(res)).error).toBe(UNKNOWN_TEAM_ERROR);
     expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });
@@ -213,7 +213,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   // Aktion von jemand anderem, zugeordnet zu Team A
   const existing = {
     id: "aktion-1",
-    ...actionRow(aktionBody),
+    ...actionRow(actionBody),
     date: new Date("2099-06-01"),
     teams: [{ teamId: "team-a" }],
     status: "ACTIVE",
@@ -221,9 +221,9 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     signups: [],
   } satisfies MockRow<"action">;
 
-  async function put(body: Record<string, unknown>, aktion = existing) {
-    mockPrisma.action.findUnique.mockResolvedValue(aktion);
-    mockPrisma.action.update.mockResolvedValue(aktion);
+  async function put(body: Record<string, unknown>, action = existing) {
+    mockPrisma.action.findUnique.mockResolvedValue(action);
+    mockPrisma.action.update.mockResolvedValue(action);
     const { PUT } = await import("@/app/api/actions/[id]/route");
     const req = createJsonRequest("/api/actions/aktion-1", body, "PUT");
     return PUT(req, { params: Promise.resolve({ id: "aktion-1" }) });
@@ -232,7 +232,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("ADMIN kann alle Team-Zuordnungen entfernen", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: [] });
+    const res = await put({ ...actionBody, teamIds: [] });
 
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data.teams).toEqual({
@@ -244,7 +244,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("EXPERT kann ein fremdes Team hinzufügen", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-a", "team-c"] });
+    const res = await put({ ...actionBody, teamIds: ["team-a", "team-c"] });
 
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data.teams).toEqual({
@@ -256,17 +256,17 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("EXPERT kann sein letztes eigenes Team NICHT von einer fremden Aktion entfernen → 400", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-c"] });
+    const res = await put({ ...actionBody, teamIds: ["team-c"] });
 
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(EIGENES_TEAM_BEHALTEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(KEEP_OWN_TEAM_ERROR);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   it("EXPERT, der die Aktion angelegt hat, darf sein eigenes Team entfernen", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-c"] }, { ...existing, createdById: "expert-a" });
+    const res = await put({ ...actionBody, teamIds: ["team-c"] }, { ...existing, createdById: "expert-a" });
 
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data).toMatchObject({ teams: { create: [{ teamId: "team-c" }] } });
@@ -275,7 +275,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("Ohne teamIds im Body bleibt die Team-Zuordnung unverändert", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put(aktionBody);
+    const res = await put(actionBody);
 
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data).not.toHaveProperty(field<Prisma.ActionUpdateInput>("teams"));
@@ -284,22 +284,22 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("Unbekannte Team-ID → 400, keine Änderung", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["gibt-es-nicht"] });
+    const res = await put({ ...actionBody, teamIds: ["gibt-es-nicht"] });
 
     expect(res.status).toBe(400);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   // Gemeinsame Aktion von Team A und Team B, angelegt von jemand Drittem
-  const gemeinsam = { ...existing, teams: [{ teamId: "team-a" }, { teamId: "team-b" }] };
+  const shared = { ...existing, teams: [{ teamId: "team-a" }, { teamId: "team-b" }] };
 
   it("EXPERT kann ein fremdes Team NICHT aus einer gemeinsamen Aktion entfernen → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-a"] }, gemeinsam);
+    const res = await put({ ...actionBody, teamIds: ["team-a"] }, shared);
 
     expect(res.status).toBe(403);
-    expect((await jsonOf(res)).error).toBe(FREMDES_TEAM_ENTFERNEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(REMOVE_FOREIGN_TEAM_ERROR);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
@@ -307,8 +307,8 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     await mockAuth({ ...EXPERT_TEAM_A, user: { ...EXPERT_TEAM_A.user, teamIds: ["team-a", "team-c"] } });
 
     const res = await put(
-      { ...aktionBody, teamIds: ["team-b", "team-c"] },
-      { ...gemeinsam, teams: [{ teamId: "team-a" }, { teamId: "team-b" }, { teamId: "team-c" }] }
+      { ...actionBody, teamIds: ["team-b", "team-c"] },
+      { ...shared, teams: [{ teamId: "team-a" }, { teamId: "team-b" }, { teamId: "team-c" }] }
     );
 
     expect(res.status).toBe(200);
@@ -317,7 +317,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("wer die Aktion angelegt hat, darf auch fremde Teams entfernen", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-a"] }, { ...gemeinsam, createdById: "expert-a" });
+    const res = await put({ ...actionBody, teamIds: ["team-a"] }, { ...shared, createdById: "expert-a" });
 
     expect(res.status).toBe(200);
   });
@@ -325,33 +325,33 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   it("ADMIN darf fremde Teams entfernen", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
-    const res = await put({ ...aktionBody, teamIds: ["team-a"] }, gemeinsam);
+    const res = await put({ ...actionBody, teamIds: ["team-a"] }, shared);
 
     expect(res.status).toBe(200);
   });
 });
 
 describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
-  const fremd = {
+  const foreign = {
     id: "aktion-9",
-    title: aktionBody.titel,
+    title: actionBody.title,
     date: new Date("2099-06-01"),
-    startTime: aktionBody.startzeit,
-    endTime: aktionBody.endzeit,
-    address: aktionBody.adresse,
-    districtId: aktionBody.wahlkreisId,
-    category: aktionBody.kategorie,
-    contactName: aktionBody.ansprechpersonName,
-    contactEmail: aktionBody.ansprechpersonEmail,
-    contactPhone: aktionBody.ansprechpersonTelefon,
+    startTime: actionBody.startTime,
+    endTime: actionBody.endTime,
+    address: actionBody.address,
+    districtId: actionBody.districtId,
+    category: actionBody.category,
+    contactName: actionBody.contactName,
+    contactEmail: actionBody.contactEmail,
+    contactPhone: actionBody.contactPhone,
     teams: [{ team: { id: "team-b", name: "Team B" } }],
     _count: { signups: 0 },
     district: null,
     createdById: "expert-b",
   } satisfies MockRow<"action">;
 
-  async function get(aktion: MockRow<"action">) {
-    mockPrisma.action.findUnique.mockResolvedValue(aktion);
+  async function get(action: MockRow<"action">) {
+    mockPrisma.action.findUnique.mockResolvedValue(action);
     const { GET } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-9");
     return jsonOf(await GET(req, { params: Promise.resolve({ id: "aktion-9" }) }));
@@ -359,8 +359,8 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
 
   it("EXPERT eines anderen Teams sieht keine E-Mail/Telefon der Ansprechperson", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const data = await get(fremd);
-    expect(data.title).toBe(aktionBody.titel);
+    const data = await get(foreign);
+    expect(data.title).toBe(actionBody.title);
     expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
     expect(data).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
     expect(data).not.toHaveProperty(field<MockRow<"action">>("createdById"));
@@ -368,14 +368,14 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
 
   it("EXPERT mit Zugriff (eigenes Team) sieht die Kontaktdaten", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const data = await get({ ...fremd, teams: [{ team: { id: "team-a", name: "Team A" } }] });
-    expect(data.contactEmail).toBe(aktionBody.ansprechpersonEmail);
+    const data = await get({ ...foreign, teams: [{ team: { id: "team-a", name: "Team A" } }] });
+    expect(data.contactEmail).toBe(actionBody.contactEmail);
   });
 
   it("ADMIN sieht die Kontaktdaten", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
-    const data = await get(fremd);
-    expect(data.contactEmail).toBe(aktionBody.ansprechpersonEmail);
+    const data = await get(foreign);
+    expect(data.contactEmail).toBe(actionBody.contactEmail);
   });
 });
 
@@ -425,7 +425,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     const { parseExcelFile } = await import("@/lib/excel");
     vi.mocked(parseExcelFile).mockResolvedValueOnce([
       { ...excelRow, teams: ["team ost", "Team A"] },
-      { ...excelRow, titel: "Ohne Teams-Spalte" },
+      { ...excelRow, title: "Ohne Teams-Spalte" },
     ]);
 
     const { POST } = await import("@/app/api/actions/import/route");

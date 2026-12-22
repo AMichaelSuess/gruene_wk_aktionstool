@@ -13,18 +13,18 @@ import { E2E_DATABASE_URL } from "./env";
 
 export const db = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
 
-export const test = base.extend<{ erlaubteFehler: RegExp[]; browserErrors: string[] }>({
-  erlaubteFehler: [[], { option: true }],
+export const test = base.extend<{ allowedErrors: RegExp[]; browserErrors: string[] }>({
+  allowedErrors: [[], { option: true }],
   browserErrors: [
-    async ({ page, erlaubteFehler }, use) => {
+    async ({ page, allowedErrors }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
       page.on("console", (msg) => {
         if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
       });
       await use(errors);
-      const unerwartet = errors.filter((e) => !erlaubteFehler.some((re) => re.test(e)));
-      expect(unerwartet, "Fehler in der Browser-Konsole").toEqual([]);
+      const unexpected = errors.filter((e) => !allowedErrors.some((re) => re.test(e)));
+      expect(unexpected, "Fehler in der Browser-Konsole").toEqual([]);
     },
     { auto: true },
   ],

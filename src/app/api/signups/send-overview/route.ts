@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { sendEmail } from "@/lib/email";
-import { meineAktionenEmail } from "@/lib/email-templates";
+import { mySignupsEmail } from "@/lib/email-templates";
 import { logServerError } from "@/lib/audit";
 
 // Rate limiting: 5 requests per minute per IP
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const anmeldungen = await prisma.signup.findMany({
+    const signups = await prisma.signup.findMany({
       // Zusätzliche Absicherung als case-insensitive Vergleich (mode: "insensitive"),
       // falls in der DB noch nicht normalisierte Alt-Datensätze liegen.
       where: { email: { equals: email, mode: "insensitive" } },
@@ -60,25 +60,25 @@ export async function POST(req: NextRequest) {
       orderBy: { action: { date: "asc" } },
     });
 
-    const aktionen = anmeldungen.map((a) => ({
-      titel: a.action.title,
-      datum: a.action.date,
-      startzeit: a.action.startTime,
-      endzeit: a.action.endTime,
-      adresse: a.action.address,
-      ansprechpersonName: a.action.contactName,
-      ansprechpersonEmail: a.action.contactEmail,
-      ansprechpersonTelefon: a.action.contactPhone,
+    const actions = signups.map((a) => ({
+      title: a.action.title,
+      date: a.action.date,
+      startTime: a.action.startTime,
+      endTime: a.action.endTime,
+      address: a.action.address,
+      contactName: a.action.contactName,
+      contactEmail: a.action.contactEmail,
+      contactPhone: a.action.contactPhone,
       cancelToken: a.cancelToken ?? undefined,
     }));
 
-    const emailData = meineAktionenEmail(aktionen);
+    const emailData = mySignupsEmail(actions);
 
     await sendEmail({
       to: email,
       subject: emailData.subject,
       html: emailData.html,
-      typ: "CONFIRMATION",
+      type: "CONFIRMATION",
     });
 
     return NextResponse.json({ message: "E-Mail wurde gesendet" });

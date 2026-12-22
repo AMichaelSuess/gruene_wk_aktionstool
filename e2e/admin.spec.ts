@@ -1,7 +1,7 @@
 /** Internal area as an admin. */
 import { test, expect, db } from "./test";
-import { AKTIONEN } from "./fixtures";
-import { karte } from "./helpers";
+import { ACTIONS } from "./fixtures";
+import { card } from "./helpers";
 
 test.describe("Admin: Navigation", () => {
   test("Menü zeigt auch die Verwaltung", async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe("Admin: Verwaltung", () => {
     await page.getByRole("button", { name: "Erstellen" }).click();
     await expect(page).toHaveURL("/manage/teams");
 
-    await karte(page, name, "Löschen").getByRole("button", { name: "Löschen" }).click();
+    await card(page, name, "Löschen").getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Team löschen" }).click();
     await expect(page.getByText(`„${name}“ wurde gelöscht.`)).toBeVisible();
     expect(await db.team.count({ where: { name } })).toBe(0);
@@ -70,12 +70,12 @@ test.describe("Admin: Verwaltung", () => {
   });
 
   test("Aktion endgültig löschen", async ({ page }) => {
-    const { id, title: titel } = AKTIONEN.loeschen;
+    const { id, title: title } = ACTIONS.deleteAction;
     await page.goto("/manage/actions");
-    await karte(page, titel).getByRole("button", { name: "Löschen" }).click();
+    await card(page, title).getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Endgültig löschen" }).click();
 
-    await expect(page.getByText(`„${titel}“ wurde gelöscht.`)).toBeVisible();
+    await expect(page.getByText(`„${title}“ wurde gelöscht.`)).toBeVisible();
     expect(await db.action.findUnique({ where: { id } })).toBeNull();
   });
 });
@@ -87,17 +87,17 @@ test.describe("Admin: schmale Bildschirme", () => {
   // der Inhalt am schmalsten), 1280px = Desktop. 320 statt 375 laesst Luft, weil Schriften in echten
   // Browsern oft etwas breiter laufen als im Test-Chromium.
   test("keine interne Seite ist zu breit", async ({ page }) => {
-    const [aktion, team, user, wahlkreis] = await Promise.all([
+    const [action, team, user, district] = await Promise.all([
       db.action.findFirstOrThrow(),
       db.team.findFirstOrThrow(),
       db.user.findFirstOrThrow({ where: { role: "EXPERT" } }),
       db.district.findFirstOrThrow(),
     ]);
-    const pfade = [
+    const paths = [
       "/manage/actions",
       "/manage/actions/new",
-      `/manage/actions/${aktion.id}`,
-      `/manage/actions/${aktion.id}/signups`,
+      `/manage/actions/${action.id}`,
+      `/manage/actions/${action.id}/signups`,
       "/manage/statistics",
       "/manage/users",
       "/manage/users/new",
@@ -106,38 +106,38 @@ test.describe("Admin: schmale Bildschirme", () => {
       "/manage/teams/new",
       `/manage/teams/${team.id}`,
       "/manage/districts",
-      `/manage/districts/${wahlkreis.id}`,
+      `/manage/districts/${district.id}`,
       "/manage/account",
     ];
 
-    for (const breite of [320, 900, 1280]) {
-      await page.setViewportSize({ width: breite, height: 800 });
-      for (const pfad of pfade) {
-        await page.goto(pfad);
-        await expect(page.getByRole("heading", { level: 1 }), pfad).toBeVisible();
-        const ergebnis = await page.evaluate(() => {
+    for (const width of [320, 900, 1280]) {
+      await page.setViewportSize({ width: width, height: 800 });
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+        const result = await page.evaluate(() => {
           const main = document.querySelector("main")!;
           // Sichtbare Boxen mit eigenem Scrollbereich, deren Inhalt nicht passt.
           // Eingabefelder scrollen langen Text immer, das ist gewollt.
-          const zuBreit = [...main.querySelectorAll<HTMLElement>("*")]
+          const tooWide = [...main.querySelectorAll<HTMLElement>("*")]
             .filter((e) => !["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName))
             .filter((e) => e.offsetParent !== null && getComputedStyle(e).overflowX !== "visible")
             .filter((e) => e.scrollWidth > e.clientWidth + 1)
             .map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
           // Nennt bei einem Fehler die Elemente, die rechts aus dem Inhalt ragen
           const rand = main.getBoundingClientRect().left + main.clientWidth;
-          const ragtHeraus = [...main.querySelectorAll<HTMLElement>("*")]
+          const overflows = [...main.querySelectorAll<HTMLElement>("*")]
             .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().right > rand + 0.5)
             .map((e) => `${e.tagName.toLowerCase()} "${(e.textContent ?? "").trim().slice(0, 40)}"`)
             .slice(0, 5);
           return {
-            seite: document.documentElement.scrollWidth - window.innerWidth,
-            inhalt: main.scrollWidth - main.clientWidth,
-            zuBreit,
-            ragtHeraus,
+            page: document.documentElement.scrollWidth - window.innerWidth,
+            content: main.scrollWidth - main.clientWidth,
+            tooWide,
+            overflows,
           };
         });
-        expect(ergebnis, `${pfad} bei ${breite}px`).toEqual({ seite: 0, inhalt: 0, zuBreit: [], ragtHeraus: [] });
+        expect(result, `${path} bei ${width}px`).toEqual({ page: 0, content: 0, tooWide: [], overflows: [] });
       }
     }
   });

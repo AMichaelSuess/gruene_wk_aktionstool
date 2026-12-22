@@ -20,7 +20,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(() => {
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-function createAnmeldungRequest(ip: string) {
+function createSignupRequest(ip: string) {
   return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: {
@@ -37,12 +37,12 @@ function createAnmeldungRequest(ip: string) {
       "x-forwarded-for": ip,
     },
     body: JSON.stringify({
-      aktionIds: ["aktion-1"],
-      vorname: "Max",
-      nachname: "Muster",
+      actionIds: ["aktion-1"],
+      firstName: "Max",
+      lastName: "Muster",
       email: "max@test.de",
-      telefon: "01711234567",
-      datenschutz: true,
+      phone: "01711234567",
+      privacy: true,
     }),
   });
 }
@@ -64,13 +64,13 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
 
     // 10 Anfragen sollten durchgehen
     for (let i = 0; i < 10; i++) {
-      const req = createAnmeldungRequest(testIp);
+      const req = createSignupRequest(testIp);
       const res = await POST(req);
       expect(res.status).not.toBe(429);
     }
 
     // 11. Anfrage muss blockiert werden
-    const req = createAnmeldungRequest(testIp);
+    const req = createSignupRequest(testIp);
     const res = await POST(req);
     expect(res.status).toBe(429);
 
@@ -91,12 +91,12 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
 
     // 10 Anfragen von IP A
     for (let i = 0; i < 10; i++) {
-      const req = createAnmeldungRequest("10.0.0.1");
+      const req = createSignupRequest("10.0.0.1");
       await POST(req);
     }
 
     // IP B sollte trotzdem funktionieren
-    const req = createAnmeldungRequest("10.0.0.2");
+    const req = createSignupRequest("10.0.0.2");
     const res = await POST(req);
     expect(res.status).not.toBe(429);
   });
@@ -113,12 +113,12 @@ describe("Honeypot-Schutz gegen Spam-Bots", () => {
         "x-forwarded-for": "10.0.0.50",
       },
       body: JSON.stringify({
-        aktionIds: ["aktion-1"],
-        vorname: "Bot",
-        nachname: "Spam",
+        actionIds: ["aktion-1"],
+        firstName: "Bot",
+        lastName: "Spam",
         email: "bot@spam.de",
-        telefon: "00000000",
-        datenschutz: true,
+        phone: "00000000",
+        privacy: true,
         honeypot: "Ich bin ein Bot",  // Honeypot ausgefüllt!
       }),
     });

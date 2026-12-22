@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
-import TeamAuswahl from "@/components/TeamAuswahl";
-import { kategorieLabel } from "@/lib/kategorien";
-import { WAHLKREIS_LABEL_SHORT } from "@/lib/wahlkreis-label";
+import TeamSelection from "@/components/TeamAuswahl";
+import { categoryLabel } from "@/lib/kategorien";
+import { DISTRICT_LABEL_SHORT } from "@/lib/wahlkreis-label";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
 
@@ -101,7 +101,7 @@ export default function ExcelUpload({
     if (res.ok) {
       // Hinweis, wenn nicht alle Aktionen einen Kartenpunkt bekommen haben
       const data = await readJson<ImportDone>(res).catch(() => null);
-      if (data && data.ohneKoordinaten > 0) toast.warning(data.message);
+      if (data && data.withoutCoordinates > 0) toast.warning(data.message);
       else toast.success(data?.message || "Der Import ist abgeschlossen.");
       router.push("/manage/actions");
     } else {
@@ -131,7 +131,7 @@ export default function ExcelUpload({
       </div>
 
       <div className="mb-4">
-        <TeamAuswahl
+        <TeamSelection
           teams={teams}
           value={teamIds}
           onChange={onTeamIdsChange}
@@ -189,7 +189,7 @@ export default function ExcelUpload({
                   <th className="text-left py-2 px-2">Titel</th>
                   <th className="text-left py-2 px-2">Datum</th>
                   <th className="text-left py-2 px-2">Adresse</th>
-                  <th className="text-left py-2 px-2">{WAHLKREIS_LABEL_SHORT}</th>
+                  <th className="text-left py-2 px-2">{DISTRICT_LABEL_SHORT}</th>
                   <th className="text-left py-2 px-2">Kategorie</th>
                   <th className="text-left py-2 px-2">Teams</th>
                   <th className="text-left py-2 px-2">Fehler</th>
@@ -207,12 +207,12 @@ export default function ExcelUpload({
                         {r.valid ? "OK" : "Fehler"}
                       </Badge>
                     </td>
-                    <td className="py-2 px-2">{String(r.row.titel || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.datum || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.adresse || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.wahlkreis || "")}</td>
+                    <td className="py-2 px-2">{String(r.row.title || "")}</td>
+                    <td className="py-2 px-2">{String(r.row.date || "")}</td>
+                    <td className="py-2 px-2">{String(r.row.address || "")}</td>
+                    <td className="py-2 px-2">{String(r.row.district || "")}</td>
                     <td className="py-2 px-2">
-                      {kategorieLabel(String(r.row.kategorie || ""))}
+                      {categoryLabel(String(r.row.category || ""))}
                     </td>
                     <td className="py-2 px-2">
                       {Array.isArray(r.row.teams) && r.row.teams.length > 0

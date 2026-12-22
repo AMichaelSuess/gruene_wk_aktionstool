@@ -62,13 +62,13 @@ describe("Statistik (GET /api/statistics)", () => {
     }
     expect(mockPrisma.signup.count.mock.calls[0][0].where).toEqual({ action: EXPERT_WHERE });
     expect(mockPrisma.team.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["team-a"] } });
-    const aktionen = mockPrisma.district.findMany.mock.calls[0][0]?.include?.actions as Prisma.District$actionsArgs;
-    expect(aktionen.where).toEqual(EXPERT_WHERE);
+    const actions = mockPrisma.district.findMany.mock.calls[0][0]?.include?.actions as Prisma.District$actionsArgs;
+    expect(actions.where).toEqual(EXPERT_WHERE);
 
-    const statistikWhere = { teams: { some: { teamId: { in: ["team-a"] } } } };
-    expect(mockPrisma.actionStatistic.aggregate.mock.calls[0][0].where).toEqual(statistikWhere);
-    expect(mockPrisma.actionStatistic.groupBy.mock.calls[0][0].where).toEqual(statistikWhere);
-    expect(mockPrisma.actionStatistic.findMany.mock.calls[0][0].where).toEqual(statistikWhere);
+    const statisticWhere = { teams: { some: { teamId: { in: ["team-a"] } } } };
+    expect(mockPrisma.actionStatistic.aggregate.mock.calls[0][0].where).toEqual(statisticWhere);
+    expect(mockPrisma.actionStatistic.groupBy.mock.calls[0][0].where).toEqual(statisticWhere);
+    expect(mockPrisma.actionStatistic.findMany.mock.calls[0][0].where).toEqual(statisticWhere);
     expect(mockPrisma.actionStatisticTeam.findMany.mock.calls[0][0].where).toEqual({
       teamId: { in: ["team-a"] },
     });

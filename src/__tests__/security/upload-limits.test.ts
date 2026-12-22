@@ -103,16 +103,16 @@ describe("POST /api/actions/import: Grenzen", () => {
   it("mehr als 2000 Zeilen → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const row = {
-      titel: "Infostand",
-      datum: "2099-06-01",
-      startzeit: "10:00",
-      endzeit: "12:00",
-      adresse: "Alexanderplatz 1",
-      wahlkreis: 1,
-      kategorie: "INFO_STAND",
-      ansprechpersonName: "Lara Test",
-      ansprechpersonEmail: "lara@test.de",
-      ansprechpersonTelefon: "030123456",
+      title: "Infostand",
+      date: "2099-06-01",
+      startTime: "10:00",
+      endTime: "12:00",
+      address: "Alexanderplatz 1",
+      district: 1,
+      category: "INFO_STAND",
+      contactName: "Lara Test",
+      contactEmail: "lara@test.de",
+      contactPhone: "030123456",
     };
     parseSpy.mockReturnValue(Promise.resolve(Array.from({ length: 2001 }, () => row)));
     const res = await POST(upload(await xlsxBuffer()));
@@ -139,16 +139,16 @@ describe("POST /api/actions/import: Grenzen", () => {
     parseSpy.mockReturnValue(
       Promise.resolve(
         Array.from({ length: 150 }, (_, i) => ({
-          titel: `Aktion ${i}`,
-          datum: "01.06.2099",
-          startzeit: "10:00",
-          endzeit: "12:00",
-          adresse: `Teststraße ${i}`,
-          wahlkreis: 1,
-          kategorie: "INFO_STAND",
-          ansprechpersonName: "Lara",
-          ansprechpersonEmail: "lara@example.org",
-          ansprechpersonTelefon: "030123456",
+          title: `Aktion ${i}`,
+          date: "01.06.2099",
+          startTime: "10:00",
+          endTime: "12:00",
+          address: `Teststraße ${i}`,
+          district: 1,
+          category: "INFO_STAND",
+          contactName: "Lara",
+          contactEmail: "lara@example.org",
+          contactPhone: "030123456",
         }))
       )
     );
@@ -162,7 +162,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(res.status).toBe(200);
     expect(body.created).toBe(150);
     expect(geocodeAddress).toHaveBeenCalledTimes(100);
-    expect(body.ohneKoordinaten).toBe(50);
+    expect(body.withoutCoordinates).toBe(50);
     expect(body.message).toContain("Kartenpunkt");
   });
 });

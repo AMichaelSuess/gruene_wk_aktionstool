@@ -59,7 +59,7 @@ describe("Benutzer*in löschen", () => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 0 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
-    expect(await jsonOf(res)).toEqual({ anonymisiert: false });
+    expect(await jsonOf(res)).toEqual({ anonymized: false });
     expect(mockPrisma.user.delete).toHaveBeenCalledWith({ where: { id: "user-x" } });
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
@@ -69,7 +69,7 @@ describe("Benutzer*in löschen", () => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 3 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
-    expect(await jsonOf(res)).toEqual({ anonymisiert: true });
+    expect(await jsonOf(res)).toEqual({ anonymized: true });
     expect(mockPrisma.user.delete).not.toHaveBeenCalled();
 
     const { where, data } = mockPrisma.user.update.mock.calls[0][0];

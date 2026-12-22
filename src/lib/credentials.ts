@@ -62,15 +62,15 @@ export async function authorizeCredentials(
     emailFailures.recordFailure(emailKey);
     ipFailures.recordFailure(ipKey);
     const emailHash = emailPseudonym(emailKey);
-    audit("LOGIN_FEHLGESCHLAGEN", null, { ip: ipKey, emailHash });
+    audit("LOGIN_FAILED", null, { ip: ipKey, emailHash });
     // Attempts are not counted while blocked, so this fires once per window
-    const gesperrt = [
+    const locked = [
       ...(pairFailures.isBlocked(pairKey) ? ["email+ip"] : []),
       ...(emailFailures.isBlocked(emailKey) ? ["email"] : []),
       ...(ipFailures.isBlocked(ipKey) ? ["ip"] : []),
     ];
-    if (gesperrt.length > 0) {
-      audit("LOGIN_GESPERRT", null, { ip: ipKey, emailHash, gesperrt });
+    if (locked.length > 0) {
+      audit("LOGIN_LOCKED", null, { ip: ipKey, emailHash, locked });
     }
     return null;
   }

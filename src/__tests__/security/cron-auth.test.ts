@@ -20,8 +20,8 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  tagesUebersichtEmail: vi.fn(() => ({ subject: "", html: "" })),
-  erinnerungsEmail: vi.fn(() => ({ subject: "", html: "" })),
+  dailySummaryEmail: vi.fn(() => ({ subject: "", html: "" })),
+  reminderEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 const CRON_SECRET = "test-cron-secret-0123456789abcdef"; // ≥ 32 Zeichen

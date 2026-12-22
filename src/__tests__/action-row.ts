@@ -7,22 +7,22 @@
  * unnoticed (TypeScript doesn't check spread keys), so the mapping is
  * spelled out here once.
  */
-import type { AktionInput } from "@/lib/validators";
+import type { ActionInput } from "@/lib/validators";
 import type { MockRow } from "./prisma-mock";
 
-export function actionRow(body: Partial<AktionInput>): MockRow<"action"> {
+export function actionRow(body: Partial<ActionInput>): MockRow<"action"> {
   return {
-    title: body.titel,
-    description: body.beschreibung,
-    date: body.datum === undefined ? undefined : new Date(body.datum),
-    startTime: body.startzeit,
-    endTime: body.endzeit,
-    address: body.adresse,
-    districtId: body.wahlkreisId,
-    category: body.kategorie,
-    contactName: body.ansprechpersonName,
-    contactEmail: body.ansprechpersonEmail,
-    contactPhone: body.ansprechpersonTelefon,
-    maxParticipants: body.maxTeilnehmer,
+    title: body.title,
+    description: body.description,
+    date: body.date === undefined ? undefined : new Date(body.date),
+    startTime: body.startTime,
+    endTime: body.endTime,
+    address: body.address,
+    districtId: body.districtId,
+    category: body.category,
+    contactName: body.contactName,
+    contactEmail: body.contactEmail,
+    contactPhone: body.contactPhone,
+    maxParticipants: body.maxParticipants,
   };
 }

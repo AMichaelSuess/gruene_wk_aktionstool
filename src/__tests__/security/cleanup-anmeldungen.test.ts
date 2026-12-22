@@ -26,12 +26,12 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const CRON_SECRET = "test-cron-secret-0123456789abcdef";
 
-const VOR_EINER_WOCHE = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+const ONE_WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-function aktion(overrides: MockRow<"action"> = {}) {
+function action(overrides: MockRow<"action"> = {}) {
   return {
     id: "aktion-1",
-    date: VOR_EINER_WOCHE,
+    date: ONE_WEEK_AGO,
     endTime: "12:00",
     districtId: "wk-1",
     statistic: null,
@@ -67,7 +67,7 @@ describe("cleanup-anmeldungen", () => {
   });
 
   it("erste Bereinigung: Statistik anlegen, Anmeldungen und Versandprotokolle der Aktion löschen", async () => {
-    mockPrisma.action.findMany.mockResolvedValue([aktion()]);
+    mockPrisma.action.findMany.mockResolvedValue([action()]);
     tx.signup.count.mockResolvedValue(3);
 
     const res = await runCleanup();
@@ -81,7 +81,7 @@ describe("cleanup-anmeldungen", () => {
   });
 
   it("nachträgliche Anmeldung: vorhandene Statistik hochzählen und Anmeldung löschen", async () => {
-    mockPrisma.action.findMany.mockResolvedValue([aktion({ statistic: { id: "stat-1" } })]);
+    mockPrisma.action.findMany.mockResolvedValue([action({ statistic: { id: "stat-1" } })]);
 
     await runCleanup();
 
@@ -94,7 +94,7 @@ describe("cleanup-anmeldungen", () => {
   });
 
   it("Aktion, die erst vor kurzem endete, wird noch nicht bereinigt", async () => {
-    mockPrisma.action.findMany.mockResolvedValue([aktion({ date: new Date(), endTime: "23:59" })]);
+    mockPrisma.action.findMany.mockResolvedValue([action({ date: new Date(), endTime: "23:59" })]);
     await runCleanup();
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
   });

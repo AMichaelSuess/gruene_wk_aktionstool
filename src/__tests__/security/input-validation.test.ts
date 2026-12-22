@@ -25,7 +25,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(() => {
@@ -33,14 +33,14 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-function createAnmeldungBody(overrides: Record<string, unknown> = {}) {
+function createSignupBody(overrides: Record<string, unknown> = {}) {
   return {
-    aktionIds: ["aktion-1"],
-    vorname: "Max",
-    nachname: "Muster",
+    actionIds: ["aktion-1"],
+    firstName: "Max",
+    lastName: "Muster",
     email: "max@test.de",
-    telefon: "01711234567",
-    datenschutz: true,
+    phone: "01711234567",
+    privacy: true,
     ...overrides,
   };
 }
@@ -52,7 +52,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.1" },
-      body: JSON.stringify(createAnmeldungBody({ email: "keine-email" })),
+      body: JSON.stringify(createSignupBody({ email: "keine-email" })),
     });
 
     const res = await POST(req);
@@ -65,7 +65,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.2" },
-      body: JSON.stringify({ aktionIds: ["aktion-1"] }), // Nur aktionIds, Rest fehlt
+      body: JSON.stringify({ actionIds: ["aktion-1"] }), // Nur aktionIds, Rest fehlt
     });
 
     const res = await POST(req);
@@ -78,7 +78,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.3" },
-      body: JSON.stringify(createAnmeldungBody({ aktionIds: [] })),
+      body: JSON.stringify(createSignupBody({ actionIds: [] })),
     });
 
     const res = await POST(req);
@@ -100,9 +100,9 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.4" },
-      body: JSON.stringify(createAnmeldungBody({
-        vorname: "Robert'; DROP TABLE anmeldungen;--",
-        nachname: "Muster",
+      body: JSON.stringify(createSignupBody({
+        firstName: "Robert'; DROP TABLE anmeldungen;--",
+        lastName: "Muster",
       })),
     });
 
@@ -126,7 +126,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.5" },
-      body: JSON.stringify(createAnmeldungBody({ datenschutz: false })),
+      body: JSON.stringify(createSignupBody({ privacy: false })),
     });
 
     const res = await POST(req);
@@ -140,13 +140,13 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.6" },
       body: JSON.stringify({
-        aktionIds: ["aktion-1"],
-        vorname: "Max",
-        nachname: "Muster",
+        actionIds: ["aktion-1"],
+        firstName: "Max",
+        lastName: "Muster",
         email: "max@test.de",
-        telefon: "",
+        phone: "",
         signalName: "",
-        datenschutz: true,
+        privacy: true,
       }),
     });
 
@@ -262,7 +262,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], kategorie: "DROP TABLE aktionen" },
+      { ids: ["aktion-1"], category: "DROP TABLE aktionen" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -277,7 +277,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: [], kategorie: "CANVASSING" },
+      { ids: [], category: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -309,7 +309,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], kategorie: "INFO_STAND" },
+      { ids: ["aktion-1"], category: "INFO_STAND" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -332,19 +332,19 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
   it("101 Aktionen auf einmal → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const ids = Array.from({ length: 101 }, (_, i) => `aktion-${i}`);
-    const res = await POST(post(createAnmeldungBody({ aktionIds: ids }), "10.1.0.1"));
+    const res = await POST(post(createSignupBody({ actionIds: ids }), "10.1.0.1"));
     expect(res.status).toBe(400);
   });
 
   it("Vorname mit 101 Zeichen → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const res = await POST(post(createAnmeldungBody({ vorname: "a".repeat(101) }), "10.1.0.2"));
+    const res = await POST(post(createSignupBody({ firstName: "a".repeat(101) }), "10.1.0.2"));
     expect(res.status).toBe(400);
   });
 
   it("Anfrage über 32 KB → 413, ohne Datenbankzugriff", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const body = JSON.stringify(createAnmeldungBody({ nachname: "x".repeat(40_000) }));
+    const body = JSON.stringify(createSignupBody({ lastName: "x".repeat(40_000) }));
     const res = await POST(post(body, "10.1.0.3"));
     expect(res.status).toBe(413);
     expect(mockPrisma.action.findUnique).not.toHaveBeenCalled();
@@ -352,7 +352,7 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
 
   it("Content-Length über dem Limit → 413 vor dem Lesen", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const res = await POST(post(createAnmeldungBody(), "10.1.0.4", { "content-length": "999999" }));
+    const res = await POST(post(createSignupBody(), "10.1.0.4", { "content-length": "999999" }));
     expect(res.status).toBe(413);
   });
 
@@ -381,7 +381,7 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
     mockPrisma.signup.create.mockResolvedValue({});
 
     const res = await POST(
-      post(createAnmeldungBody({ aktionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6")
+      post(createSignupBody({ actionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6")
     );
     expect(res.status).toBe(200);
     expect(mockPrisma.signup.create).toHaveBeenCalledTimes(1);

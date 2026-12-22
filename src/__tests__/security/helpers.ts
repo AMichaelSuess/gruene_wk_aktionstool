@@ -38,7 +38,7 @@ export const EXPERT_TEAM_B: MockSession = {
   },
 };
 
-export const EXPERT_OHNE_TEAM: MockSession = {
+export const EXPERT_WITHOUT_TEAM: MockSession = {
   user: {
     id: "expert-ohne-team",
     name: "Expert ohne Team",

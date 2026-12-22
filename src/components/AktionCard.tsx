@@ -3,12 +3,12 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import Badge from "@/components/ui/Badge";
-import { kategorieLabel } from "@/lib/kategorien";
-import { formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
+import { categoryLabel } from "@/lib/kategorien";
+import { formatDistrictWithLabel } from "@/lib/wahlkreis-label";
 import type { ActionStatus } from "@prisma/client";
 
-interface AktionCardProps {
-  aktion: {
+interface ActionCardProps {
+  action: {
     id: string;
     title: string;
     description?: string | null;
@@ -27,11 +27,11 @@ interface AktionCardProps {
   onToggle: (id: string) => void;
 }
 
-export default function AktionCard({ aktion, selected, onToggle }: AktionCardProps) {
-  const datum = new Date(aktion.date);
+export default function ActionCard({ action, selected, onToggle }: ActionCardProps) {
+  const date = new Date(action.date);
   const isFull =
-    aktion.maxParticipants !== null &&
-    aktion._count.signups >= aktion.maxParticipants;
+    action.maxParticipants !== null &&
+    action._count.signups >= action.maxParticipants;
 
   return (
     <div
@@ -40,18 +40,18 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
           ? "border-primary shadow-ui-selected"
           : "border-line shadow-ui hover:border-line-strong hover:shadow-ui-sm hover:press-sm"
       } ${isFull ? "opacity-60 cursor-not-allowed" : ""}`}
-      onClick={() => !isFull && onToggle(aktion.id)}
+      onClick={() => !isFull && onToggle(action.id)}
     >
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-3">
           <h3 className="min-w-0 break-words hyphens-auto font-headline font-bold text-primary text-xl leading-tight case-ui tracking-ui">
-            {aktion.title}
+            {action.title}
           </h3>
           <div className="flex items-center gap-2 shrink-0">
-            {aktion.status === "CHANGED" && (
+            {action.status === "CHANGED" && (
               <Badge variant="warning">Geändert</Badge>
             )}
-            {aktion.status === "CANCELLED" && (
+            {action.status === "CANCELLED" && (
               <Badge variant="danger">Abgesagt</Badge>
             )}
             {/* Square brutalist checkbox */}
@@ -63,7 +63,7 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
               } ${isFull ? "opacity-50" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!isFull) onToggle(aktion.id);
+                if (!isFull) onToggle(action.id);
               }}
               role="checkbox"
               aria-checked={selected}
@@ -71,7 +71,7 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
               onKeyDown={(e) => {
                 if (e.key === " " || e.key === "Enter") {
                   e.preventDefault();
-                  if (!isFull) onToggle(aktion.id);
+                  if (!isFull) onToggle(action.id);
                 }
               }}
             >
@@ -84,10 +84,10 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
           </div>
         </div>
 
-        {aktion.description && (
+        {action.description && (
           // Reiner Text, Zeilenumbrüche bleiben erhalten (kein Markdown/HTML, siehe CSP D-04)
           <p className="mb-3 text-base text-ink whitespace-pre-line break-words">
-            {aktion.description}
+            {action.description}
           </p>
         )}
 
@@ -95,28 +95,28 @@ export default function AktionCard({ aktion, selected, onToggle }: AktionCardPro
           <p>
             📅{" "}
             <span className="font-bold">
-              {format(datum, "EEEE, d. MMMM", { locale: de })}
+              {format(date, "EEEE, d. MMMM", { locale: de })}
             </span>{" "}
-            · {aktion.startTime} – {aktion.endTime} Uhr
+            · {action.startTime} – {action.endTime} Uhr
           </p>
-          <p>📍 {aktion.address}</p>
+          <p>📍 {action.address}</p>
           <div className="flex items-center justify-between mt-3 mb-1">
             <span className="text-base font-medium">
-              👋 {aktion.contactName}
+              👋 {action.contactName}
             </span>
           </div>
           <div className="pt-2 border-t border-gray-200 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold case-ui tracking-ui rounded-badge bg-ink text-white px-2 py-0.5 inline-block">
-              {formatWahlkreisMitLabel(aktion.district)}
+              {formatDistrictWithLabel(action.district)}
             </span>
-            {aktion.category && (
-              <Badge variant="info">{kategorieLabel(aktion.category)}</Badge>
+            {action.category && (
+              <Badge variant="info">{categoryLabel(action.category)}</Badge>
             )}
           </div>
           <div className="flex items-center justify-between mt-1">
             <span className="text-sm text-gray-600 font-medium">
-              {aktion._count.signups} Anmeldung{aktion._count.signups !== 1 ? "en" : ""}
-              {aktion.maxParticipants ? ` / ${aktion.maxParticipants} Plätze` : ""}
+              {action._count.signups} Anmeldung{action._count.signups !== 1 ? "en" : ""}
+              {action.maxParticipants ? ` / ${action.maxParticipants} Plätze` : ""}
             </span>
             {isFull && (
               <Badge variant="danger">Ausgebucht</Badge>

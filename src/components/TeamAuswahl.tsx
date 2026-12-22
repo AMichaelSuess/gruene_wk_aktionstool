@@ -5,7 +5,7 @@ interface Team {
   name: string;
 }
 
-interface TeamAuswahlProps {
+interface TeamSelectionProps {
   teams: Team[];
   value: string[];
   onChange: (teamIds: string[]) => void;
@@ -16,14 +16,14 @@ interface TeamAuswahlProps {
 }
 
 // Mehrfachauswahl der Teams einer Aktion (z. B. Themen-Team + Bezirks-Team)
-export default function TeamAuswahl({
+export default function TeamSelection({
   teams,
   value,
   onChange,
   ownTeamIds = [],
   isAdmin = false,
   hint,
-}: TeamAuswahlProps) {
+}: TeamSelectionProps) {
   function toggle(teamId: string) {
     onChange(value.includes(teamId) ? value.filter((id) => id !== teamId) : [...value, teamId]);
   }

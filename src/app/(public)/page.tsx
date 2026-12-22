@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import FilterBar, { LEERE_FILTER, type FilterState } from "@/components/FilterBar";
-import AktionCard from "@/components/AktionCard";
+import FilterBar, { EMPTY_FILTER, type FilterState } from "@/components/FilterBar";
+import ActionCard from "@/components/AktionCard";
 import SelectionBar from "@/components/SelectionBar";
 import Button from "@/components/ui/Button";
-import LadeFehler from "@/components/LadeFehler";
-import { ladeListe } from "@/lib/lade-liste";
+import LoadError from "@/components/LadeFehler";
+import { loadList } from "@/lib/lade-liste";
 import type { District, PublicActionListItem } from "@/lib/api";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
-const AktionMap = dynamic(() => import("@/components/AktionMap"), {
+const ActionMap = dynamic(() => import("@/components/AktionMap"), {
   ssr: false,
   loading: () => (
     <div className="h-[500px] md:h-[600px] bg-gray-100 rounded-card border-ui border-line flex items-center justify-center text-ink font-bold case-ui tracking-ui">
@@ -22,27 +22,27 @@ const AktionMap = dynamic(() => import("@/components/AktionMap"), {
 });
 
 // Logged-in users get the full action, which has every public field too
-type Aktion = PublicActionListItem;
+type Action = PublicActionListItem;
 
-function AktionenPageInner() {
+function ActionsPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [aktionen, setAktionen] = useState<Aktion[]>([]);
-  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
+  const [actions, setActions] = useState<Action[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(true);
-  const [ladeFehler, setLadeFehler] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   // Erhoehen laedt die Liste neu ("Nochmal versuchen")
-  const [ladeVersuch, setLadeVersuch] = useState(0);
-  const [view, setView] = useState<"liste" | "karte">("liste");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [view, setView] = useState<"list" | "map">("list");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [aktionTitles, setAktionTitles] = useState<Map<string, string>>(new Map());
+  const [actionTitles, setActionTitles] = useState<Map<string, string>>(new Map());
   const [filters, setFilters] = useState<FilterState>(() => parseFilterParams(searchParams));
   // Aktionen aus einem geteilten Link werden beim ersten Laden vorausgewaehlt
-  const vorauswahl = useRef(filters.geteilt);
+  const preselection = useRef(filters.sharedIds);
 
   // Nur der geteilte Link filtert: dann heisst eine leere Liste, dass die Aktionen vorbei sind
-  const nurGeteilt =
-    filters.geteilt.length > 0 && buildFilterParams({ ...filters, geteilt: [] }).toString() === "";
+  const onlyShared =
+    filters.sharedIds.length > 0 && buildFilterParams({ ...filters, sharedIds: [] }).toString() === "";
 
   function handleFilterChange(newFilters: FilterState) {
     setFilters(newFilters);
@@ -51,8 +51,8 @@ function AktionenPageInner() {
 
   useEffect(() => {
     // Ohne Wahlkreise fehlt nur dieser Filter, die Liste bleibt nutzbar
-    ladeListe<District>("/api/districts")
-      .then(setWahlkreise)
+    loadList<District>("/api/districts")
+      .then(setDistricts)
       .catch(() => {});
   }, []);
 
@@ -60,22 +60,22 @@ function AktionenPageInner() {
     const params = buildFilterParams(filters);
     params.set("public", "true");
     // Antworten auf aeltere Filter verwerfen, wenn schon neu gefiltert wurde
-    let aktuell = true;
-    ladeListe<Aktion>(`/api/actions?${params}`)
+    let current = true;
+    loadList<Action>(`/api/actions?${params}`)
       .then((data) => {
-        if (!aktuell) return;
-        setAktionen(data);
-        setLadeFehler(false);
-        if (vorauswahl.current.length > 0) {
+        if (!current) return;
+        setActions(data);
+        setLoadError(false);
+        if (preselection.current.length > 0) {
           // Nur, was noch stattfindet und nicht voll ist
           const ids = data
-            .filter((a) => vorauswahl.current.includes(a.id))
+            .filter((a) => preselection.current.includes(a.id))
             .filter((a) => a.maxParticipants === null || a._count.signups < a.maxParticipants)
             .map((a) => a.id);
-          vorauswahl.current = [];
+          preselection.current = [];
           if (ids.length > 0) setSelectedIds(new Set(ids));
         }
-        setAktionTitles((prev) => {
+        setActionTitles((prev) => {
           const next = new Map(prev);
           for (const a of data) next.set(a.id, a.title);
           return next;
@@ -83,18 +83,18 @@ function AktionenPageInner() {
         setLoading(false);
       })
       .catch(() => {
-        if (!aktuell) return;
-        setLadeFehler(true);
+        if (!current) return;
+        setLoadError(true);
         setLoading(false);
       });
     return () => {
-      aktuell = false;
+      current = false;
     };
-  }, [filters, ladeVersuch]);
+  }, [filters, loadAttempt]);
 
   function handleRetry() {
     setLoading(true);
-    setLadeVersuch((n) => n + 1);
+    setLoadAttempt((n) => n + 1);
   }
 
   const toggleSelection = useCallback((id: string) => {
@@ -111,7 +111,7 @@ function AktionenPageInner() {
 
   return (
     <div className={selectedIds.size > 0 ? "pb-24" : ""}>
-      <FilterBar filters={filters} onFilterChange={handleFilterChange} wahlkreise={wahlkreise} />
+      <FilterBar filters={filters} onFilterChange={handleFilterChange} districts={districts} />
 
       <div className="max-w-7xl mx-auto px-4 py-4">
         {/* View toggle */}
@@ -121,9 +121,9 @@ function AktionenPageInner() {
           </h1>
           <div className="flex overflow-hidden rounded-button border-ui border-line">
             <button
-              onClick={() => setView("liste")}
+              onClick={() => setView("list")}
               className={`px-4 py-2 text-sm font-bold case-ui tracking-ui min-h-[44px] transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-                view === "liste"
+                view === "list"
                   ? "bg-primary text-white"
                   : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
               }`}
@@ -131,9 +131,9 @@ function AktionenPageInner() {
               Liste
             </button>
             <button
-              onClick={() => setView("karte")}
+              onClick={() => setView("map")}
               className={`px-4 py-2 text-sm font-bold case-ui tracking-ui min-h-[44px] transition-colors border-l-ui border-line focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-                view === "karte"
+                view === "map"
                   ? "bg-primary text-white"
                   : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
               }`}
@@ -147,20 +147,20 @@ function AktionenPageInner() {
           <div className="flex items-center justify-center h-64 text-ink font-bold case-ui tracking-ui">
             Lade Aktionen...
           </div>
-        ) : ladeFehler ? (
-          <LadeFehler onRetry={handleRetry} />
-        ) : aktionen.length === 0 && nurGeteilt ? (
+        ) : loadError ? (
+          <LoadError onRetry={handleRetry} />
+        ) : actions.length === 0 && onlyShared ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
             <p className="font-headline font-bold text-lg case-ui tracking-ui">
-              {filters.geteilt.length === 1
+              {filters.sharedIds.length === 1
                 ? "Die mit dir geteilte Aktion findet nicht mehr statt."
                 : "Die mit dir geteilten Aktionen finden nicht mehr statt."}
             </p>
-            <Button className="mt-4" onClick={() => handleFilterChange(LEERE_FILTER)}>
+            <Button className="mt-4" onClick={() => handleFilterChange(EMPTY_FILTER)}>
               Alle Aktionen anzeigen
             </Button>
           </div>
-        ) : aktionen.length === 0 ? (
+        ) : actions.length === 0 ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
             <p className="font-headline font-bold text-lg case-ui tracking-ui">
               Aktuell keine Aktionen geplant.
@@ -169,39 +169,39 @@ function AktionenPageInner() {
               Schau später nochmal vorbei!
             </p>
           </div>
-        ) : view === "liste" ? (
+        ) : view === "list" ? (
           <div className="space-y-3">
             {selectedIds.size === 0 && (
               <p className="text-base text-gray-500">
                 Wähle eine oder mehrere Aktionen aus, um dich anzumelden.
               </p>
             )}
-            {aktionen.map((aktion) => (
-              <AktionCard
-                key={aktion.id}
-                aktion={aktion}
-                selected={selectedIds.has(aktion.id)}
+            {actions.map((action) => (
+              <ActionCard
+                key={action.id}
+                action={action}
+                selected={selectedIds.has(action.id)}
                 onToggle={toggleSelection}
               />
             ))}
           </div>
         ) : (
-          <AktionMap aktionen={aktionen} onSelect={toggleSelection} />
+          <ActionMap actions={actions} onSelect={toggleSelection} />
         )}
       </div>
 
       <SelectionBar
         selectedIds={Array.from(selectedIds)}
-        aktionTitles={aktionTitles}
+        actionTitles={actionTitles}
       />
     </div>
   );
 }
 
-export default function AktionenPage() {
+export default function ActionsPage() {
   return (
     <Suspense>
-      <AktionenPageInner />
+      <ActionsPageInner />
     </Suspense>
   );
 }

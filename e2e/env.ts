@@ -11,21 +11,21 @@
 import { existsSync, readFileSync } from "fs";
 import { parseEnv } from "util";
 
-const lokaleVariablen: Record<string, string | undefined> = existsSync(".env")
+const localVariables: Record<string, string | undefined> = existsSync(".env")
   ? parseEnv(readFileSync(".env", "utf8"))
   : {};
-const UEBERNOMMEN = ["DATABASE_URL", "E2E_DATABASE_URL"];
+const KEPT_FROM_ENV = ["DATABASE_URL", "E2E_DATABASE_URL"];
 // Child processes of the E2E server already have them (from e2eEnv)
-for (const name of UEBERNOMMEN) {
-  const wert = lokaleVariablen[name];
-  if (wert !== undefined && process.env[name] === undefined) process.env[name] = wert;
+for (const name of KEPT_FROM_ENV) {
+  const value = localVariables[name];
+  if (value !== undefined && process.env[name] === undefined) process.env[name] = value;
 }
 
 // An empty value hides the .env entry from Next.js (it never overrides a set
 // variable), and every setting treats an empty value as "use the default".
-const ausgeblendet = Object.fromEntries(
-  Object.keys(lokaleVariablen)
-    .filter((name) => !UEBERNOMMEN.includes(name))
+const hidden = Object.fromEntries(
+  Object.keys(localVariables)
+    .filter((name) => !KEPT_FROM_ENV.includes(name))
     .map((name) => [name, ""]),
 );
 
@@ -52,7 +52,7 @@ if (!new URL(E2E_DATABASE_URL).pathname.endsWith("_e2e")) {
 }
 
 export const e2eEnv: Record<string, string> = {
-  ...ausgeblendet,
+  ...hidden,
   DATABASE_URL: E2E_DATABASE_URL,
   NEXTAUTH_URL: E2E_BASE_URL,
   AUTH_TRUST_HOST: "true",

@@ -1,70 +1,70 @@
 "use client";
 
 import { useState } from "react";
-import { KATEGORIEN } from "@/lib/kategorien";
-import { WAHLKREIS_LABEL_SHORT, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { CATEGORIES } from "@/lib/kategorien";
+import { DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
 import { theme } from "@/lib/theme";
 
 interface FilterState {
   /** IDs aus einem geteilten Link ("Mit dir geteilt"); leer, wenn kein Link geteilt wurde */
-  geteilt: string[];
-  datum: string;
-  datumBis: string;
-  tageszeit: string[];
-  wahlkreise: number[];
-  kategorien: string[];
+  sharedIds: string[];
+  date: string;
+  dateTo: string;
+  timeOfDay: string[];
+  districts: number[];
+  categories: string[];
 }
 
 interface FilterBarProps {
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
-  wahlkreise: { number: number; name: string }[];
+  districts: { number: number; name: string }[];
 }
 
-const TAGESZEITEN = [
+const TIMES_OF_DAY = [
   { value: "", label: "Alle" },
-  { value: "vormittags", label: "Vormittags" },
-  { value: "tagsueber", label: "Tagsüber" },
-  { value: "abends", label: "Abends" },
+  { value: "morning", label: "Vormittags" },
+  { value: "daytime", label: "Tagsüber" },
+  { value: "evening", label: "Abends" },
 ];
 
-export default function FilterBar({ filters, onFilterChange, wahlkreise }: FilterBarProps) {
+export default function FilterBar({ filters, onFilterChange, districts }: FilterBarProps) {
   const [expanded, setExpanded] = useState(false);
 
-  function toggleWahlkreis(nummer: number) {
-    const current = filters.wahlkreise;
-    const next = current.includes(nummer)
-      ? current.filter((n) => n !== nummer)
-      : [...current, nummer];
-    onFilterChange({ ...filters, wahlkreise: next });
+  function toggleDistrict(number: number) {
+    const current = filters.districts;
+    const next = current.includes(number)
+      ? current.filter((n) => n !== number)
+      : [...current, number];
+    onFilterChange({ ...filters, districts: next });
   }
 
-  function toggleTageszeit(value: string) {
-    const current = filters.tageszeit;
+  function toggleTimeOfDay(value: string) {
+    const current = filters.timeOfDay;
     const next = current.includes(value)
       ? current.filter((t) => t !== value)
       : [...current, value];
-    onFilterChange({ ...filters, tageszeit: next });
+    onFilterChange({ ...filters, timeOfDay: next });
   }
 
-  function toggleKategorie(value: string) {
-    const current = filters.kategorien;
+  function toggleCategory(value: string) {
+    const current = filters.categories;
     const next = current.includes(value)
       ? current.filter((k) => k !== value)
       : [...current, value];
-    onFilterChange({ ...filters, kategorien: next });
+    onFilterChange({ ...filters, categories: next });
   }
 
   // Das Datum zaehlt als ein Filter, egal ob Anfang, Ende oder beides gesetzt ist
   const activeFilterCount =
-    (filters.geteilt.length > 0 ? 1 : 0) +
-    (filters.datum || filters.datumBis ? 1 : 0) +
-    (filters.tageszeit.length > 0 ? 1 : 0) +
-    (filters.wahlkreise.length > 0 ? 1 : 0) +
-    (filters.kategorien.length > 0 ? 1 : 0);
+    (filters.sharedIds.length > 0 ? 1 : 0) +
+    (filters.date || filters.dateTo ? 1 : 0) +
+    (filters.timeOfDay.length > 0 ? 1 : 0) +
+    (filters.districts.length > 0 ? 1 : 0) +
+    (filters.categories.length > 0 ? 1 : 0);
 
   function resetFilters() {
-    onFilterChange(LEERE_FILTER);
+    onFilterChange(EMPTY_FILTER);
   }
 
   const resetLink = activeFilterCount > 0 && (
@@ -79,9 +79,9 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
 
   // Nur da, solange ein geteilter Link aktiv ist. Ohne IDs laesst er sich nicht
   // wieder einschalten, darum verschwindet die Zeile nach dem Abwaehlen.
-  const geteiltRow = filters.geteilt.length > 0 && (
+  const sharedRow = filters.sharedIds.length > 0 && (
     <FilterRow label="Aktionen">
-      <Chip active onClick={() => onFilterChange({ ...filters, geteilt: [] })}>
+      <Chip active onClick={() => onFilterChange({ ...filters, sharedIds: [] })}>
         Mit dir geteilt <span aria-hidden="true">✕</span>
       </Chip>
     </FilterRow>
@@ -107,47 +107,47 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
         </div>
 
         {/* Auf Handy und Tablet auch im zugeklappten Zustand sichtbar, sonst wirkt die Liste unvollstaendig */}
-        {geteiltRow && <div className="lg:hidden pb-3">{geteiltRow}</div>}
+        {sharedRow && <div className="lg:hidden pb-3">{sharedRow}</div>}
 
         <div
           id="filter-inhalt"
           className={`${expanded ? "flex" : "hidden"} lg:flex items-start gap-4 pb-3 lg:pt-3`}
         >
           <div className="flex-1 min-w-0 space-y-3 lg:space-y-2">
-            {geteiltRow && <div className="hidden lg:block">{geteiltRow}</div>}
+            {sharedRow && <div className="hidden lg:block">{sharedRow}</div>}
             <FilterRow label="Datum">
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
                   type="date"
                   aria-label="Datum von"
-                  value={filters.datum}
-                  onChange={(e) => onFilterChange({ ...filters, datum: e.target.value })}
+                  value={filters.date}
+                  onChange={(e) => onFilterChange({ ...filters, date: e.target.value })}
                   className={DATE_INPUT_CLASS}
                 />
                 <span className="text-ink font-bold" aria-hidden="true">–</span>
                 <input
                   type="date"
                   aria-label="Datum bis"
-                  value={filters.datumBis}
-                  onChange={(e) => onFilterChange({ ...filters, datumBis: e.target.value })}
+                  value={filters.dateTo}
+                  onChange={(e) => onFilterChange({ ...filters, dateTo: e.target.value })}
                   className={DATE_INPUT_CLASS}
                 />
               </div>
             </FilterRow>
 
             <FilterRow label="Tageszeit">
-              {TAGESZEITEN.map((tz) => (
+              {TIMES_OF_DAY.map((tz) => (
                 <Chip
                   key={tz.value}
                   active={
                     tz.value === ""
-                      ? filters.tageszeit.length === 0
-                      : filters.tageszeit.includes(tz.value)
+                      ? filters.timeOfDay.length === 0
+                      : filters.timeOfDay.includes(tz.value)
                   }
                   onClick={() =>
                     tz.value === ""
-                      ? onFilterChange({ ...filters, tageszeit: [] })
-                      : toggleTageszeit(tz.value)
+                      ? onFilterChange({ ...filters, timeOfDay: [] })
+                      : toggleTimeOfDay(tz.value)
                   }
                 >
                   {tz.label}
@@ -157,39 +157,39 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
 
             <FilterRow label="Art">
               <Chip
-                active={filters.kategorien.length === 0}
-                onClick={() => onFilterChange({ ...filters, kategorien: [] })}
+                active={filters.categories.length === 0}
+                onClick={() => onFilterChange({ ...filters, categories: [] })}
               >
                 Alle
               </Chip>
-              {KATEGORIEN.map((kat) => (
+              {CATEGORIES.map((cat) => (
                 <Chip
-                  key={kat.value}
-                  active={filters.kategorien.includes(kat.value)}
-                  onClick={() => toggleKategorie(kat.value)}
+                  key={cat.value}
+                  active={filters.categories.includes(cat.value)}
+                  onClick={() => toggleCategory(cat.value)}
                 >
-                  {kat.label}
+                  {cat.label}
                 </Chip>
               ))}
             </FilterRow>
 
-            <FilterRow label={WAHLKREIS_LABEL_SHORT}>
+            <FilterRow label={DISTRICT_LABEL_SHORT}>
               <Chip
-                active={filters.wahlkreise.length === 0}
-                onClick={() => onFilterChange({ ...filters, wahlkreise: [] })}
+                active={filters.districts.length === 0}
+                onClick={() => onFilterChange({ ...filters, districts: [] })}
               >
                 Alle
               </Chip>
-              {wahlkreise.map((wk) => (
+              {districts.map((dist) => (
                 <Chip
-                  key={wk.number}
-                  active={filters.wahlkreise.includes(wk.number)}
-                  onClick={() => toggleWahlkreis(wk.number)}
+                  key={dist.number}
+                  active={filters.districts.includes(dist.number)}
+                  onClick={() => toggleDistrict(dist.number)}
                   // Nummern-Chips bleiben kompakt (lange Berliner Namen); der Name steht im Tooltip
-                  title={WAHLKREIS_NUMMERN_ANZEIGEN ? wk.name : undefined}
-                  compact={WAHLKREIS_NUMMERN_ANZEIGEN}
+                  title={SHOW_DISTRICT_NUMBERS ? dist.name : undefined}
+                  compact={SHOW_DISTRICT_NUMBERS}
                 >
-                  {WAHLKREIS_NUMMERN_ANZEIGEN ? wk.number : wk.name}
+                  {SHOW_DISTRICT_NUMBERS ? dist.number : dist.name}
                 </Chip>
               ))}
             </FilterRow>
@@ -203,13 +203,13 @@ export default function FilterBar({ filters, onFilterChange, wahlkreise }: Filte
   );
 }
 
-const LEERE_FILTER: FilterState = {
-  geteilt: [],
-  datum: "",
-  datumBis: "",
-  tageszeit: [],
-  wahlkreise: [],
-  kategorien: [],
+const EMPTY_FILTER: FilterState = {
+  sharedIds: [],
+  date: "",
+  dateTo: "",
+  timeOfDay: [],
+  districts: [],
+  categories: [],
 };
 
 const DATE_INPUT_CLASS =
@@ -258,4 +258,4 @@ function Chip({
 }
 
 export type { FilterState };
-export { LEERE_FILTER };
+export { EMPTY_FILTER };

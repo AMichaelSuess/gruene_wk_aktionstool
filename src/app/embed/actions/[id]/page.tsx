@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import AnmeldeFormular, {
-  BEREITS_ANGEMELDET_HINWEIS,
-  fehlerText,
-  type AnmeldeErgebnis,
+import SignupForm, {
+  ALREADY_SIGNED_UP_NOTICE,
+  errorText,
+  type SignupOutcome,
 } from "@/components/AnmeldeFormular";
-import KalenderEintragen from "@/components/KalenderEintragen";
+import AddToCalendar from "@/components/KalenderEintragen";
 import { readJson, type ActionDetail, type PublicActionDetail } from "@/lib/api";
 
-export default function EmbedAktionPage() {
+export default function EmbedActionPage() {
   const params = useParams();
-  const aktionId = params.id as string;
+  const actionId = params.id as string;
 
-  const [aktionTitle, setAktionTitle] = useState<string>("");
-  const [beschreibung, setBeschreibung] = useState<string | null>(null);
+  const [actionTitle, setActionTitle] = useState<string>("");
+  const [description, setDescription] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [ergebnis, setErgebnis] = useState<AnmeldeErgebnis | null>(null);
+  const [result, setResult] = useState<SignupOutcome | null>(null);
 
   useEffect(() => {
     const sendHeight = () => {
@@ -32,17 +32,17 @@ export default function EmbedAktionPage() {
 
 
   useEffect(() => {
-    if (!aktionId) return;
+    if (!actionId) return;
 
-    fetch(`/api/actions/${aktionId}`)
+    fetch(`/api/actions/${actionId}`)
       .then((res) => (res.ok ? readJson<ActionDetail | PublicActionDetail>(res) : null))
       .then((data) => {
-        if (data?.title) setAktionTitle(data.title);
-        if (data?.description) setBeschreibung(data.description);
+        if (data?.title) setActionTitle(data.title);
+        if (data?.description) setDescription(data.description);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [aktionId]);
+  }, [actionId]);
 
   if (loading) {
     return (
@@ -52,7 +52,7 @@ export default function EmbedAktionPage() {
     );
   }
 
-  if (!aktionTitle) {
+  if (!actionTitle) {
     return (
       <div className="p-4 text-center text-red-600 font-bold case-ui text-sm">
         Aktion nicht gefunden
@@ -60,26 +60,26 @@ export default function EmbedAktionPage() {
     );
   }
 
-  if (ergebnis?.success) {
+  if (result?.success) {
     return (
       <div className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
         <h2 className="font-headline text-xl font-bold case-ui text-primary mb-2">
           Anmeldung erfolgreich!
         </h2>
         <p>Vielen Dank für deine Anmeldung. Du erhältst in Kürze eine Bestätigungs-E-Mail.</p>
-        <p className="mt-2">{BEREITS_ANGEMELDET_HINWEIS}</p>
-        <KalenderEintragen aktionId={aktionId} className="mt-4" />
+        <p className="mt-2">{ALREADY_SIGNED_UP_NOTICE}</p>
+        <AddToCalendar actionId={actionId} className="mt-4" />
       </div>
     );
   }
 
-  if (ergebnis) {
+  if (result) {
     return (
       <div role="alert" className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
         <h2 className="font-headline text-xl font-bold case-ui text-danger mb-2">
           Anmeldung nicht möglich
         </h2>
-        <p>{fehlerText(ergebnis.error)}</p>
+        <p>{errorText(result.error)}</p>
       </div>
     );
   }
@@ -90,19 +90,19 @@ export default function EmbedAktionPage() {
       <h2 className="font-headline text-xl md:text-2xl font-bold case-ui text-primary mb-4">
         Anmeldung
         <br />
-        <span className="text-ink text-lg font-normal">{aktionTitle}</span>
+        <span className="text-ink text-lg font-normal">{actionTitle}</span>
       </h2>
 
-      {beschreibung && (
+      {description && (
         <p className="-mt-2 mb-4 text-base text-ink whitespace-pre-line break-words">
-          {beschreibung}
+          {description}
         </p>
       )}
 
-      <AnmeldeFormular
-        selectedIds={[aktionId]}
-        onSuccess={(ergebnisse) =>
-          setErgebnis(ergebnisse[0] ?? { aktionId, success: true })
+      <SignupForm
+        selectedIds={[actionId]}
+        onSuccess={(results) =>
+          setResult(results[0] ?? { actionId, success: true })
         }
       />
     </div>

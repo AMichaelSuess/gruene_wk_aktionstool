@@ -24,7 +24,7 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (fn: () => unknown) => fn(),
 }));
 
-const AKTION = {
+const ACTION = {
   id: "aktion-1",
   title: "Infostand am Markt",
   description: "Flyer liegen bereit.",
@@ -38,7 +38,7 @@ const AKTION = {
   updatedAt: new Date("2099-11-01T00:00:00.000Z"),
 } satisfies MockRow<"action">;
 
-const KONTAKT = {
+const CONTACT = {
   contactName: "Lara Test",
   contactEmail: "lara@test.de",
   contactPhone: "030123456",
@@ -58,7 +58,7 @@ beforeEach(() => {
 describe("GET /api/actions/[id]/calendar", () => {
   it("liefert eine .ics-Datei zum Herunterladen", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
-    mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     const res = await GET(get("/api/actions/aktion-1/calendar"), params("aktion-1"));
 
@@ -74,7 +74,7 @@ describe("GET /api/actions/[id]/calendar", () => {
 
   it("fragt keine Kontaktdaten aus der Datenbank ab", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
-    mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     await GET(get("/api/actions/aktion-1/calendar"), params("aktion-1"));
 
@@ -99,7 +99,7 @@ describe("GET /api/actions/[id]/calendar", () => {
 
   it("begrenzt auf 30 Anfragen pro Minute und IP", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
-    mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     for (let i = 0; i < 30; i++) {
       const res = await GET(get("/api/actions/aktion-1/calendar", "10.1.0.2"), params("aktion-1"));
@@ -113,14 +113,14 @@ describe("GET /api/actions/[id]/calendar", () => {
 describe("GET /api/actions/[id]/calendar/google", () => {
   it("leitet zu Google Kalender weiter", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
-    mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     const res = await GET(get("/api/actions/aktion-1/calendar/google"), params("aktion-1"));
 
     expect(res.status).toBe(302);
-    const ziel = new URL(res.headers.get("Location")!);
-    expect(ziel.origin).toBe("https://calendar.google.com");
-    expect(ziel.searchParams.get("text")).toBe("Infostand am Markt");
+    const target = new URL(res.headers.get("Location")!);
+    expect(target.origin).toBe("https://calendar.google.com");
+    expect(target.searchParams.get("text")).toBe("Infostand am Markt");
   });
 
   it("unbekannte Aktion: 404", async () => {
@@ -133,7 +133,7 @@ describe("GET /api/actions/[id]/calendar/google", () => {
 
   it("begrenzt auf 30 Anfragen pro Minute und IP", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
-    mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     for (let i = 0; i < 30; i++) {
       await GET(get("/api/actions/aktion-1/calendar/google", "10.1.0.3"), params("aktion-1"));
@@ -144,17 +144,17 @@ describe("GET /api/actions/[id]/calendar/google", () => {
 });
 
 describe("Bestätigungs-E-Mail", () => {
-  function signup(aktionIds: string[]) {
+  function signup(actionIds: string[]) {
     return new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.1.0.9" },
       body: JSON.stringify({
-        aktionIds,
-        vorname: "Max",
-        nachname: "Muster",
+        actionIds,
+        firstName: "Max",
+        lastName: "Muster",
         email: "max@example.org",
-        telefon: "030123456",
-        datenschutz: true,
+        phone: "030123456",
+        privacy: true,
       }),
     });
   }
@@ -164,8 +164,8 @@ describe("Bestätigungs-E-Mail", () => {
     const { sendEmail } = await import("@/lib/email");
     mockPrisma.action.findUnique.mockImplementation(({ where }) =>
       Promise.resolve({
-        ...AKTION,
-        ...KONTAKT,
+        ...ACTION,
+        ...CONTACT,
         id: where.id,
         title: `Aktion ${where.id}`,
         maxParticipants: null,
@@ -195,10 +195,10 @@ describe("Bestätigungs-E-Mail", () => {
   it("Kalenderdatei kaputt: Anmeldung und E-Mail gehen trotzdem durch, ohne Anhang", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
-    const fehler = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     mockPrisma.action.findUnique.mockResolvedValue({
-      ...AKTION,
-      ...KONTAKT,
+      ...ACTION,
+      ...CONTACT,
       startTime: "kaputt",
       maxParticipants: null,
       _count: { signups: 0 },
@@ -210,6 +210,6 @@ describe("Bestätigungs-E-Mail", () => {
     expect(res.status).toBe(200);
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(vi.mocked(sendEmail).mock.calls[0][0].attachments).toBeUndefined();
-    fehler.mockRestore();
+    errors.mockRestore();
   });
 });

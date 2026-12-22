@@ -8,17 +8,17 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { KATEGORIEN } from "@/lib/kategorien";
-import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
+import { CATEGORIES } from "@/lib/kategorien";
+import { DESCRIPTION_MAX } from "@/lib/beschreibung";
 import {
-  ALLE_WAHLKREISE_WERT,
-  WAHLKREIS_LABEL,
-  wahlkreisIdFuerApi,
-  wahlkreisOptionen,
+  ALL_DISTRICTS_VALUE,
+  DISTRICT_LABEL,
+  districtIdForApi,
+  districtOptions,
 } from "@/lib/wahlkreis-label";
-import TeamAuswahl from "@/components/TeamAuswahl";
+import TeamSelection from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
-import HeuteHinweis from "@/components/HeuteHinweis";
+import TodayNotice from "@/components/HeuteHinweis";
 import {
   readJson,
   type ActionDetail,
@@ -28,33 +28,33 @@ import {
   type Team,
 } from "@/lib/api";
 
-export default function EditAktionPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
-  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // Wer am Aktionstag nur Treffpunkt o. Ae. korrigiert, braucht den Hinweis nicht
-  const [bisherigesDatum, setBisherigesDatum] = useState("");
+  const [previousDate, setPreviousDate] = useState("");
 
   const [form, setForm] = useState({
-    titel: "",
-    beschreibung: "",
-    datum: "",
-    startzeit: "",
-    endzeit: "",
-    adresse: "",
-    wahlkreisId: "",
-    kategorie: "",
-    ansprechpersonName: "",
-    ansprechpersonEmail: "",
-    ansprechpersonTelefon: "",
-    maxTeilnehmer: "",
+    title: "",
+    description: "",
+    date: "",
+    startTime: "",
+    endTime: "",
+    address: "",
+    districtId: "",
+    category: "",
+    contactName: "",
+    contactEmail: "",
+    contactPhone: "",
+    maxParticipants: "",
   });
 
   useEffect(() => {
@@ -63,30 +63,30 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
       fetch(`/api/actions/${id}`).then((r) => readJson<ActionDetail | PublicActionDetail>(r)),
       fetch("/api/districts").then((r) => readJson<District[]>(r)),
       fetch("/api/teams").then((r) => readJson<Team[]>(r)),
-    ]).then(([aktion, wk, tm]) => {
-      setWahlkreise(wk);
+    ]).then(([action, dist, tm]) => {
+      setDistricts(dist);
       setTeams(tm);
-      setTeamIds((aktion.teams ?? []).map((t) => t.id));
-      setBisherigesDatum(aktion.date.split("T")[0]);
+      setTeamIds((action.teams ?? []).map((t) => t.id));
+      setPreviousDate(action.date.split("T")[0]);
       setForm({
-        titel: aktion.title,
-        beschreibung: aktion.description ?? "",
-        datum: aktion.date.split("T")[0],
-        startzeit: aktion.startTime,
-        endzeit: aktion.endTime,
-        adresse: aktion.address,
-        wahlkreisId: aktion.districtId ?? ALLE_WAHLKREISE_WERT,
-        kategorie: aktion.category ?? "",
-        ansprechpersonName: aktion.contactName,
-        ansprechpersonEmail: "contactEmail" in aktion ? aktion.contactEmail : "",
-        ansprechpersonTelefon: "contactPhone" in aktion ? aktion.contactPhone : "",
-        maxTeilnehmer: aktion.maxParticipants?.toString() || "",
+        title: action.title,
+        description: action.description ?? "",
+        date: action.date.split("T")[0],
+        startTime: action.startTime,
+        endTime: action.endTime,
+        address: action.address,
+        districtId: action.districtId ?? ALL_DISTRICTS_VALUE,
+        category: action.category ?? "",
+        contactName: action.contactName,
+        contactEmail: "contactEmail" in action ? action.contactEmail : "",
+        contactPhone: "contactPhone" in action ? action.contactPhone : "",
+        maxParticipants: action.maxParticipants?.toString() || "",
       });
       setLoading(false);
     });
   }, [id]);
 
-  function updateForm(field: string, value: string) {
+  function updateForm(field: keyof typeof form, value: string) {
     setForm({ ...form, [field]: value });
   }
 
@@ -97,9 +97,9 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
 
     const body = {
       ...form,
-      wahlkreisId: wahlkreisIdFuerApi(form.wahlkreisId),
+      districtId: districtIdForApi(form.districtId),
       teamIds,
-      maxTeilnehmer: form.maxTeilnehmer ? parseInt(form.maxTeilnehmer) : null,
+      maxParticipants: form.maxParticipants ? parseInt(form.maxParticipants) : null,
     };
 
     const res = await fetch(`/api/actions/${id}`, {
@@ -127,23 +127,23 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
 
       <Card>
         <CardHeader>
-          <CardTitle>{form.titel}</CardTitle>
+          <CardTitle>{form.title}</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="Titel"
-            value={form.titel}
-            onChange={(e) => updateForm("titel", e.target.value)}
+            value={form.title}
+            onChange={(e) => updateForm("title", e.target.value)}
             required
           />
 
           <Textarea
             label="Beschreibung"
             hint="optional, wird öffentlich bei der Aktion angezeigt"
-            value={form.beschreibung}
-            onChange={(e) => updateForm("beschreibung", e.target.value)}
-            maxLength={BESCHREIBUNG_MAX}
+            value={form.description}
+            onChange={(e) => updateForm("description", e.target.value)}
+            maxLength={DESCRIPTION_MAX}
             placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
           />
 
@@ -151,52 +151,52 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
             <Input
               label="Datum"
               type="date"
-              value={form.datum}
-              onChange={(e) => updateForm("datum", e.target.value)}
+              value={form.date}
+              onChange={(e) => updateForm("date", e.target.value)}
               required
             />
             <Input
               label="Startzeit"
               type="time"
-              value={form.startzeit}
-              onChange={(e) => updateForm("startzeit", e.target.value)}
+              value={form.startTime}
+              onChange={(e) => updateForm("startTime", e.target.value)}
               required
             />
             <Input
               label="Endzeit"
               type="time"
-              value={form.endzeit}
-              onChange={(e) => updateForm("endzeit", e.target.value)}
+              value={form.endTime}
+              onChange={(e) => updateForm("endTime", e.target.value)}
               required
             />
           </div>
 
-          {form.datum !== bisherigesDatum && <HeuteHinweis datum={form.datum} />}
+          {form.date !== previousDate && <TodayNotice date={form.date} />}
 
           <Input
             label="Adresse"
-            value={form.adresse}
-            onChange={(e) => updateForm("adresse", e.target.value)}
+            value={form.address}
+            onChange={(e) => updateForm("address", e.target.value)}
             required
           />
 
           <Select
-            label={WAHLKREIS_LABEL}
-            value={form.wahlkreisId}
-            onChange={(e) => updateForm("wahlkreisId", e.target.value)}
-            options={wahlkreisOptionen(wahlkreise)}
+            label={DISTRICT_LABEL}
+            value={form.districtId}
+            onChange={(e) => updateForm("districtId", e.target.value)}
+            options={districtOptions(districts)}
           />
 
           <Select
             label="Art der Aktion"
-            value={form.kategorie}
-            onChange={(e) => updateForm("kategorie", e.target.value)}
-            options={KATEGORIEN}
+            value={form.category}
+            onChange={(e) => updateForm("category", e.target.value)}
+            options={CATEGORIES}
             placeholder="Bitte wählen"
             required
           />
 
-          <TeamAuswahl
+          <TeamSelection
             teams={teams}
             value={teamIds}
             onChange={setTeamIds}
@@ -209,23 +209,23 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
             <div className="space-y-4">
               <Input
                 label="Name"
-                value={form.ansprechpersonName}
-                onChange={(e) => updateForm("ansprechpersonName", e.target.value)}
+                value={form.contactName}
+                onChange={(e) => updateForm("contactName", e.target.value)}
                 required
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
                   label="E-Mail"
                   type="email"
-                  value={form.ansprechpersonEmail}
-                  onChange={(e) => updateForm("ansprechpersonEmail", e.target.value)}
+                  value={form.contactEmail}
+                  onChange={(e) => updateForm("contactEmail", e.target.value)}
                   required
                 />
                 <Input
                   label="Telefon"
                   type="tel"
-                  value={form.ansprechpersonTelefon}
-                  onChange={(e) => updateForm("ansprechpersonTelefon", e.target.value)}
+                  value={form.contactPhone}
+                  onChange={(e) => updateForm("contactPhone", e.target.value)}
                   required
                 />
               </div>
@@ -239,8 +239,8 @@ export default function EditAktionPage({ params }: { params: Promise<{ id: strin
           <Input
             label="Max. Teilnehmer (optional)"
             type="number"
-            value={form.maxTeilnehmer}
-            onChange={(e) => updateForm("maxTeilnehmer", e.target.value)}
+            value={form.maxParticipants}
+            onChange={(e) => updateForm("maxParticipants", e.target.value)}
             min="1"
             placeholder="Unbegrenzt"
           />

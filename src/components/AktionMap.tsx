@@ -8,7 +8,7 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { MAP_ATTRIBUTION, MAP_CENTER, MAP_TILE_URL, MAP_ZOOM } from "@/lib/map-config";
 import { theme } from "@/lib/theme";
-import { ALLE_WAHLKREISE_LABEL, WAHLKREIS_LABEL_SHORT, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({
@@ -37,8 +37,8 @@ function themedIcon(colors: NonNullable<typeof theme.mapMarker>) {
 
 L.Marker.prototype.options.icon = theme.mapMarker ? themedIcon(theme.mapMarker) : DefaultIcon;
 
-interface AktionMapProps {
-  aktionen: {
+interface ActionMapProps {
+  actions: {
     id: string;
     title: string;
     date: string;
@@ -56,18 +56,18 @@ interface AktionMapProps {
   onSelect: (id: string) => void;
 }
 
-function FitBounds({ aktionen }: { aktionen: AktionMapProps["aktionen"] }) {
+function FitBounds({ actions }: { actions: ActionMapProps["actions"] }) {
   const map = useMap();
 
   useEffect(() => {
-    const validAktionen = aktionen.filter((a) => a.latitude && a.longitude);
-    if (validAktionen.length > 0) {
+    const validActions = actions.filter((a) => a.latitude && a.longitude);
+    if (validActions.length > 0) {
       const bounds = L.latLngBounds(
-        validAktionen.map((a) => [a.latitude!, a.longitude!] as [number, number])
+        validActions.map((a) => [a.latitude!, a.longitude!] as [number, number])
       );
       map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
     }
-  }, [aktionen, map]);
+  }, [actions, map]);
 
   return null;
 }
@@ -77,11 +77,11 @@ function FitBounds({ aktionen }: { aktionen: AktionMapProps["aktionen"] }) {
 const isTouchDevice = () =>
   typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
-export default function AktionMap({ aktionen, onSelect }: AktionMapProps) {
+export default function ActionMap({ actions, onSelect }: ActionMapProps) {
   // Memoized so that re-renders (e.g. the touch hint) don't re-run FitBounds and reset the view
-  const geoAktionen = useMemo(
-    () => aktionen.filter((a) => a.latitude && a.longitude),
-    [aktionen]
+  const geoActions = useMemo(
+    () => actions.filter((a) => a.latitude && a.longitude),
+    [actions]
   );
   const [touch] = useState(isTouchDevice);
   const [showHint, setShowHint] = useState(false);
@@ -131,35 +131,35 @@ export default function AktionMap({ aktionen, onSelect }: AktionMapProps) {
       >
         <TileLayer attribution={MAP_ATTRIBUTION} url={MAP_TILE_URL} />
 
-        <FitBounds aktionen={geoAktionen} />
+        <FitBounds actions={geoActions} />
 
-        {geoAktionen.map((aktion) => (
+        {geoActions.map((action) => (
           <Marker
-            key={aktion.id}
-            position={[aktion.latitude!, aktion.longitude!]}
+            key={action.id}
+            position={[action.latitude!, action.longitude!]}
           >
             <Popup>
               <div className="min-w-[200px]">
-                <h3 className="font-bold text-primary mb-1">{aktion.title}</h3>
+                <h3 className="font-bold text-primary mb-1">{action.title}</h3>
                 <p className="text-sm text-gray-600">
-                  📅 {format(new Date(aktion.date), "d. MMMM yyyy", { locale: de })}
+                  📅 {format(new Date(action.date), "d. MMMM yyyy", { locale: de })}
                 </p>
                 <p className="text-sm text-gray-600">
-                  🕐 {aktion.startTime} – {aktion.endTime} Uhr
+                  🕐 {action.startTime} – {action.endTime} Uhr
                 </p>
-                <p className="text-sm text-gray-600">📍 {aktion.address}</p>
+                <p className="text-sm text-gray-600">📍 {action.address}</p>
                 <p className="text-sm text-gray-600">
-                  {aktion.district
-                    ? `${WAHLKREIS_LABEL_SHORT} ${WAHLKREIS_NUMMERN_ANZEIGEN ? aktion.district.number : aktion.district.name}`
-                    : ALLE_WAHLKREISE_LABEL}{" "}
-                  · 👤 {aktion.contactName}
+                  {action.district
+                    ? `${DISTRICT_LABEL_SHORT} ${SHOW_DISTRICT_NUMBERS ? action.district.number : action.district.name}`
+                    : ALL_DISTRICTS_LABEL}{" "}
+                  · 👤 {action.contactName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  {aktion._count.signups} Anmeldung{aktion._count.signups !== 1 ? "en" : ""}
-                  {aktion.maxParticipants ? ` / ${aktion.maxParticipants}` : ""}
+                  {action._count.signups} Anmeldung{action._count.signups !== 1 ? "en" : ""}
+                  {action.maxParticipants ? ` / ${action.maxParticipants}` : ""}
                 </p>
                 <button
-                  onClick={() => onSelect(aktion.id)}
+                  onClick={() => onSelect(action.id)}
                   className="mt-2 text-sm bg-primary text-white px-3 py-1 rounded-button font-bold hover:bg-primary-hover"
                 >
                   Anmelden

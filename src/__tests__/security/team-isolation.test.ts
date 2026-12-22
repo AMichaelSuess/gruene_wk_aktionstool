@@ -8,7 +8,7 @@
  * Team-Mitglieder gelangen.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, EXPERT_OHNE_TEAM, ADMIN_SESSION } from "./helpers";
+import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, EXPERT_WITHOUT_TEAM, ADMIN_SESSION } from "./helpers";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { field } from "../fields";
@@ -33,16 +33,16 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
-  aenderungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  absageEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
+  changeEmail: vi.fn(() => ({ subject: "", html: "" })),
+  cancellationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 vi.mock("@/lib/excel", () => ({
-  createAnmeldungenExcel: vi.fn(() => new ArrayBuffer(0)),
-  createAnmeldungenTxt: vi.fn(() => ""),
-  createAktionenExcel: vi.fn(() => new ArrayBuffer(0)),
-  createAktionenTxt: vi.fn(() => ""),
+  createSignupsExcel: vi.fn(() => new ArrayBuffer(0)),
+  createSignupsTxt: vi.fn(() => ""),
+  createActionsExcel: vi.fn(() => new ArrayBuffer(0)),
+  createActionsTxt: vi.fn(() => ""),
 }));
 
 beforeEach(() => {
@@ -229,15 +229,15 @@ describe("Team-Isolation: Aktionen bearbeiten", () => {
 
     const { PUT } = await import("@/app/api/actions/[id]/route");
     const req = createJsonRequest("/api/actions/aktion-2", {
-      titel: "Gehackt",
-      datum: "2025-06-01",
-      startzeit: "10:00",
-      endzeit: "12:00",
-      adresse: "Neue Straße 1",
-      wahlkreisId: "wk-1",
-      ansprechpersonName: "Test",
-      ansprechpersonEmail: "test@test.de",
-      ansprechpersonTelefon: "0170000",
+      title: "Gehackt",
+      date: "2025-06-01",
+      startTime: "10:00",
+      endTime: "12:00",
+      address: "Neue Straße 1",
+      districtId: "wk-1",
+      contactName: "Test",
+      contactEmail: "test@test.de",
+      contactPhone: "0170000",
     }, "PUT");
 
     const res = await PUT(req, { params: Promise.resolve({ id: "aktion-2" }) });
@@ -300,7 +300,7 @@ describe("Team-Isolation: Datenexport", () => {
   });
 
   it("EXPERT ohne Team exportiert nur Anmeldungen selbst erstellter Aktionen", async () => {
-    await mockAuth(EXPERT_OHNE_TEAM);
+    await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
 
@@ -315,7 +315,7 @@ describe("Team-Isolation: Datenexport", () => {
   });
 
   it("EXPERT ohne Team kann NICHT per teamId-Parameter fremde Anmeldungen exportieren", async () => {
-    await mockAuth(EXPERT_OHNE_TEAM);
+    await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
 
@@ -364,7 +364,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
   });
 
   it("EXPERT ohne Team exportiert nur selbst erstellte Aktionen", async () => {
-    await mockAuth(EXPERT_OHNE_TEAM);
+    await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
 
@@ -461,7 +461,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
 });
 
 describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
-  const aktionMitPII = {
+  const actionWithPII = {
     id: "aktion-1",
     createdById: "expert-a",
     contactName: "Max Muster",
@@ -475,7 +475,7 @@ describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
   it("Unauthentifizierter Caller sieht keine Kontakt-PII", async () => {
     await mockAuth(null);
 
-    mockPrisma.action.findUnique.mockResolvedValue(aktionMitPII);
+    mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
 
     const { GET } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-1");
@@ -492,7 +492,7 @@ describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
   it("Authentifizierter Nutzer sieht Kontakt-PII", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    mockPrisma.action.findUnique.mockResolvedValue(aktionMitPII);
+    mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
 
     const { GET } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-1");
@@ -515,7 +515,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1", "fremde-aktion"], kategorie: "CANVASSING" },
+      { ids: ["aktion-1", "fremde-aktion"], category: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -536,7 +536,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["team-b-aktion"], kategorie: "INFO_STAND" },
+      { ids: ["team-b-aktion"], category: "INFO_STAND" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -553,7 +553,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["a1", "a2"], kategorie: "OTHER" },
+      { ids: ["a1", "a2"], category: "OTHER" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -571,7 +571,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], kategorie: "CANVASSING" },
+      { ids: ["aktion-1"], category: "CANVASSING" },
       "PATCH"
     );
     await PATCH(req);

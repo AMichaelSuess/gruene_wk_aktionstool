@@ -19,8 +19,8 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const sendEmail = vi.fn(async () => true);
 vi.mock("@/lib/email", () => ({ sendEmail: (...a: unknown[]) => sendEmail(...(a as [])) }));
 vi.mock("@/lib/email-templates", () => ({
-  erinnerungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  tagesUebersichtEmail: vi.fn(() => ({ subject: "", html: "" })),
+  reminderEmail: vi.fn(() => ({ subject: "", html: "" })),
+  dailySummaryEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 const CRON_SECRET = "test-cron-secret-0123456789abcdef";
@@ -32,7 +32,7 @@ function cronRequest(name: string) {
   });
 }
 
-const ANMELDUNG = (email: string) => ({
+const SIGNUP = (email: string) => ({
   email,
   firstName: "Max",
   cancelToken: "t",
@@ -56,7 +56,7 @@ beforeEach(() => {
 
 describe("send-erinnerungen", () => {
   it("überspringt Empfänger, die in den letzten 12 h schon erinnert wurden", async () => {
-    mockPrisma.signup.findMany.mockResolvedValue([ANMELDUNG("schon@test.de")]);
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("schon@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([{ recipientEmail: "schon@test.de" }]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
@@ -69,7 +69,7 @@ describe("send-erinnerungen", () => {
   });
 
   it("sendet an Empfänger ohne heutige Erinnerung", async () => {
-    mockPrisma.signup.findMany.mockResolvedValue([ANMELDUNG("neu@test.de")]);
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("neu@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
@@ -99,7 +99,7 @@ describe("send-erinnerungen", () => {
 describe("daily-summary", () => {
   it("überspringt Ansprechpersonen, die heute schon eine Übersicht bekommen haben", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([
-      { ...ANMELDUNG("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
+      { ...SIGNUP("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
     ]);
     mockPrisma.action.findMany.mockResolvedValue([]);
     mockPrisma.emailLog.findMany.mockImplementation(async ({ where }) =>

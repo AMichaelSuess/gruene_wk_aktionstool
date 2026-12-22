@@ -6,7 +6,7 @@ import HeaderRow from "@/components/HeaderRow";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
-import { WAHLKREIS_LABEL_PLURAL } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL_PLURAL } from "@/lib/wahlkreis-label";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
 import Toaster from "@/components/ui/Toaster";
 
@@ -24,21 +24,21 @@ interface NavSection {
   items: NavItem[];
 }
 
-const aktionen: NavItem = { href: "/manage/actions", label: "Aktionen", icon: "aktionen", activePrefix: "/manage/actions/" };
-const statistik: NavItem = { href: "/manage/statistics", label: "Statistik", icon: "statistik" };
-const benutzer: NavItem = { href: "/manage/users", label: "Benutzer*innen", icon: "benutzer", activePrefix: "/manage/users/" };
+const actions: NavItem = { href: "/manage/actions", label: "Aktionen", icon: "actions", activePrefix: "/manage/actions/" };
+const statistics: NavItem = { href: "/manage/statistics", label: "Statistik", icon: "statistics" };
+const user: NavItem = { href: "/manage/users", label: "Benutzer*innen", icon: "users", activePrefix: "/manage/users/" };
 
 // Expert*innen: Statistik und Benutzer*innen zeigen nur die eigenen Teams
-const expertSections: NavSection[] = [{ items: [aktionen, statistik, benutzer] }];
+const expertSections: NavSection[] = [{ items: [actions, statistics, user] }];
 
 const adminSections: NavSection[] = [
-  { items: [aktionen, statistik] },
+  { items: [actions, statistics] },
   {
     title: "Verwaltung",
     items: [
       { href: "/manage/teams", label: "Teams", icon: "teams", activePrefix: "/manage/teams/" },
-      { href: "/manage/districts", label: WAHLKREIS_LABEL_PLURAL, icon: "wahlkreise", activePrefix: "/manage/districts/" },
-      benutzer,
+      { href: "/manage/districts", label: DISTRICT_LABEL_PLURAL, icon: "districts", activePrefix: "/manage/districts/" },
+      user,
     ],
   },
 ];
@@ -91,7 +91,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             href: "/",
             label: "Öffentliche Seite ansehen →",
             mobileLabel: "Öffentliche Seite →",
-            icon: "oeffentlich",
+            icon: "public",
           }}
         />
       </header>
@@ -154,13 +154,13 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                   : idleItemClass
               }`}
             >
-              <NavIcon name="konto" /> Mein Konto
+              <NavIcon name="account" /> Mein Konto
             </Link>
             <button
               onClick={() => { setMenuOpen(false); signOut({ callbackUrl: "/" }); }}
               className={`${itemClass} ${idleItemClass} w-full text-left`}
             >
-              <NavIcon name="abmelden" /> Abmelden
+              <NavIcon name="logout" /> Abmelden
             </button>
           </div>
         </aside>

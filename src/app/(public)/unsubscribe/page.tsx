@@ -12,11 +12,11 @@ type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";
 // Confirmation step for the unsubscribe link in emails. Unsubscribing only
 // happens when a person clicks the button, never just by opening the link
 // (mail scanners open every link in a mail).
-function BestaetigenContent() {
+function ConfirmContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [status, setStatus] = useState<Status>(token ? "loading" : "invalid");
-  const [aktion, setAktion] = useState<SignupLookup | null>(null);
+  const [action, setAction] = useState<SignupLookup | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -30,13 +30,13 @@ function BestaetigenContent() {
           setStatus(res.status === 404 || res.status === 400 ? "invalid" : "error");
           return;
         }
-        setAktion(await readJson<SignupLookup>(res));
+        setAction(await readJson<SignupLookup>(res));
         setStatus("ready");
       })
       .catch(() => setStatus("error"));
   }, [token]);
 
-  async function handleAbmelden() {
+  async function handleUnsubscribe() {
     setStatus("sending");
     try {
       const res = await fetch("/api/signups/unsubscribe", {
@@ -92,11 +92,11 @@ function BestaetigenContent() {
             <p className="font-headline font-bold text-primary text-2xl case-ui mb-2">
               Von der Aktion abmelden?
             </p>
-            {aktion && (
+            {action && (
               <p className="text-ink mt-2">
-                <strong>{aktion.title}</strong>
+                <strong>{action.title}</strong>
                 <br />
-                {format(new Date(aktion.date), "EEEE, d. MMMM yyyy", { locale: de })}, {aktion.startTime} Uhr
+                {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}, {action.startTime} Uhr
               </p>
             )}
             <p className="text-ink mt-4 mb-6">
@@ -104,7 +104,7 @@ function BestaetigenContent() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
-                onClick={handleAbmelden}
+                onClick={handleUnsubscribe}
                 disabled={status === "sending"}
                 className="rounded-button bg-primary text-white text-lg font-bold px-6 py-3 border-ui border-line shadow-ui hover:shadow-none hover:press enabled:hover:bg-hover-primary enabled:hover:text-hover-primary-ink transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
@@ -132,10 +132,10 @@ function BestaetigenContent() {
   );
 }
 
-export default function AbmeldungBestaetigenPage() {
+export default function UnsubscribeConfirmPage() {
   return (
     <Suspense fallback={<div className="max-w-2xl mx-auto px-4 py-12 text-center">Lade…</div>}>
-      <BestaetigenContent />
+      <ConfirmContent />
     </Suspense>
   );
 }

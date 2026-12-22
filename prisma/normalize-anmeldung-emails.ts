@@ -21,13 +21,13 @@ function normalize(email: string): string {
 }
 
 async function main() {
-  const anmeldungen = await prisma.signup.findMany({
+  const signups = await prisma.signup.findMany({
     select: { id: true, actionId: true, email: true, createdAt: true },
   });
 
   // Aktueller Stand pro (aktionId, normalisierte E-Mail), um Kollisionen zu erkennen
   const byKey = new Map<string, { id: string; email: string; createdAt: Date }[]>();
-  for (const a of anmeldungen) {
+  for (const a of signups) {
     const key = `${a.actionId}::${normalize(a.email)}`;
     const list = byKey.get(key) ?? [];
     list.push(a);

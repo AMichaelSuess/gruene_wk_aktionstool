@@ -379,7 +379,7 @@ Nominatim is called with a constant host and URL-encoded parameters (`URLSearchP
 
 ## 10. Logging & Audit Trail
 
-The app writes no request logs and only three `console.*` calls (health check error, invalid `WAHLKREISE_JSON`, one client-side `console.error`); no PII or secret is logged to stdout. `EmailLog.status` stores `FEHLER: <SMTP error message>`, which can include the recipient address — covered by F-19's retention.
+The app writes no request logs and only three `console.*` calls (health check error, invalid `DISTRICTS_JSON`, one client-side `console.error`); no PII or secret is logged to stdout. `EmailLog.status` stores `FEHLER: <SMTP error message>`, which can include the recipient address — covered by F-19's retention.
 
 ### F-23 [MEDIUM] No audit trail for bulk PII exports, account changes and deletions
 
@@ -393,10 +393,10 @@ The app writes no request logs and only three `console.*` calls (health check er
     console.info(JSON.stringify({ audit: true, event, actorId, at: new Date().toISOString(), ...details }));
   }
   ```
-  Call it with IDs and counts only (never names, emails, phone numbers or passwords): `EXPORT_ANMELDUNGEN` (`format`, `aktionId`, `teamId`, `wahlkreisId`, `count`), `EXPORT_AKTIONEN`, `EXPORT_STATISTIK`, `ANMELDUNG_GELOESCHT` (`anmeldungId`, `aktionId`), `USER_ERSTELLT`/`USER_GEAENDERT` (`userId`, changed field names, new `role`/`active`), `USER_GELOESCHT`, `AKTION_ENDGUELTIG_GELOESCHT`.
+  Call it with IDs and counts only (never names, emails, phone numbers or passwords): `EXPORT_SIGNUPS` (`format`, `aktionId`, `teamId`, `wahlkreisId`, `count`), `EXPORT_ACTIONS`, `EXPORT_STATISTICS`, `SIGNUP_DELETED` (`anmeldungId`, `aktionId`), `USER_CREATED`/`USER_UPDATED` (`userId`, changed field names, new `role`/`active`), `USER_DELETED`, `ACTION_DELETED`.
 - **Why this fix works**: Coolify keeps container stdout, so each security-relevant action leaves a timestamped, attributable line without adding personal data to the logs.
 - **Constraints**: no schema change needed; if a persistent audit table is preferred later, create it via `npx prisma migrate dev --name audit_log` with `timestamptz` and a retention rule. Check the Coolify log retention period. Upstream candidate.
-- **Verification**: unit test spies on `console.info` and asserts one `EXPORT_ANMELDUNGEN` line with `count` and without any email address for an export call.
+- **Verification**: unit test spies on `console.info` and asserts one `EXPORT_SIGNUPS` line with `count` and without any email address for an export call.
 - **Scope guard**: never log request bodies; never log the password field of `PUT /api/admin/users`.
 
 ## 11. Scheduled Jobs (Cron Endpoints)

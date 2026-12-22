@@ -6,21 +6,21 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  findWahlkreis,
-  formatWahlkreis,
-  formatWahlkreisMitLabel,
-  parseNummernAnzeigen,
-  parseWahlkreisLabels,
+  findDistrict,
+  formatDistrict,
+  formatDistrictWithLabel,
+  parseShowNumbers,
+  parseDistrictLabels,
 } from "@/lib/wahlkreis-label";
 
 describe("parseWahlkreisLabels", () => {
   it("verwendet ohne Konfiguration 'Wahlkreis' / 'Wahlkreise' / 'WK'", () => {
-    expect(parseWahlkreisLabels(undefined, undefined, undefined)).toEqual({
+    expect(parseDistrictLabels(undefined, undefined, undefined)).toEqual({
       singular: "Wahlkreis",
       plural: "Wahlkreise",
       short: "WK",
     });
-    expect(parseWahlkreisLabels("  ", "", "")).toEqual({
+    expect(parseDistrictLabels("  ", "", "")).toEqual({
       singular: "Wahlkreis",
       plural: "Wahlkreise",
       short: "WK",
@@ -28,7 +28,7 @@ describe("parseWahlkreisLabels", () => {
   });
 
   it("leitet Mehrzahl und Kurzform aus einer eigenen Einzahl ab", () => {
-    expect(parseWahlkreisLabels("Stadtbezirk", undefined, undefined)).toEqual({
+    expect(parseDistrictLabels("Stadtbezirk", undefined, undefined)).toEqual({
       singular: "Stadtbezirk",
       plural: "Stadtbezirke",
       short: "Stadtbezirk",
@@ -36,7 +36,7 @@ describe("parseWahlkreisLabels", () => {
   });
 
   it("übernimmt explizit gesetzte Mehrzahl und Kurzform", () => {
-    expect(parseWahlkreisLabels(" Region ", "Regionen", "Reg.")).toEqual({
+    expect(parseDistrictLabels(" Region ", "Regionen", "Reg.")).toEqual({
       singular: "Region",
       plural: "Regionen",
       short: "Reg.",
@@ -46,59 +46,59 @@ describe("parseWahlkreisLabels", () => {
 
 describe("parseNummernAnzeigen", () => {
   it("zeigt Nummern ohne Konfiguration an", () => {
-    expect(parseNummernAnzeigen(undefined)).toBe(true);
-    expect(parseNummernAnzeigen("")).toBe(true);
-    expect(parseNummernAnzeigen("true")).toBe(true);
+    expect(parseShowNumbers(undefined)).toBe(true);
+    expect(parseShowNumbers("")).toBe(true);
+    expect(parseShowNumbers("true")).toBe(true);
   });
 
   it("blendet Nummern bei false/0/nein aus", () => {
-    for (const wert of ["false", " FALSE ", "0", "nein", "off"]) {
-      expect(parseNummernAnzeigen(wert)).toBe(false);
+    for (const value of ["false", " FALSE ", "0", "nein", "off"]) {
+      expect(parseShowNumbers(value)).toBe(false);
     }
   });
 });
 
 describe("formatWahlkreis", () => {
-  const ost = { number: 3, name: "Ost" };
+  const east = { number: 3, name: "Ost" };
 
   it("zeigt Nummer und Name, wenn Nummern angezeigt werden", () => {
-    expect(formatWahlkreis(ost, true)).toBe("3: Ost");
-    expect(formatWahlkreisMitLabel(ost, "WK", true)).toBe("WK 3: Ost");
+    expect(formatDistrict(east, true)).toBe("3: Ost");
+    expect(formatDistrictWithLabel(east, "WK", true)).toBe("WK 3: Ost");
   });
 
   it("zeigt nur den Namen, wenn die Gebiete keine Nummern tragen", () => {
-    expect(formatWahlkreis(ost, false)).toBe("Ost");
-    expect(formatWahlkreisMitLabel(ost, "Stadtbezirk", false)).toBe("Stadtbezirk Ost");
+    expect(formatDistrict(east, false)).toBe("Ost");
+    expect(formatDistrictWithLabel(east, "Stadtbezirk", false)).toBe("Stadtbezirk Ost");
   });
 });
 
 describe("findWahlkreis (Excel-Import)", () => {
-  const wahlkreise = [
+  const districts = [
     { id: "wk-1", number: 1, name: "Mitte" },
     { id: "wk-2", number: 2, name: "Nordost" },
     { id: "wk-8", number: 8, name: "Alt-West" },
   ];
 
   it("findet per Nummer", () => {
-    expect(findWahlkreis(2, wahlkreise)?.id).toBe("wk-2");
-    expect(findWahlkreis("8", wahlkreise)?.id).toBe("wk-8");
+    expect(findDistrict(2, districts)?.id).toBe("wk-2");
+    expect(findDistrict("8", districts)?.id).toBe("wk-8");
   });
 
   it("findet per Name, unabhängig von Groß-/Kleinschreibung und Leerzeichen", () => {
-    expect(findWahlkreis("Nordost", wahlkreise)?.id).toBe("wk-2");
-    expect(findWahlkreis("  alt-west ", wahlkreise)?.id).toBe("wk-8");
+    expect(findDistrict("Nordost", districts)?.id).toBe("wk-2");
+    expect(findDistrict("  alt-west ", districts)?.id).toBe("wk-8");
   });
 
   it("versteht die Schreibweisen aus Oberfläche und Export", () => {
-    expect(findWahlkreis("Wahlkreis Mitte", wahlkreise)?.id).toBe("wk-1");
-    expect(findWahlkreis("WK 2", wahlkreise)?.id).toBe("wk-2");
-    expect(findWahlkreis("8: Alt-West", wahlkreise)?.id).toBe("wk-8");
+    expect(findDistrict("Wahlkreis Mitte", districts)?.id).toBe("wk-1");
+    expect(findDistrict("WK 2", districts)?.id).toBe("wk-2");
+    expect(findDistrict("8: Alt-West", districts)?.id).toBe("wk-8");
   });
 
   it("liefert nichts für Unbekanntes oder leere Zellen", () => {
-    expect(findWahlkreis("Süd", wahlkreise)).toBeUndefined();
-    expect(findWahlkreis(5, wahlkreise)).toBeUndefined();
-    expect(findWahlkreis("", wahlkreise)).toBeUndefined();
-    expect(findWahlkreis(undefined, wahlkreise)).toBeUndefined();
+    expect(findDistrict("Süd", districts)).toBeUndefined();
+    expect(findDistrict(5, districts)).toBeUndefined();
+    expect(findDistrict("", districts)).toBeUndefined();
+    expect(findDistrict(undefined, districts)).toBeUndefined();
   });
 });

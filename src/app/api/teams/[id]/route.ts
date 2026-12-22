@@ -18,13 +18,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!parsed.success) {
       return NextResponse.json({ error: "Validierungsfehler", details: parsed.error }, { status: 400 });
     }
-    const { id, name, wahlkreisId } = parsed.data;
+    const { id, name, districtId } = parsed.data;
 
     const team = await prisma.team.update({
       where: { id },
       data: {
         name,
-        districtId: wahlkreisId || null,
+        districtId: districtId || null,
       },
       include: { district: true },
     });

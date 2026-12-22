@@ -16,7 +16,7 @@ export default function PublicHeader({ session }: { session: Session | null }) {
   // Eingeloggte sehen nur den Wechsel in den internen Bereich, als Gegenstueck
   // zu "Oeffentliche Seite ansehen" im internen Bereich
   const link: HeaderLink | undefined = session
-    ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "intern" }
+    ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
     : undefined;
 
   if (theme.hero && pathname === "/") {

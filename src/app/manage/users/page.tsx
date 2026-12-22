@@ -19,7 +19,7 @@ function teamsText(user: User) {
   return user.teams.length > 0 ? user.teams.map((t) => t.name).join(", ") : "–";
 }
 
-function RolleBadge({ user }: { user: User }) {
+function RoleBadge({ user }: { user: User }) {
   return (
     <Badge variant={user.role === "ADMIN" ? "info" : "default"}>
       {user.role === "ADMIN" ? "Admin" : "Expert*in"}
@@ -89,7 +89,7 @@ export default function UsersPage() {
     return <div className="text-gray-500">Lade Benutzer*innen...</div>;
   }
 
-  const anzahlAktionen = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
+  const actionCount = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
 
   function renderActions(user: User, align: string) {
     return (
@@ -134,7 +134,7 @@ export default function UsersPage() {
             <div className="font-medium">{user.name}</div>
             <div className="text-sm text-gray-700 break-all">{user.email}</div>
             <div className="flex flex-wrap gap-2 mt-2">
-              <RolleBadge user={user} />
+              <RoleBadge user={user} />
               {isAdmin && <StatusBadge user={user} />}
             </div>
             <div className="text-sm text-gray-700 mt-2">
@@ -168,7 +168,7 @@ export default function UsersPage() {
                 <td className="px-4 py-3 font-medium">{user.name}</td>
                 <td className="px-4 py-3 text-gray-700">{user.email}</td>
                 <td className="px-4 py-3">
-                  <RolleBadge user={user} />
+                  <RoleBadge user={user} />
                 </td>
                 <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(user)}</td>
                 {isAdmin && (
@@ -190,15 +190,15 @@ export default function UsersPage() {
         onClose={() => setDeleteTarget(null)}
         title="Benutzer*in löschen"
       >
-        {anzahlAktionen === 0 ? (
+        {actionCount === 0 ? (
           <p className="mb-6 text-gray-700">
             &bdquo;{deleteTarget?.name}&ldquo; wird endgültig gelöscht. Das kann nicht rückgängig
             gemacht werden.
           </p>
         ) : (
           <p className="mb-6 text-gray-700">
-            &bdquo;{deleteTarget?.name}&ldquo; hat {anzahlAktionen}{" "}
-            {anzahlAktionen === 1 ? "Aktion angelegt. Diese bleibt" : "Aktionen angelegt. Diese bleiben"}{" "}
+            &bdquo;{deleteTarget?.name}&ldquo; hat {actionCount}{" "}
+            {actionCount === 1 ? "Aktion angelegt. Diese bleibt" : "Aktionen angelegt. Diese bleiben"}{" "}
             erhalten. Name,
             E-Mail-Adresse und Passwort werden gelöscht, die Person wird aus allen Teams entfernt
             und kann sich nicht mehr anmelden. Das kann nicht rückgängig gemacht werden.

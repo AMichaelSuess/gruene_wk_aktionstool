@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
-import { hatBegonnen } from "@/lib/aktion-zeit";
+import { hasStarted } from "@/lib/aktion-zeit";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
-import { anmeldungSchema } from "@/lib/validators";
+import { signupSchema } from "@/lib/validators";
 import { sendEmail } from "@/lib/email";
-import { anmeldebestaetigungEmail } from "@/lib/email-templates";
-import { icsDatei, icsDateiname } from "@/lib/kalender";
+import { signupConfirmationEmail } from "@/lib/email-templates";
+import { icsFile, icsFileName } from "@/lib/kalender";
 import { logServerError } from "@/lib/audit";
 import type { ActionStatus } from "@prisma/client";
 
@@ -16,9 +16,9 @@ const isRateLimited = createRateLimiter(10, 60 * 1000); // per minute
 
 const MAX_BODY_BYTES = 32 * 1024;
 
-class AktionVollError extends Error {}
+class ActionFullError extends Error {}
 
-type SignupOutcome = { aktionId: string; success: true } | { aktionId: string; error: string };
+type SignupOutcome = { actionId: string; success: true } | { actionId: string; error: string };
 
 // Declared, because TypeScript would drop the answer with results from an
 // inferred return type: the bot trap answer has a subset of its fields
@@ -26,7 +26,7 @@ type PostResponse = NextResponse<
   { message: string } | { message: string; results: SignupOutcome[] } | { error: string; details?: Error }
 >;
 
-interface AktionWithCount {
+interface ActionWithCount {
   id: string;
   title: string;
   description: string | null;
@@ -50,14 +50,14 @@ interface AktionWithCount {
  * file with several). The signups are already saved here: a broken calendar
  * file must not cost the confirmation email, so it is left out instead.
  */
-function kalenderAnhaenge(aktionen: AktionWithCount[]) {
+function calendarAttachments(actions: ActionWithCount[]) {
   try {
-    return aktionen.map((aktion) => ({
-      filename: icsDateiname(aktion),
-      content: icsDatei(aktion, {
-        name: aktion.contactName,
-        email: aktion.contactEmail,
-        telefon: aktion.contactPhone,
+    return actions.map((action) => ({
+      filename: icsFileName(action),
+      content: icsFile(action, {
+        name: action.contactName,
+        email: action.contactEmail,
+        phone: action.contactPhone,
       }),
       contentType: "text/calendar; charset=utf-8; method=PUBLISH",
     }));
@@ -86,109 +86,109 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
       return NextResponse.json({ message: "Anmeldung erfolgreich" });
     }
 
-    const validated = anmeldungSchema.parse(body);
+    const validated = signupSchema.parse(body);
 
     // Create registrations for each action.
     // An existing registration is answered exactly like a new one, so the
     // response does not reveal whether an email address is already
     // registered for an action (DSGVO: participation is political opinion).
     const results: SignupOutcome[] = [];
-    const successfulAktionen: Array<{ aktion: AktionWithCount; cancelToken: string }> = [];
-    const existingAktionen: Array<{ aktion: AktionWithCount; cancelToken: string }> = [];
+    const successfulActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
+    const existingActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
 
     // Each action only once, even if the request lists it several times
-    for (const aktionId of new Set(validated.aktionIds)) {
+    for (const actionId of new Set(validated.actionIds)) {
       // Check if action exists and is active
-      const aktion = await prisma.action.findUnique({
-        where: { id: aktionId },
+      const action = await prisma.action.findUnique({
+        where: { id: actionId },
         include: { _count: { select: { signups: true } } },
       });
 
       // Started or past actions take no new signups (they would escape the
       // 72 h cleanup, which has already run for them)
-      if (!aktion || aktion.status === "CANCELLED" || hatBegonnen(aktion)) {
-        results.push({ aktionId, error: "Aktion nicht verfügbar" });
+      if (!action || action.status === "CANCELLED" || hasStarted(action)) {
+        results.push({ actionId, error: "Aktion nicht verfügbar" });
         continue;
       }
 
       // Check max participants
-      if (aktion.maxParticipants && aktion._count.signups >= aktion.maxParticipants) {
-        results.push({ aktionId, error: "Aktion ist bereits voll" });
+      if (action.maxParticipants && action._count.signups >= action.maxParticipants) {
+        results.push({ actionId, error: "Aktion ist bereits voll" });
         continue;
       }
 
       try {
         const cancelToken = crypto.randomBytes(32).toString("hex");
         const data = {
-          actionId: aktionId,
-          firstName: validated.vorname,
-          lastName: validated.nachname,
+          actionId: actionId,
+          firstName: validated.firstName,
+          lastName: validated.lastName,
           email: validated.email,
-          phone: validated.telefon || null,
+          phone: validated.phone || null,
           signalName: validated.signalName || null,
           cancelToken,
         };
-        const maxTeilnehmer = aktion.maxParticipants;
-        if (maxTeilnehmer) {
+        const maxParticipants = action.maxParticipants;
+        if (maxParticipants) {
           // The check above can pass for several parallel signups at once.
           // A transaction-scoped advisory lock per action serializes them,
           // so the count below sees every earlier signup. Other actions are
           // not blocked.
           await prisma.$transaction(async (tx) => {
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${aktionId}))`;
-            const count = await tx.signup.count({ where: { actionId: aktionId } });
-            if (count >= maxTeilnehmer) throw new AktionVollError();
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actionId}))`;
+            const count = await tx.signup.count({ where: { actionId: actionId } });
+            if (count >= maxParticipants) throw new ActionFullError();
             await tx.signup.create({ data });
           });
         } else {
           await prisma.signup.create({ data });
         }
-        successfulAktionen.push({ aktion, cancelToken });
-        results.push({ aktionId, success: true });
+        successfulActions.push({ action, cancelToken });
+        results.push({ actionId, success: true });
       } catch (err) {
-        if (err instanceof AktionVollError) {
-          results.push({ aktionId, error: "Aktion ist bereits voll" });
+        if (err instanceof ActionFullError) {
+          results.push({ actionId, error: "Aktion ist bereits voll" });
           continue;
         }
         // Unique constraint violation
         if (err instanceof Error && err.message.includes("Unique")) {
           const existing = await prisma.signup.findUnique({
-            where: { actionId_email: { actionId: aktionId, email: validated.email } },
+            where: { actionId_email: { actionId: actionId, email: validated.email } },
             select: { cancelToken: true },
           });
           if (existing?.cancelToken) {
-            existingAktionen.push({ aktion, cancelToken: existing.cancelToken });
+            existingActions.push({ action, cancelToken: existing.cancelToken });
           }
-          results.push({ aktionId, success: true });
+          results.push({ actionId, success: true });
         } else {
-          results.push({ aktionId, error: "Fehler bei der Anmeldung" });
+          results.push({ actionId, error: "Fehler bei der Anmeldung" });
         }
       }
     }
 
     // Send a confirmation email only if something new was created. It also
     // lists existing registrations, so only the mailbox owner learns about them.
-    if (successfulAktionen.length > 0) {
-      const confirmed = [...successfulAktionen, ...existingAktionen];
-      const emailData = anmeldebestaetigungEmail(
-        validated.vorname,
+    if (successfulActions.length > 0) {
+      const confirmed = [...successfulActions, ...existingActions];
+      const emailData = signupConfirmationEmail(
+        validated.firstName,
         validated.email,
         confirmed.map((s) => ({
-          id: s.aktion.id,
-          titel: s.aktion.title,
-          beschreibung: s.aktion.description,
-          datum: s.aktion.date,
-          startzeit: s.aktion.startTime,
-          endzeit: s.aktion.endTime,
-          adresse: s.aktion.address,
-          ansprechpersonName: s.aktion.contactName,
-          ansprechpersonEmail: s.aktion.contactEmail,
-          ansprechpersonTelefon: s.aktion.contactPhone,
+          id: s.action.id,
+          title: s.action.title,
+          description: s.action.description,
+          date: s.action.date,
+          startTime: s.action.startTime,
+          endTime: s.action.endTime,
+          address: s.action.address,
+          contactName: s.action.contactName,
+          contactEmail: s.action.contactEmail,
+          contactPhone: s.action.contactPhone,
         })),
         confirmed.map((s) => s.cancelToken)
       );
 
-      const attachments = kalenderAnhaenge(confirmed.map((s) => s.aktion));
+      const attachments = calendarAttachments(confirmed.map((s) => s.action));
 
       // Erst nach der Antwort senden: sonst waere eine Anmeldung, die nur schon
       // bestehende Anmeldungen trifft (keine Mail), messbar schneller und die
@@ -199,14 +199,14 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           to: validated.email,
           subject: emailData.subject,
           html: emailData.html,
-          typ: "CONFIRMATION",
+          type: "CONFIRMATION",
           attachments,
         })
       );
     }
 
     return NextResponse.json({
-      message: `Erfolgreich für ${successfulAktionen.length + existingAktionen.length} Aktion(en) angemeldet`,
+      message: `Erfolgreich für ${successfulActions.length + existingActions.length} Aktion(en) angemeldet`,
       results,
     });
   } catch (error) {

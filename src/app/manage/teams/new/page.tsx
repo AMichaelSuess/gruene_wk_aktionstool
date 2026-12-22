@@ -6,21 +6,21 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { WAHLKREIS_LABEL, formatWahlkreis } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, formatDistrict } from "@/lib/wahlkreis-label";
 import { readJson, type District, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
 export default function NewTeamPage() {
   const router = useRouter();
-  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ name: "", wahlkreisId: "" });
+  const [form, setForm] = useState({ name: "", districtId: "" });
 
   useEffect(() => {
     fetch("/api/districts")
       .then((r) => readJson<District[]>(r))
-      .then(setWahlkreise);
+      .then(setDistricts);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -60,12 +60,12 @@ export default function NewTeamPage() {
             required
           />
           <Select
-            label={`${WAHLKREIS_LABEL} (optional)`}
-            value={form.wahlkreisId}
-            onChange={(e) => setForm({ ...form, wahlkreisId: e.target.value })}
-            options={wahlkreise.map((wk) => ({
-              value: wk.id,
-              label: formatWahlkreis(wk),
+            label={`${DISTRICT_LABEL} (optional)`}
+            value={form.districtId}
+            onChange={(e) => setForm({ ...form, districtId: e.target.value })}
+            options={districts.map((dist) => ({
+              value: dist.id,
+              label: formatDistrict(dist),
             }))}
             placeholder="– Bezirksweit –"
           />

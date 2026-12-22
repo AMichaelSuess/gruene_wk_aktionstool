@@ -27,7 +27,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-const VALID_AKTION = {
+const VALID_ACTION = {
   id: "aktion-1",
   title: "Infotisch Mitte",
   date: new Date("2099-04-01"),
@@ -51,23 +51,23 @@ const VALID_AKTION = {
   _count: { signups: 0 },
 } satisfies MockRow<"action">;
 
-const VALID_ANMELDUNG_BODY = {
-  aktionIds: ["aktion-1"],
-  vorname: "Max",
-  nachname: "Muster",
+const VALID_SIGNUP_BODY = {
+  actionIds: ["aktion-1"],
+  firstName: "Max",
+  lastName: "Muster",
   email: "max@test.de",
-  telefon: "01711234567",
-  datenschutz: true,
+  phone: "01711234567",
+  privacy: true,
 };
 
-function createAnmeldungRequest() {
+function createSignupRequest() {
   return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-forwarded-for": "10.0.0.1",
     },
-    body: JSON.stringify(VALID_ANMELDUNG_BODY),
+    body: JSON.stringify(VALID_SIGNUP_BODY),
   });
 }
 
@@ -75,10 +75,10 @@ describe("cancelToken-Generierung (POST /api/signups)", () => {
   it("Erstellt Anmeldung mit 64-char Hex cancelToken", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    mockPrisma.action.findUnique.mockResolvedValue(VALID_AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
     mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
-    const req = createAnmeldungRequest();
+    const req = createSignupRequest();
     await POST(req);
 
     expect(mockPrisma.signup.create).toHaveBeenCalledOnce();
@@ -89,10 +89,10 @@ describe("cancelToken-Generierung (POST /api/signups)", () => {
   it("cancelToken erscheint nicht im Response-Body", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    mockPrisma.action.findUnique.mockResolvedValue(VALID_AKTION);
+    mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
     mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
-    const req = createAnmeldungRequest();
+    const req = createSignupRequest();
     const res = await POST(req);
     const body = await jsonOf(res);
     const bodyStr = JSON.stringify(body);
@@ -105,7 +105,7 @@ describe("cancelToken-Generierung (POST /api/signups)", () => {
 
 // ─── Selbstabmeldung ────────────────────────────────────────────────────────
 
-function createAbmeldenPost(body: unknown, path = "/api/signups/unsubscribe") {
+function createUnsubscribePost(body: unknown, path = "/api/signups/unsubscribe") {
   return new NextRequest(`http://localhost:3000${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -118,21 +118,21 @@ describe("Selbstabmeldung: Link aus der E-Mail ändert nichts", () => {
   // Der Link führt deshalb auf die Bestätigungsseite; erst ihr Knopf meldet ab.
   it("Link in der Bestätigungsmail zeigt auf die Seite, nicht auf die API", async () => {
     // Die Datei mockt die Templates fuer die Handler-Tests; hier zaehlt das echte
-    const { anmeldebestaetigungEmail } =
+    const { signupConfirmationEmail } =
       await vi.importActual<typeof import("@/lib/email-templates")>("@/lib/email-templates");
-    const { html } = anmeldebestaetigungEmail(
+    const { html } = signupConfirmationEmail(
       "Erika",
       "erika@example.org",
       [
         {
-          titel: "Infostand",
-          datum: new Date("2099-01-01"),
-          startzeit: "10:00",
-          endzeit: "12:00",
-          adresse: "Markt 1",
-          ansprechpersonName: "Anna",
-          ansprechpersonEmail: "anna@example.org",
-          ansprechpersonTelefon: "0170 1234567",
+          title: "Infostand",
+          date: new Date("2099-01-01"),
+          startTime: "10:00",
+          endTime: "12:00",
+          address: "Markt 1",
+          contactName: "Anna",
+          contactEmail: "anna@example.org",
+          contactPhone: "0170 1234567",
         },
       ],
       ["abc123valid"]
@@ -149,7 +149,7 @@ describe("Selbstabmeldung: Link aus der E-Mail ändert nichts", () => {
 });
 
 describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
-  const MOCK_ANMELDUNG = {
+  const MOCK_SIGNUP = {
     id: "anm-1",
     actionId: "aktion-1",
     firstName: "Max",
@@ -160,11 +160,11 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
   it("Gültiger Token: löscht Anmeldung und legt EmailLog ABMELDUNG an", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
 
-    mockPrisma.signup.findUnique.mockResolvedValue(MOCK_ANMELDUNG);
-    mockPrisma.signup.delete.mockResolvedValue(MOCK_ANMELDUNG);
+    mockPrisma.signup.findUnique.mockResolvedValue(MOCK_SIGNUP);
+    mockPrisma.signup.delete.mockResolvedValue(MOCK_SIGNUP);
     mockPrisma.emailLog.create.mockResolvedValue({ id: "log-1" });
 
-    const res = await POST(createAbmeldenPost({ token: "abc123valid" }));
+    const res = await POST(createUnsubscribePost({ token: "abc123valid" }));
 
     expect(res.status).toBe(200);
     expect(mockPrisma.signup.delete).toHaveBeenCalledWith({ where: { cancelToken: "abc123valid" } });
@@ -179,7 +179,7 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
 
     mockPrisma.signup.findUnique.mockResolvedValue(null);
 
-    const res = await POST(createAbmeldenPost({ token: "invalid-token-xyz" }));
+    const res = await POST(createUnsubscribePost({ token: "invalid-token-xyz" }));
 
     expect(res.status).toBe(404);
     expect(mockPrisma.signup.delete).not.toHaveBeenCalled();
@@ -187,7 +187,7 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
 
   it("Fehlender Token → 400", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
-    const res = await POST(createAbmeldenPost({}));
+    const res = await POST(createUnsubscribePost({}));
     expect(res.status).toBe(400);
   });
 });
@@ -200,7 +200,7 @@ describe("Selbstabmeldung: Aktions-Info für die Bestätigungsseite", () => {
       action: { title: "Infotisch", date: new Date("2099-04-01T00:00:00.000Z"), startTime: "10:00" },
     });
 
-    const res = await POST(createAbmeldenPost({ token: "abc" }, "/api/signups/lookup"));
+    const res = await POST(createUnsubscribePost({ token: "abc" }, "/api/signups/lookup"));
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ title: "Infotisch", date: "2099-04-01T00:00:00.000Z", startTime: "10:00" });
 
@@ -213,7 +213,7 @@ describe("Selbstabmeldung: Aktions-Info für die Bestätigungsseite", () => {
     const { POST } = await import("@/app/api/signups/lookup/route");
     mockPrisma.signup.findUnique.mockResolvedValue(null);
 
-    const res = await POST(createAbmeldenPost({ token: "x" }, "/api/signups/lookup"));
+    const res = await POST(createUnsubscribePost({ token: "x" }, "/api/signups/lookup"));
     expect(res.status).toBe(404);
   });
 });

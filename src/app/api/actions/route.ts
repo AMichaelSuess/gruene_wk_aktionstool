@@ -2,22 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { initialen } from "@/lib/initialen";
+import { initials } from "@/lib/initialen";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
-import { aktionSchema, bulkKategorieSchema } from "@/lib/validators";
-import { isKategorieValue } from "@/lib/kategorien";
+import { actionSchema, bulkCategorySchema } from "@/lib/validators";
+import { isCategoryValue } from "@/lib/kategorien";
 import { geocodeAddress } from "@/lib/geocoding";
-import { hatBegonnen } from "@/lib/aktion-zeit";
-import { parseAktionIds } from "@/lib/filter-params";
+import { hasStarted } from "@/lib/aktion-zeit";
+import { parseActionIds } from "@/lib/filter-params";
 import { logServerError } from "@/lib/audit";
 import {
   TEAMS_INCLUDE,
-  expertAktionWhere,
+  expertActionWhere,
   flattenTeams,
   normalizeTeamIds,
   teamsExist,
-  UNBEKANNTES_TEAM_FEHLER,
+  UNKNOWN_TEAM_ERROR,
 } from "@/lib/aktion-teams";
 
 // Rate limiting for public GET endpoint (SEC-05)
@@ -35,17 +35,17 @@ const LIST_INCLUDE = {
   teams: TEAMS_INCLUDE,
 } satisfies Prisma.ActionInclude;
 
-type ListAktion = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof LIST_INCLUDE }>>>;
+type ListAction = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof LIST_INCLUDE }>>>;
 
 // Public view: never expose the contact person's email/phone or internal user IDs.
 // The public pages only show the contact person's initials.
-function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAktion }: ListAktion) {
-  return { ...publicAktion, contactName: initialen(publicAktion.contactName) };
+function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAction }: ListAction) {
+  return { ...publicAction, contactName: initials(publicAction.contactName) };
 }
 
 // Declared, because TypeScript would drop the full list from an inferred
 // return type: it has every field of the public one (see src/lib/api.ts)
-type GetResponse = NextResponse<ListAktion[] | ReturnType<typeof publicView>[] | { error: string }>;
+type GetResponse = NextResponse<ListAction[] | ReturnType<typeof publicView>[] | { error: string }>;
 
 // GET: Public listing (active actions) or authenticated (team-filtered)
 export async function GET(req: NextRequest): Promise<GetResponse> {
@@ -59,96 +59,96 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   const session = await auth();
   const { searchParams } = new URL(req.url);
 
-  const wahlkreis = searchParams.get("district");
-  const datum = searchParams.get("from");
-  const datumBis = searchParams.get("to");
-  const tageszeit = searchParams.get("timeOfDay");
-  const kategorie = searchParams.get("category");
+  const district = searchParams.get("district");
+  const date = searchParams.get("from");
+  const dateTo = searchParams.get("to");
+  const timeOfDay = searchParams.get("timeOfDay");
+  const category = searchParams.get("category");
   const teamId = searchParams.get("teamId");
   const isPublic = searchParams.get("public") === "true";
   // Geteilter Link ("Mit dir geteilt"): nur diese Aktionen
-  const geteilteIds = parseAktionIds(searchParams.get("actions"));
+  const sharedIds = parseActionIds(searchParams.get("actions"));
 
   let where: Prisma.ActionWhereInput = {};
-  const datumFilter: Prisma.DateTimeFilter = {};
+  const dateFilter: Prisma.DateTimeFilter = {};
 
   // Public: only active/changed, future actions
   if (!session || isPublic) {
     where.status = { in: ["ACTIVE", "CHANGED"] };
-    datumFilter.gte = new Date(new Date().toISOString().split("T")[0]);
+    dateFilter.gte = new Date(new Date().toISOString().split("T")[0]);
   } else if (session.user.role === "EXPERT") {
-    where = expertAktionWhere(session.user);
+    where = expertActionWhere(session.user);
   }
 
   // Filters
-  if (geteilteIds.length > 0) {
-    where.id = { in: geteilteIds };
+  if (sharedIds.length > 0) {
+    where.id = { in: sharedIds };
   }
 
   if (teamId && session?.user.role === "ADMIN") {
     where.teams = { some: { teamId } };
   }
 
-  if (wahlkreis) {
+  if (district) {
     // Ignore anything that is not a whole number (would make Prisma throw)
-    const wahlkreisNummern = wahlkreis.split(",").map(Number).filter(Number.isInteger);
-    if (wahlkreisNummern.length > 0) {
+    const districtNumbers = district.split(",").map(Number).filter(Number.isInteger);
+    if (districtNumbers.length > 0) {
       // Aktionen fuer alle Wahlkreise (ohne Wahlkreis) gehoeren zu jedem Filter.
       // Als AND-Eintrag, weil `where` fuer Experts schon ein OR enthaelt.
       const and = where.AND === undefined ? [] : Array.isArray(where.AND) ? where.AND : [where.AND];
       where.AND = [
         ...and,
-        { OR: [{ district: { number: { in: wahlkreisNummern } } }, { districtId: null }] },
+        { OR: [{ district: { number: { in: districtNumbers } } }, { districtId: null }] },
       ];
     }
   }
 
-  if (kategorie) {
-    const kategorien = kategorie
+  if (category) {
+    const categories = category
       .split(",")
       .map((k) => k.trim())
-      .filter(isKategorieValue);
-    if (kategorien.length > 0) {
-      where.category = { in: kategorien };
+      .filter(isCategoryValue);
+    if (categories.length > 0) {
+      where.category = { in: categories };
     }
   }
 
   // Invalid dates are ignored instead of making Prisma throw
-  const von = parseIsoDate(datum);
-  if (von) {
-    datumFilter.gte = von;
-    const bis = parseIsoDate(datumBis);
-    if (bis) {
-      datumFilter.lte = bis;
+  const from = parseIsoDate(date);
+  if (from) {
+    dateFilter.gte = from;
+    const to = parseIsoDate(dateTo);
+    if (to) {
+      dateFilter.lte = to;
     }
   }
-  if (Object.keys(datumFilter).length > 0) {
-    where.date = datumFilter;
+  if (Object.keys(dateFilter).length > 0) {
+    where.date = dateFilter;
   }
 
-  const aktionen = await prisma.action.findMany({
+  const actions = await prisma.action.findMany({
     where,
     include: LIST_INCLUDE,
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
   // Filter by tageszeit client-side (based on startzeit); supports multiple values (comma-separated)
-  let filtered = aktionen.map(flattenTeams);
+  let filtered = actions.map(flattenTeams);
 
   // Aktionen ausblenden, deren Startzeit bereits erreicht wurde (nur für öffentliche Ansicht)
   if (!session || isPublic) {
     const now = new Date();
-    filtered = filtered.filter((a) => !hatBegonnen(a, now));
+    filtered = filtered.filter((a) => !hasStarted(a, now));
   }
 
-  if (tageszeit) {
-    const tagszeiten = tageszeit.split(",");
+  if (timeOfDay) {
+    const timesOfDay = timeOfDay.split(",");
     filtered = filtered.filter((a) => {
       const hour = parseInt(a.startTime.split(":")[0], 10);
-      return tagszeiten.some((tz) => {
-        if (tz === "vormittags") return hour < 10;
-        if (tz === "tagsueber") return hour >= 10 && hour < 16;
-        if (tz === "abends") return hour >= 16;
+      return timesOfDay.some((tz) => {
+        if (tz === "morning") return hour < 10;
+        if (tz === "daytime") return hour >= 10 && hour < 16;
+        if (tz === "evening") return hour >= 16;
         return false;
       });
     });
@@ -170,13 +170,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body: unknown = await req.json();
-    const validated = aktionSchema.parse(body);
+    const validated = actionSchema.parse(body);
 
     // Geocode address if no coordinates provided
     let latitude = validated.latitude;
     let longitude = validated.longitude;
     if (!latitude || !longitude) {
-      const geo = await geocodeAddress(validated.adresse);
+      const geo = await geocodeAddress(validated.address);
       if (geo) {
         latitude = geo.latitude;
         longitude = geo.longitude;
@@ -191,32 +191,32 @@ export async function POST(req: NextRequest) {
       teamIds = [session.user.teamIds[0]];
     }
     if (!(await teamsExist(teamIds))) {
-      return NextResponse.json({ error: UNBEKANNTES_TEAM_FEHLER }, { status: 400 });
+      return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
     }
 
-    const aktion = await prisma.action.create({
+    const action = await prisma.action.create({
       data: {
-        title: validated.titel,
-        description: validated.beschreibung ?? null,
-        date: new Date(validated.datum),
-        startTime: validated.startzeit,
-        endTime: validated.endzeit,
-        address: validated.adresse,
+        title: validated.title,
+        description: validated.description ?? null,
+        date: new Date(validated.date),
+        startTime: validated.startTime,
+        endTime: validated.endTime,
+        address: validated.address,
         latitude,
         longitude,
-        districtId: validated.wahlkreisId,
-        category: validated.kategorie,
-        contactName: validated.ansprechpersonName,
-        contactEmail: validated.ansprechpersonEmail,
-        contactPhone: validated.ansprechpersonTelefon,
-        maxParticipants: validated.maxTeilnehmer || null,
+        districtId: validated.districtId,
+        category: validated.category,
+        contactName: validated.contactName,
+        contactEmail: validated.contactEmail,
+        contactPhone: validated.contactPhone,
+        maxParticipants: validated.maxParticipants || null,
         createdById: session.user.id,
         teams: { create: teamIds.map((teamId) => ({ teamId })) },
       },
       include: { district: true },
     });
 
-    return NextResponse.json(aktion, { status: 201 });
+    return NextResponse.json(action, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       const firstMessage = error.issues[0]?.message ?? "Validierungsfehler";
@@ -243,19 +243,19 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body: unknown = await req.json();
-    const validated = bulkKategorieSchema.parse(body);
+    const validated = bulkCategorySchema.parse(body);
 
     const where: Prisma.ActionWhereInput = { id: { in: validated.ids } };
 
     // Team-Isolation: EXPERT darf nur Aktionen seiner Teams oder selbst
     // angelegte umkategorisieren
     if (session.user.role === "EXPERT") {
-      Object.assign(where, expertAktionWhere(session.user));
+      Object.assign(where, expertActionWhere(session.user));
     }
 
     const result = await prisma.action.updateMany({
       where,
-      data: { category: validated.kategorie },
+      data: { category: validated.category },
     });
 
     return NextResponse.json({ count: result.count });

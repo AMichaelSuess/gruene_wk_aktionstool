@@ -8,9 +8,9 @@ import Input from "@/components/ui/Input";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
 
-const leeresPasswortFormular = { aktuellesPasswort: "", neuesPasswort: "", wiederholung: "" };
+const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
 
-export default function KontoPage() {
+export default function AccountPage() {
   const { update } = useSession();
 
   // Name
@@ -22,7 +22,7 @@ export default function KontoPage() {
   const [nameSaving, setNameSaving] = useState(false);
 
   // Passwort
-  const [form, setForm] = useState(leeresPasswortFormular);
+  const [form, setForm] = useState(emptyPasswordForm);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,7 +63,7 @@ export default function KontoPage() {
     setNameSuccess(true);
   }
 
-  function updateForm(field: keyof typeof leeresPasswortFormular, value: string) {
+  function updateForm(field: keyof typeof emptyPasswordForm, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
     setSuccess(false);
   }
@@ -73,7 +73,7 @@ export default function KontoPage() {
     setError("");
     setSuccess(false);
 
-    if (form.neuesPasswort !== form.wiederholung) {
+    if (form.newPassword !== form.wiederholung) {
       setError("Die beiden neuen Passwörter stimmen nicht überein.");
       return;
     }
@@ -83,8 +83,8 @@ export default function KontoPage() {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        aktuellesPasswort: form.aktuellesPasswort,
-        neuesPasswort: form.neuesPasswort,
+        currentPassword: form.currentPassword,
+        newPassword: form.newPassword,
       }),
     });
     setSaving(false);
@@ -96,9 +96,9 @@ export default function KontoPage() {
     }
 
     // Der Passwortwechsel beendet alle Sitzungen, auch diese: neu anmelden
-    setForm(leeresPasswortFormular);
+    setForm(emptyPasswordForm);
     setSuccess(true);
-    await signOut({ callbackUrl: "/login?passwortGeaendert=1" });
+    await signOut({ callbackUrl: "/login?passwordChanged=1" });
   }
 
   if (loading) {
@@ -149,8 +149,8 @@ export default function KontoPage() {
             label="Aktuelles Passwort"
             type="password"
             autoComplete="current-password"
-            value={form.aktuellesPasswort}
-            onChange={(e) => updateForm("aktuellesPasswort", e.target.value)}
+            value={form.currentPassword}
+            onChange={(e) => updateForm("currentPassword", e.target.value)}
             required
           />
           <Input
@@ -158,8 +158,8 @@ export default function KontoPage() {
             hint="mindestens 12 Zeichen"
             type="password"
             autoComplete="new-password"
-            value={form.neuesPasswort}
-            onChange={(e) => updateForm("neuesPasswort", e.target.value)}
+            value={form.newPassword}
+            onChange={(e) => updateForm("newPassword", e.target.value)}
             required
             minLength={12}
           />

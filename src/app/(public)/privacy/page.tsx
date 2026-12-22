@@ -1,6 +1,6 @@
 import { districtConfig } from "@/lib/district-config";
 
-export default function DatenschutzPage() {
+export default function PrivacyPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-2">
@@ -29,30 +29,30 @@ export default function DatenschutzPage() {
             Den Datenschutzbeauftragten für {districtConfig.orgFullName} erreichst du unter:
           </p>
           <p>
-            {districtConfig.dsbName}<br />
-            {districtConfig.dsbStreet}<br />
-            {districtConfig.dsbPostalCode} {districtConfig.dsbCity}
-            {districtConfig.dsbEmail && (
+            {districtConfig.dpoName}<br />
+            {districtConfig.dpoStreet}<br />
+            {districtConfig.dpoPostalCode} {districtConfig.dpoCity}
+            {districtConfig.dpoEmail && (
               <>
                 <br />
                 E-Mail:{" "}
-                <a href={`mailto:${districtConfig.dsbEmail}`} className="text-primary underline">
-                  {districtConfig.dsbEmail}
+                <a href={`mailto:${districtConfig.dpoEmail}`} className="text-primary underline">
+                  {districtConfig.dpoEmail}
                 </a>
               </>
             )}
-            {districtConfig.dsbPhone && (
+            {districtConfig.dpoPhone && (
               <>
                 <br />
-                Tel.: {districtConfig.dsbPhone}
+                Tel.: {districtConfig.dpoPhone}
               </>
             )}
-            {districtConfig.dsbContactUrl && (
+            {districtConfig.dpoContactUrl && (
               <>
                 <br />
                 Kontakt:{" "}
                 <a
-                  href={districtConfig.dsbContactUrl}
+                  href={districtConfig.dpoContactUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline"
@@ -298,22 +298,22 @@ export default function DatenschutzPage() {
             Du hast das Recht, dich bei der zuständigen Datenschutzaufsichtsbehörde zu beschweren:
           </p>
           <p>
-            {districtConfig.aufsichtName}<br />
-            {districtConfig.aufsichtStreet}<br />
-            {districtConfig.aufsichtPostalCode} {districtConfig.aufsichtCity}<br />
-            Telefon: {districtConfig.aufsichtPhone}<br />
+            {districtConfig.supervisoryAuthorityName}<br />
+            {districtConfig.supervisoryAuthorityStreet}<br />
+            {districtConfig.supervisoryAuthorityPostalCode} {districtConfig.supervisoryAuthorityCity}<br />
+            Telefon: {districtConfig.supervisoryAuthorityPhone}<br />
             E-Mail:{" "}
-            <a href={`mailto:${districtConfig.aufsichtEmail}`} className="text-primary underline">
-              {districtConfig.aufsichtEmail}
+            <a href={`mailto:${districtConfig.supervisoryAuthorityEmail}`} className="text-primary underline">
+              {districtConfig.supervisoryAuthorityEmail}
             </a>
             <br />
             <a
-              href={districtConfig.aufsichtUrl}
+              href={districtConfig.supervisoryAuthorityUrl}
               className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {districtConfig.aufsichtUrl}
+              {districtConfig.supervisoryAuthorityUrl}
             </a>
           </p>
         </section>
@@ -331,7 +331,7 @@ export default function DatenschutzPage() {
         </section>
 
         <p className="text-sm text-gray-500 border-t-ui border-line pt-4">
-          {districtConfig.orgLegalName} · Stand: {districtConfig.datenschutzStand}
+          {districtConfig.orgLegalName} · Stand: {districtConfig.privacyPolicyDate}
         </p>
       </div>
     </div>

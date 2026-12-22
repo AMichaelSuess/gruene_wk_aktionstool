@@ -32,7 +32,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
               <Link href="/privacy" className="hover:text-white transition-colors case-ui tracking-ui font-bold">
                 Datenschutz
               </Link>
-              <Link href={districtConfig.impressumUrl} className="hover:text-white transition-colors case-ui tracking-ui font-bold">
+              <Link href={districtConfig.imprintUrl} className="hover:text-white transition-colors case-ui tracking-ui font-bold">
                 Impressum
               </Link>
             </div>

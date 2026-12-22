@@ -18,16 +18,16 @@ interface WithTeamRelation {
 
 // { teams: [{ team: {...} }] } → { teams: [{ id, name }] } fuer API-Antworten
 export function flattenTeams<T extends WithTeamRelation>(
-  aktion: T
+  action: T
 ): Omit<T, "teams"> & { teams: { id: string; name: string }[] } {
-  return { ...aktion, teams: aktion.teams.map((t) => t.team) };
+  return { ...action, teams: action.teams.map((t) => t.team) };
 }
 
 /**
  * Prisma-where fuer Aktionen, die ein EXPERT sehen und bearbeiten darf:
  * Aktionen eines seiner Teams oder selbst angelegte.
  */
-export function expertAktionWhere(user: Session["user"]) {
+export function expertActionWhere(user: Session["user"]) {
   const teamIds = user.teamIds ?? [];
   return {
     OR: [
@@ -37,14 +37,14 @@ export function expertAktionWhere(user: Session["user"]) {
   };
 }
 
-export function hasAktionAccess(
+export function hasActionAccess(
   user: Session["user"],
-  aktion: { createdById: string; teams: { teamId: string }[] }
+  action: { createdById: string; teams: { teamId: string }[] }
 ): boolean {
   if (user.role === "ADMIN") return true;
-  if (aktion.createdById === user.id) return true;
+  if (action.createdById === user.id) return true;
   const teamIds = user.teamIds ?? [];
-  return aktion.teams.some((t) => teamIds.includes(t.teamId));
+  return action.teams.some((t) => teamIds.includes(t.teamId));
 }
 
 /**
@@ -53,11 +53,11 @@ export function hasAktionAccess(
  */
 export function keepsOwnTeam(
   user: Session["user"],
-  aktion: { createdById: string },
+  action: { createdById: string },
   newTeamIds: string[]
 ): boolean {
   if (user.role === "ADMIN") return true;
-  if (aktion.createdById === user.id) return true;
+  if (action.createdById === user.id) return true;
   const teamIds = user.teamIds ?? [];
   return newTeamIds.some((id) => teamIds.includes(id));
 }
@@ -69,22 +69,22 @@ export function keepsOwnTeam(
  */
 export function removesForeignTeam(
   user: Session["user"],
-  aktion: { createdById: string; teams: { teamId: string }[] },
+  action: { createdById: string; teams: { teamId: string }[] },
   newTeamIds: string[]
 ): boolean {
   if (user.role === "ADMIN") return false;
-  if (aktion.createdById === user.id) return false;
+  if (action.createdById === user.id) return false;
   const teamIds = user.teamIds ?? [];
-  return aktion.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));
+  return action.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));
 }
 
-export const FREMDES_TEAM_ENTFERNEN_FEHLER =
+export const REMOVE_FOREIGN_TEAM_ERROR =
   "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.";
 
-export const EIGENES_TEAM_BEHALTEN_FEHLER =
+export const KEEP_OWN_TEAM_ERROR =
   "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.";
 
-export const UNBEKANNTES_TEAM_FEHLER = "Mindestens ein ausgewähltes Team existiert nicht.";
+export const UNKNOWN_TEAM_ERROR = "Mindestens ein ausgewähltes Team existiert nicht.";
 
 // Prueft, ob alle IDs zu existierenden Teams gehoeren
 export async function teamsExist(teamIds: string[]): Promise<boolean> {

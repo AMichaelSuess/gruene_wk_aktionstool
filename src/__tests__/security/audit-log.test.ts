@@ -18,8 +18,8 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/excel", () => ({
-  createAnmeldungenExcel: vi.fn(async () => new ArrayBuffer(0)),
-  createAnmeldungenTxt: vi.fn(() => ""),
+  createSignupsExcel: vi.fn(async () => new ArrayBuffer(0)),
+  createSignupsTxt: vi.fn(() => ""),
 }));
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "$2a$12$hash") } }));
 
@@ -68,10 +68,10 @@ describe("Audit-Protokoll", () => {
     const lines = auditLines();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({
-      event: "EXPORT_ANMELDUNGEN",
+      event: "EXPORT_SIGNUPS",
       actorId: EXPERT_TEAM_A.user.id,
       format: "xlsx",
-      aktionId: "aktion-1",
+      actionId: "aktion-1",
       count: 1,
     });
     const raw = JSON.stringify(lines[0]);
@@ -103,7 +103,7 @@ describe("Audit-Protokoll", () => {
 
     const lines = auditLines();
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ event: "USER_GEAENDERT", userId: "user-9", role: "ADMIN" });
+    expect(lines[0]).toMatchObject({ event: "USER_UPDATED", userId: "user-9", role: "ADMIN" });
     expect(lines[0].fields).toEqual(expect.arrayContaining(["name", "email", "password", "role"]));
     const raw = JSON.stringify(lines[0]);
     expect(raw).not.toContain("GeheimesPasswort123");
@@ -112,7 +112,7 @@ describe("Audit-Protokoll", () => {
     expect(raw).not.toContain("Neuer Name");
   });
 
-  it("Account löschen → Zeile USER_GELOESCHT", async () => {
+  it("Account löschen → Zeile USER_DELETED", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-9", _count: { actions: 0 } });
     mockPrisma.user.delete.mockResolvedValue({});
@@ -123,7 +123,7 @@ describe("Audit-Protokoll", () => {
     });
 
     expect(auditLines()).toEqual([
-      expect.objectContaining({ event: "USER_GELOESCHT", userId: "user-9", actorId: ADMIN_SESSION.user.id }),
+      expect.objectContaining({ event: "USER_DELETED", userId: "user-9", actorId: ADMIN_SESSION.user.id }),
     ]);
   });
 });

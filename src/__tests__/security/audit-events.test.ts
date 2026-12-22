@@ -60,7 +60,7 @@ describe("Login-Protokoll", () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     await authorizeCredentials({ email: "Opfer@Example.org", password: "falsch" }, loginRequest("10.1.0.1"));
 
-    const [line] = lines(infoSpy).filter((l) => l.event === "LOGIN_FEHLGESCHLAGEN");
+    const [line] = lines(infoSpy).filter((l) => l.event === "LOGIN_FAILED");
     expect(line).toMatchObject({ audit: true, actorId: null, ip: "10.1.0.1" });
     expect(line.emailHash).toMatch(/^[0-9a-f]{16}$/);
     expect(JSON.stringify(line).toLowerCase()).not.toContain("opfer");
@@ -79,10 +79,10 @@ describe("Login-Protokoll", () => {
     }
 
     const all = lines(infoSpy);
-    expect(all.filter((l) => l.event === "LOGIN_FEHLGESCHLAGEN")).toHaveLength(5);
-    const sperren = all.filter((l) => l.event === "LOGIN_GESPERRT");
-    expect(sperren).toHaveLength(1);
-    expect(sperren[0].gesperrt).toEqual(["email+ip"]);
+    expect(all.filter((l) => l.event === "LOGIN_FAILED")).toHaveLength(5);
+    const lockouts = all.filter((l) => l.event === "LOGIN_LOCKED");
+    expect(lockouts).toHaveLength(1);
+    expect(lockouts[0].locked).toEqual(["email+ip"]);
   });
 });
 
@@ -97,8 +97,8 @@ describe("Verweigerter Zugriff", () => {
     });
 
     expect(res.status).toBe(403);
-    const [line] = lines(infoSpy).filter((l) => l.event === "ZUGRIFF_VERWEIGERT");
-    expect(line).toMatchObject({ actorId: EXPERT_TEAM_B.user.id, aktionId: "akt-1" });
+    const [line] = lines(infoSpy).filter((l) => l.event === "ACCESS_DENIED");
+    expect(line).toMatchObject({ actorId: EXPERT_TEAM_B.user.id, actionId: "akt-1" });
   });
 });
 
@@ -124,7 +124,7 @@ describe("Serverfehler", () => {
 });
 
 describe("Adresse der Ansprechperson", () => {
-  const BESTEHEND = {
+  const EXISTING = {
     id: "aktion-1",
     title: "Infostand",
     date: new Date("2099-06-01"),
@@ -143,27 +143,27 @@ describe("Adresse der Ansprechperson", () => {
     signups: [],
   } satisfies MockRow<"action">;
 
-  function body(ansprechpersonEmail: string) {
+  function body(contactEmail: string) {
     return {
-      titel: BESTEHEND.title,
-      datum: "2099-06-01",
-      startzeit: "10:00",
-      endzeit: "12:00",
-      adresse: BESTEHEND.address,
-      wahlkreisId: "wk-1",
-      kategorie: "INFO_STAND",
-      ansprechpersonName: "Lara",
-      ansprechpersonEmail,
-      ansprechpersonTelefon: "030123456",
+      title: EXISTING.title,
+      date: "2099-06-01",
+      startTime: "10:00",
+      endTime: "12:00",
+      address: EXISTING.address,
+      districtId: "wk-1",
+      category: "INFO_STAND",
+      contactName: "Lara",
+      contactEmail,
+      contactPhone: "030123456",
     };
   }
 
-  async function put(ansprechpersonEmail: string) {
+  async function put(contactEmail: string) {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.action.findUnique.mockResolvedValue(BESTEHEND);
-    mockPrisma.action.update.mockResolvedValue({ ...BESTEHEND, contactEmail: ansprechpersonEmail });
+    mockPrisma.action.findUnique.mockResolvedValue(EXISTING);
+    mockPrisma.action.update.mockResolvedValue({ ...EXISTING, contactEmail: contactEmail });
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body(ansprechpersonEmail), "PUT"), {
+    return PUT(createJsonRequest("/api/actions/aktion-1", body(contactEmail), "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
     });
   }
@@ -171,16 +171,16 @@ describe("Adresse der Ansprechperson", () => {
   it("Aenderung wird protokolliert, ohne die Adresse", async () => {
     const res = await put("neu@example.org");
     expect(res.status).toBe(200);
-    const zeilen = lines(infoSpy).filter((l) => l.event === "ANSPRECHPERSON_GEAENDERT");
-    expect(zeilen).toHaveLength(1);
-    expect(zeilen[0]).toMatchObject({ actorId: EXPERT_TEAM_A.user.id, aktionId: "aktion-1" });
-    expect(JSON.stringify(zeilen[0])).not.toContain("example.org");
+    const rows = lines(infoSpy).filter((l) => l.event === "CONTACT_CHANGED");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ actorId: EXPERT_TEAM_A.user.id, actionId: "aktion-1" });
+    expect(JSON.stringify(rows[0])).not.toContain("example.org");
   });
 
   it("gleiche Adresse → keine Protokollzeile", async () => {
     const res = await put("lara@example.org");
     expect(res.status).toBe(200);
-    expect(lines(infoSpy).filter((l) => l.event === "ANSPRECHPERSON_GEAENDERT")).toHaveLength(0);
+    expect(lines(infoSpy).filter((l) => l.event === "CONTACT_CHANGED")).toHaveLength(0);
   });
 });
 

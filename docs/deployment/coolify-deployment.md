@@ -265,10 +265,10 @@ Redeploy nötig** (Neubau des Images) – ein Restart reicht nicht.
 | `NEXT_PUBLIC_ORG_FULL_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | Voller Name: Kopfzeilen, E-Mails, Fußzeile, Datenschutz, Meta-Beschreibung (bis November 2026 `ORG_FULL_NAME`) |
 | `NEXT_PUBLIC_MAP_CENTER` | `51.3397,12.3731` | Startansicht der Karte (Breitengrad,Längengrad) |
 | `NEXT_PUBLIC_MAP_ZOOM` | `12` | Zoomstufe der Startansicht |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL` | `Stadtbezirk` | Bezeichnung der Gebietseinheit (Default „Wahlkreis“; hier „Stadtbezirk“) |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL` | `Stadtbezirke` | |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL_SHORT` | `Stadtbezirk` | |
-| `NEXT_PUBLIC_WAHLKREIS_NUMMERN` | `false` | Gebiete tragen keine Nummern: Filter, Karte, Listen und Exporte zeigen nur Namen (Default: Nummer und Name) |
+| `NEXT_PUBLIC_DISTRICT_LABEL` | `Stadtbezirk` | Bezeichnung der Gebietseinheit (Default „Wahlkreis“; hier „Stadtbezirk“) |
+| `NEXT_PUBLIC_DISTRICT_LABEL_PLURAL` | `Stadtbezirke` | |
+| `NEXT_PUBLIC_DISTRICT_LABEL_SHORT` | `Stadtbezirk` | |
+| `NEXT_PUBLIC_DISTRICT_NUMBERS` | `false` | Gebiete tragen keine Nummern: Filter, Karte, Listen und Exporte zeigen nur Namen (Default: Nummer und Name) |
 | `NEXT_PUBLIC_THEME` | `emerald` | Visuelles Theme: `brutalist` (Default) oder `emerald` (Design der OBM-Kampagne 2027) – Farben, Schrift, Formen, Logo/Wortmarke, Karten-Marker und E-Mails |
 | `ALLOWED_EMBED_DOMAIN` | `https://www.<kreisverband>.de` | Domain, die das Anmeldeformular per `<iframe>` einbinden darf; leer = keine Einbindung |
 
@@ -289,19 +289,19 @@ Laufzeit gelesen; nach einer Änderung genügt ein **Restart**.
 |---|---|
 | `ORG_LEGAL_NAME`, `ORG_RESPONSIBLE`, `ORG_SUBTITLE` | rechtlicher Name, verantwortliche Stelle, Untertitel |
 | `ORG_TEAM_NAMES` | Unterschrift der E-Mails an Freiwillige |
-| `CONTACT_EMAIL`, `WEBSITE_URL`, `IMPRESSUM_URL` | Kontakt und Website des Kreisverbands |
+| `CONTACT_EMAIL`, `WEBSITE_URL`, `IMPRINT_URL` | Kontakt und Website des Kreisverbands |
 | `ADDRESS_STREET`, `ADDRESS_POSTAL_CODE`, `ADDRESS_CITY` | Anschrift der Geschäftsstelle |
 | `GEOCODING_CITY` | Stadt, die beim Geocoding an Adressen angehängt wird (Default `ADDRESS_CITY`) |
-| `DSB_NAME`, `DSB_STREET`, `DSB_POSTAL_CODE`, `DSB_CITY`, `DSB_EMAIL`, `DSB_PHONE` | Datenschutzbeauftragte*r |
-| `DSB_CONTACT_URL` | Kontaktformular der*des Datenschutzbeauftragten (optional). Ist es gesetzt, dürfen `DSB_EMAIL` und `DSB_PHONE` fehlen – sie werden dann nicht angezeigt statt auf Berlin zurückzufallen. |
-| `AUFSICHT_NAME`, `AUFSICHT_STREET`, `AUFSICHT_POSTAL_CODE`, `AUFSICHT_CITY`, `AUFSICHT_PHONE`, `AUFSICHT_EMAIL`, `AUFSICHT_URL` | zuständige Datenschutz-Aufsichtsbehörde (je Bundesland verschieden) |
+| `DPO_NAME`, `DPO_STREET`, `DPO_POSTAL_CODE`, `DPO_CITY`, `DPO_EMAIL`, `DPO_PHONE` | Datenschutzbeauftragte*r |
+| `DPO_CONTACT_URL` | Kontaktformular der*des Datenschutzbeauftragten (optional). Ist es gesetzt, dürfen `DPO_EMAIL` und `DPO_PHONE` fehlen – sie werden dann nicht angezeigt statt auf Berlin zurückzufallen. |
+| `SUPERVISORY_AUTHORITY_NAME`, `SUPERVISORY_AUTHORITY_STREET`, `SUPERVISORY_AUTHORITY_POSTAL_CODE`, `SUPERVISORY_AUTHORITY_CITY`, `SUPERVISORY_AUTHORITY_PHONE`, `SUPERVISORY_AUTHORITY_EMAIL`, `SUPERVISORY_AUTHORITY_URL` | zuständige Datenschutz-Aufsichtsbehörde (je Bundesland verschieden) |
 | `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | Auftragsverarbeiter Hosting – hier der Anbieter des Coolify-Servers, nicht der Default Hetzner |
 | `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | Auftragsverarbeiter E-Mail |
-| `DATENSCHUTZ_STAND` | Stand der Datenschutzerklärung, z. B. `Oktober 2026` |
+| `PRIVACY_POLICY_DATE` | Stand der Datenschutzerklärung, z. B. `Oktober 2026` |
 | `ACCOUNT_DELETION_DATE` | Datum, bis zu dem Nutzerkonten nach dem Wahlkampf gelöscht werden |
-| `WAHLKREISE_JSON` | Wahlkreise bzw. Stadtbezirke als JSON-Array, z. B. `[{"nummer":1,"name":"Mitte"},{"nummer":2,"name":"Nordost"}]` – siehe Hinweis unten |
+| `DISTRICTS_JSON` | Wahlkreise bzw. Stadtbezirke als JSON-Array, z. B. `[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]` – siehe Hinweis unten |
 
-> ⚠️ **`WAHLKREISE_JSON` wird an zwei Stellen gelesen:** von der Grundeinrichtung
+> ⚠️ **`DISTRICTS_JSON` wird an zwei Stellen gelesen:** von der Grundeinrichtung
 > ([Abschnitt 7](#7-grundeinrichtung-bootstrap)), die daraus Stadtbezirke und Teams anlegt, und
 > **zur Laufzeit** von der Excel-Vorlage, die daraus die Beispiele in der Spalte „Stadtbezirk“
 > nimmt. Fehlt die Variable, zeigt die Vorlage die Berliner Wahlkreise. Die Variable also
@@ -326,8 +326,8 @@ Entwicklungsumgebung; abweichend sind nur Domain, SMTP und die Secrets.
 
 Bei der OB-Wahl gibt es keine Wahlkreise. Die App verwendet stattdessen die **10 Leipziger
 Stadtbezirke** und bezeichnet sie in der Oberfläche durchgängig als „Stadtbezirk“. Die
-Stadtbezirke tragen keine Nummern; mit `NEXT_PUBLIC_WAHLKREIS_NUMMERN=false` zeigt die App nur
-ihre Namen (die Nummern 1–10 legen intern nur die Reihenfolge fest). Intern heißen Variablen und Datenbanktabellen weiterhin `WAHLKREIS…`.
+Stadtbezirke tragen keine Nummern; mit `NEXT_PUBLIC_DISTRICT_NUMBERS=false` zeigt die App nur
+ihre Namen (die Nummern 1–10 legen intern nur die Reihenfolge fest). Intern heißen Variablen und Datenbanktabellen `DISTRICT…` bzw. `districts`.
 
 ```env
 # ── Secrets: nur Runtime, "Available at Buildtime" abwählen ──
@@ -354,10 +354,10 @@ NEXT_PUBLIC_ORG_SHORT_NAME=B90/GRÜNE Leipzig
 NEXT_PUBLIC_ORG_FULL_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
 NEXT_PUBLIC_MAP_CENTER=51.3397,12.3731
 NEXT_PUBLIC_MAP_ZOOM=12
-NEXT_PUBLIC_WAHLKREIS_LABEL=Stadtbezirk
-NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL=Stadtbezirke
-NEXT_PUBLIC_WAHLKREIS_LABEL_SHORT=Stadtbezirk
-NEXT_PUBLIC_WAHLKREIS_NUMMERN=false
+NEXT_PUBLIC_DISTRICT_LABEL=Stadtbezirk
+NEXT_PUBLIC_DISTRICT_LABEL_PLURAL=Stadtbezirke
+NEXT_PUBLIC_DISTRICT_LABEL_SHORT=Stadtbezirk
+NEXT_PUBLIC_DISTRICT_NUMBERS=false
 NEXT_PUBLIC_THEME=emerald
 # ALLOWED_EMBED_DOMAIN=https://gruene-leipzig.de   (nur falls Formulare eingebettet werden)
 
@@ -368,31 +368,31 @@ ORG_SUBTITLE=Wahlkampfteam
 ORG_TEAM_NAMES=Euer Wahlkampfteam
 CONTACT_EMAIL=info@gruene-leipzig.de
 WEBSITE_URL=gruene-leipzig.de
-IMPRESSUM_URL=https://gruene-leipzig.de/impressum/
+IMPRINT_URL=https://gruene-leipzig.de/impressum/
 ADDRESS_STREET=Hohe Straße 58
 ADDRESS_POSTAL_CODE=04107
 ADDRESS_CITY=Leipzig
-DSB_NAME=Vetter Consulting
-DSB_STREET=Oschatzer Str. 46
-DSB_POSTAL_CODE=01127
-DSB_CITY=Dresden
-DSB_CONTACT_URL=https://gruene-sachsen.de/datenschutz/anfrage-zum-datenschutz/
-AUFSICHT_NAME=Sächsische Datenschutz- und Transparenzbeauftragte
-AUFSICHT_STREET=Maternistraße 17
-AUFSICHT_POSTAL_CODE=01067
-AUFSICHT_CITY=Dresden
-AUFSICHT_PHONE=+49 351 85471-101
-AUFSICHT_EMAIL=post@sdtb.sachsen.de
-AUFSICHT_URL=https://www.datenschutz.sachsen.de
+DPO_NAME=Vetter Consulting
+DPO_STREET=Oschatzer Str. 46
+DPO_POSTAL_CODE=01127
+DPO_CITY=Dresden
+DPO_CONTACT_URL=https://gruene-sachsen.de/datenschutz/anfrage-zum-datenschutz/
+SUPERVISORY_AUTHORITY_NAME=Sächsische Datenschutz- und Transparenzbeauftragte
+SUPERVISORY_AUTHORITY_STREET=Maternistraße 17
+SUPERVISORY_AUTHORITY_POSTAL_CODE=01067
+SUPERVISORY_AUTHORITY_CITY=Dresden
+SUPERVISORY_AUTHORITY_PHONE=+49 351 85471-101
+SUPERVISORY_AUTHORITY_EMAIL=post@sdtb.sachsen.de
+SUPERVISORY_AUTHORITY_URL=https://www.datenschutz.sachsen.de
 HOSTING_PROVIDER=netcup GmbH
 HOSTING_ADDRESS=Emmy-Noether-Straße 10, 76131 Karlsruhe
 HOSTING_LOCATION=Deutschland
 HOSTING_PRIVACY_URL=https://www.netcup.com/de/kontakt/datenschutzerklaerung
 EMAIL_PROVIDER=Verdigado eG
 EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
-DATENSCHUTZ_STAND=Oktober 2026
+PRIVACY_POLICY_DATE=Oktober 2026
 ACCOUNT_DELETION_DATE=30. April 2027
-WAHLKREISE_JSON=[{"nummer":1,"name":"Mitte"},{"nummer":2,"name":"Nordost"},{"nummer":3,"name":"Ost"},{"nummer":4,"name":"Südost"},{"nummer":5,"name":"Süd"},{"nummer":6,"name":"Südwest"},{"nummer":7,"name":"West"},{"nummer":8,"name":"Alt-West"},{"nummer":9,"name":"Nordwest"},{"nummer":10,"name":"Nord"}]
+DISTRICTS_JSON=[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"},{"number":3,"name":"Ost"},{"number":4,"name":"Südost"},{"number":5,"name":"Süd"},{"number":6,"name":"Südwest"},{"number":7,"name":"West"},{"number":8,"name":"Alt-West"},{"number":9,"name":"Nordwest"},{"number":10,"name":"Nord"}]
 ```
 
 `GEOCODING_CITY` ist nicht gesetzt und fällt damit auf `ADDRESS_CITY` (Leipzig) zurück.
@@ -431,7 +431,7 @@ Die Datenbank enthält jetzt alle Tabellen, aber noch keine Wahlkreise und keine
 
 Das Bootstrap-Script legt an:
 
-- die Stadtbezirke aus `WAHLKREISE_JSON`,
+- die Stadtbezirke aus `DISTRICTS_JSON`,
 - **je Stadtbezirk ein Team** mit dem Namen „Team <Stadtbezirk>“ (z. B. „Team Alt-West“),
 - einen Admin-Account aus `BOOTSTRAP_ADMIN_*`.
 
@@ -440,7 +440,7 @@ Es legt **keine** Demo-Daten an.
 > ⚠️ **In Production niemals `prisma db seed` ausführen.** Der Seed legt Demo-Accounts mit
 > bekannten Passwörtern (`admin1234`, `expert1234`) und Demo-Aktionen an.
 
-1. Prüfen, dass `WAHLKREISE_JSON`, `BOOTSTRAP_ADMIN_EMAIL` und `BOOTSTRAP_ADMIN_PASSWORD`
+1. Prüfen, dass `DISTRICTS_JSON`, `BOOTSTRAP_ADMIN_EMAIL` und `BOOTSTRAP_ADMIN_PASSWORD`
    gesetzt sind und der Container nach dem Setzen neu gestartet wurde.
 2. In der Anwendung: **Terminal** → Container auswählen → ausführen:
 
@@ -462,7 +462,7 @@ Es legt **keine** Demo-Daten an.
    ```
 
 3. **`BOOTSTRAP_ADMIN_PASSWORD` in Coolify löschen** (und optional die anderen
-   `BOOTSTRAP_ADMIN_*`-Variablen), dann Restart. `WAHLKREISE_JSON` bleibt gesetzt.
+   `BOOTSTRAP_ADMIN_*`-Variablen), dann Restart. `DISTRICTS_JSON` bleibt gesetzt.
 4. Unter `https://<DOMAIN>/login` mit dem Admin-Account anmelden.
 5. Unter **Admin** → **Benutzer*innen** die Accounts der Teamleitungen anlegen und dem Team ihres
    Stadtbezirks zuordnen.
@@ -470,13 +470,13 @@ Es legt **keine** Demo-Daten an.
 Das Script kann gefahrlos erneut ausgeführt werden:
 
 - Stadtbezirke werden anhand ihrer Nummer aktualisiert (geänderte Namen werden übernommen).
-  Stadtbezirke, die nicht mehr in `WAHLKREISE_JSON` stehen, bleiben bestehen – das Script gibt
+  Stadtbezirke, die nicht mehr in `DISTRICTS_JSON` stehen, bleiben bestehen – das Script gibt
   dazu eine Warnung aus.
 - Ein Team wird nur für Stadtbezirke angelegt, denen noch kein Team zugeordnet ist. Im Admin-Bereich
   umbenannte Teams bleiben unverändert. Ein gelöschtes Team legt das Script beim nächsten Lauf
   allerdings neu an.
 - Ein bereits vorhandener Account wird **nicht** verändert, auch nicht sein Passwort.
-- Bei ungültigem `WAHLKREISE_JSON` bricht das Script ab, statt die Berlin-Mitte-Defaults
+- Bei ungültigem `DISTRICTS_JSON` bricht das Script ab, statt die Berlin-Mitte-Defaults
   anzulegen. Fehlt die Variable ganz, werden die Defaults verwendet (mit Warnung).
 
 ---
@@ -665,7 +665,7 @@ entsprechend kurz halten und in der Datenschutzerklärung berücksichtigen.
 | Datenschutz/Impressum zeigt Berlin-Mitte | Variable aus [5.4](#54-kreisverbands-konfiguration--runtime) fehlt – setzen und Restart. |
 | Scheduled Task liefert `Nicht autorisiert` | `CRON_SECRET` im Befehl nicht aufgelöst – siehe [Abschnitt 8](#8-scheduled-tasks-cron-jobs). |
 | Nachvollziehen, wer Daten exportiert oder Accounts geändert hat | Die App schreibt dafür je eine JSON-Zeile mit `"audit":true` ins Container-Log (Ereignis, Account-ID, Zeitpunkt, Anzahl – keine Namen oder E-Mail-Adressen). Im Log nach `"audit":true` suchen. Wie lange Coolify die Logs aufbewahrt, hängt von der Server-Einstellung ab. |
-| Verdacht auf Passwort-Raten oder Zugriffsversuche auf fremde Aktionen | Fehlgeschlagene Logins (`LOGIN_FEHLGESCHLAGEN`, mit IP und einem Kürzel statt der E-Mail-Adresse), Login-Sperren (`LOGIN_GESPERRT`) und verweigerte Zugriffe (`ZUGRIFF_VERWEIGERT`) stehen ebenfalls als `"audit":true`-Zeilen im Log. Gleiches Kürzel = gleiche E-Mail-Adresse. |
+| Verdacht auf Passwort-Raten oder Zugriffsversuche auf fremde Aktionen | Fehlgeschlagene Logins (`LOGIN_FAILED`, mit IP und einem Kürzel statt der E-Mail-Adresse), Login-Sperren (`LOGIN_LOCKED`) und verweigerte Zugriffe (`ACCESS_DENIED`) stehen ebenfalls als `"audit":true`-Zeilen im Log. Gleiches Kürzel = gleiche E-Mail-Adresse. |
 | Die App meldet „Serverfehler“ | Im Log nach `"serverError":true` suchen: Route, Fehlertyp, Prisma-Code und die erste Zeile der Meldung. |
 | Container startet nicht, Log zeigt `Konfiguration unvollständig` | Beim Start prüft die App `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (min. 32 Zeichen) und `CRON_SECRET` (min. 32 Zeichen). Die fehlenden Werte stehen im Log – in Coolify setzen und neu deployen. |
 | Anmeldungen werden mit „Zu viele Anfragen“ abgelehnt | Das Rate-Limiting zählt pro IP im Speicher des Containers; ein Restart setzt die Zähler zurück. Als IP gilt der letzte Eintrag in `X-Forwarded-For`, den Traefik anhängt. Steht ein weiterer Proxy oder ein CDN davor, landen alle Besucher in einem Zähler – dann muss `clientIp()` in `src/lib/rate-limit.ts` angepasst werden. |

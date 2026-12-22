@@ -30,9 +30,9 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
-  aenderungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  absageEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
+  changeEmail: vi.fn(() => ({ subject: "", html: "" })),
+  cancellationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 vi.mock("bcryptjs", () => ({
@@ -136,7 +136,7 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
   it("GET /api/actions (öffentlich) → enthält keine Anmeldungsdaten", async () => {
     await mockAuth(null); // Nicht authentifiziert
 
-    const mockAktionen = [
+    const mockActions = [
       {
         id: "aktion-1",
         title: "Haustürwahlkampf",
@@ -157,7 +157,7 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
       },
     ] satisfies MockRow<"action">[];
 
-    mockPrisma.action.findMany.mockResolvedValue(mockAktionen);
+    mockPrisma.action.findMany.mockResolvedValue(mockActions);
 
     const { GET } = await import("@/app/api/actions/route");
     const req = new NextRequest("http://localhost:3000/api/actions");

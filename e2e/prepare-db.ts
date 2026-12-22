@@ -8,7 +8,7 @@ import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL } from "./env";
-import { AKTIONEN, TEAM_MITTE_ID } from "./fixtures";
+import { ACTIONS, TEAM_MITTE_ID } from "./fixtures";
 
 const env = { ...process.env, ...e2eEnv };
 
@@ -32,26 +32,26 @@ const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
  * makes the statistics per week the same on every weekday, which the golden
  * masters (e2e/golden.spec.ts) rely on.
  */
-function inTagen(tage: number): Date {
+function inDays(days: number): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
-  const tageSeitMontag = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - tageSeitMontag + tage);
+  const daysSinceMonday = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - daysSinceMonday + days);
   return d;
 }
 
 async function main() {
   const expert = await prisma.user.findUniqueOrThrow({ where: { email: "expert@gruene-mitte.de" } });
-  const wahlkreis = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
+  const district = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
 
-  const basis = (tage: number) => ({
-    date: inTagen(tage),
+  const basis = (days: number) => ({
+    date: inDays(days),
     startTime: "10:00",
     endTime: "12:00",
     address: "Alexanderplatz 1",
     latitude: 52.5219,
     longitude: 13.4132,
-    districtId: wahlkreis.id,
+    districtId: district.id,
     contactName: "Erna Kontakt",
     contactEmail: "kontakt@e2e.test",
     contactPhone: "030 1234567",
@@ -60,40 +60,40 @@ async function main() {
     teams: { create: [{ teamId: TEAM_MITTE_ID }] },
   }) satisfies Partial<Prisma.ActionUncheckedCreateInput>;
 
-  const { oeffentlich, abmelden, bearbeiten, anmeldungLoeschen, absagen, loeschen, voll } = AKTIONEN;
+  const { publicAction, unsubscribeAction, editAction, deleteSignup, cancelAction, deleteAction, fullAction } = ACTIONS;
 
-  await prisma.action.create({ data: { ...basis(14), id: oeffentlich.id, title: oeffentlich.title, description: oeffentlich.description, category: "INFO_STAND" } });
+  await prisma.action.create({ data: { ...basis(14), id: publicAction.id, title: publicAction.title, description: publicAction.description, category: "INFO_STAND" } });
   await prisma.action.create({
     data: {
       ...basis(15),
-      id: abmelden.id,
-      title: abmelden.title,
+      id: unsubscribeAction.id,
+      title: unsubscribeAction.title,
       category: "CANVASSING",
       signups: {
-        create: [{ firstName: "Abmelde", lastName: "Person", phone: "0170 1111111", ...abmelden.signup }],
+        create: [{ firstName: "Abmelde", lastName: "Person", phone: "0170 1111111", ...unsubscribeAction.signup }],
       },
     },
   });
-  await prisma.action.create({ data: { ...basis(16), id: bearbeiten.id, title: bearbeiten.title, category: "FLYERING" } });
+  await prisma.action.create({ data: { ...basis(16), id: editAction.id, title: editAction.title, category: "FLYERING" } });
   await prisma.action.create({
     data: {
       ...basis(17),
-      id: anmeldungLoeschen.id,
-      title: anmeldungLoeschen.title,
+      id: deleteSignup.id,
+      title: deleteSignup.title,
       category: "POSTERING",
-      signups: { create: [{ phone: "0170 2222222", ...anmeldungLoeschen.signup }] },
+      signups: { create: [{ phone: "0170 2222222", ...deleteSignup.signup }] },
     },
   });
-  await prisma.action.create({ data: { ...basis(18), id: absagen.id, title: absagen.title, category: "INFO_STAND" } });
-  await prisma.action.create({ data: { ...basis(19), id: loeschen.id, title: loeschen.title } });
+  await prisma.action.create({ data: { ...basis(18), id: cancelAction.id, title: cancelAction.title, category: "INFO_STAND" } });
+  await prisma.action.create({ data: { ...basis(19), id: deleteAction.id, title: deleteAction.title } });
   await prisma.action.create({
     data: {
       ...basis(20),
-      id: voll.id,
-      title: voll.title,
+      id: fullAction.id,
+      title: fullAction.title,
       category: "CANVASSING",
       maxParticipants: 1,
-      signups: { create: [{ phone: "0170 4444444", ...voll.signup }] },
+      signups: { create: [{ phone: "0170 4444444", ...fullAction.signup }] },
     },
   });
 

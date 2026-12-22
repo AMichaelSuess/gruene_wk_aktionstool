@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { createFailureCounter } from "@/lib/rate-limit";
-import { passwortAendernSchema } from "@/lib/validators";
+import { passwordChangeSchema } from "@/lib/validators";
 
 // Begrenzt das Durchprobieren des aktuellen Passworts aus einer offenen Sitzung heraus
 const failures = createFailureCounter(5, 15 * 60 * 1000);
@@ -31,7 +31,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });
   }
 
-  const parsed = passwortAendernSchema.safeParse(body);
+  const parsed = passwordChangeSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Validierungsfehler" },
@@ -45,21 +45,21 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
     }
 
-    const ok = await bcrypt.compare(parsed.data.aktuellesPasswort, user.password);
+    const ok = await bcrypt.compare(parsed.data.currentPassword, user.password);
     if (!ok) {
       failures.recordFailure(userId);
       return NextResponse.json({ error: "Das aktuelle Passwort ist falsch." }, { status: 400 });
     }
 
     failures.reset(userId);
-    const hash = await bcrypt.hash(parsed.data.neuesPasswort, 12);
+    const hash = await bcrypt.hash(parsed.data.newPassword, 12);
     // Neue Sitzungsversion: alle bestehenden Sitzungen enden, auch die aktuelle
     // (die Konto-Seite meldet danach ab und schickt zum Login)
     await prisma.user.update({
       where: { id: userId },
       data: { password: hash, sessionVersion: { increment: 1 } },
     });
-    audit("PASSWORT_GEAENDERT", userId, {});
+    audit("PASSWORD_CHANGED", userId, {});
 
     return NextResponse.json({ message: "Passwort geändert" });
   } catch (error) {

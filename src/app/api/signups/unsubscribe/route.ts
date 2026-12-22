@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     }
     const { token } = parsed.data;
 
-    const anmeldung = await prisma.signup.findUnique({
+    const signup = await prisma.signup.findUnique({
       where: { cancelToken: token },
       select: {
         id: true,
@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (!anmeldung) {
+    if (!signup) {
       return NextResponse.json({ error: "Anmeldung nicht gefunden" }, { status: 404 });
     }
 
@@ -48,9 +48,9 @@ export async function POST(req: NextRequest) {
     await prisma.emailLog.create({
       data: {
         type: "UNSUBSCRIBE",
-        recipientEmail: anmeldung.email,
-        actionId: anmeldung.actionId,
-        status: `ABMELDUNG: ${anmeldung.firstName} ${anmeldung.lastName}`,
+        recipientEmail: signup.email,
+        actionId: signup.actionId,
+        status: `ABMELDUNG: ${signup.firstName} ${signup.lastName}`,
       },
     });
 

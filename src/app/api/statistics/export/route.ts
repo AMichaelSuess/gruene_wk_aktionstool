@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { ALLE_WAHLKREISE_LABEL } from "@/lib/wahlkreis-label";
+import { ALL_DISTRICTS_LABEL } from "@/lib/wahlkreis-label";
 import { audit } from "@/lib/audit";
-import { createAuswertungExcel } from "@/lib/excel";
+import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 
@@ -17,19 +17,19 @@ export async function GET() {
   today.setHours(0, 0, 0, 0);
 
   const [
-    totalAktionen,
-    abgesagteAktionen,
-    totalAnmeldungen,
-    wahlkreise,
+    totalActions,
+    cancelledActions,
+    totalSignups,
+    districts,
     historicalAggregate,
-    archivedByWahlkreis,
-    pastAktionen,
-    upcomingAktionen,
+    archivedByDistrict,
+    pastActions,
+    upcomingActions,
     teams,
     archivedByTeam,
-    liveAktionenForKW,
-    archivedForKW,
-    anmeldungenAlleWahlkreise,
+    liveActionsForWeek,
+    archivedForWeek,
+    signupsAllDistricts,
   ] = await Promise.all([
     prisma.action.count(),
     prisma.action.count({ where: { status: "CANCELLED" } }),
@@ -75,90 +75,90 @@ export async function GET() {
 
   const historicalSum = historicalAggregate._sum.signupCount ?? 0;
   const archivedMap = new Map(
-    archivedByWahlkreis.map((r) => [r.districtId, r._sum.signupCount ?? 0])
+    archivedByDistrict.map((r) => [r.districtId, r._sum.signupCount ?? 0])
   );
 
-  const anmeldungenByWahlkreis: { wahlkreis: string; nummer: number | null; count: number }[] =
-    wahlkreise.map((wk) => ({
-      wahlkreis: wk.name,
-      nummer: wk.number,
+  const signupsByDistrict: { district: string; number: number | null; count: number }[] =
+    districts.map((dist) => ({
+      district: dist.name,
+      number: dist.number,
       count:
-        wk.actions.reduce((sum, a) => sum + a._count.signups, 0) +
-        (archivedMap.get(wk.id) ?? 0),
+        dist.actions.reduce((sum, a) => sum + a._count.signups, 0) +
+        (archivedMap.get(dist.id) ?? 0),
     }));
   // Aktionen fuer alle Wahlkreise: eigene Zeile, nur wenn es dort Anmeldungen gibt
-  const alleWahlkreiseCount = anmeldungenAlleWahlkreise + (archivedMap.get(null) ?? 0);
-  if (alleWahlkreiseCount > 0) {
-    anmeldungenByWahlkreis.push({ wahlkreis: ALLE_WAHLKREISE_LABEL, nummer: null, count: alleWahlkreiseCount });
+  const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
+  if (allDistrictsCount > 0) {
+    signupsByDistrict.push({ district: ALL_DISTRICTS_LABEL, number: null, count: allDistrictsCount });
   }
 
-  const archivedTeamMap = new Map<string, { staende: number; anmeldungen: number }>();
+  const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();
   for (const r of archivedByTeam) {
-    const entry = archivedTeamMap.get(r.teamId) ?? { staende: 0, anmeldungen: 0 };
+    const entry = archivedTeamMap.get(r.teamId) ?? { infoStands: 0, signups: 0 };
     // Gibt es die Aktion noch, zaehlt sie schon als Stand ueber die Live-Daten
-    if (r.statistic.actionId === null) entry.staende += 1;
-    entry.anmeldungen += r.statistic.signupCount;
+    if (r.statistic.actionId === null) entry.infoStands += 1;
+    entry.signups += r.statistic.signupCount;
     archivedTeamMap.set(r.teamId, entry);
   }
 
-  const staendeByTeam = teams
+  const infoStandsByTeam = teams
     .map((t) => ({
       team: t.name,
-      count: t._count.actions + (archivedTeamMap.get(t.id)?.staende ?? 0),
+      count: t._count.actions + (archivedTeamMap.get(t.id)?.infoStands ?? 0),
     }))
     .sort((a, b) => b.count - a.count);
 
-  const anmeldungenByTeam = teams
+  const signupsByTeam = teams
     .map((t) => ({
       team: t.name,
       count:
         t.actions.reduce((sum, a) => sum + a.action._count.signups, 0) +
-        (archivedTeamMap.get(t.id)?.anmeldungen ?? 0),
+        (archivedTeamMap.get(t.id)?.signups ?? 0),
     }))
     .sort((a, b) => b.count - a.count);
 
-  const kwMap = new Map<
+  const weekMap = new Map<
     string,
-    { kw: number; year: number; staende: number; anmeldungen: number }
+    { week: number; year: number; infoStands: number; signups: number }
   >();
 
-  for (const a of liveAktionenForKW) {
-    const kw = getISOWeek(a.date);
+  for (const a of liveActionsForWeek) {
+    const week = getISOWeek(a.date);
     const year = getISOWeekYear(a.date);
-    const key = `${year}-${String(kw).padStart(2, "0")}`;
-    const existing = kwMap.get(key) ?? { kw, year, staende: 0, anmeldungen: 0 };
-    existing.staende += 1;
-    existing.anmeldungen += a.signups.length;
-    kwMap.set(key, existing);
+    const key = `${year}-${String(week).padStart(2, "0")}`;
+    const existing = weekMap.get(key) ?? { week, year, infoStands: 0, signups: 0 };
+    existing.infoStands += 1;
+    existing.signups += a.signups.length;
+    weekMap.set(key, existing);
   }
 
-  for (const s of archivedForKW) {
-    const kw = getISOWeek(s.actionDate);
+  for (const s of archivedForWeek) {
+    const week = getISOWeek(s.actionDate);
     const year = getISOWeekYear(s.actionDate);
-    const key = `${year}-${String(kw).padStart(2, "0")}`;
-    const existing = kwMap.get(key) ?? { kw, year, staende: 0, anmeldungen: 0 };
-    if (s.actionId === null) existing.staende += 1;
-    existing.anmeldungen += s.signupCount;
-    kwMap.set(key, existing);
+    const key = `${year}-${String(week).padStart(2, "0")}`;
+    const existing = weekMap.get(key) ?? { week, year, infoStands: 0, signups: 0 };
+    if (s.actionId === null) existing.infoStands += 1;
+    existing.signups += s.signupCount;
+    weekMap.set(key, existing);
   }
 
-  const byKalenderwoche = Array.from(kwMap.values()).sort((a, b) =>
-    a.year !== b.year ? a.year - b.year : a.kw - b.kw
+  const byCalendarWeek = Array.from(weekMap.values()).sort((a, b) =>
+    a.year !== b.year ? a.year - b.year : a.week - b.week
   );
 
-  const buffer = await createAuswertungExcel({
-    totalAktionen,
-    totalAnmeldungenGesamt: totalAnmeldungen + historicalSum,
-    upcomingAktionen,
-    pastAktionen,
-    abgesagteAktionen,
-    anmeldungenByWahlkreis,
-    staendeByTeam,
-    anmeldungenByTeam,
-    byKalenderwoche,
+  const buffer = await createStatisticsExcel({
+    totalActions,
+    totalSignupsOverall: totalSignups + historicalSum,
+    upcomingActions,
+    pastActions,
+    cancelledActions,
+    signupsByDistrict,
+    infoStandsByTeam,
+    signupsByTeam,
+    byCalendarWeek,
   });
 
-  audit("EXPORT_STATISTIK", session.user.id);
+  audit("EXPORT_STATISTICS", session.user.id);
 
   return new NextResponse(buffer as unknown as BodyInit, {
     headers: {

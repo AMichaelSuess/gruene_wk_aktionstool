@@ -107,7 +107,7 @@ async function xlsxAsText(content: Buffer): Promise<string> {
   return lines.join("\n");
 }
 
-const WEEK_COLUMNS: Record<string, string> = { KW: "<WEEK>", Jahr: "<YEAR>" };
+const WEEK_COLUMNS: Record<string, string> = { "KW": "<WEEK>", "Jahr": "<YEAR>" };
 
 function cellAsText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return "";

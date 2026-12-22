@@ -1,7 +1,7 @@
 import { buttonClassName } from "@/components/ui/Button";
 
-interface KalenderEintragenProps {
-  aktionId: string;
+interface AddToCalendarProps {
+  actionId: string;
   className?: string;
 }
 
@@ -10,8 +10,8 @@ interface KalenderEintragenProps {
  * (iPhone, Mac, Outlook, Thunderbird) oder in Google Kalender (Android, wo
  * die Kalender-App keine .ics-Dateien öffnet).
  */
-export default function KalenderEintragen({ aktionId, className = "" }: KalenderEintragenProps) {
-  const id = encodeURIComponent(aktionId);
+export default function AddToCalendar({ actionId, className = "" }: AddToCalendarProps) {
+  const id = encodeURIComponent(actionId);
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
       <a href={`/api/actions/${id}/calendar`} className={buttonClassName("primary", "sm")}>

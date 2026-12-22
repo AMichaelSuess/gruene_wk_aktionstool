@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { htmlToText } from "@/lib/plaintext";
-import { anmeldebestaetigungEmail } from "@/lib/email-templates";
+import { signupConfirmationEmail } from "@/lib/email-templates";
 
 describe("htmlToText", () => {
   it("drops head, styles and images", () => {
@@ -45,19 +45,19 @@ describe("htmlToText", () => {
   });
 
   it("turns a real confirmation email into readable text", () => {
-    const { html } = anmeldebestaetigungEmail(
+    const { html } = signupConfirmationEmail(
       "Erika",
       "erika@example.org",
       [
         {
-          titel: "Infostand Leopoldplatz",
-          datum: new Date("2026-11-14"),
-          startzeit: "10:00",
-          endzeit: "13:00",
-          adresse: "Leopoldplatz, 13353 Berlin",
-          ansprechpersonName: "Anna Beispiel",
-          ansprechpersonEmail: "anna@example.org",
-          ansprechpersonTelefon: "0170 1234567",
+          title: "Infostand Leopoldplatz",
+          date: new Date("2026-11-14"),
+          startTime: "10:00",
+          endTime: "13:00",
+          address: "Leopoldplatz, 13353 Berlin",
+          contactName: "Anna Beispiel",
+          contactEmail: "anna@example.org",
+          contactPhone: "0170 1234567",
         },
       ],
       ["tok123"]

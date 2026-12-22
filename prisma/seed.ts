@@ -6,19 +6,19 @@ const prisma = new PrismaClient();
 
 async function main() {
   // Wahlkreise (aus district-config)
-  const wahlkreise = districtConfig.wahlkreise;
+  const districts = districtConfig.districts;
 
-  const createdWahlkreise = [];
-  for (const wk of wahlkreise) {
+  const createdDistricts = [];
+  for (const dist of districts) {
     const created = await prisma.district.upsert({
-      where: { number: wk.number },
-      update: { name: wk.name },
-      create: wk,
+      where: { number: dist.number },
+      update: { name: dist.name },
+      create: dist,
     });
-    createdWahlkreise.push(created);
+    createdDistricts.push(created);
   }
 
-  console.log(`${createdWahlkreise.length} Wahlkreise angelegt`);
+  console.log(`${createdDistricts.length} Wahlkreise angelegt`);
 
   // Team
   const team = await prisma.team.upsert({
@@ -27,11 +27,11 @@ async function main() {
     create: {
       id: "seed-team-1",
       name: "Team Mitte",
-      districtId: createdWahlkreise[0].id,
+      districtId: createdDistricts[0].id,
     },
   });
 
-  const bezirksTeam = await prisma.team.upsert({
+  const localTeam = await prisma.team.upsert({
     where: { id: "seed-team-bezirk" },
     update: {},
     create: {
@@ -41,7 +41,7 @@ async function main() {
     },
   });
 
-  console.log(`Teams angelegt: ${team.name}, ${bezirksTeam.name}`);
+  console.log(`Teams angelegt: ${team.name}, ${localTeam.name}`);
 
   // Admin user
   const hashedPassword = await bcrypt.hash("admin1234", 12);
@@ -79,7 +79,7 @@ async function main() {
   console.log(`User angelegt: ${admin.email} (Admin), ${expert.email} (Expert)`);
 
   // Test-Aktionen
-  const aktionen = [
+  const actions = [
     {
       title: "Infostand Alexanderplatz",
       date: new Date("2026-04-15"),
@@ -88,7 +88,7 @@ async function main() {
       address: "Alexanderplatz 1, 10178 Berlin",
       latitude: 52.5219,
       longitude: 13.4132,
-      districtId: createdWahlkreise[0].id,
+      districtId: createdDistricts[0].id,
       contactName: "Max Mustermann",
       contactEmail: "max@gruene-mitte.de",
       contactPhone: "030 1234567",
@@ -105,7 +105,7 @@ async function main() {
       address: "Turmstraße 75, 10551 Berlin",
       latitude: 52.5264,
       longitude: 13.3432,
-      districtId: createdWahlkreise[1].id,
+      districtId: createdDistricts[1].id,
       contactName: "Erika Musterfrau",
       contactEmail: "erika@gruene-mitte.de",
       contactPhone: "030 7654321",
@@ -122,7 +122,7 @@ async function main() {
       address: "Müllerstraße 56, 13349 Berlin",
       latitude: 52.5497,
       longitude: 13.3594,
-      districtId: createdWahlkreise[3].id,
+      districtId: createdDistricts[3].id,
       contactName: "Max Mustermann",
       contactEmail: "max@gruene-mitte.de",
       contactPhone: "030 1234567",
@@ -133,11 +133,11 @@ async function main() {
     },
   ] satisfies Prisma.ActionUncheckedCreateInput[];
 
-  for (const aktion of aktionen) {
-    await prisma.action.create({ data: aktion });
+  for (const action of actions) {
+    await prisma.action.create({ data: action });
   }
 
-  console.log(`${aktionen.length} Test-Aktionen angelegt`);
+  console.log(`${actions.length} Test-Aktionen angelegt`);
 }
 
 main()

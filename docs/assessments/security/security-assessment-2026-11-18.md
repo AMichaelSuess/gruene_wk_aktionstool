@@ -180,7 +180,7 @@ Registrations are deleted 72 h after the Aktion ends (statistics kept as counts 
 
 - **Location:** `src/lib/credentials.ts:52-56`, the `403 Kein Zugriff` branches in `src/app/api/aktionen/**`, all `catch { return … "Serverfehler" }` blocks (e.g. `src/app/api/aktionen/route.ts:193-199`, `src/app/api/upload/route.ts:215-217`), `src/app/api/upload/route.ts:139-211` (imports not audited)
 - **Current state:** A password-guessing run, an expert probing other teams' Aktionen, or a recurring 500 leaves no trace in the container log. Bulk imports are not audited either.
-- **Fix:** Extend `AuditEvent` with `LOGIN_FEHLGESCHLAGEN` (log the IP and a hash of the email address, not the address itself), `LOGIN_GESPERRT`, `ZUGRIFF_VERWEIGERT` (actor, aktionId) and `AKTIONEN_IMPORTIERT` (count, teamIds). In catch blocks, add `console.error("<route>:", error instanceof Error ? error.message : error)` before returning 500. Never log request bodies.
+- **Fix:** Extend `AuditEvent` with `LOGIN_FAILED` (log the IP and a hash of the email address, not the address itself), `LOGIN_LOCKED`, `ACCESS_DENIED` (actor, aktionId) and `ACTIONS_IMPORTED` (count, teamIds). In catch blocks, add `console.error("<route>:", error instanceof Error ? error.message : error)` before returning 500. Never log request bodies.
 
 ## 10. Cron Jobs
 

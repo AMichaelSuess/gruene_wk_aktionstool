@@ -3,18 +3,18 @@ import { de } from "date-fns/locale/de";
 import { districtConfig } from "@/lib/district-config";
 import { theme } from "@/lib/theme";
 
-interface AktionInfo {
+interface ActionInfo {
   /** Set only where the card offers calendar links (confirmation email) */
   id?: string;
-  titel: string;
-  beschreibung?: string | null;
-  datum: Date;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  ansprechpersonName: string;
-  ansprechpersonEmail: string;
-  ansprechpersonTelefon: string;
+  title: string;
+  description?: string | null;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  address: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
 }
 
 // Required in production (checked at startup in src/instrumentation.ts)
@@ -127,7 +127,7 @@ function baseLayout(content: string): string {
         <p>${districtConfig.orgFullName}</p>
         <p>Diese E-Mail wurde automatisch versendet. Bitte antworte nicht auf diese E-Mail.</p>
         <div class="footer-links">
-          <a href="${baseUrl}/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${districtConfig.impressumUrl}">Impressum</a>
+          <a href="${baseUrl}/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${districtConfig.imprintUrl}">Impressum</a>
         </div>
       </div>
     </div>
@@ -139,40 +139,40 @@ function baseLayout(content: string): string {
 
 // Calendar links lead through our own routes, which build the file or the
 // Google URL from the current state of the action
-function kalenderLinks(aktionId: string): string {
-  const id = encodeURIComponent(aktionId);
+function calendarLinks(actionId: string): string {
+  const id = encodeURIComponent(actionId);
   const ics = `${baseUrl}/api/actions/${id}/calendar`;
   const google = `${baseUrl}/api/actions/${id}/calendar/google`;
   return `<p>📆 <a href="${e(ics)}">In den Kalender eintragen</a> · <a href="${e(google)}">Google Kalender</a></p>`;
 }
 
-function formatAktionCard(aktion: AktionInfo, cancelLink?: string): string {
-  const datumStr = format(aktion.datum, "EEEE, d. MMMM yyyy", { locale: de });
+function formatActionCard(action: ActionInfo, cancelLink?: string): string {
+  const dateStr = format(action.date, "EEEE, d. MMMM yyyy", { locale: de });
   return `<div class="aktion-card">
-    <div class="aktion-card-title">${e(aktion.titel)}</div>
-    ${aktion.beschreibung
+    <div class="aktion-card-title">${e(action.title)}</div>
+    ${action.description
       // Umbruch auch mitten im Wort: eingefügte Links sind sonst breiter als die Karte
-      ? `<p style="overflow-wrap:anywhere;word-break:break-word;">${e(aktion.beschreibung).replace(/\n/g, "<br>")}</p>`
+      ? `<p style="overflow-wrap:anywhere;word-break:break-word;">${e(action.description).replace(/\n/g, "<br>")}</p>`
       : ""}
-    <p>📅 ${datumStr}</p>
-    <p>🕐 ${e(aktion.startzeit)} – ${e(aktion.endzeit)} Uhr</p>
-    <p>📍 ${e(aktion.adresse)}</p>
-    <p>👋 Ansprechperson: ${e(aktion.ansprechpersonName)} · <a href="mailto:${e(aktion.ansprechpersonEmail)}">${e(aktion.ansprechpersonEmail)}</a> · ${phoneLink(aktion.ansprechpersonTelefon)}</p>
-    ${aktion.id ? kalenderLinks(aktion.id) : ""}
+    <p>📅 ${dateStr}</p>
+    <p>🕐 ${e(action.startTime)} – ${e(action.endTime)} Uhr</p>
+    <p>📍 ${e(action.address)}</p>
+    <p>👋 Ansprechperson: ${e(action.contactName)} · <a href="mailto:${e(action.contactEmail)}">${e(action.contactEmail)}</a> · ${phoneLink(action.contactPhone)}</p>
+    ${action.id ? calendarLinks(action.id) : ""}
     ${cancelLink ? `<p><a href="${e(cancelLink)}" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>` : ""}
   </div>`;
 }
 
-export function anmeldebestaetigungEmail(
-  vorname: string,
+export function signupConfirmationEmail(
+  firstName: string,
   email: string,
-  aktionen: AktionInfo[],
+  actions: ActionInfo[],
   cancelTokens?: string[]
 ): { subject: string; html: string } {
-  const subject = `Deine Anmeldung bei ${districtConfig.orgShortName} – ${aktionen.length} Aktion${aktionen.length > 1 ? "en" : ""}`;
+  const subject = `Deine Anmeldung bei ${districtConfig.orgShortName} – ${actions.length} Aktion${actions.length > 1 ? "en" : ""}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(vorname)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>vielen Dank für deine Anmeldung und deine Unterstützung im Wahlkampf.</p>
     <p>Wenn sich deine Pläne ändern, kannst du dich jederzeit über den Link in der jeweiligen Aktion von der Teilnahme abmelden.</p>
     <p>Wir freuen uns auf dich! 💚</p>
@@ -181,25 +181,25 @@ export function anmeldebestaetigungEmail(
     ${districtConfig.orgResponsible}</p>
     <hr class="section-divider" />
     <p>Du kannst dir jederzeit eine Übersicht aller Aktionen, für die du angemeldet bist, per E-Mail zusenden lassen: <a href="${baseUrl}/my-signups?email=${encodeURIComponent(email)}">Meine Anmeldungen per E-Mail anfordern →</a></p>
-    <p>Du hast dich für ${aktionen.length > 1 ? "folgende Aktionen" : "folgende Aktion"} angemeldet:</p>
-    <p>Im Anhang dieser E-Mail ${aktionen.length > 1 ? "findest du jede Aktion als Kalendereintrag" : "findest du die Aktion als Kalendereintrag"} (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“.</p>
-    ${aktionen.map((a, i) => {
+    <p>Du hast dich für ${actions.length > 1 ? "folgende Aktionen" : "folgende Aktion"} angemeldet:</p>
+    <p>Im Anhang dieser E-Mail ${actions.length > 1 ? "findest du jede Aktion als Kalendereintrag" : "findest du die Aktion als Kalendereintrag"} (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“.</p>
+    ${actions.map((a, i) => {
     const cancelLink = cancelTokens?.[i]
       ? cancelUrl(cancelTokens[i])
       : undefined;
-    return formatAktionCard(a, cancelLink);
+    return formatActionCard(a, cancelLink);
   }).join("")}
   `;
 
   return { subject, html: baseLayout(content) };
 }
 
-export function aenderungsEmail(
-  aktion: AktionInfo,
+export function changeEmail(
+  action: ActionInfo,
   changes: { field: string; oldValue: string; newValue: string }[],
   cancelToken?: string
 ): { subject: string; html: string } {
-  const subject = `Änderung an Wahlkampfaktion: ${aktion.titel}`;
+  const subject = `Änderung an Wahlkampfaktion: ${action.title}`;
   const cancelLink = cancelToken
     ? cancelUrl(cancelToken)
     : undefined;
@@ -223,22 +223,22 @@ export function aenderungsEmail(
     ${changesList}
     <hr class="section-divider" />
     <h3>Aktualisierte Details</h3>
-    ${formatAktionCard(aktion, cancelLink)}
+    ${formatActionCard(action, cancelLink)}
     <p>Bei Fragen wende dich bitte an die Ansprechperson der Aktion.</p>
   `;
 
   return { subject, html: baseLayout(content) };
 }
 
-export function absageEmail(aktion: AktionInfo): { subject: string; html: string } {
-  const datumStr = format(aktion.datum, "d. MMMM yyyy", { locale: de });
-  const subject = `Absage: ${aktion.titel} am ${datumStr}`;
+export function cancellationEmail(action: ActionInfo): { subject: string; html: string } {
+  const dateStr = format(action.date, "d. MMMM yyyy", { locale: de });
+  const subject = `Absage: ${action.title} am ${dateStr}`;
 
   const content = `
     <span class="badge-absage">Abgesagt</span>
     <h2 style="margin-top: 12px;">Aktion abgesagt</h2>
     <p>Leider wurde die folgende Aktion abgesagt:</p>
-    ${formatAktionCard(aktion)}
+    ${formatActionCard(action)}
     <hr class="section-divider" />
     <p>Wir bedauern die Unannehmlichkeiten. Schau gerne auf <a href="${baseUrl}">unserer Seite</a> nach weiteren Aktionen, bei denen du mitmachen kannst!</p>
   `;
@@ -246,23 +246,23 @@ export function absageEmail(aktion: AktionInfo): { subject: string; html: string
   return { subject, html: baseLayout(content) };
 }
 
-interface AktionInfoWithToken extends AktionInfo {
+interface ActionInfoWithToken extends ActionInfo {
   cancelToken?: string;
 }
 
-export function meineAktionenEmail(
-  aktionen: AktionInfoWithToken[]
+export function mySignupsEmail(
+  actions: ActionInfoWithToken[]
 ): { subject: string; html: string } {
   const subject = `Deine Anmeldungen bei ${districtConfig.orgShortName}`;
 
-  const aktionenHtml = aktionen.length > 0
+  const actionsHtml = actions.length > 0
     ? `
-      <p>Du bist aktuell für folgende ${aktionen.length > 1 ? "Aktionen" : "Aktion"} angemeldet:</p>
-      ${aktionen.map((a) => {
+      <p>Du bist aktuell für folgende ${actions.length > 1 ? "Aktionen" : "Aktion"} angemeldet:</p>
+      ${actions.map((a) => {
       const cancelLink = a.cancelToken
         ? cancelUrl(a.cancelToken)
         : undefined;
-      return formatAktionCard(a, cancelLink);
+      return formatActionCard(a, cancelLink);
     }).join("")}
     `
     : `<p>Du hast aktuell keine offenen Anmeldungen.</p>`;
@@ -270,7 +270,7 @@ export function meineAktionenEmail(
   const content = `
     <h2>Deine Anmeldungen</h2>
     <p>Du hast eine Übersicht deiner Anmeldungen angefordert.</p>
-    ${aktionenHtml}
+    ${actionsHtml}
     <hr class="section-divider" />
     <p>Bei Fragen wende dich gerne an uns.</p>
   `;
@@ -278,20 +278,20 @@ export function meineAktionenEmail(
   return { subject, html: baseLayout(content) };
 }
 
-export function erinnerungsEmail(
-  vorname: string,
-  aktionen: (AktionInfo & { cancelToken?: string | null })[],
+export function reminderEmail(
+  firstName: string,
+  actions: (ActionInfo & { cancelToken?: string | null })[],
 ): { subject: string; html: string } {
   const subject = `Erinnerung: Deine Aktionen morgen – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(vorname)},</p>
-    <p>morgen ist es so weit! Morgen ${aktionen.length > 1 ? "finden folgende Aktionen" : "findet folgende Aktion"} statt:</p>
-    ${aktionen.map((a) => {
+    <p class="greeting">Hallo ${e(firstName)},</p>
+    <p>morgen ist es so weit! Morgen ${actions.length > 1 ? "finden folgende Aktionen" : "findet folgende Aktion"} statt:</p>
+    ${actions.map((a) => {
     const cancelLink = a.cancelToken
       ? cancelUrl(a.cancelToken)
       : undefined;
-    return formatAktionCard(a, cancelLink);
+    return formatActionCard(a, cancelLink);
   }).join("")}
     <hr class="section-divider" />
     <p>Falls du doch nicht kommen kannst, melde dich bitte rechtzeitig über den Abmelde-Link in der jeweiligen Aktion ab und schreibe der Ansprechperson eine kurze Nachricht.</p>
@@ -303,105 +303,105 @@ export function erinnerungsEmail(
   return { subject, html: baseLayout(content) };
 }
 
-interface TagesAnmeldung {
-  vorname: string;
-  nachname: string;
+interface DailySignup {
+  firstName: string;
+  lastName: string;
   email: string;
-  telefon?: string | null;
+  phone?: string | null;
   signalName?: string | null;
 }
 
-interface TagesAktion {
-  titel: string;
-  datum: Date;
-  startzeit: string;
-  anmeldungen: TagesAnmeldung[];
+interface DailyAction {
+  title: string;
+  date: Date;
+  startTime: string;
+  signups: DailySignup[];
 }
 
-interface MorgenAktion {
-  titel: string;
-  datum: Date;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  anmeldungen: TagesAnmeldung[];
+interface TomorrowAction {
+  title: string;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  address: string;
+  signups: DailySignup[];
 }
 
-interface TagesAbmeldung {
-  vorname: string;
-  nachname: string;
-  aktionTitel: string;
-  aktionDatum: Date;
+interface DailyUnsubscribe {
+  firstName: string;
+  lastName: string;
+  actionTitle: string;
+  actionDate: Date;
 }
 
-export function tagesUebersichtEmail(
+export function dailySummaryEmail(
   expertName: string,
-  datum: Date,
-  aktionen: TagesAktion[],
-  aktionenMorgen: MorgenAktion[] = [],
-  abmeldungen: TagesAbmeldung[] = []
+  date: Date,
+  actions: DailyAction[],
+  actionsTomorrow: TomorrowAction[] = [],
+  unsubscribes: DailyUnsubscribe[] = []
 ): { subject: string; html: string } {
-  const datumStr = format(datum, "d. MMMM yyyy", { locale: de });
-  const subject = `Neue Anmeldungen – Tagesübersicht ${datumStr}`;
+  const dateStr = format(date, "d. MMMM yyyy", { locale: de });
+  const subject = `Neue Anmeldungen – Tagesübersicht ${dateStr}`;
 
-  const morgenHtml = aktionenMorgen.length > 0
+  const tomorrowHtml = actionsTomorrow.length > 0
     ? `
       <h2>Morgen findet statt</h2>
-      ${aktionenMorgen.map((a) => {
-      const aktionDatum = format(a.datum, "EEEE, d. MMMM", { locale: de });
-      const anmeldungenList = a.anmeldungen.length > 0
-        ? `<ul>${a.anmeldungen.map((an) => {
-          const kontakt = an.signalName
+      ${actionsTomorrow.map((a) => {
+      const actionDate = format(a.date, "EEEE, d. MMMM", { locale: de });
+      const signupsList = a.signups.length > 0
+        ? `<ul>${a.signups.map((an) => {
+          const contact = an.signalName
             ? `Signal: ${e(an.signalName)}`
-            : an.telefon ? phoneLink(an.telefon) : "";
-          return `<li>${e(an.vorname)} ${e(an.nachname)} · ${e(an.email)}${kontakt ? ` · ${kontakt}` : ""}</li>`;
+            : an.phone ? phoneLink(an.phone) : "";
+          return `<li>${e(an.firstName)} ${e(an.lastName)} · ${e(an.email)}${contact ? ` · ${contact}` : ""}</li>`;
         }).join("")}</ul>`
         : `<p><em>Noch keine Anmeldungen.</em></p>`;
       return `
           <div class="aktion-card">
-            <div class="aktion-card-title">${e(a.titel)}</div>
-            <p>📅 ${aktionDatum}, ${e(a.startzeit)}–${e(a.endzeit)} Uhr</p>
-            <p>📍 ${e(a.adresse)}</p>
-            <p><span class="count-badge">${a.anmeldungen.length} Anmeldung${a.anmeldungen.length !== 1 ? "en" : ""}</span></p>
-            ${anmeldungenList}
+            <div class="aktion-card-title">${e(a.title)}</div>
+            <p>📅 ${actionDate}, ${e(a.startTime)}–${e(a.endTime)} Uhr</p>
+            <p>📍 ${e(a.address)}</p>
+            <p><span class="count-badge">${a.signups.length} Anmeldung${a.signups.length !== 1 ? "en" : ""}</span></p>
+            ${signupsList}
           </div>
         `;
     }).join("")}
     `
     : "";
 
-  const neueAnmeldungenHtml = aktionen.length > 0
+  const newSignupsHtml = actions.length > 0
     ? `
       <h2>Neue Anmeldungen heute</h2>
-      ${aktionen.map((a) => {
-      const anmeldungenList = a.anmeldungen
+      ${actions.map((a) => {
+      const signupsList = a.signups
         .map((an) => {
-          const kontakt = an.signalName
+          const contact = an.signalName
             ? `Signal: ${e(an.signalName)}`
-            : an.telefon ? phoneLink(an.telefon) : "";
-          return `<li>${e(an.vorname)} ${e(an.nachname)} · ${e(an.email)}${kontakt ? ` · ${kontakt}` : ""}</li>`;
+            : an.phone ? phoneLink(an.phone) : "";
+          return `<li>${e(an.firstName)} ${e(an.lastName)} · ${e(an.email)}${contact ? ` · ${contact}` : ""}</li>`;
         })
         .join("");
-      const aktionDatum = format(a.datum, "d. MMMM", { locale: de });
+      const actionDate = format(a.date, "d. MMMM", { locale: de });
       return `
           <div class="aktion-card">
-            <div class="aktion-card-title">${e(a.titel)}</div>
-            <p>📅 ${aktionDatum}, ${e(a.startzeit)} Uhr</p>
-            <p><span class="count-badge">${a.anmeldungen.length} neu</span></p>
-            <ul>${anmeldungenList}</ul>
+            <div class="aktion-card-title">${e(a.title)}</div>
+            <p>📅 ${actionDate}, ${e(a.startTime)} Uhr</p>
+            <p><span class="count-badge">${a.signups.length} neu</span></p>
+            <ul>${signupsList}</ul>
           </div>
         `;
     }).join("")}
     `
     : "";
 
-  const abmeldungenHtml = abmeldungen.length > 0
+  const unsubscribesHtml = unsubscribes.length > 0
     ? `
       <h2>Abmeldungen heute</h2>
       <ul>
-        ${abmeldungen.map((a) => {
-      const aktionDatum = format(a.aktionDatum, "d. MMMM", { locale: de });
-      return `<li>${e(a.vorname)} ${e(a.nachname)} — ${e(a.aktionTitel)} (${aktionDatum})</li>`;
+        ${unsubscribes.map((a) => {
+      const actionDate = format(a.actionDate, "d. MMMM", { locale: de });
+      return `<li>${e(a.firstName)} ${e(a.lastName)} — ${e(a.actionTitle)} (${actionDate})</li>`;
     }).join("")}
       </ul>
     `
@@ -409,12 +409,12 @@ export function tagesUebersichtEmail(
 
   const content = `
     <p class="greeting">Hallo ${e(expertName)}!</p>
-    <p>Tagesübersicht für <strong>${datumStr}</strong>.</p>
-    ${morgenHtml}
-    ${morgenHtml && (neueAnmeldungenHtml || abmeldungenHtml) ? '<hr class="section-divider" />' : ""}
-    ${neueAnmeldungenHtml}
-    ${neueAnmeldungenHtml && abmeldungenHtml ? '<hr class="section-divider" />' : ""}
-    ${abmeldungenHtml}
+    <p>Tagesübersicht für <strong>${dateStr}</strong>.</p>
+    ${tomorrowHtml}
+    ${tomorrowHtml && (newSignupsHtml || unsubscribesHtml) ? '<hr class="section-divider" />' : ""}
+    ${newSignupsHtml}
+    ${newSignupsHtml && unsubscribesHtml ? '<hr class="section-divider" />' : ""}
+    ${unsubscribesHtml}
     <hr class="section-divider" />
     <p><a href="${baseUrl}/manage/actions" class="cta-button" style="${ctaStyle}">Zum internen Bereich →</a></p>
   `;

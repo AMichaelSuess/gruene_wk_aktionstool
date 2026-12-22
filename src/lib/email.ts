@@ -27,12 +27,12 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
-  typ: EmailType;
-  aktionId?: string;
+  type: EmailType;
+  actionId?: string;
   attachments?: { filename: string; content: string; contentType: string }[];
 }
 
-export async function sendEmail({ to, subject, html, typ, aktionId, attachments }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, type, actionId, attachments }: SendEmailParams) {
   try {
     await transporter.sendMail({
       from: `${FROM_NAME} <${FROM_EMAIL}>`,
@@ -45,9 +45,9 @@ export async function sendEmail({ to, subject, html, typ, aktionId, attachments 
 
     await prisma.emailLog.create({
       data: {
-        type: typ,
+        type: type,
         recipientEmail: to,
-        actionId: aktionId || null,
+        actionId: actionId || null,
         status: "GESENDET",
       },
     });
@@ -56,9 +56,9 @@ export async function sendEmail({ to, subject, html, typ, aktionId, attachments 
   } catch (err) {
     await prisma.emailLog.create({
       data: {
-        type: typ,
+        type: type,
         recipientEmail: to,
-        actionId: aktionId || null,
+        actionId: actionId || null,
         status: `FEHLER: ${err instanceof Error ? err.message : "Unbekannter Fehler"}`,
       },
     });

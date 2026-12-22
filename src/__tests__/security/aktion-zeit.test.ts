@@ -5,7 +5,7 @@
  * (DSGVO-Speicherfrist). Die API muss sie ablehnen – nicht nur die Oberfläche.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { hatBegonnen } from "@/lib/aktion-zeit";
+import { hasStarted } from "@/lib/aktion-zeit";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { NextRequest } from "next/server";
@@ -17,7 +17,7 @@ const mockPrisma = {
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(() => {
@@ -30,27 +30,27 @@ describe("hatBegonnen (Berliner Zeit)", () => {
   const now = new Date("2026-11-17T13:30:00Z");
 
   it("Aktion morgen → noch nicht begonnen", () => {
-    expect(hatBegonnen({ date: new Date("2026-11-18"), startTime: "09:00" }, now)).toBe(false);
+    expect(hasStarted({ date: new Date("2026-11-18"), startTime: "09:00" }, now)).toBe(false);
   });
 
   it("heute, Start später → noch nicht begonnen", () => {
-    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "15:00" }, now)).toBe(false);
+    expect(hasStarted({ date: new Date("2026-11-17"), startTime: "15:00" }, now)).toBe(false);
   });
 
   it("heute, Start genau jetzt oder früher → begonnen", () => {
-    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "14:30" }, now)).toBe(true);
-    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "10:00" }, now)).toBe(true);
+    expect(hasStarted({ date: new Date("2026-11-17"), startTime: "14:30" }, now)).toBe(true);
+    expect(hasStarted({ date: new Date("2026-11-17"), startTime: "10:00" }, now)).toBe(true);
   });
 
   it("gestern → begonnen", () => {
-    expect(hatBegonnen({ date: new Date("2026-11-16"), startTime: "23:00" }, now)).toBe(true);
+    expect(hasStarted({ date: new Date("2026-11-16"), startTime: "23:00" }, now)).toBe(true);
   });
 
   it("kurz nach Mitternacht Berliner Zeit zählt schon der neue Tag", () => {
     // 23:30 UTC am 17.11. = 00:30 Uhr am 18.11. in Berlin
-    const nachMitternacht = new Date("2026-11-17T23:30:00Z");
-    expect(hatBegonnen({ date: new Date("2026-11-17"), startTime: "20:00" }, nachMitternacht)).toBe(true);
-    expect(hatBegonnen({ date: new Date("2026-11-18"), startTime: "08:00" }, nachMitternacht)).toBe(false);
+    const afterMidnight = new Date("2026-11-17T23:30:00Z");
+    expect(hasStarted({ date: new Date("2026-11-17"), startTime: "20:00" }, afterMidnight)).toBe(true);
+    expect(hasStarted({ date: new Date("2026-11-18"), startTime: "08:00" }, afterMidnight)).toBe(false);
   });
 });
 
@@ -77,18 +77,18 @@ describe("POST /api/signups: vergangene Aktionen", () => {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-forwarded-for": "10.2.0.1" },
         body: JSON.stringify({
-          aktionIds: ["alt"],
-          vorname: "Max",
-          nachname: "Muster",
+          actionIds: ["alt"],
+          firstName: "Max",
+          lastName: "Muster",
           email: "max@test.de",
-          telefon: "030123456",
-          datenschutz: true,
+          phone: "030123456",
+          privacy: true,
         }),
       })
     );
 
     const body = await jsonOf(res);
-    expect(body.results).toEqual([{ aktionId: "alt", error: "Aktion nicht verfügbar" }]);
+    expect(body.results).toEqual([{ actionId: "alt", error: "Aktion nicht verfügbar" }]);
     expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

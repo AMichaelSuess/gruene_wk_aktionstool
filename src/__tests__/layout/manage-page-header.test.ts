@@ -28,9 +28,9 @@ describe("Interne Seiten nutzen PageHeader", () => {
   });
 
   // Die Startseite /manage leitet nur weiter und hat keinen Titel
-  const mitInhalt = files.filter((f) => !readFileSync(f, "utf8").includes("redirect("));
+  const withContent = files.filter((f) => !readFileSync(f, "utf8").includes("redirect("));
 
-  it.each(mitInhalt.map((f) => [path.relative(MANAGE, f), f]))("%s", (_name, file) => {
+  it.each(withContent.map((f) => [path.relative(MANAGE, f), f]))("%s", (_name, file) => {
     const src = readFileSync(file, "utf8");
     expect(src, "eigenes <h1> statt <PageHeader>").not.toMatch(/<h1[\s>]/);
     expect(src, "<PageHeader> fehlt").toMatch(/<PageHeader[\s/>]/);

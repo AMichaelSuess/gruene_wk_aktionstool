@@ -2,20 +2,20 @@
 
 import Button from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toaster";
-import { teilenPfad } from "@/lib/filter-params";
+import { sharePath } from "@/lib/filter-params";
 
-interface LinkTeilenButtonProps {
-  aktionIds: string[];
+interface ShareLinkButtonProps {
+  actionIds: string[];
   /** Titel der Aktionen fuer den Text beim Teilen (WhatsApp, Signal, ...) */
-  titel?: string[];
+  title?: string[];
   variant?: "secondary" | "outline";
   size?: "sm" | "md";
   className?: string;
 }
 
-function teilenText(titel: string[]): string {
-  if (titel.length === 1) return `Mach mit bei der Aktion „${titel[0]}“!`;
-  if (titel.length > 1) return `Mach mit bei diesen Aktionen: ${titel.join(", ")}`;
+function shareText(title: string[]): string {
+  if (title.length === 1) return `Mach mit bei der Aktion „${title[0]}“!`;
+  if (title.length > 1) return `Mach mit bei diesen Aktionen: ${title.join(", ")}`;
   return "Mach mit bei unseren Aktionen!";
 }
 
@@ -24,19 +24,19 @@ function teilenText(titel: string[]): string {
  * und sie vorauswaehlt. Auf Geraeten mit Touchscreen oeffnet sich das
  * Teilen-Menue des Geraets, sonst wird der Link kopiert.
  */
-export default function LinkTeilenButton({
-  aktionIds,
-  titel = [],
+export default function ShareLinkButton({
+  actionIds,
+  title = [],
   variant = "secondary",
   size = "md",
   className = "",
-}: LinkTeilenButtonProps) {
+}: ShareLinkButtonProps) {
   async function handleClick() {
-    const url = new URL(teilenPfad(aktionIds), window.location.origin).toString();
+    const url = new URL(sharePath(actionIds), window.location.origin).toString();
 
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ text: teilenText(titel), url });
+        await navigator.share({ text: shareText(title), url });
         return;
       } catch (error) {
         // Abgebrochen: nichts tun. Andere Fehler: Link stattdessen kopieren
@@ -62,7 +62,7 @@ export default function LinkTeilenButton({
       size={size}
       className={className}
       onClick={handleClick}
-      disabled={aktionIds.length === 0}
+      disabled={actionIds.length === 0}
     >
       Link teilen
     </Button>

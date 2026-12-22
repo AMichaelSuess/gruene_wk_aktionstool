@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     const team = await prisma.team.create({
       data: {
         name: validated.name,
-        districtId: validated.wahlkreisId || null,
+        districtId: validated.districtId || null,
       },
       include: { district: true },
     });

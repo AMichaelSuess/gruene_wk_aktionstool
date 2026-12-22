@@ -2,23 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { initialen } from "@/lib/initialen";
+import { initials } from "@/lib/initialen";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
-import { aktionUpdateSchema } from "@/lib/validators";
+import { actionUpdateSchema } from "@/lib/validators";
 import { geocodeAddress } from "@/lib/geocoding";
 import { sendEmail } from "@/lib/email";
 import { audit, logServerError } from "@/lib/audit";
-import { aenderungsEmail } from "@/lib/email-templates";
+import { changeEmail } from "@/lib/email-templates";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import {
   TEAMS_INCLUDE,
-  EIGENES_TEAM_BEHALTEN_FEHLER,
-  FREMDES_TEAM_ENTFERNEN_FEHLER,
-  UNBEKANNTES_TEAM_FEHLER,
+  KEEP_OWN_TEAM_ERROR,
+  REMOVE_FOREIGN_TEAM_ERROR,
+  UNKNOWN_TEAM_ERROR,
   flattenTeams,
-  hasAktionAccess,
+  hasActionAccess,
   keepsOwnTeam,
   removesForeignTeam,
   normalizeTeamIds,
@@ -34,15 +34,15 @@ const DETAIL_INCLUDE = {
   _count: { select: { signups: true } },
 } satisfies Prisma.ActionInclude;
 
-type DetailAktion = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof DETAIL_INCLUDE }>>>;
+type DetailAction = ReturnType<typeof flattenTeams<Prisma.ActionGetPayload<{ include: typeof DETAIL_INCLUDE }>>>;
 
-function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAktion }: DetailAktion) {
-  return { ...publicAktion, contactName: initialen(publicAktion.contactName) };
+function publicView({ contactEmail: _e, contactPhone: _t, createdById: _c, ...publicAction }: DetailAction) {
+  return { ...publicAction, contactName: initials(publicAction.contactName) };
 }
 
 // Declared, because TypeScript would drop the full action from an inferred
 // return type: it has every field of the public one (see src/lib/api.ts)
-type GetResponse = NextResponse<DetailAktion | ReturnType<typeof publicView> | { error: string }>;
+type GetResponse = NextResponse<DetailAction | ReturnType<typeof publicView> | { error: string }>;
 
 export async function GET(
   req: NextRequest,
@@ -65,22 +65,22 @@ export async function GET(
   if (!found) {
     return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
   }
-  const aktion = flattenTeams(found);
+  const action = flattenTeams(found);
 
   // Contact details only for people who may work on this action; everyone
   // else (anonymous visitors, experts of other teams) gets the public view
   const session = await auth();
-  const darfBearbeiten =
+  const canEdit =
     !!session &&
-    hasAktionAccess(session.user, {
-      createdById: aktion.createdById,
-      teams: aktion.teams.map((t) => ({ teamId: t.id })),
+    hasActionAccess(session.user, {
+      createdById: action.createdById,
+      teams: action.teams.map((t) => ({ teamId: t.id })),
     });
-  if (!darfBearbeiten) {
-    return NextResponse.json(publicView(aktion));
+  if (!canEdit) {
+    return NextResponse.json(publicView(action));
   }
 
-  return NextResponse.json(aktion);
+  return NextResponse.json(action);
 }
 
 export async function PUT(
@@ -104,23 +104,23 @@ export async function PUT(
   }
 
   // Experts: nur Aktionen eines ihrer Teams oder selbst angelegte
-  if (!hasAktionAccess(session.user, existing)) {
-    audit("ZUGRIFF_VERWEIGERT", session.user.id, { aktionId: id, route: "PUT /api/actions/[id]" });
+  if (!hasActionAccess(session.user, existing)) {
+    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id]" });
     return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
   }
 
   try {
     const body: unknown = await req.json();
     // Gespeichert als Mitternacht UTC des Kalendertags
-    const bisherigesDatum = existing.date.toISOString().slice(0, 10);
-    const validated = aktionUpdateSchema(bisherigesDatum).parse(body);
+    const previousDate = existing.date.toISOString().slice(0, 10);
+    const validated = actionUpdateSchema(previousDate).parse(body);
 
     let latitude = validated.latitude;
     let longitude = validated.longitude;
     // Neue Adresse, oder noch kein Kartenpunkt (z. B. aus einem grossen Import)
-    const ohnePunkt = existing.latitude == null || existing.longitude == null;
-    if ((validated.adresse !== existing.address || ohnePunkt) && (!latitude || !longitude)) {
-      const geo = await geocodeAddress(validated.adresse);
+    const withoutCoordinates = existing.latitude == null || existing.longitude == null;
+    if ((validated.address !== existing.address || withoutCoordinates) && (!latitude || !longitude)) {
+      const geo = await geocodeAddress(validated.address);
       if (geo) {
         latitude = geo.latitude;
         longitude = geo.longitude;
@@ -129,21 +129,21 @@ export async function PUT(
 
     // Track changes for notification
     const changes: { field: string; oldValue: string; newValue: string }[] = [];
-    if (validated.datum !== bisherigesDatum) {
+    if (validated.date !== previousDate) {
       changes.push({
         field: "Datum",
         oldValue: format(existing.date, "d. MMMM yyyy", { locale: de }),
-        newValue: format(new Date(validated.datum), "d. MMMM yyyy", { locale: de }),
+        newValue: format(new Date(validated.date), "d. MMMM yyyy", { locale: de }),
       });
     }
-    if (validated.startzeit !== existing.startTime) {
-      changes.push({ field: "Startzeit", oldValue: existing.startTime, newValue: validated.startzeit });
+    if (validated.startTime !== existing.startTime) {
+      changes.push({ field: "Startzeit", oldValue: existing.startTime, newValue: validated.startTime });
     }
-    if (validated.endzeit !== existing.endTime) {
-      changes.push({ field: "Endzeit", oldValue: existing.endTime, newValue: validated.endzeit });
+    if (validated.endTime !== existing.endTime) {
+      changes.push({ field: "Endzeit", oldValue: existing.endTime, newValue: validated.endTime });
     }
-    if (validated.adresse !== existing.address) {
-      changes.push({ field: "Adresse", oldValue: existing.address, newValue: validated.adresse });
+    if (validated.address !== existing.address) {
+      changes.push({ field: "Adresse", oldValue: existing.address, newValue: validated.address });
     }
 
     // Team-Zuordnung ersetzen, falls mitgeschickt (leere Liste = kein Team)
@@ -151,40 +151,40 @@ export async function PUT(
       validated.teamIds !== undefined ? normalizeTeamIds(validated.teamIds) : undefined;
     if (newTeamIds !== undefined) {
       if (!keepsOwnTeam(session.user, existing, newTeamIds)) {
-        return NextResponse.json({ error: EIGENES_TEAM_BEHALTEN_FEHLER }, { status: 400 });
+        return NextResponse.json({ error: KEEP_OWN_TEAM_ERROR }, { status: 400 });
       }
       if (removesForeignTeam(session.user, existing, newTeamIds)) {
-        audit("ZUGRIFF_VERWEIGERT", session.user.id, { aktionId: id, route: "PUT /api/actions/[id] (Team entfernen)" });
-        return NextResponse.json({ error: FREMDES_TEAM_ENTFERNEN_FEHLER }, { status: 403 });
+        audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id] (Team entfernen)" });
+        return NextResponse.json({ error: REMOVE_FOREIGN_TEAM_ERROR }, { status: 403 });
       }
       if (!(await teamsExist(newTeamIds))) {
-        return NextResponse.json({ error: UNBEKANNTES_TEAM_FEHLER }, { status: 400 });
+        return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
       }
     }
 
-    const aktion = await prisma.action.update({
+    const action = await prisma.action.update({
       where: { id },
       data: {
-        title: validated.titel,
+        title: validated.title,
         // Wie die Kategorie bewusst nicht in `changes`: eine korrigierte
         // Beschreibung soll keine Aenderungs-Mails an alle Angemeldeten
         // ausloesen. Fehlt das Feld, bleibt sie unveraendert (undefined).
-        description: validated.beschreibung,
-        date: new Date(validated.datum),
-        startTime: validated.startzeit,
-        endTime: validated.endzeit,
-        address: validated.adresse,
+        description: validated.description,
+        date: new Date(validated.date),
+        startTime: validated.startTime,
+        endTime: validated.endTime,
+        address: validated.address,
         latitude,
         longitude,
-        districtId: validated.wahlkreisId,
+        districtId: validated.districtId,
         // Bewusst nicht in `changes`: eine Kategorie-Korrektur ist eine reine
         // Verwaltungsangabe und darf weder Aenderungs-Mails ausloesen noch den
         // Status auf CHANGED setzen.
-        category: validated.kategorie,
-        contactName: validated.ansprechpersonName,
-        contactEmail: validated.ansprechpersonEmail,
-        contactPhone: validated.ansprechpersonTelefon,
-        maxParticipants: validated.maxTeilnehmer || null,
+        category: validated.category,
+        contactName: validated.contactName,
+        contactEmail: validated.contactEmail,
+        contactPhone: validated.contactPhone,
+        maxParticipants: validated.maxParticipants || null,
         status: changes.length > 0 ? "CHANGED" : existing.status,
         ...(newTeamIds !== undefined
           ? {
@@ -201,38 +201,38 @@ export async function PUT(
     // Diese Adresse bekommt taeglich die Kontaktdaten aller Angemeldeten.
     // Eine Aenderung ist damit ein Weg, auf dem Daten die App verlassen:
     // protokollieren (nur die Aktion, nie die Adresse).
-    if (validated.ansprechpersonEmail !== existing.contactEmail) {
-      audit("ANSPRECHPERSON_GEAENDERT", session.user.id, { aktionId: id });
+    if (validated.contactEmail !== existing.contactEmail) {
+      audit("CONTACT_CHANGED", session.user.id, { actionId: id });
     }
 
     // Send change notification to all registrants
     if (changes.length > 0 && existing.signups.length > 0) {
-      for (const anmeldung of existing.signups) {
-        const emailData = aenderungsEmail(
+      for (const signup of existing.signups) {
+        const emailData = changeEmail(
           {
-            titel: aktion.title,
-            datum: aktion.date,
-            startzeit: aktion.startTime,
-            endzeit: aktion.endTime,
-            adresse: aktion.address,
-            ansprechpersonName: aktion.contactName,
-            ansprechpersonEmail: aktion.contactEmail,
-            ansprechpersonTelefon: aktion.contactPhone,
+            title: action.title,
+            date: action.date,
+            startTime: action.startTime,
+            endTime: action.endTime,
+            address: action.address,
+            contactName: action.contactName,
+            contactEmail: action.contactEmail,
+            contactPhone: action.contactPhone,
           },
           changes,
-          anmeldung.cancelToken ?? undefined
+          signup.cancelToken ?? undefined
         );
         await sendEmail({
-          to: anmeldung.email,
+          to: signup.email,
           subject: emailData.subject,
           html: emailData.html,
-          typ: "CHANGE",
-          aktionId: aktion.id,
+          type: "CHANGE",
+          actionId: action.id,
         });
       }
     }
 
-    return NextResponse.json(aktion);
+    return NextResponse.json(action);
   } catch (error) {
     if (error instanceof ZodError) {
       const firstMessage = error.issues[0]?.message ?? "Validierungsfehler";
@@ -255,7 +255,7 @@ export async function DELETE(
   }
 
   if (session.user.role !== "ADMIN") {
-    audit("ZUGRIFF_VERWEIGERT", session.user.id, { route: "DELETE /api/actions/[id]" });
+    audit("ACCESS_DENIED", session.user.id, { route: "DELETE /api/actions/[id]" });
     return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
   }
 
@@ -270,7 +270,7 @@ export async function DELETE(
   }
 
   await prisma.action.delete({ where: { id } });
-  audit("AKTION_ENDGUELTIG_GELOESCHT", session.user.id, { aktionId: id });
+  audit("ACTION_DELETED", session.user.id, { actionId: id });
 
   return NextResponse.json({ message: "Aktion gelöscht" });
 }

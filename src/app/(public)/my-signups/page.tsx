@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
-function BestaetigenContent() {
+function ConfirmContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -100,10 +100,10 @@ function BestaetigenContent() {
   );
 }
 
-export default function MeineAktioneBestaetigenPage() {
+export default function MySignupsConfirmPage() {
   return (
     <Suspense fallback={<div className="max-w-2xl mx-auto px-4 py-12 text-center">Lade…</div>}>
-      <BestaetigenContent />
+      <ConfirmContent />
     </Suspense>
   );
 }

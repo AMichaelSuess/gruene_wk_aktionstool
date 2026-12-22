@@ -3,10 +3,10 @@ import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { createAnmeldungenExcel, createAnmeldungenTxt } from "@/lib/excel";
+import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
-import { expertAktionWhere } from "@/lib/aktion-teams";
+import { expertActionWhere } from "@/lib/aktion-teams";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -16,63 +16,63 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const exportFormat = searchParams.get("format") || "xlsx";
-  const aktionId = searchParams.get("actionId");
-  const wahlkreisId = searchParams.get("districtId");
+  const actionId = searchParams.get("actionId");
+  const districtId = searchParams.get("districtId");
   const teamId = searchParams.get("teamId");
 
   const where: Prisma.SignupWhereInput = {};
 
-  if (aktionId) {
-    where.actionId = aktionId;
+  if (actionId) {
+    where.actionId = actionId;
   }
 
-  let aktionWhere: Prisma.ActionWhereInput | undefined;
+  let actionWhere: Prisma.ActionWhereInput | undefined;
   if (session.user.role === "EXPERT") {
     // Team-Isolation: nur Anmeldungen von Aktionen der eigenen Teams oder
     // selbst erstellter Aktionen
-    aktionWhere = expertAktionWhere(session.user);
+    actionWhere = expertActionWhere(session.user);
   } else if (teamId) {
-    aktionWhere = { teams: { some: { teamId } } };
+    actionWhere = { teams: { some: { teamId } } };
   }
 
-  if (wahlkreisId) {
-    aktionWhere = { ...aktionWhere, districtId: wahlkreisId };
+  if (districtId) {
+    actionWhere = { ...actionWhere, districtId: districtId };
   }
-  if (aktionWhere) {
-    where.action = aktionWhere;
+  if (actionWhere) {
+    where.action = actionWhere;
   }
 
-  const anmeldungen = await prisma.signup.findMany({
+  const signups = await prisma.signup.findMany({
     where,
     include: { action: true },
     orderBy: { createdAt: "desc" },
   });
 
-  audit("EXPORT_ANMELDUNGEN", session.user.id, {
+  audit("EXPORT_SIGNUPS", session.user.id, {
     format: exportFormat,
-    aktionId,
+    actionId,
     teamId,
-    wahlkreisId,
-    count: anmeldungen.length,
+    districtId,
+    count: signups.length,
   });
 
-  const exportData = anmeldungen.map((a) => ({
-    vorname: a.firstName,
-    nachname: a.lastName,
+  const exportData = signups.map((a) => ({
+    firstName: a.firstName,
+    lastName: a.lastName,
     email: a.email,
-    telefon: a.phone,
+    phone: a.phone,
     signalName: a.signalName,
-    aktionTitel: a.action.title,
-    aktionDatum: format(a.action.date, "dd.MM.yyyy", { locale: de }),
-    aktionOrt: a.action.address,
-    aktionDatumMitTag: format(a.action.date, "dd.MM.yy (EEE)", { locale: de }),
-    aktionStartzeit: a.action.startTime,
-    aktionEndzeit: a.action.endTime,
-    aktionAnsprechpersonName: a.action.contactName,
+    actionTitle: a.action.title,
+    actionDate: format(a.action.date, "dd.MM.yyyy", { locale: de }),
+    actionLocation: a.action.address,
+    actionDateWithWeekday: format(a.action.date, "dd.MM.yy (EEE)", { locale: de }),
+    actionStartTime: a.action.startTime,
+    actionEndTime: a.action.endTime,
+    actionContactName: a.action.contactName,
   }));
 
   if (exportFormat === "txt") {
-    const txt = createAnmeldungenTxt(exportData);
+    const txt = createSignupsTxt(exportData);
     return new NextResponse(txt, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
@@ -81,7 +81,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const buffer = await createAnmeldungenExcel(exportData);
+  const buffer = await createSignupsExcel(exportData);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

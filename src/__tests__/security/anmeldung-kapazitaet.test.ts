@@ -22,10 +22,10 @@ const mockPrisma = {
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
-const AKTION = {
+const ACTION = {
   id: "akt-1",
   title: "Infostand",
   date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -48,12 +48,12 @@ function signup(body: Record<string, unknown> = {}) {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": `192.0.2.${ipCounter}` },
     body: JSON.stringify({
-      aktionIds: ["akt-1"],
-      vorname: "Max",
-      nachname: "Muster",
+      actionIds: ["akt-1"],
+      firstName: "Max",
+      lastName: "Muster",
       email: "max@example.org",
-      telefon: "030 1234567",
-      datenschutz: true,
+      phone: "030 1234567",
+      privacy: true,
       ...body,
     }),
   });
@@ -62,7 +62,7 @@ function signup(body: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
-  mockPrisma.action.findUnique.mockResolvedValue(AKTION);
+  mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 });
 
 describe("POST /api/signups: Teilnahme-Limit", () => {
@@ -73,7 +73,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
 
     const data = await jsonOf(await POST(signup()));
 
-    expect(data.results).toEqual([{ aktionId: "akt-1", success: true }]);
+    expect(data.results).toEqual([{ actionId: "akt-1", success: true }]);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     expect(tx.$executeRaw.mock.calls[0][0].join("?")).toContain("pg_advisory_xact_lock");
     expect(tx.signup.create).toHaveBeenCalledTimes(1);
@@ -88,13 +88,13 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
 
     const data = await jsonOf(await POST(signup()));
 
-    expect(data.results).toEqual([{ aktionId: "akt-1", error: "Aktion ist bereits voll" }]);
+    expect(data.results).toEqual([{ actionId: "akt-1", error: "Aktion ist bereits voll" }]);
     expect(tx.signup.create).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("ohne Limit → keine Transaktion nötig", async () => {
-    mockPrisma.action.findUnique.mockResolvedValue({ ...AKTION, maxParticipants: null });
+    mockPrisma.action.findUnique.mockResolvedValue({ ...ACTION, maxParticipants: null });
     const { POST } = await import("@/app/api/signups/route");
 
     await POST(signup());

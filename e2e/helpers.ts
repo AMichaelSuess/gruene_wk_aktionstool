@@ -5,17 +5,17 @@ import type { Locator, Page } from "@playwright/test";
  * (action list, teams, districts). Outer containers also contain heading and
  * button, so the innermost match (the last one in document order) is the card.
  */
-export function karte(page: Page, titel: string, button = "Bearbeiten"): Locator {
+export function card(page: Page, title: string, button = "Bearbeiten"): Locator {
   return page
     .locator("div")
-    .filter({ has: page.getByRole("heading", { name: titel, exact: true }) })
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
     .filter({ has: page.getByRole("button", { name: button, exact: true }) })
     .last();
 }
 
 /** Date input value (yyyy-mm-dd) a number of days from today. */
-export function datumInTagen(tage: number): string {
+export function dateInDays(days: number): string {
   const d = new Date();
-  d.setDate(d.getDate() + tage);
+  d.setDate(d.getDate() + days);
   return d.toISOString().split("T")[0];
 }

@@ -9,36 +9,36 @@ import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
-import { KATEGORIEN } from "@/lib/kategorien";
-import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
-import { WAHLKREIS_LABEL, wahlkreisIdFuerApi, wahlkreisOptionen } from "@/lib/wahlkreis-label";
-import TeamAuswahl from "@/components/TeamAuswahl";
+import { CATEGORIES } from "@/lib/kategorien";
+import { DESCRIPTION_MAX } from "@/lib/beschreibung";
+import { DISTRICT_LABEL, districtIdForApi, districtOptions } from "@/lib/wahlkreis-label";
+import TeamSelection from "@/components/TeamAuswahl";
 import PageHeader from "@/components/PageHeader";
-import HeuteHinweis from "@/components/HeuteHinweis";
+import TodayNotice from "@/components/HeuteHinweis";
 import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
 
-export default function NewAktionPage() {
+export default function NewActionPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<"manual" | "excel">("manual");
 
   const [form, setForm] = useState({
-    titel: "",
-    beschreibung: "",
-    datum: "",
-    startzeit: "",
-    endzeit: "",
-    adresse: "",
-    wahlkreisId: "",
-    kategorie: "",
-    ansprechpersonName: "",
-    ansprechpersonEmail: "",
-    ansprechpersonTelefon: "",
-    maxTeilnehmer: "",
+    title: "",
+    description: "",
+    date: "",
+    startTime: "",
+    endTime: "",
+    address: "",
+    districtId: "",
+    category: "",
+    contactName: "",
+    contactEmail: "",
+    contactPhone: "",
+    maxParticipants: "",
   });
   // null = noch nichts ausgewählt (dann gilt die Vorauswahl unten)
   const [chosenTeamIds, setTeamIds] = useState<string[] | null>(null);
@@ -46,7 +46,7 @@ export default function NewAktionPage() {
   useEffect(() => {
     fetch("/api/districts")
       .then((r) => readJson<District[]>(r))
-      .then(setWahlkreise);
+      .then(setDistricts);
   }, []);
 
   const ownTeamIds = session?.user.teamIds;
@@ -62,7 +62,7 @@ export default function NewAktionPage() {
   const teamIds =
     chosenTeamIds ?? (!isAdmin && ownTeamIds?.length === 1 ? [ownTeamIds[0]] : []);
 
-  function updateForm(field: string, value: string) {
+  function updateForm(field: keyof typeof form, value: string) {
     setForm({ ...form, [field]: value });
   }
 
@@ -79,9 +79,9 @@ export default function NewAktionPage() {
 
     const body = {
       ...form,
-      wahlkreisId: wahlkreisIdFuerApi(form.wahlkreisId),
+      districtId: districtIdForApi(form.districtId),
       teamIds,
-      maxTeilnehmer: form.maxTeilnehmer ? parseInt(form.maxTeilnehmer) : null,
+      maxParticipants: form.maxParticipants ? parseInt(form.maxParticipants) : null,
     };
 
     const res = await fetch("/api/actions", {
@@ -136,8 +136,8 @@ export default function NewAktionPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
               label="Titel"
-              value={form.titel}
-              onChange={(e) => updateForm("titel", e.target.value)}
+              value={form.title}
+              onChange={(e) => updateForm("title", e.target.value)}
               required
               placeholder="z.B. Infostand Alexanderplatz"
             />
@@ -145,9 +145,9 @@ export default function NewAktionPage() {
             <Textarea
               label="Beschreibung"
               hint="optional, wird öffentlich bei der Aktion angezeigt"
-              value={form.beschreibung}
-              onChange={(e) => updateForm("beschreibung", e.target.value)}
-              maxLength={BESCHREIBUNG_MAX}
+              value={form.description}
+              onChange={(e) => updateForm("description", e.target.value)}
+              maxLength={DESCRIPTION_MAX}
               placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
             />
 
@@ -155,53 +155,53 @@ export default function NewAktionPage() {
               <Input
                 label="Datum"
                 type="date"
-                value={form.datum}
-                onChange={(e) => updateForm("datum", e.target.value)}
+                value={form.date}
+                onChange={(e) => updateForm("date", e.target.value)}
                 required
               />
               <Input
                 label="Startzeit"
                 type="time"
-                value={form.startzeit}
-                onChange={(e) => updateForm("startzeit", e.target.value)}
+                value={form.startTime}
+                onChange={(e) => updateForm("startTime", e.target.value)}
                 required
               />
               <Input
                 label="Endzeit"
                 type="time"
-                value={form.endzeit}
-                onChange={(e) => updateForm("endzeit", e.target.value)}
+                value={form.endTime}
+                onChange={(e) => updateForm("endTime", e.target.value)}
                 required
               />
             </div>
-            <HeuteHinweis datum={form.datum} />
+            <TodayNotice date={form.date} />
 
             <Input
               label="Adresse"
-              value={form.adresse}
-              onChange={(e) => updateForm("adresse", e.target.value)}
+              value={form.address}
+              onChange={(e) => updateForm("address", e.target.value)}
               required
               placeholder="Straße Nr., PLZ Berlin"
             />
 
             <Select
-              label={WAHLKREIS_LABEL}
-              value={form.wahlkreisId}
-              onChange={(e) => updateForm("wahlkreisId", e.target.value)}
-              options={wahlkreisOptionen(wahlkreise)}
+              label={DISTRICT_LABEL}
+              value={form.districtId}
+              onChange={(e) => updateForm("districtId", e.target.value)}
+              options={districtOptions(districts)}
               placeholder="Bitte wählen"
             />
 
             <Select
               label="Art der Aktion"
-              value={form.kategorie}
-              onChange={(e) => updateForm("kategorie", e.target.value)}
-              options={KATEGORIEN}
+              value={form.category}
+              onChange={(e) => updateForm("category", e.target.value)}
+              options={CATEGORIES}
               placeholder="Bitte wählen"
               required
             />
 
-            <TeamAuswahl
+            <TeamSelection
               teams={teams}
               value={teamIds}
               onChange={setTeamIds}
@@ -214,23 +214,23 @@ export default function NewAktionPage() {
               <div className="space-y-4">
                 <Input
                   label="Name"
-                  value={form.ansprechpersonName}
-                  onChange={(e) => updateForm("ansprechpersonName", e.target.value)}
+                  value={form.contactName}
+                  onChange={(e) => updateForm("contactName", e.target.value)}
                   required
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label="E-Mail"
                     type="email"
-                    value={form.ansprechpersonEmail}
-                    onChange={(e) => updateForm("ansprechpersonEmail", e.target.value)}
+                    value={form.contactEmail}
+                    onChange={(e) => updateForm("contactEmail", e.target.value)}
                     required
                   />
                   <Input
                     label="Telefon"
                     type="tel"
-                    value={form.ansprechpersonTelefon}
-                    onChange={(e) => updateForm("ansprechpersonTelefon", e.target.value)}
+                    value={form.contactPhone}
+                    onChange={(e) => updateForm("contactPhone", e.target.value)}
                     required
                   />
                 </div>
@@ -244,8 +244,8 @@ export default function NewAktionPage() {
             <Input
               label="Max. Teilnehmer (optional)"
               type="number"
-              value={form.maxTeilnehmer}
-              onChange={(e) => updateForm("maxTeilnehmer", e.target.value)}
+              value={form.maxParticipants}
+              onChange={(e) => updateForm("maxParticipants", e.target.value)}
               min="1"
               placeholder="Unbegrenzt"
             />

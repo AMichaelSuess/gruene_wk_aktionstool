@@ -209,7 +209,7 @@ ORG_SUBTITLE="Kreisvorstand"
 # Kontakt & Website
 CONTACT_EMAIL=info@gruene-mitte.de
 WEBSITE_URL=www.gruene-mitte.de
-IMPRESSUM_URL=https://gruene-mitte.de/impressum
+IMPRINT_URL=https://gruene-mitte.de/impressum
 
 # Adresse
 ADDRESS_STREET="Tegeler Straße 31"
@@ -217,21 +217,21 @@ ADDRESS_POSTAL_CODE=13353
 ADDRESS_CITY=Berlin
 
 # Datenschutzbeauftragte*r
-DSB_NAME="SCO-CON:SULT"
-DSB_STREET="Hauptstraße 27"
-DSB_POSTAL_CODE=53604
-DSB_CITY="Bad Honnef"
-DSB_EMAIL=datenschutz@gruene-berlin.de
-DSB_PHONE="02224/988290"
+DPO_NAME="SCO-CON:SULT"
+DPO_STREET="Hauptstraße 27"
+DPO_POSTAL_CODE=53604
+DPO_CITY="Bad Honnef"
+DPO_EMAIL=datenschutz@gruene-berlin.de
+DPO_PHONE="02224/988290"
 
 # Aufsichtsbehörde (je nach Bundesland anpassen!)
-AUFSICHT_NAME="Berliner Beauftragte für Datenschutz und Informationsfreiheit"
-AUFSICHT_STREET="Alt-Moabit 59–61"
-AUFSICHT_POSTAL_CODE=10555
-AUFSICHT_CITY=Berlin
-AUFSICHT_PHONE="030 / 138 89-0"
-AUFSICHT_EMAIL=mailbox@datenschutz-berlin.de
-AUFSICHT_URL=https://www.datenschutz-berlin.de
+SUPERVISORY_AUTHORITY_NAME="Berliner Beauftragte für Datenschutz und Informationsfreiheit"
+SUPERVISORY_AUTHORITY_STREET="Alt-Moabit 59–61"
+SUPERVISORY_AUTHORITY_POSTAL_CODE=10555
+SUPERVISORY_AUTHORITY_CITY=Berlin
+SUPERVISORY_AUTHORITY_PHONE="030 / 138 89-0"
+SUPERVISORY_AUTHORITY_EMAIL=mailbox@datenschutz-berlin.de
+SUPERVISORY_AUTHORITY_URL=https://www.datenschutz-berlin.de
 
 # Auftragsverarbeiter (Hosting)
 HOSTING_PROVIDER="Hetzner Online GmbH"
@@ -244,11 +244,11 @@ EMAIL_PROVIDER="Verdigado eG"
 EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 
 # Sonstiges
-DATENSCHUTZ_STAND="März 2026"
+PRIVACY_POLICY_DATE="März 2026"
 ACCOUNT_DELETION_DATE="31. Oktober 2026"
 
 # Wahlkreise (JSON-Array; wenn nicht gesetzt, werden 7 Berlin-Mitte-Wahlkreise als Default verwendet)
-# WAHLKREISE_JSON='[{"nummer":1,"name":"Wahlkreis 1"},{"nummer":2,"name":"Wahlkreis 2"}]'
+# DISTRICTS_JSON='[{"number":1,"name":"Wahlkreis 1"},{"number":2,"name":"Wahlkreis 2"}]'
 ```
 
 > **Hinweis für andere Kreisverbände:** Die Werte im Abschnitt "Kreisverbands-Konfiguration" steuern das komplette Branding — UI-Texte, E-Mail-Header und -Footer, Datenschutzerklärung und Impressum. Die Aufsichtsbehörde (`AUFSICHT_*`) variiert je nach Bundesland und muss entsprechend angepasst werden.
@@ -753,29 +753,29 @@ journalctl -u gruene-aktionen | grep -i "email\|smtp\|mail"
 | `ORG_SUBTITLE` | Untertitel (E-Mail-Header) |
 | `CONTACT_EMAIL` | Haupt-Kontaktadresse |
 | `WEBSITE_URL` | Website des Kreisverbands |
-| `IMPRESSUM_URL` | Link zur Impressumsseite |
+| `IMPRINT_URL` | Link zur Impressumsseite |
 | `ADDRESS_STREET` | Straße und Hausnummer |
 | `ADDRESS_POSTAL_CODE` | Postleitzahl |
 | `ADDRESS_CITY` | Stadt |
-| `DSB_NAME` | Name oder Organisation der/des Datenschutzbeauftragten |
-| `DSB_STREET` | Straße und Hausnummer der/des DSB |
-| `DSB_POSTAL_CODE` | Postleitzahl der/des DSB |
-| `DSB_CITY` | Stadt der/des DSB |
-| `DSB_EMAIL` | E-Mail-Adresse der/des DSB |
-| `DSB_PHONE` | Telefonnummer der/des DSB |
-| `AUFSICHT_NAME` | Name der zuständigen Datenschutz-Aufsichtsbehörde |
-| `AUFSICHT_STREET` | Straße und Hausnummer der Aufsichtsbehörde |
-| `AUFSICHT_POSTAL_CODE` | Postleitzahl der Aufsichtsbehörde |
-| `AUFSICHT_CITY` | Stadt der Aufsichtsbehörde |
-| `AUFSICHT_PHONE` | Telefonnummer der Aufsichtsbehörde |
-| `AUFSICHT_EMAIL` | E-Mail-Adresse der Aufsichtsbehörde |
-| `AUFSICHT_URL` | Website der Aufsichtsbehörde |
+| `DPO_NAME` | Name oder Organisation der/des Datenschutzbeauftragten |
+| `DPO_STREET` | Straße und Hausnummer der/des DSB |
+| `DPO_POSTAL_CODE` | Postleitzahl der/des DSB |
+| `DPO_CITY` | Stadt der/des DSB |
+| `DPO_EMAIL` | E-Mail-Adresse der/des DSB |
+| `DPO_PHONE` | Telefonnummer der/des DSB |
+| `SUPERVISORY_AUTHORITY_NAME` | Name der zuständigen Datenschutz-Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_STREET` | Straße und Hausnummer der Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_POSTAL_CODE` | Postleitzahl der Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_CITY` | Stadt der Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_PHONE` | Telefonnummer der Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_EMAIL` | E-Mail-Adresse der Aufsichtsbehörde |
+| `SUPERVISORY_AUTHORITY_URL` | Website der Aufsichtsbehörde |
 | `HOSTING_PROVIDER` | Name des Hosting-Anbieters |
 | `HOSTING_ADDRESS` | Adresse des Hosting-Anbieters |
 | `HOSTING_LOCATION` | Serverstandort (Land) |
 | `HOSTING_PRIVACY_URL` | Datenschutzerklärung des Hosters |
 | `EMAIL_PROVIDER` | Name des E-Mail-Dienstleisters |
 | `EMAIL_PROVIDER_PRIVACY_URL` | Datenschutzerklärung des E-Mail-Anbieters |
-| `DATENSCHUTZ_STAND` | Datum der Datenschutzerklärung (z.B. `März 2026`) |
+| `PRIVACY_POLICY_DATE` | Datum der Datenschutzerklärung (z.B. `März 2026`) |
 | `ACCOUNT_DELETION_DATE` | Frist für Datenlöschung nach Wahlkampf |
-| `WAHLKREISE_JSON` | JSON-Array mit `{"nummer": N, "name": "..."}` pro Wahlkreis |
+| `DISTRICTS_JSON` | JSON-Array mit `{"number": N, "name": "..."}` pro Wahlkreis |

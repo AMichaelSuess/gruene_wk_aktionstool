@@ -1,16 +1,16 @@
 import type { FilterState } from "@/components/FilterBar";
 
 /** Hoechstens so viele geteilte Aktionen in einem Link (haelt URL und Datenbankabfrage klein). */
-export const MAX_GETEILTE_AKTIONEN = 20;
+export const MAX_SHARED_ACTIONS = 20;
 
 /**
  * Aktions-IDs aus einem Parameter wie "id1,id2". Unpassende Werte fallen weg,
  * damit ein kaputter Link nicht zu einem Fehler fuehrt.
  */
-export function parseAktionIds(value: string | null): string[] {
+export function parseActionIds(value: string | null): string[] {
   if (!value) return [];
   const ids = value.split(",").filter((id) => /^[A-Za-z0-9_-]{1,40}$/.test(id));
-  return [...new Set(ids)].slice(0, MAX_GETEILTE_AKTIONEN);
+  return [...new Set(ids)].slice(0, MAX_SHARED_ACTIONS);
 }
 
 /**
@@ -20,14 +20,17 @@ export function parseAktionIds(value: string | null): string[] {
  */
 export function buildFilterParams(filters: FilterState): URLSearchParams {
   const params = new URLSearchParams();
-  if (filters.geteilt.length > 0) params.set("actions", filters.geteilt.join(","));
-  if (filters.datum) params.set("from", filters.datum);
-  if (filters.datumBis) params.set("to", filters.datumBis);
-  if (filters.tageszeit.length > 0) params.set("timeOfDay", filters.tageszeit.join(","));
-  if (filters.wahlkreise.length > 0) params.set("district", filters.wahlkreise.join(","));
-  if (filters.kategorien.length > 0) params.set("category", filters.kategorien.join(","));
+  if (filters.sharedIds.length > 0) params.set("actions", filters.sharedIds.join(","));
+  if (filters.date) params.set("from", filters.date);
+  if (filters.dateTo) params.set("to", filters.dateTo);
+  if (filters.timeOfDay.length > 0) params.set("timeOfDay", filters.timeOfDay.join(","));
+  if (filters.districts.length > 0) params.set("district", filters.districts.join(","));
+  if (filters.categories.length > 0) params.set("category", filters.categories.join(","));
   return params;
 }
+
+/** Values of shared links from before the English names */
+const LEGACY_TIME_OF_DAY: Record<string, string> = { "vormittags": "morning", "tagsueber": "daytime", "abends": "evening" };
 
 /**
  * Liest den Filterzustand aus der URL, Gegenstueck zu buildFilterParams.
@@ -36,12 +39,12 @@ export function parseFilterParams(params: { get(name: string): string | null }):
   const get = (name: string) => params.get(name) ?? "";
   const list = (name: string) => get(name).split(",").filter(Boolean);
   return {
-    geteilt: parseAktionIds(params.get("actions")),
-    datum: get("from"),
-    datumBis: get("to"),
-    tageszeit: list("timeOfDay"),
-    wahlkreise: list("district").map(Number).filter((n) => Number.isInteger(n) && n > 0),
-    kategorien: list("category"),
+    sharedIds: parseActionIds(params.get("actions")),
+    date: get("from"),
+    dateTo: get("to"),
+    timeOfDay: list("timeOfDay").map((t) => LEGACY_TIME_OF_DAY[t] ?? t),
+    districts: list("district").map(Number).filter((n) => Number.isInteger(n) && n > 0),
+    categories: list("category"),
   };
 }
 
@@ -49,6 +52,6 @@ export function parseFilterParams(params: { get(name: string): string | null }):
  * Pfad zum Teilen ausgewaehlter Aktionen: die Startseite mit dem Filter
  * "Mit dir geteilt". Kommas bleiben lesbar (die IDs brauchen keine Kodierung).
  */
-export function teilenPfad(aktionIds: string[]): string {
-  return `/?actions=${parseAktionIds(aktionIds.join(",")).join(",")}`;
+export function sharePath(actionIds: string[]): string {
+  return `/?actions=${parseActionIds(actionIds.join(",")).join(",")}`;
 }

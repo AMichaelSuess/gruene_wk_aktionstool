@@ -25,9 +25,9 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
-  aenderungsEmail: vi.fn(() => ({ subject: "", html: "" })),
-  absageEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
+  changeEmail: vi.fn(() => ({ subject: "", html: "" })),
+  cancellationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
 beforeEach(async () => {
@@ -111,7 +111,7 @@ describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
 
   it("PUT /api/districts/[id] → 401 für EXPERT", async () => {
     const { PUT } = await import("@/app/api/districts/[id]/route");
-    const req = createJsonRequest("/api/districts/wk-1", { name: "Neu", nummer: 1 }, "PUT");
+    const req = createJsonRequest("/api/districts/wk-1", { name: "Neu", number: 1 }, "PUT");
     const res = await PUT(req, params("wk-1"));
     expect(res.status).toBe(401);
   });

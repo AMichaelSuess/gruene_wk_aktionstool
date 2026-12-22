@@ -25,7 +25,7 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-const DATUM = new Date("2026-11-10T00:00:00Z"); // KW 46
+const DATE = new Date("2026-11-10T00:00:00Z"); // KW 46
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,15 +46,15 @@ beforeEach(() => {
       actions: [{ action: { _count: { signups: 1 } } }],
     },
   ]);
-  mockPrisma.action.findMany.mockResolvedValue([{ date: DATUM, signups: [{ id: "x" }] }]);
+  mockPrisma.action.findMany.mockResolvedValue([{ date: DATE, signups: [{ id: "x" }] }]);
   // ... mit Statistik (3 archivierte Anmeldungen), plus eine geloeschte Aktion (2)
   mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([
     { teamId: "team-a", statistic: { signupCount: 3, actionId: "aktion-1" } },
     { teamId: "team-a", statistic: { signupCount: 2, actionId: null } },
   ]);
   mockPrisma.actionStatistic.findMany.mockResolvedValue([
-    { actionDate: DATUM, signupCount: 3, actionId: "aktion-1" },
-    { actionDate: DATUM, signupCount: 2, actionId: null },
+    { actionDate: DATE, signupCount: 3, actionId: "aktion-1" },
+    { actionDate: DATE, signupCount: 2, actionId: null },
   ]);
 });
 
@@ -64,8 +64,8 @@ describe("Staende in der Statistik (GET /api/statistics)", () => {
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());
 
-    expect(data.staendeByTeam).toEqual([{ team: "Team A", count: 2 }]);
-    expect(data.anmeldungenByTeam).toEqual([{ team: "Team A", count: 6 }]);
-    expect(data.byKalenderwoche).toEqual([{ kw: 46, year: 2026, staende: 2, anmeldungen: 6 }]);
+    expect(data.infoStandsByTeam).toEqual([{ team: "Team A", count: 2 }]);
+    expect(data.signupsByTeam).toEqual([{ team: "Team A", count: 6 }]);
+    expect(data.byCalendarWeek).toEqual([{ week: 46, year: 2026, infoStands: 2, signups: 6 }]);
   });
 });

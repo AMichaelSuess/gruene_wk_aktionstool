@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
-import { kontoSchema } from "@/lib/validators";
+import { accountSchema } from "@/lib/validators";
 
 // GET: eigene Kontodaten (Name, E-Mail)
 export async function GET() {
@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });
   }
 
-  const parsed = kontoSchema.safeParse(body);
+  const parsed = accountSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Validierungsfehler" },
@@ -48,7 +48,7 @@ export async function PATCH(req: NextRequest) {
       where: { id: session.user.id },
       data: { name: parsed.data.name },
     });
-    audit("USER_GEAENDERT", session.user.id, { userId: session.user.id, fields: ["name"] });
+    audit("USER_UPDATED", session.user.id, { userId: session.user.id, fields: ["name"] });
     return NextResponse.json({ name: parsed.data.name });
   } catch (error) {
     logServerError("PATCH /api/me", error);

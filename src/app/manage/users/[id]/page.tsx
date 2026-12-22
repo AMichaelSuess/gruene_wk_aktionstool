@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { ADMIN_TEAMS_HINWEIS } from "@/lib/teams";
+import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
 
@@ -152,7 +152,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
               Teams
             </label>
             {form.role === "ADMIN" ? (
-              <p className="text-sm text-gray-600">{ADMIN_TEAMS_HINWEIS}</p>
+              <p className="text-sm text-gray-600">{ADMIN_TEAMS_NOTICE}</p>
             ) : allTeams.length === 0 ? (
               <p className="text-sm text-gray-500">Keine Teams vorhanden</p>
             ) : (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
-import { KALENDER_SELECT, googleKalenderUrl } from "@/lib/kalender";
+import { CALENDAR_SELECT, googleCalendarUrl } from "@/lib/kalender";
 
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute
 
@@ -24,12 +24,12 @@ export async function GET(
   }
 
   const { id } = await params;
-  const aktion = await prisma.action.findUnique({ where: { id }, select: KALENDER_SELECT });
-  if (!aktion) {
+  const action = await prisma.action.findUnique({ where: { id }, select: CALENDAR_SELECT });
+  if (!action) {
     return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
   }
 
-  const res = NextResponse.redirect(googleKalenderUrl(aktion), 302);
+  const res = NextResponse.redirect(googleCalendarUrl(action), 302);
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

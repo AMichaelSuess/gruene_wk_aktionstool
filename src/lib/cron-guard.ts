@@ -24,10 +24,10 @@ export function createRunGuard() {
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 /** Recipients who already received a mail of this type in the last 12 hours. */
-export async function bereitsBenachrichtigt(typ: EmailType, now = new Date()): Promise<Set<string>> {
+export async function alreadyNotified(type: EmailType, now = new Date()): Promise<Set<string>> {
   const logs = await prisma.emailLog.findMany({
     where: {
-      type: typ,
+      type: type,
       status: "GESENDET",
       sentAt: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) },
     },

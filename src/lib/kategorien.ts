@@ -3,12 +3,12 @@
  * Die Werte entsprechen dem Prisma-Enum `ActionCategory`.
  */
 
-export interface KategorieConfig {
+export interface CategoryConfig {
   value: string;
   label: string;
 }
 
-export const KATEGORIEN: KategorieConfig[] = [
+export const CATEGORIES: CategoryConfig[] = [
   { value: "CANVASSING", label: "Haustür" },
   { value: "FLYERING", label: "Flyern" },
   { value: "INFO_STAND", label: "Infostand" },
@@ -17,17 +17,17 @@ export const KATEGORIEN: KategorieConfig[] = [
   { value: "OTHER", label: "Sonstiges" },
 ];
 
-export const KATEGORIE_VALUES = ["CANVASSING", "FLYERING", "INFO_STAND", "POSTERING", "DISCUSSION", "OTHER"] as const;
+export const CATEGORY_VALUES = ["CANVASSING", "FLYERING", "INFO_STAND", "POSTERING", "DISCUSSION", "OTHER"] as const;
 
-export type KategorieValue = (typeof KATEGORIE_VALUES)[number];
+export type CategoryValue = (typeof CATEGORY_VALUES)[number];
 
-export function isKategorieValue(value: unknown): value is KategorieValue {
-  return KATEGORIE_VALUES.some((k) => k === value);
+export function isCategoryValue(value: unknown): value is CategoryValue {
+  return CATEGORY_VALUES.some((k) => k === value);
 }
 
-export function kategorieLabel(value: string | null | undefined): string {
+export function categoryLabel(value: string | null | undefined): string {
   if (!value) return "";
-  const found = KATEGORIEN.find((k) => k.value === value);
+  const found = CATEGORIES.find((k) => k.value === value);
   return found ? found.label : value;
 }
 
@@ -37,7 +37,7 @@ export function kategorieLabel(value: string | null | undefined): string {
  * sowie umlautfreie Schreibweisen ("Haustuer") — jeweils case-insensitiv.
  * Gibt bei unbekannten Werten `null` zurück.
  */
-export function parseKategorie(value: unknown): string | null {
+export function parseCategory(value: unknown): string | null {
   if (value === null || value === undefined) return null;
 
   const normalized = String(value)

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type Statistics } from "@/lib/api";
 
@@ -30,16 +30,16 @@ export default function AdminPage() {
     );
   }
 
-  const anmeldungenByWahlkreis = stats.anmeldungenByWahlkreis ?? [];
-  const staendeByTeam = stats.staendeByTeam ?? [];
-  const anmeldungenByTeam = stats.anmeldungenByTeam ?? [];
-  const byKalenderwoche = stats.byKalenderwoche ?? [];
+  const signupsByDistrict = stats.signupsByDistrict ?? [];
+  const infoStandsByTeam = stats.infoStandsByTeam ?? [];
+  const signupsByTeam = stats.signupsByTeam ?? [];
+  const byCalendarWeek = stats.byCalendarWeek ?? [];
 
-  const maxAnmeldungenWK = Math.max(...anmeldungenByWahlkreis.map((w) => w.count), 1);
-  const maxStaendeTeam = Math.max(...staendeByTeam.map((t) => t.count), 1);
-  const maxAnmeldungenTeam = Math.max(...anmeldungenByTeam.map((t) => t.count), 1);
-  const maxStaendeKW = Math.max(...byKalenderwoche.map((k) => k.staende), 1);
-  const maxAnmeldungenKW = Math.max(...byKalenderwoche.map((k) => k.anmeldungen), 1);
+  const maxSignupsDistrict = Math.max(...signupsByDistrict.map((w) => w.count), 1);
+  const maxInfoStandsTeam = Math.max(...infoStandsByTeam.map((t) => t.count), 1);
+  const maxSignupsTeam = Math.max(...signupsByTeam.map((t) => t.count), 1);
+  const maxInfoStandsWeek = Math.max(...byCalendarWeek.map((k) => k.infoStands), 1);
+  const maxSignupsWeek = Math.max(...byCalendarWeek.map((k) => k.signups), 1);
 
   return (
     <div>
@@ -60,25 +60,25 @@ export default function AdminPage() {
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <StatCard label="Aktionen gesamt" value={stats.totalAktionen} icon="📋" />
+        <StatCard label="Aktionen gesamt" value={stats.totalActions} icon="📋" />
         <StatCard
           label="Anmeldungen gesamt"
-          value={stats.totalAnmeldungenGesamt ?? stats.totalAnmeldungen ?? 0}
+          value={stats.totalSignupsOverall ?? stats.totalSignups ?? 0}
           icon="👥"
         />
         <StatCard
           label="Bevorstehende Veranstaltungen"
-          value={stats.upcomingAktionen}
+          value={stats.upcomingActions}
           icon="🗓️"
         />
         <StatCard
           label="Vergangene Veranstaltungen"
-          value={stats.pastAktionen}
+          value={stats.pastActions}
           icon="📅"
         />
         <StatCard
           label="Abgesagte Veranstaltungen"
-          value={stats.abgesagteAktionen ?? 0}
+          value={stats.cancelledActions ?? 0}
           icon="🚫"
         />
       </div>
@@ -86,18 +86,18 @@ export default function AdminPage() {
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach {WAHLKREIS_LABEL}</CardTitle>
+            <CardTitle>Anmeldungen nach {DISTRICT_LABEL}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {anmeldungenByWahlkreis.map((item) => (
-              <div key={item.nummer ?? "alle"} className="flex items-center gap-3">
-                {WAHLKREIS_NUMMERN_ANZEIGEN && (
+            {signupsByDistrict.map((item) => (
+              <div key={item.number ?? "alle"} className="flex items-center gap-3">
+                {SHOW_DISTRICT_NUMBERS && (
                   <span className="text-sm font-bold text-primary w-6">
-                    {item.nummer}
+                    {item.number}
                   </span>
                 )}
-                <span className="text-sm text-gray-600 w-40">{item.wahlkreis}</span>
-                <StatBar count={item.count} max={maxAnmeldungenWK} fillClass="bg-success" inkClass="text-white" />
+                <span className="text-sm text-gray-600 w-40">{item.district}</span>
+                <StatBar count={item.count} max={maxSignupsDistrict} fillClass="bg-success" inkClass="text-white" />
               </div>
             ))}
           </div>
@@ -108,12 +108,12 @@ export default function AdminPage() {
             <CardTitle>Stände nach Team</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {staendeByTeam.map((item) => (
+            {infoStandsByTeam.map((item) => (
               <div key={item.team} className="flex items-center gap-3">
                 <span className="text-sm text-gray-600 w-40 shrink-0 truncate">
                   {item.team}
                 </span>
-                <StatBar count={item.count} max={maxStaendeTeam} fillClass="bg-highlight" inkClass="text-highlight-ink" />
+                <StatBar count={item.count} max={maxInfoStandsTeam} fillClass="bg-highlight" inkClass="text-highlight-ink" />
               </div>
             ))}
           </div>
@@ -124,12 +124,12 @@ export default function AdminPage() {
             <CardTitle>Anmeldungen nach Team</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {anmeldungenByTeam.map((item) => (
+            {signupsByTeam.map((item) => (
               <div key={item.team} className="flex items-center gap-3">
                 <span className="text-sm text-gray-600 w-40 shrink-0 truncate">
                   {item.team}
                 </span>
-                <StatBar count={item.count} max={maxAnmeldungenTeam} fillClass="bg-info" inkClass="text-white" />
+                <StatBar count={item.count} max={maxSignupsTeam} fillClass="bg-info" inkClass="text-white" />
               </div>
             ))}
           </div>
@@ -140,18 +140,18 @@ export default function AdminPage() {
             <CardTitle>Stände nach Kalenderwoche</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {byKalenderwoche.length === 0 ? (
+            {byCalendarWeek.length === 0 ? (
               <p className="text-sm text-gray-500">Keine Daten vorhanden.</p>
             ) : (
-              byKalenderwoche.map((item) => (
+              byCalendarWeek.map((item) => (
                 <div
-                  key={`${item.year}-${item.kw}`}
+                  key={`${item.year}-${item.week}`}
                   className="flex items-center gap-3"
                 >
                   <span className="text-sm font-bold text-primary w-16 shrink-0">
-                    KW {String(item.kw).padStart(2, "0")}
+                    KW {String(item.week).padStart(2, "0")}
                   </span>
-                  <StatBar count={item.staende} max={maxStaendeKW} fillClass="bg-primary" inkClass="text-white" />
+                  <StatBar count={item.infoStands} max={maxInfoStandsWeek} fillClass="bg-primary" inkClass="text-white" />
                 </div>
               ))
             )}
@@ -163,18 +163,18 @@ export default function AdminPage() {
             <CardTitle>Anmeldungen nach Kalenderwoche</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {byKalenderwoche.length === 0 ? (
+            {byCalendarWeek.length === 0 ? (
               <p className="text-sm text-gray-500">Keine Daten vorhanden.</p>
             ) : (
-              byKalenderwoche.map((item) => (
+              byCalendarWeek.map((item) => (
                 <div
-                  key={`${item.year}-${item.kw}`}
+                  key={`${item.year}-${item.week}`}
                   className="flex items-center gap-3"
                 >
                   <span className="text-sm font-bold text-primary w-16 shrink-0">
-                    KW {String(item.kw).padStart(2, "0")}
+                    KW {String(item.week).padStart(2, "0")}
                   </span>
-                  <StatBar count={item.anmeldungen} max={maxAnmeldungenKW} fillClass="bg-success" inkClass="text-white" />
+                  <StatBar count={item.signups} max={maxSignupsWeek} fillClass="bg-success" inkClass="text-white" />
                 </div>
               ))
             )}

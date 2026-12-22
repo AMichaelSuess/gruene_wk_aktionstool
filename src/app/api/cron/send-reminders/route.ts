@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { bereitsBenachrichtigt, createRunGuard } from "@/lib/cron-guard";
+import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
-import { erinnerungsEmail } from "@/lib/email-templates";
+import { reminderEmail } from "@/lib/email-templates";
 
 const runExclusive = createRunGuard();
 
@@ -12,14 +12,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
   }
 
-  const run = await runExclusive(versenden);
+  const run = await runExclusive(send);
   if (!run.ran) {
     return NextResponse.json({ error: "Läuft bereits" }, { status: 409 });
   }
   return run.result;
 }
 
-async function versenden() {
+async function send() {
   // Determine "tomorrow" in Berlin local time.
   // The cron runs at 17:00 UTC (= 19:00 CEST / 18:00 CET).
   // We compute tomorrow's date boundaries in the Europe/Berlin timezone so
@@ -41,7 +41,7 @@ async function versenden() {
   const dayAfterBerlinStart = new Date(Date.UTC(berlinYear, berlinMonth, berlinDay + 2));
 
   // Find all registrations for active actions happening tomorrow
-  const anmeldungen = await prisma.signup.findMany({
+  const signups = await prisma.signup.findMany({
     where: {
       action: {
         date: { gte: tomorrowBerlinStart, lt: dayAfterBerlinStart },
@@ -51,7 +51,7 @@ async function versenden() {
     include: { action: true },
   });
 
-  if (anmeldungen.length === 0) {
+  if (signups.length === 0) {
     return NextResponse.json({ message: "Keine Anmeldungen für morgen", emailsSent: 0 });
   }
 
@@ -59,39 +59,39 @@ async function versenden() {
   const byEmail = new Map<
     string,
     {
-      vorname: string;
-      aktionen: {
-        titel: string;
-        beschreibung: string | null;
-        datum: Date;
-        startzeit: string;
-        endzeit: string;
-        adresse: string;
-        ansprechpersonName: string;
-        ansprechpersonEmail: string;
-        ansprechpersonTelefon: string;
+      firstName: string;
+      actions: {
+        title: string;
+        description: string | null;
+        date: Date;
+        startTime: string;
+        endTime: string;
+        address: string;
+        contactName: string;
+        contactEmail: string;
+        contactPhone: string;
         cancelToken: string | null;
       }[];
     }
   >();
 
-  for (const anmeldung of anmeldungen) {
-    const { email, firstName: vorname, cancelToken, action: aktion } = anmeldung;
+  for (const signup of signups) {
+    const { email, firstName: firstName, cancelToken, action: action } = signup;
 
     if (!byEmail.has(email)) {
-      byEmail.set(email, { vorname, aktionen: [] });
+      byEmail.set(email, { firstName, actions: [] });
     }
 
-    byEmail.get(email)!.aktionen.push({
-      titel: aktion.title,
-      beschreibung: aktion.description,
-      datum: aktion.date,
-      startzeit: aktion.startTime,
-      endzeit: aktion.endTime,
-      adresse: aktion.address,
-      ansprechpersonName: aktion.contactName,
-      ansprechpersonEmail: aktion.contactEmail,
-      ansprechpersonTelefon: aktion.contactPhone,
+    byEmail.get(email)!.actions.push({
+      title: action.title,
+      description: action.description,
+      date: action.date,
+      startTime: action.startTime,
+      endTime: action.endTime,
+      address: action.address,
+      contactName: action.contactName,
+      contactEmail: action.contactEmail,
+      contactPhone: action.contactPhone,
       cancelToken,
     });
   }
@@ -103,20 +103,20 @@ async function versenden() {
 
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
-  const bereits = await bereitsBenachrichtigt("REMINDER");
+  const already = await alreadyNotified("REMINDER");
   let emailsSent = 0;
   let first = true;
 
-  for (const [email, { vorname, aktionen }] of byEmail) {
-    if (bereits.has(email)) continue;
+  for (const [email, { firstName, actions }] of byEmail) {
+    if (already.has(email)) continue;
     if (!first) await randomDelay();
     first = false;
-    const emailData = erinnerungsEmail(vorname, aktionen);
+    const emailData = reminderEmail(firstName, actions);
     await sendEmail({
       to: email,
       subject: emailData.subject,
       html: emailData.html,
-      typ: "REMINDER",
+      type: "REMINDER",
     });
     emailsSent++;
   }
@@ -124,6 +124,6 @@ async function versenden() {
   return NextResponse.json({
     message: `${emailsSent} Erinnerungs-E-Mail(s) gesendet`,
     emailsSent,
-    anmeldungen: anmeldungen.length,
+    signups: signups.length,
   });
 }

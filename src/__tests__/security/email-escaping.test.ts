@@ -1,33 +1,33 @@
 import { describe, it, expect } from "vitest";
 import {
   escapeHtml,
-  anmeldebestaetigungEmail,
-  aenderungsEmail,
-  absageEmail,
-  meineAktionenEmail,
-  erinnerungsEmail,
-  tagesUebersichtEmail,
+  signupConfirmationEmail,
+  changeEmail,
+  cancellationEmail,
+  mySignupsEmail,
+  reminderEmail,
+  dailySummaryEmail,
 } from "@/lib/email-templates";
 
 const EVIL = '<a href="https://evil.example">Hier klicken</a>';
 const ESCAPED = "&lt;a href=&quot;https://evil.example&quot;&gt;Hier klicken&lt;/a&gt;";
 
-const aktion = {
-  titel: EVIL,
-  datum: new Date("2026-11-14"),
-  startzeit: "10:00",
-  endzeit: "13:00",
-  adresse: EVIL,
-  ansprechpersonName: EVIL,
-  ansprechpersonEmail: "anna@example.org",
-  ansprechpersonTelefon: EVIL,
+const action = {
+  title: EVIL,
+  date: new Date("2026-11-14"),
+  startTime: "10:00",
+  endTime: "13:00",
+  address: EVIL,
+  contactName: EVIL,
+  contactEmail: "anna@example.org",
+  contactPhone: EVIL,
 };
 
-const anmeldung = {
-  vorname: EVIL,
-  nachname: EVIL,
+const signup = {
+  firstName: EVIL,
+  lastName: EVIL,
   email: "erika@example.org",
-  telefon: EVIL,
+  phone: EVIL,
   signalName: null,
 };
 
@@ -49,41 +49,41 @@ describe("escapeHtml", () => {
 
 describe("email templates escape user input", () => {
   it("anmeldebestaetigungEmail", () => {
-    expectNoInjection(anmeldebestaetigungEmail(EVIL, "erika@example.org", [aktion], ["tok"]).html);
+    expectNoInjection(signupConfirmationEmail(EVIL, "erika@example.org", [action], ["tok"]).html);
   });
 
   it("aenderungsEmail", () => {
-    const { html } = aenderungsEmail(aktion, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
+    const { html } = changeEmail(action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
     expectNoInjection(html);
   });
 
   it("absageEmail", () => {
-    expectNoInjection(absageEmail(aktion).html);
+    expectNoInjection(cancellationEmail(action).html);
   });
 
   it("meineAktionenEmail", () => {
-    expectNoInjection(meineAktionenEmail([{ ...aktion, cancelToken: "tok" }]).html);
+    expectNoInjection(mySignupsEmail([{ ...action, cancelToken: "tok" }]).html);
   });
 
   it("erinnerungsEmail", () => {
-    expectNoInjection(erinnerungsEmail(EVIL, [{ ...aktion, cancelToken: "tok" }]).html);
+    expectNoInjection(reminderEmail(EVIL, [{ ...action, cancelToken: "tok" }]).html);
   });
 
   it("tagesUebersichtEmail", () => {
-    const { html } = tagesUebersichtEmail(
+    const { html } = dailySummaryEmail(
       EVIL,
       new Date("2026-11-13"),
-      [{ ...aktion, anmeldungen: [anmeldung, { ...anmeldung, signalName: EVIL }] }],
-      [{ ...aktion, anmeldungen: [anmeldung] }],
-      [{ vorname: EVIL, nachname: EVIL, aktionTitel: EVIL, aktionDatum: new Date("2026-11-14") }]
+      [{ ...action, signups: [signup, { ...signup, signalName: EVIL }] }],
+      [{ ...action, signups: [signup] }],
+      [{ firstName: EVIL, lastName: EVIL, actionTitle: EVIL, actionDate: new Date("2026-11-14") }]
     );
     expectNoInjection(html);
   });
 
   it("encodes the cancel token in the unsubscribe URL", () => {
-    const { html } = absageEmail(aktion);
+    const { html } = cancellationEmail(action);
     expect(html).not.toContain("token=");
-    const mail = erinnerungsEmail("Erika", [{ ...aktion, cancelToken: 'a"b&c' }]);
+    const mail = reminderEmail("Erika", [{ ...action, cancelToken: 'a"b&c' }]);
     expect(mail.html).toContain("token=a%22b%26c");
   });
 });

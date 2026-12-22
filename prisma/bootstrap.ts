@@ -39,10 +39,10 @@ async function main() {
 
   // district-config fällt bei ungültigem JSON still auf die Berlin-Mitte-Defaults
   // zurück – hier soll stattdessen abgebrochen werden.
-  const wahlkreiseJson = process.env.WAHLKREISE_JSON;
-  if (wahlkreiseJson) {
+  const districtsJson = process.env.DISTRICTS_JSON || process.env.WAHLKREISE_JSON;
+  if (districtsJson) {
     try {
-      JSON.parse(wahlkreiseJson);
+      JSON.parse(districtsJson);
     } catch {
       fail("WAHLKREISE_JSON ist kein gültiges JSON");
     }
@@ -50,32 +50,32 @@ async function main() {
     console.warn("WARNUNG: WAHLKREISE_JSON ist nicht gesetzt – es werden die Berlin-Mitte-Defaults verwendet");
   }
 
-  for (const wk of districtConfig.wahlkreise) {
-    const wahlkreis = await prisma.district.upsert({
-      where: { number: wk.number },
-      update: { name: wk.name },
-      create: wk,
+  for (const dist of districtConfig.districts) {
+    const district = await prisma.district.upsert({
+      where: { number: dist.number },
+      update: { name: dist.name },
+      create: dist,
     });
-    console.log(`Wahlkreis ${wk.number}: ${wk.name}`);
+    console.log(`Wahlkreis ${dist.number}: ${dist.name}`);
 
     // Ein Team pro Wahlkreis. Vorhandene Teams (auch umbenannte) bleiben unverändert.
-    const team = await prisma.team.findFirst({ where: { districtId: wahlkreis.id } });
+    const team = await prisma.team.findFirst({ where: { districtId: district.id } });
     if (team) {
       console.log(`  Team vorhanden: ${team.name}`);
     } else {
       const created = await prisma.team.create({
-        data: { name: `Team ${wk.name}`, districtId: wahlkreis.id },
+        data: { name: `Team ${dist.name}`, districtId: district.id },
       });
       console.log(`  Team angelegt: ${created.name}`);
     }
   }
 
-  const configured = new Set(districtConfig.wahlkreise.map((wk) => wk.number));
+  const configured = new Set(districtConfig.districts.map((dist) => dist.number));
   const extra = await prisma.district.findMany({
     where: { number: { notIn: [...configured] } },
   });
-  for (const wk of extra) {
-    console.warn(`WARNUNG: Wahlkreis ${wk.number} (${wk.name}) ist nicht konfiguriert, bleibt aber bestehen`);
+  for (const dist of extra) {
+    console.warn(`WARNUNG: Wahlkreis ${dist.number} (${dist.name}) ist nicht konfiguriert, bleibt aber bestehen`);
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });

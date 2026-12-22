@@ -18,12 +18,12 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-const AKTUELL = "altes-passwort-123";
-const NEU = "neues-passwort-456";
+const CURRENT = "altes-passwort-123";
+const NEW = "neues-passwort-456";
 let hash: string;
 
 beforeAll(async () => {
-  hash = await bcrypt.hash(AKTUELL, 4);
+  hash = await bcrypt.hash(CURRENT, 4);
 });
 
 beforeEach(() => {
@@ -42,38 +42,38 @@ async function post(body: unknown) {
 describe("Passwort ändern", () => {
   it("lehnt Anfragen ohne Sitzung ab", async () => {
     await mockAuth(null);
-    const res = await post({ aktuellesPasswort: AKTUELL, neuesPasswort: NEU });
+    const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(401);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("ändert das Passwort bei korrektem aktuellem Passwort", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ aktuellesPasswort: AKTUELL, neuesPasswort: NEU });
+    const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(200);
 
     const args = mockPrisma.user.update.mock.calls[0][0];
     expect(args.where).toEqual({ id: EXPERT_TEAM_A.user.id });
-    expect(await bcrypt.compare(NEU, args.data.password as string)).toBe(true);
+    expect(await bcrypt.compare(NEW, args.data.password as string)).toBe(true);
   });
 
   it("beendet mit dem Passwortwechsel alle bestehenden Sitzungen (neue sessionVersion)", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ aktuellesPasswort: AKTUELL, neuesPasswort: NEU });
+    const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
   });
 
   it("lehnt ein falsches aktuelles Passwort ab", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ aktuellesPasswort: "falsch-falsch-falsch", neuesPasswort: NEU });
+    const res = await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("lehnt zu kurze neue Passwörter ab", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ aktuellesPasswort: AKTUELL, neuesPasswort: "kurz" });
+    const res = await post({ currentPassword: CURRENT, newPassword: "kurz" });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
@@ -81,9 +81,9 @@ describe("Passwort ändern", () => {
   it("sperrt nach 5 falschen aktuellen Passwörtern", async () => {
     await mockAuth(EXPERT_TEAM_B);
     for (let i = 0; i < 5; i++) {
-      await post({ aktuellesPasswort: "falsch-falsch-falsch", neuesPasswort: NEU });
+      await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
     }
-    const res = await post({ aktuellesPasswort: AKTUELL, neuesPasswort: NEU });
+    const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(429);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });

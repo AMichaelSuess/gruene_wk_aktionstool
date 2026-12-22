@@ -1,12 +1,12 @@
 import ExcelJS from "exceljs";
-import { parseKategorie } from "@/lib/kategorien";
+import { parseCategory } from "@/lib/kategorien";
 import { districtConfig } from "@/lib/district-config";
-import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
-import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
+import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
+import { DESCRIPTION_MAX } from "@/lib/beschreibung";
 import type { ActionStatus } from "@prisma/client";
 
-function kategorieEmoji(kategorie?: string): string {
-  switch (kategorie) {
+function categoryEmoji(category?: string): string {
+  switch (category) {
     case "Haustür":
       return "🚪";
     case "Flyern":
@@ -25,40 +25,40 @@ function kategorieEmoji(kategorie?: string): string {
 
 // One entry per line: collapse line breaks and other whitespace in
 // values (older records may still contain them), so no one can add lines.
-const einzeilig = (s: string | null | undefined) => (s ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
+const singleLine = (s: string | null | undefined) => (s ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
 
 export function formatSignalInfo(
-  datumMitTag: string,
-  startzeit: string,
-  endzeit: string,
-  titel: string,
-  adresse: string,
-  ansprechpersonName: string,
-  kategorie?: string
+  dateWithWeekday: string,
+  startTime: string,
+  endTime: string,
+  title: string,
+  address: string,
+  contactName: string,
+  category?: string
 ): string {
-  const emoji = kategorieEmoji(kategorie);
-  return `📆 ${datumMitTag}: ${startzeit}-${endzeit} Uhr ${emoji} ${einzeilig(titel)} 📍${einzeilig(adresse)} 👋 mit ${einzeilig(ansprechpersonName)}`;
+  const emoji = categoryEmoji(category);
+  return `📆 ${dateWithWeekday}: ${startTime}-${endTime} Uhr ${emoji} ${singleLine(title)} 📍${singleLine(address)} 👋 mit ${singleLine(contactName)}`;
 }
 
 interface ExcelRow {
-  titel: string;
-  beschreibung?: string;
-  datum: string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
+  title: string;
+  description?: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  address: string;
   // Nummer oder Name, wird in der Upload-Route einem Wahlkreis zugeordnet
-  wahlkreis: number | string;
-  kategorie: string;
-  ansprechpersonName: string;
-  ansprechpersonEmail: string;
-  ansprechpersonTelefon: string;
-  maxTeilnehmer?: number | null;
+  district: number | string;
+  category: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  maxParticipants?: number | null;
   teams?: string[];
 }
 
 // Spalte "Teams": mehrere Team-Namen mit Komma oder Semikolon getrennt
-export const TEAMS_SPALTE = "Teams";
+export const TEAMS_COLUMN = "Teams";
 
 export function splitTeamNames(value: unknown): string[] {
   return String(value ?? "")
@@ -68,21 +68,21 @@ export function splitTeamNames(value: unknown): string[] {
 }
 
 const COLUMN_MAP: Record<string, keyof ExcelRow> = {
-  "Titel": "titel",
-  "Beschreibung": "beschreibung",
-  "Datum": "datum",
-  "Startzeit": "startzeit",
-  "Endzeit": "endzeit",
-  "Adresse": "adresse",
+  "Titel": "title",
+  "Beschreibung": "description",
+  "Datum": "date",
+  "Startzeit": "startTime",
+  "Endzeit": "endTime",
+  "Adresse": "address",
   // Bisheriger Spaltenname bleibt gültig, damit ältere Vorlagen importierbar sind
-  "Wahlkreis": "wahlkreis",
-  [WAHLKREIS_LABEL]: "wahlkreis",
-  "Kategorie": "kategorie",
-  "Ansprechperson Name": "ansprechpersonName",
-  "Ansprechperson E-Mail": "ansprechpersonEmail",
-  "Ansprechperson Telefon": "ansprechpersonTelefon",
-  "Max. Teilnehmer": "maxTeilnehmer",
-  [TEAMS_SPALTE]: "teams",
+  "Wahlkreis": "district",
+  [DISTRICT_LABEL]: "district",
+  "Kategorie": "category",
+  "Ansprechperson Name": "contactName",
+  "Ansprechperson E-Mail": "contactEmail",
+  "Ansprechperson Telefon": "contactPhone",
+  "Max. Teilnehmer": "maxParticipants",
+  [TEAMS_COLUMN]: "teams",
   "Team": "teams",
 };
 
@@ -105,13 +105,13 @@ function formatTime(value: ExcelJS.CellValue): string {
   return String(value ?? "").trim();
 }
 
-export function convertDatumToISO(datum: string): string {
+export function convertDateToISO(date: string): string {
   // TT.MM.JJJJ → YYYY-MM-DD
-  const match = datum.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  const match = date.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
   if (match) {
     return `${match[3]}-${match[2]}-${match[1]}`;
   }
-  return datum; // already ISO or unknown format
+  return date; // already ISO or unknown format
 }
 
 export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
@@ -136,23 +136,23 @@ export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
       if (!key) return;
 
       const value = cell.value;
-      if (key === "datum") {
-        partial.datum = formatDate(value);
-      } else if (key === "startzeit" || key === "endzeit") {
+      if (key === "date") {
+        partial.date = formatDate(value);
+      } else if (key === "startTime" || key === "endTime") {
         partial[key] = formatTime(value);
-      } else if (key === "wahlkreis") {
+      } else if (key === "district") {
         const text = String(value ?? "").trim();
-        partial.wahlkreis = typeof value === "number" ? value : /^\d+$/.test(text) ? Number(text) : text;
-      } else if (key === "kategorie") {
+        partial.district = typeof value === "number" ? value : /^\d+$/.test(text) ? Number(text) : text;
+      } else if (key === "category") {
         // Deutsche Labels ("Haustür", "Infostand") in Enum-Werte übersetzen.
         // Bei unbekannten Werten den Rohwert durchreichen, damit Zod eine
         // verständliche Fehlermeldung für die Vorschau erzeugt.
-        partial.kategorie = parseKategorie(value) ?? String(value ?? "").trim();
+        partial.category = parseCategory(value) ?? String(value ?? "").trim();
       } else if (key === "teams") {
         partial.teams = splitTeamNames(value);
-      } else if (key === "maxTeilnehmer") {
+      } else if (key === "maxParticipants") {
         const num = parseInt(String(value ?? ""), 10);
-        partial.maxTeilnehmer = isNaN(num) ? null : num;
+        partial.maxParticipants = isNaN(num) ? null : num;
       } else {
         let strVal: string;
         if (
@@ -182,48 +182,48 @@ export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
   return rows;
 }
 
-interface AnmeldungExport {
-  vorname: string;
-  nachname: string;
+interface SignupExport {
+  firstName: string;
+  lastName: string;
   email: string;
-  telefon?: string | null;
+  phone?: string | null;
   signalName?: string | null;
-  aktionTitel: string;
-  aktionDatum: string;
-  aktionOrt: string;
-  aktionDatumMitTag: string;
-  aktionStartzeit: string;
-  aktionEndzeit: string;
-  aktionAnsprechpersonName: string;
+  actionTitle: string;
+  actionDate: string;
+  actionLocation: string;
+  actionDateWithWeekday: string;
+  actionStartTime: string;
+  actionEndTime: string;
+  actionContactName: string;
 }
 
-export async function createAnmeldungenExcel(anmeldungen: AnmeldungExport[]): Promise<Buffer> {
+export async function createSignupsExcel(signups: SignupExport[]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Anmeldungen");
 
   sheet.columns = [
-    { header: "Vorname", key: "vorname", width: 15 },
-    { header: "Nachname", key: "nachname", width: 15 },
+    { header: "Vorname", key: "firstName", width: 15 },
+    { header: "Nachname", key: "lastName", width: 15 },
     { header: "E-Mail", key: "email", width: 30 },
-    { header: "Telefon", key: "telefon", width: 20 },
+    { header: "Telefon", key: "phone", width: 20 },
     { header: "Signal", key: "signal", width: 20 },
-    { header: "Aktion", key: "aktion", width: 30 },
-    { header: "Datum", key: "datum", width: 12 },
-    { header: "Ort", key: "ort", width: 40 },
+    { header: "Aktion", key: "action", width: 30 },
+    { header: "Datum", key: "date", width: 12 },
+    { header: "Ort", key: "location", width: 40 },
     { header: "Signal-Info", key: "signalInfo", width: 70 },
   ];
 
-  for (const a of anmeldungen) {
+  for (const a of signups) {
     sheet.addRow({
-      vorname: a.vorname,
-      nachname: a.nachname,
+      firstName: a.firstName,
+      lastName: a.lastName,
       email: a.email,
-      telefon: a.telefon || "",
+      phone: a.phone || "",
       signal: a.signalName || "",
-      aktion: a.aktionTitel,
-      datum: a.aktionDatum,
-      ort: a.aktionOrt,
-      signalInfo: formatSignalInfo(a.aktionDatumMitTag, a.aktionStartzeit, a.aktionEndzeit, a.aktionTitel, a.aktionOrt, a.aktionAnsprechpersonName),
+      action: a.actionTitle,
+      date: a.actionDate,
+      location: a.actionLocation,
+      signalInfo: formatSignalInfo(a.actionDateWithWeekday, a.actionStartTime, a.actionEndTime, a.actionTitle, a.actionLocation, a.actionContactName),
     });
   }
 
@@ -231,34 +231,34 @@ export async function createAnmeldungenExcel(anmeldungen: AnmeldungExport[]): Pr
 }
 
 
-export function createAnmeldungenTxt(anmeldungen: AnmeldungExport[]): string {
-  return anmeldungen
+export function createSignupsTxt(signups: SignupExport[]): string {
+  return signups
     .map((a) => {
-      const kontakt = a.signalName
-        ? `Signal: ${einzeilig(a.signalName)}`
-        : a.telefon
-        ? `Tel: ${einzeilig(a.telefon)}`
+      const contact = a.signalName
+        ? `Signal: ${singleLine(a.signalName)}`
+        : a.phone
+        ? `Tel: ${singleLine(a.phone)}`
         : "";
-      return `${einzeilig(a.vorname)} ${einzeilig(a.nachname)}${kontakt ? ` – ${kontakt}` : ""}`;
+      return `${singleLine(a.firstName)} ${singleLine(a.lastName)}${contact ? ` – ${contact}` : ""}`;
     })
     .join("\n");
 }
 
-export interface AktionExport {
-  titel: string;
-  beschreibung: string | null;
-  datum: string;
-  datumMitTag: string;
-  startzeit: string;
-  endzeit: string;
-  adresse: string;
-  wahlkreis: string;
-  kategorie: string;
+export interface ActionExport {
+  title: string;
+  description: string | null;
+  date: string;
+  dateWithWeekday: string;
+  startTime: string;
+  endTime: string;
+  address: string;
+  district: string;
+  category: string;
   teams: string;
   status: ActionStatus;
-  anmeldungen: number;
-  maxTeilnehmer?: number | null;
-  ansprechpersonName: string;
+  signups: number;
+  maxParticipants?: number | null;
+  contactName: string;
 }
 
 // The export shows the status as it always has: German, upper case
@@ -268,175 +268,175 @@ const STATUS_LABELS: Record<ActionStatus, string> = {
   CHANGED: "GEAENDERT",
 };
 
-export async function createAktionenExcel(aktionen: AktionExport[]): Promise<Buffer> {
+export async function createActionsExcel(actions: ActionExport[]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Aktionen");
 
   sheet.columns = [
-    { header: "Titel", key: "titel", width: 30 },
-    { header: "Beschreibung", key: "beschreibung", width: 40 },
-    { header: "Datum", key: "datum", width: 12 },
-    { header: "Startzeit", key: "startzeit", width: 10 },
-    { header: "Endzeit", key: "endzeit", width: 10 },
-    { header: "Adresse", key: "adresse", width: 40 },
-    { header: WAHLKREIS_LABEL, key: "wahlkreis", width: 25 },
-    { header: "Kategorie", key: "kategorie", width: 12 },
+    { header: "Titel", key: "title", width: 30 },
+    { header: "Beschreibung", key: "description", width: 40 },
+    { header: "Datum", key: "date", width: 12 },
+    { header: "Startzeit", key: "startTime", width: 10 },
+    { header: "Endzeit", key: "endTime", width: 10 },
+    { header: "Adresse", key: "address", width: 40 },
+    { header: DISTRICT_LABEL, key: "district", width: 25 },
+    { header: "Kategorie", key: "category", width: 12 },
     { header: "Teams", key: "teams", width: 30 },
     { header: "Status", key: "status", width: 12 },
-    { header: "Anmeldungen", key: "anmeldungen", width: 14 },
-    { header: "Max. Teilnehmer", key: "maxTeilnehmer", width: 15 },
+    { header: "Anmeldungen", key: "signups", width: 14 },
+    { header: "Max. Teilnehmer", key: "maxParticipants", width: 15 },
   ];
 
-  for (const a of aktionen) {
+  for (const a of actions) {
     sheet.addRow({
-      titel: a.titel,
-      beschreibung: a.beschreibung ?? "",
-      datum: a.datum,
-      startzeit: a.startzeit,
-      endzeit: a.endzeit,
-      adresse: a.adresse,
-      wahlkreis: a.wahlkreis,
-      kategorie: a.kategorie,
+      title: a.title,
+      description: a.description ?? "",
+      date: a.date,
+      startTime: a.startTime,
+      endTime: a.endTime,
+      address: a.address,
+      district: a.district,
+      category: a.category,
       teams: a.teams,
       status: STATUS_LABELS[a.status],
-      anmeldungen: a.anmeldungen,
-      maxTeilnehmer: a.maxTeilnehmer ?? "",
+      signups: a.signups,
+      maxParticipants: a.maxParticipants ?? "",
     });
   }
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-export function createAktionenTxt(aktionen: AktionExport[]): string {
-  return aktionen
-    .map((a) => formatSignalInfo(a.datumMitTag, a.startzeit, a.endzeit, a.titel, a.adresse, a.ansprechpersonName, a.kategorie))
+export function createActionsTxt(actions: ActionExport[]): string {
+  return actions
+    .map((a) => formatSignalInfo(a.dateWithWeekday, a.startTime, a.endTime, a.title, a.address, a.contactName, a.category))
     .join("\n");
 }
 
-export interface AuswertungData {
-  totalAktionen: number;
-  totalAnmeldungenGesamt: number;
-  upcomingAktionen: number;
-  pastAktionen: number;
-  abgesagteAktionen: number;
-  anmeldungenByWahlkreis: { wahlkreis: string; nummer: number | null; count: number }[];
-  staendeByTeam: { team: string; count: number }[];
-  anmeldungenByTeam: { team: string; count: number }[];
-  byKalenderwoche: { kw: number; year: number; staende: number; anmeldungen: number }[];
+export interface StatisticsExportData {
+  totalActions: number;
+  totalSignupsOverall: number;
+  upcomingActions: number;
+  pastActions: number;
+  cancelledActions: number;
+  signupsByDistrict: { district: string; number: number | null; count: number }[];
+  infoStandsByTeam: { team: string; count: number }[];
+  signupsByTeam: { team: string; count: number }[];
+  byCalendarWeek: { week: number; year: number; infoStands: number; signups: number }[];
 }
 
-export async function createAuswertungExcel(data: AuswertungData): Promise<Buffer> {
+export async function createStatisticsExcel(data: StatisticsExportData): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
 
   // Sheet 1: Zusammenfassung
   const summary = workbook.addWorksheet("Zusammenfassung");
   summary.columns = [
-    { header: "Kennzahl", key: "kennzahl", width: 30 },
-    { header: "Wert", key: "wert", width: 12 },
+    { header: "Kennzahl", key: "metric", width: 30 },
+    { header: "Wert", key: "value", width: 12 },
   ];
   summary.addRows([
-    { kennzahl: "Aktionen gesamt", wert: data.totalAktionen },
-    { kennzahl: "Anmeldungen gesamt", wert: data.totalAnmeldungenGesamt },
-    { kennzahl: "Bevorstehende Veranstaltungen", wert: data.upcomingAktionen },
-    { kennzahl: "Vergangene Veranstaltungen", wert: data.pastAktionen },
-    { kennzahl: "Abgesagte Veranstaltungen", wert: data.abgesagteAktionen },
+    { metric: "Aktionen gesamt", value: data.totalActions },
+    { metric: "Anmeldungen gesamt", value: data.totalSignupsOverall },
+    { metric: "Bevorstehende Veranstaltungen", value: data.upcomingActions },
+    { metric: "Vergangene Veranstaltungen", value: data.pastActions },
+    { metric: "Abgesagte Veranstaltungen", value: data.cancelledActions },
   ]);
 
   // Sheet 2: Anmeldungen nach Wahlkreis
   // Excel erlaubt maximal 31 Zeichen pro Blattname
-  const wkSheet = workbook.addWorksheet(`Anmeldungen nach ${WAHLKREIS_LABEL}`.slice(0, 31));
-  wkSheet.columns = [
-    ...(WAHLKREIS_NUMMERN_ANZEIGEN ? [{ header: "Nr.", key: "nummer", width: 6 }] : []),
-    { header: WAHLKREIS_LABEL, key: "wahlkreis", width: 30 },
-    { header: "Anmeldungen", key: "anmeldungen", width: 14 },
+  const districtSheet = workbook.addWorksheet(`Anmeldungen nach ${DISTRICT_LABEL}`.slice(0, 31));
+  districtSheet.columns = [
+    ...(SHOW_DISTRICT_NUMBERS ? [{ header: "Nr.", key: "number", width: 6 }] : []),
+    { header: DISTRICT_LABEL, key: "district", width: 30 },
+    { header: "Anmeldungen", key: "signups", width: 14 },
   ];
-  for (const wk of data.anmeldungenByWahlkreis) {
-    wkSheet.addRow({ nummer: wk.nummer, wahlkreis: wk.wahlkreis, anmeldungen: wk.count });
+  for (const dist of data.signupsByDistrict) {
+    districtSheet.addRow({ number: dist.number, district: dist.district, signups: dist.count });
   }
 
   // Sheet 3: Nach Team
   const teamSheet = workbook.addWorksheet("Nach Team");
   teamSheet.columns = [
     { header: "Team", key: "team", width: 30 },
-    { header: "Stände", key: "staende", width: 10 },
-    { header: "Anmeldungen", key: "anmeldungen", width: 14 },
+    { header: "Stände", key: "infoStands", width: 10 },
+    { header: "Anmeldungen", key: "signups", width: 14 },
   ];
-  const anmeldungenTeamMap = new Map(data.anmeldungenByTeam.map((t) => [t.team, t.count]));
-  for (const t of data.staendeByTeam) {
+  const signupsTeamMap = new Map(data.signupsByTeam.map((t) => [t.team, t.count]));
+  for (const t of data.infoStandsByTeam) {
     teamSheet.addRow({
       team: t.team,
-      staende: t.count,
-      anmeldungen: anmeldungenTeamMap.get(t.team) ?? 0,
+      infoStands: t.count,
+      signups: signupsTeamMap.get(t.team) ?? 0,
     });
   }
 
   // Sheet 4: Nach Kalenderwoche
-  const kwSheet = workbook.addWorksheet("Nach Kalenderwoche");
-  kwSheet.columns = [
-    { header: "KW", key: "kw", width: 6 },
+  const weekSheet = workbook.addWorksheet("Nach Kalenderwoche");
+  weekSheet.columns = [
+    { header: "KW", key: "week", width: 6 },
     { header: "Jahr", key: "year", width: 8 },
-    { header: "Stände", key: "staende", width: 10 },
-    { header: "Anmeldungen", key: "anmeldungen", width: 14 },
+    { header: "Stände", key: "infoStands", width: 10 },
+    { header: "Anmeldungen", key: "signups", width: 14 },
   ];
-  for (const kw of data.byKalenderwoche) {
-    kwSheet.addRow({ kw: kw.kw, year: kw.year, staende: kw.staende, anmeldungen: kw.anmeldungen });
+  for (const week of data.byCalendarWeek) {
+    weekSheet.addRow({ week: week.week, year: week.year, infoStands: week.infoStands, signups: week.signups });
   }
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-export async function createVorlageExcel(): Promise<Buffer> {
+export async function createTemplateExcel(): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Aktionen");
 
   sheet.columns = [
-    { header: "Titel", key: "titel", width: 30 },
-    { header: "Beschreibung", key: "beschreibung", width: 40 },
-    { header: "Datum", key: "datum", width: 12 },
-    { header: "Startzeit", key: "startzeit", width: 10 },
-    { header: "Endzeit", key: "endzeit", width: 10 },
-    { header: "Adresse", key: "adresse", width: 40 },
-    { header: WAHLKREIS_LABEL, key: "wahlkreis", width: WAHLKREIS_NUMMERN_ANZEIGEN ? 10 : 20 },
-    { header: "Kategorie", key: "kategorie", width: 12 },
-    { header: "Ansprechperson Name", key: "ansprechpersonName", width: 20 },
-    { header: "Ansprechperson E-Mail", key: "ansprechpersonEmail", width: 25 },
-    { header: "Ansprechperson Telefon", key: "ansprechpersonTelefon", width: 20 },
-    { header: "Max. Teilnehmer", key: "maxTeilnehmer", width: 15 },
-    { header: TEAMS_SPALTE, key: "teams", width: 30 },
+    { header: "Titel", key: "title", width: 30 },
+    { header: "Beschreibung", key: "description", width: 40 },
+    { header: "Datum", key: "date", width: 12 },
+    { header: "Startzeit", key: "startTime", width: 10 },
+    { header: "Endzeit", key: "endTime", width: 10 },
+    { header: "Adresse", key: "address", width: 40 },
+    { header: DISTRICT_LABEL, key: "district", width: SHOW_DISTRICT_NUMBERS ? 10 : 20 },
+    { header: "Kategorie", key: "category", width: 12 },
+    { header: "Ansprechperson Name", key: "contactName", width: 20 },
+    { header: "Ansprechperson E-Mail", key: "contactEmail", width: 25 },
+    { header: "Ansprechperson Telefon", key: "contactPhone", width: 20 },
+    { header: "Max. Teilnehmer", key: "maxParticipants", width: 15 },
+    { header: TEAMS_COLUMN, key: "teams", width: 30 },
   ];
 
-  const beispielWahlkreis = districtConfig.wahlkreise[0];
-  sheet.getCell(1, sheet.getColumn("wahlkreis").number).note =
-    (WAHLKREIS_NUMMERN_ANZEIGEN
-      ? `Nummer oder Name, z. B. „1“ oder „${beispielWahlkreis?.name ?? ""}“.`
-      : `Name, z. B. ${districtConfig.wahlkreise.map((wk) => `„${wk.name}“`).join(", ")}.`) +
+  const exampleDistrict = districtConfig.districts[0];
+  sheet.getCell(1, sheet.getColumn("district").number).note =
+    (SHOW_DISTRICT_NUMBERS
+      ? `Nummer oder Name, z. B. „1“ oder „${exampleDistrict?.name ?? ""}“.`
+      : `Name, z. B. ${districtConfig.districts.map((dist) => `„${dist.name}“`).join(", ")}.`) +
     ` Für Aktionen, die alle betreffen: „alle“.`;
 
-  sheet.getCell(1, sheet.getColumn("beschreibung").number).note =
-    `Optional: kurze Erklärung, was bei der Aktion passiert (höchstens ${BESCHREIBUNG_MAX} Zeichen). ` +
+  sheet.getCell(1, sheet.getColumn("description").number).note =
+    `Optional: kurze Erklärung, was bei der Aktion passiert (höchstens ${DESCRIPTION_MAX} Zeichen). ` +
     "Wird öffentlich bei der Aktion angezeigt.";
 
   sheet.getCell(1, sheet.getColumn("teams").number).note =
     "Optional: Namen der Teams, mit Komma getrennt (z. B. „Team Flyern, Team Ost“). " +
     "Leer lassen = es gelten die Teams, die beim Hochladen ausgewählt sind.";
 
-  sheet.getColumn("datum").style = { numFmt: "DD.MM.YYYY" };
-  sheet.getColumn("startzeit").style = { numFmt: "HH:MM" };
-  sheet.getColumn("endzeit").style = { numFmt: "HH:MM" };
+  sheet.getColumn("date").style = { numFmt: "DD.MM.YYYY" };
+  sheet.getColumn("startTime").style = { numFmt: "HH:MM" };
+  sheet.getColumn("endTime").style = { numFmt: "HH:MM" };
 
   sheet.addRow({
-    titel: "Infostand Alexanderplatz",
-    beschreibung: "",
-    datum: new Date(2026, 3, 15),
-    startzeit: new Date(Date.UTC(1899, 11, 30, 10, 0)),
-    endzeit: new Date(Date.UTC(1899, 11, 30, 13, 0)),
-    adresse: "Alexanderplatz 1, 10178 Berlin",
-    wahlkreis: WAHLKREIS_NUMMERN_ANZEIGEN ? 1 : (beispielWahlkreis?.name ?? 1),
-    kategorie: "Infostand",
-    ansprechpersonName: "Max Mustermann",
-    ansprechpersonEmail: "max@example.com",
-    ansprechpersonTelefon: "030 1234567",
-    maxTeilnehmer: "",
+    title: "Infostand Alexanderplatz",
+    description: "",
+    date: new Date(2026, 3, 15),
+    startTime: new Date(Date.UTC(1899, 11, 30, 10, 0)),
+    endTime: new Date(Date.UTC(1899, 11, 30, 13, 0)),
+    address: "Alexanderplatz 1, 10178 Berlin",
+    district: SHOW_DISTRICT_NUMBERS ? 1 : (exampleDistrict?.name ?? 1),
+    category: "Infostand",
+    contactName: "Max Mustermann",
+    contactEmail: "max@example.com",
+    contactPhone: "030 1234567",
+    maxParticipants: "",
     teams: "",
   });
 

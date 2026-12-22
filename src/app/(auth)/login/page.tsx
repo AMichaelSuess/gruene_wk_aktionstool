@@ -9,9 +9,9 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 
 // Nach einem Passwortwechsel kommt man abgemeldet hierher (alle Sitzungen enden)
-function PasswortGeaendertHinweis() {
+function PasswordChangedNotice() {
   const searchParams = useSearchParams();
-  if (!searchParams.has("passwortGeaendert")) return null;
+  if (!searchParams.has("passwordChanged")) return null;
   return (
     <p className="mb-4 text-sm font-bold text-success">
       Dein Passwort wurde geändert. Bitte melde dich mit dem neuen Passwort an.
@@ -68,7 +68,7 @@ export default function LoginPage() {
           </h2>
 
           <Suspense fallback={null}>
-            <PasswortGeaendertHinweis />
+            <PasswordChangedNotice />
           </Suspense>
 
           <form onSubmit={handleSubmit} className="space-y-4">

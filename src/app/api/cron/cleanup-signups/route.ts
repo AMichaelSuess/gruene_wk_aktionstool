@@ -5,16 +5,16 @@ import { logServerError } from "@/lib/audit";
 
 const EMAIL_LOG_RETENTION_DAYS = 7;
 
-function computeDeletionThreshold(datum: Date, endzeit: string): Date {
-  const parts = endzeit.split(":");
+function computeDeletionThreshold(date: Date, endTime: string): Date {
+  const parts = endTime.split(":");
   const hours = parseInt(parts[0], 10);
   const minutes = parseInt(parts[1], 10);
 
   if (isNaN(hours) || isNaN(minutes)) {
-    throw new Error(`Ungültiges endzeit-Format: ${endzeit}`);
+    throw new Error(`Ungültiges endzeit-Format: ${endTime}`);
   }
 
-  const end = new Date(datum);
+  const end = new Date(date);
   end.setUTCHours(hours, minutes, 0, 0);
   return new Date(end.getTime() + 72 * 60 * 60 * 1000);
 }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Nicht autorisiert" }, { status: 401 });
   }
 
-  const aktionenToClean = await prisma.action.findMany({
+  const actionsToClean = await prisma.action.findMany({
     // Actions that were already cleaned up are included too: a registration
     // that arrived later must not stay forever.
     where: {
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   });
 
   const now = new Date();
-  const eligible = aktionenToClean.filter((a) => {
+  const eligible = actionsToClean.filter((a) => {
     try {
       return computeDeletionThreshold(a.date, a.endTime) <= now;
     } catch {
@@ -54,37 +54,37 @@ export async function POST(req: NextRequest) {
   let deleted = 0;
   const errors: string[] = [];
 
-  for (const aktion of eligible) {
+  for (const action of eligible) {
     try {
       await prisma.$transaction(async (tx) => {
-        const count = await tx.signup.count({ where: { actionId: aktion.id } });
+        const count = await tx.signup.count({ where: { actionId: action.id } });
 
-        if (aktion.statistic) {
+        if (action.statistic) {
           await tx.actionStatistic.update({
-            where: { id: aktion.statistic.id },
+            where: { id: action.statistic.id },
             data: { signupCount: { increment: count } },
           });
         } else {
           await tx.actionStatistic.create({
             data: {
-              actionId: aktion.id,
+              actionId: action.id,
               signupCount: count,
-              actionDate: aktion.date,
-              districtId: aktion.districtId,
-              teams: { create: aktion.teams.map(({ teamId }) => ({ teamId })) },
+              actionDate: action.date,
+              districtId: action.districtId,
+              teams: { create: action.teams.map(({ teamId }) => ({ teamId })) },
             },
           });
         }
 
-        await tx.signup.deleteMany({ where: { actionId: aktion.id } });
-        await tx.emailLog.deleteMany({ where: { actionId: aktion.id } });
+        await tx.signup.deleteMany({ where: { actionId: action.id } });
+        await tx.emailLog.deleteMany({ where: { actionId: action.id } });
       });
 
       processed++;
-      deleted += aktion._count.signups;
+      deleted += action._count.signups;
     } catch (error) {
       logServerError("POST /api/cron/cleanup-signups", error);
-      errors.push(aktion.id);
+      errors.push(action.id);
     }
   }
 

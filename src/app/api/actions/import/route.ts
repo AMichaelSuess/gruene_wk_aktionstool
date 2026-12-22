@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { parseExcelFile, convertDatumToISO, xlsxUncompressedSize } from "@/lib/excel";
-import { DATUM_VERGANGEN_FEHLER, excelRowSchema, type ExcelRowInput } from "@/lib/validators";
-import { heuteInBerlin } from "@/lib/aktion-zeit";
+import { parseExcelFile, convertDateToISO, xlsxUncompressedSize } from "@/lib/excel";
+import { DATE_IN_PAST_ERROR, excelRowSchema, type ExcelRowInput } from "@/lib/validators";
+import { todayInBerlin } from "@/lib/aktion-zeit";
 import { geocodeAddress } from "@/lib/geocoding";
-import { normalizeTeamIds, teamsExist, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
+import { normalizeTeamIds, teamsExist, UNKNOWN_TEAM_ERROR } from "@/lib/aktion-teams";
 import {
-  ALLE_WAHLKREISE_LABEL,
-  WAHLKREIS_LABEL,
-  findWahlkreis,
-  formatWahlkreis,
-  istAlleWahlkreise,
+  ALL_DISTRICTS_LABEL,
+  DISTRICT_LABEL,
+  findDistrict,
+  formatDistrict,
+  isAllDistricts,
 } from "@/lib/wahlkreis-label";
 import { audit, logServerError } from "@/lib/audit";
 
@@ -22,7 +22,7 @@ const MAX_ROWS = 2000;
 // gemeinsam. Ohne Grenze wuerde ein grosser Import das Anlegen und Bearbeiten
 // von Aktionen fuer alle anderen bis zu ~35 Minuten aufhalten.
 const MAX_GEOCODED_ADDRESSES = 100;
-const DATEI_ZU_GROSS = "Datei zu groß (höchstens 5 MB)";
+const FILE_TOO_LARGE = "Datei zu groß (höchstens 5 MB)";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
 
   // Reject oversized requests before the form data is buffered
   if (Number(req.headers.get("content-length") ?? 0) > MAX_FILE_BYTES + 64 * 1024) {
-    return NextResponse.json({ error: DATEI_ZU_GROSS }, { status: 413 });
+    return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
   }
 
   try {
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Keine Datei hochgeladen" }, { status: 400 });
     }
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json({ error: DATEI_ZU_GROSS }, { status: 413 });
+      return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
     }
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
       return NextResponse.json({ error: "Bitte eine Excel-Datei im Format .xlsx hochladen" }, { status: 400 });
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Die Datei ist keine gültige Excel-Datei (.xlsx)" }, { status: 400 });
     }
     if (unpacked > MAX_UNCOMPRESSED_BYTES) {
-      return NextResponse.json({ error: DATEI_ZU_GROSS }, { status: 413 });
+      return NextResponse.json({ error: FILE_TOO_LARGE }, { status: 413 });
     }
 
     const rows = await parseExcelFile(buffer);
@@ -70,45 +70,45 @@ export async function POST(req: NextRequest) {
 
     // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen;
     // "alle" ergibt null (Aktion für alle Wahlkreise)
-    const wahlkreise = await prisma.district.findMany({
+    const districts = await prisma.district.findMany({
       select: { id: true, number: true, name: true },
       orderBy: { number: "asc" },
     });
-    const rowWahlkreisIds = new Map<number, string | null>();
+    const rowDistrictIds = new Map<number, string | null>();
 
     // Validate each row
     const results = rows.map((row, index) => {
-      const alle = istAlleWahlkreise(row.wahlkreis);
-      const wahlkreis = alle ? undefined : findWahlkreis(row.wahlkreis, wahlkreise);
-      if (alle) rowWahlkreisIds.set(index, null);
-      else if (wahlkreis) rowWahlkreisIds.set(index, wahlkreis.id);
-      const validation = excelRowSchema.safeParse({ ...row, wahlkreis: alle ? null : wahlkreis?.number });
+      const all = isAllDistricts(row.district);
+      const district = all ? undefined : findDistrict(row.district, districts);
+      if (all) rowDistrictIds.set(index, null);
+      else if (district) rowDistrictIds.set(index, district.id);
+      const validation = excelRowSchema.safeParse({ ...row, district: all ? null : district?.number });
       return {
         index,
         row,
         // Bereinigte Beschreibung (Zeilenumbrueche vereinheitlicht, leer = null)
-        beschreibung: validation.success ? (validation.data.beschreibung ?? null) : null,
+        description: validation.success ? (validation.data.description ?? null) : null,
         valid: validation.success,
         errors: validation.success
           ? []
           : validation.error.issues.map((e) =>
-              e.path[0] === "wahlkreis" ? wahlkreisFehler(row.wahlkreis, wahlkreise) : e.message
+              e.path[0] === "district" ? districtError(row.district, districts) : e.message
             ),
       };
     });
 
     // Wie beim Anlegen im Formular: ab heute (Berliner Datum)
-    const heute = heuteInBerlin();
+    const today = todayInBerlin();
     for (const result of results) {
-      if (result.valid && convertDatumToISO(result.row.datum) < heute) {
+      if (result.valid && convertDateToISO(result.row.date) < today) {
         result.valid = false;
-        result.errors.push(DATUM_VERGANGEN_FEHLER);
+        result.errors.push(DATE_IN_PAST_ERROR);
       }
     }
 
     // Team-Namen aus der Spalte "Teams" in IDs uebersetzen (Gross-/Kleinschreibung egal)
-    const alleTeams = await prisma.team.findMany({ select: { id: true, name: true } });
-    const teamIdByName = new Map(alleTeams.map((t) => [t.name.trim().toLowerCase(), t.id]));
+    const allTeams = await prisma.team.findMany({ select: { id: true, name: true } });
+    const teamIdByName = new Map(allTeams.map((t) => [t.name.trim().toLowerCase(), t.id]));
     const rowTeamIds = new Map<number, string[]>();
 
     for (const result of results) {
@@ -129,12 +129,12 @@ export async function POST(req: NextRequest) {
     // Check for duplicates against existing Aktionen
     for (const result of results) {
       if (!result.valid) continue;
-      const isoDate = convertDatumToISO(result.row.datum);
+      const isoDate = convertDateToISO(result.row.date);
       const existing = await prisma.action.findFirst({
         where: {
-          title: result.row.titel,
+          title: result.row.title,
           date: new Date(isoDate),
-          startTime: result.row.startzeit,
+          startTime: result.row.startTime,
         },
       });
       if (existing) {
@@ -162,80 +162,80 @@ export async function POST(req: NextRequest) {
         defaultTeamIds = [ownTeamIds[0]];
       }
       if (!(await teamsExist(defaultTeamIds))) {
-        return NextResponse.json({ error: UNBEKANNTES_TEAM_FEHLER }, { status: 400 });
+        return NextResponse.json({ error: UNKNOWN_TEAM_ERROR }, { status: 400 });
       }
 
       const created = [];
       const geoCache = new Map<string, Awaited<ReturnType<typeof geocodeAddress>>>();
-      let ohneKoordinaten = 0;
+      let withoutCoordinates = 0;
 
-      for (const { row, index, beschreibung } of validRows) {
+      for (const { row, index, description } of validRows) {
         const teamIds = rowTeamIds.get(index) ?? defaultTeamIds;
-        const isoDate = convertDatumToISO(row.datum);
-        const wahlkreisId = rowWahlkreisIds.get(index);
+        const isoDate = convertDateToISO(row.date);
+        const districtId = rowDistrictIds.get(index);
 
-        if (wahlkreisId === undefined) continue;
+        if (districtId === undefined) continue;
 
         // Geocode
         let latitude: number | null = null;
         let longitude: number | null = null;
         // Same address only once per import (geocoding is throttled to 1/s);
         // beyond the limit, Aktionen are saved without a map point
-        if (!geoCache.has(row.adresse)) {
+        if (!geoCache.has(row.address)) {
           if (geoCache.size < MAX_GEOCODED_ADDRESSES) {
-            geoCache.set(row.adresse, await geocodeAddress(row.adresse));
+            geoCache.set(row.address, await geocodeAddress(row.address));
           } else {
-            ohneKoordinaten++;
+            withoutCoordinates++;
           }
         }
-        const geo = geoCache.get(row.adresse);
+        const geo = geoCache.get(row.address);
         if (geo) {
           latitude = geo.latitude;
           longitude = geo.longitude;
         }
 
-        const aktion = await prisma.action.create({
+        const action = await prisma.action.create({
           data: {
-            title: row.titel,
-            description: beschreibung,
+            title: row.title,
+            description: description,
             date: new Date(isoDate),
-            startTime: row.startzeit,
-            endTime: row.endzeit,
-            address: row.adresse,
+            startTime: row.startTime,
+            endTime: row.endTime,
+            address: row.address,
             latitude,
             longitude,
-            districtId: wahlkreisId,
+            districtId: districtId,
             // Zeile wurde bereits gegen excelRowSchema validiert, daher ist der
             // Wert garantiert ein gueltiger AktionKategorie-Enumwert.
-            category: row.kategorie as ExcelRowInput["kategorie"],
-            contactName: row.ansprechpersonName,
-            contactEmail: row.ansprechpersonEmail,
-            contactPhone: row.ansprechpersonTelefon,
-            maxParticipants: row.maxTeilnehmer || null,
+            category: row.category as ExcelRowInput["category"],
+            contactName: row.contactName,
+            contactEmail: row.contactEmail,
+            contactPhone: row.contactPhone,
+            maxParticipants: row.maxParticipants || null,
             createdById: session.user.id,
             teams: { create: teamIds.map((teamId) => ({ teamId })) },
           },
         });
 
-        created.push(aktion);
+        created.push(action);
       }
 
-      audit("AKTIONEN_IMPORTIERT", session.user.id, {
+      audit("ACTIONS_IMPORTED", session.user.id, {
         count: created.length,
-        zeilen: rows.length,
-        ohneKoordinaten,
+        rows: rows.length,
+        withoutCoordinates,
         teamIds: defaultTeamIds,
       });
 
-      const hinweis =
-        ohneKoordinaten > 0
-          ? ` ${ohneKoordinaten} Aktion(en) haben noch keinen Kartenpunkt, weil höchstens ${MAX_GEOCODED_ADDRESSES} verschiedene Adressen pro Import gesucht werden. Er wird ergänzt, sobald die Aktion bearbeitet und gespeichert wird.`
+      const notice =
+        withoutCoordinates > 0
+          ? ` ${withoutCoordinates} Aktion(en) haben noch keinen Kartenpunkt, weil höchstens ${MAX_GEOCODED_ADDRESSES} verschiedene Adressen pro Import gesucht werden. Er wird ergänzt, sobald die Aktion bearbeitet und gespeichert wird.`
           : "";
       return NextResponse.json({
-        message: `${created.length} Aktion(en) importiert.${hinweis}`,
+        message: `${created.length} Aktion(en) importiert.${notice}`,
         created: created.length,
         total: rows.length,
-        ohneKoordinaten,
+        withoutCoordinates,
       });
     }
 
@@ -247,11 +247,11 @@ export async function POST(req: NextRequest) {
   }
 }
 
-function wahlkreisFehler(
+function districtError(
   value: number | string | undefined,
-  wahlkreise: { number: number; name: string }[]
+  districts: { number: number; name: string }[]
 ): string {
-  if (value === undefined || String(value).trim() === "") return `${WAHLKREIS_LABEL} fehlt`;
-  const moeglich = [...wahlkreise.map((wk) => formatWahlkreis(wk)), ALLE_WAHLKREISE_LABEL].join(", ");
-  return `${WAHLKREIS_LABEL} „${value}“ unbekannt (möglich: ${moeglich})`;
+  if (value === undefined || String(value).trim() === "") return `${DISTRICT_LABEL} fehlt`;
+  const possible = [...districts.map((dist) => formatDistrict(dist)), ALL_DISTRICTS_LABEL].join(", ");
+  return `${DISTRICT_LABEL} „${value}“ unbekannt (möglich: ${possible})`;
 }

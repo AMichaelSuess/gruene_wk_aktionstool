@@ -9,8 +9,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
-import { aktionSchema, aktionUpdateSchema, DATUM_VERGANGEN_FEHLER } from "@/lib/validators";
-import { heuteInBerlin } from "@/lib/aktion-zeit";
+import { actionSchema, actionUpdateSchema, DATE_IN_PAST_ERROR } from "@/lib/validators";
+import { todayInBerlin } from "@/lib/aktion-zeit";
 import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -37,75 +37,75 @@ vi.mock("@/lib/excel", async (importOriginal) => {
 });
 
 // 20.12.2026, 00:30 Uhr in Berlin (MEZ = UTC+1); in UTC ist noch der 19.
-const JETZT = new Date("2026-12-19T23:30:00Z");
-const HEUTE = "2026-12-20";
-const GESTERN = "2026-12-19";
+const NOW = new Date("2026-12-19T23:30:00Z");
+const TODAY = "2026-12-20";
+const YESTERDAY = "2026-12-19";
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(JETZT);
+  vi.setSystemTime(NOW);
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const aktionBody = {
-  titel: "Infostand",
-  datum: HEUTE,
-  startzeit: "10:00",
-  endzeit: "12:00",
-  adresse: "Alexanderplatz 1, 10178 Berlin",
-  wahlkreisId: "wk-1",
-  kategorie: "OTHER" as const,
-  ansprechpersonName: "Max Muster",
-  ansprechpersonEmail: "max@test.de",
-  ansprechpersonTelefon: "0171234567",
+const actionBody = {
+  title: "Infostand",
+  date: TODAY,
+  startTime: "10:00",
+  endTime: "12:00",
+  address: "Alexanderplatz 1, 10178 Berlin",
+  districtId: "wk-1",
+  category: "OTHER" as const,
+  contactName: "Max Muster",
+  contactEmail: "max@test.de",
+  contactPhone: "0171234567",
 };
 
 describe("heuteInBerlin", () => {
   it("wechselt den Tag um Mitternacht Berliner Zeit, nicht UTC", () => {
-    expect(heuteInBerlin(new Date("2026-12-19T22:59:00Z"))).toBe("2026-12-19");
-    expect(heuteInBerlin(new Date("2026-12-19T23:00:00Z"))).toBe("2026-12-20");
+    expect(todayInBerlin(new Date("2026-12-19T22:59:00Z"))).toBe("2026-12-19");
+    expect(todayInBerlin(new Date("2026-12-19T23:00:00Z"))).toBe("2026-12-20");
   });
 
   it("beachtet die Sommerzeit (UTC+2)", () => {
-    expect(heuteInBerlin(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01");
-    expect(heuteInBerlin(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
+    expect(todayInBerlin(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01");
+    expect(todayInBerlin(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
   });
 });
 
 describe("aktionSchema (Anlegen)", () => {
   it("erlaubt eine Aktion für heute", () => {
-    expect(aktionSchema.safeParse(aktionBody).success).toBe(true);
+    expect(actionSchema.safeParse(actionBody).success).toBe(true);
   });
 
   it("lehnt gestern ab, auch wenn in UTC noch gestern ist", () => {
-    const result = aktionSchema.safeParse({ ...aktionBody, datum: GESTERN });
+    const result = actionSchema.safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(DATUM_VERGANGEN_FEHLER);
-    expect(result.error?.issues[0].path).toEqual(["datum"]);
+    expect(result.error?.issues[0].message).toBe(DATE_IN_PAST_ERROR);
+    expect(result.error?.issues[0].path).toEqual(["date"]);
   });
 });
 
 describe("aktionUpdateSchema (Bearbeiten)", () => {
   it("lässt das bisherige Datum stehen, auch wenn es heute ist", () => {
-    expect(aktionUpdateSchema(HEUTE).safeParse(aktionBody).success).toBe(true);
+    expect(actionUpdateSchema(TODAY).safeParse(actionBody).success).toBe(true);
   });
 
   it("lässt das bisherige Datum stehen, auch wenn es schon vorbei ist", () => {
-    expect(aktionUpdateSchema("2026-12-01").safeParse({ ...aktionBody, datum: "2026-12-01" }).success).toBe(true);
+    expect(actionUpdateSchema("2026-12-01").safeParse({ ...actionBody, date: "2026-12-01" }).success).toBe(true);
   });
 
   it("erlaubt, eine Aktion auf heute zu verschieben", () => {
-    expect(aktionUpdateSchema("2026-12-24").safeParse(aktionBody).success).toBe(true);
+    expect(actionUpdateSchema("2026-12-24").safeParse(actionBody).success).toBe(true);
   });
 
   it("lehnt ein neues Datum in der Vergangenheit ab", () => {
-    const result = aktionUpdateSchema(HEUTE).safeParse({ ...aktionBody, datum: GESTERN });
+    const result = actionUpdateSchema(TODAY).safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe(DATUM_VERGANGEN_FEHLER);
+    expect(result.error?.issues[0].message).toBe(DATE_IN_PAST_ERROR);
   });
 });
 
@@ -116,7 +116,7 @@ describe("POST /api/actions", () => {
     mockPrisma.action.create.mockResolvedValue({ id: "neu" });
     const { POST } = await import("@/app/api/actions/route");
 
-    const res = await POST(createJsonRequest("/api/actions", aktionBody));
+    const res = await POST(createJsonRequest("/api/actions", actionBody));
 
     expect(res.status).toBe(201);
     expect(mockPrisma.action.create).toHaveBeenCalled();
@@ -124,11 +124,11 @@ describe("POST /api/actions", () => {
 });
 
 describe("PUT /api/actions/[id]", () => {
-  async function put(bisherigesDatum: string, body: Record<string, unknown>) {
+  async function put(previousDate: string, body: Record<string, unknown>) {
     const existing = {
       id: "aktion-1",
-      ...actionRow(aktionBody),
-      date: new Date(bisherigesDatum),
+      ...actionRow(actionBody),
+      date: new Date(previousDate),
       teams: [{ teamId: "team-1" }],
       status: "ACTIVE",
       createdById: "admin-1",
@@ -144,20 +144,20 @@ describe("PUT /api/actions/[id]", () => {
   }
 
   it("ändert am Aktionstag den Treffpunkt", async () => {
-    const res = await put(HEUTE, { ...aktionBody, adresse: "Rosenthaler Platz, 10119 Berlin" });
+    const res = await put(TODAY, { ...actionBody, address: "Rosenthaler Platz, 10119 Berlin" });
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data.address).toBe("Rosenthaler Platz, 10119 Berlin");
   });
 
   it("korrigiert eine vergangene Aktion, ohne das Datum zu ändern", async () => {
-    const res = await put(GESTERN, { ...aktionBody, datum: GESTERN, titel: "Infostand (korrigiert)" });
+    const res = await put(YESTERDAY, { ...actionBody, date: YESTERDAY, title: "Infostand (korrigiert)" });
     expect(res.status).toBe(200);
   });
 
   it("verschiebt keine Aktion in die Vergangenheit", async () => {
-    const res = await put(HEUTE, { ...aktionBody, datum: GESTERN });
+    const res = await put(TODAY, { ...actionBody, date: YESTERDAY });
     expect(res.status).toBe(400);
-    expect((await jsonOf(res)).error).toBe(DATUM_VERGANGEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(DATE_IN_PAST_ERROR);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 });
@@ -167,10 +167,10 @@ describe("POST /api/actions/import", () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
-    const zeile = { ...aktionBody, wahlkreis: 1 };
+    const row = { ...actionBody, district: 1 };
     parseSpy.mockResolvedValue([
-      { ...zeile, datum: "20.12.2026" },
-      { ...zeile, datum: "19.12.2026", titel: "Infostand gestern" },
+      { ...row, date: "20.12.2026" },
+      { ...row, date: "19.12.2026", title: "Infostand gestern" },
     ]);
 
     const form = new FormData();
@@ -181,6 +181,6 @@ describe("POST /api/actions/import", () => {
     expect(res.status).toBe(200);
     const { results } = await jsonOf(res);
     expect(results.map((r: { valid: boolean }) => r.valid)).toEqual([true, false]);
-    expect(results[1].errors).toContain(DATUM_VERGANGEN_FEHLER);
+    expect(results[1].errors).toContain(DATE_IN_PAST_ERROR);
   });
 });

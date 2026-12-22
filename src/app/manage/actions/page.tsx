@@ -13,42 +13,42 @@ import { isToday } from "date-fns/isToday";
 import { isTomorrow } from "date-fns/isTomorrow";
 import { isThisWeek } from "date-fns/isThisWeek";
 import { de } from "date-fns/locale/de";
-import { KATEGORIEN, isKategorieValue, kategorieLabel, type KategorieValue } from "@/lib/kategorien";
+import { CATEGORIES, isCategoryValue, categoryLabel, type CategoryValue } from "@/lib/kategorien";
 import PageHeader from "@/components/PageHeader";
-import LinkTeilenButton from "@/components/LinkTeilenButton";
+import ShareLinkButton from "@/components/LinkTeilenButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
 import type { ActionStatus } from "@prisma/client";
 
-type Aktion = ActionListItem;
+type Action = ActionListItem;
 type TeamOption = Team | MyTeam;
 
-type DateFilter = "alle" | "heute" | "morgen" | "woche";
+type DateFilter = "all" | "today" | "tomorrow" | "week";
 
 interface Filters {
   dateFilter: DateFilter;
   activeOnly: boolean;
   hidePast: boolean;
-  kategorieFilter: string[];
+  categoryFilter: string[];
   teamFilter: string;
-  nurEigene: boolean;
+  onlyOwn: boolean;
 }
 
-const DATE_FILTERS: DateFilter[] = ["alle", "heute", "morgen", "woche"];
+const DATE_FILTERS: DateFilter[] = ["all", "today", "tomorrow", "week"];
 
 const DATE_FILTER_OPTIONS: { value: DateFilter; label: string }[] = [
-  { value: "alle", label: "Alle" },
-  { value: "heute", label: "Heute" },
-  { value: "morgen", label: "Morgen" },
-  { value: "woche", label: "Diese Woche" },
+  { value: "all", label: "Alle" },
+  { value: "today", label: "Heute" },
+  { value: "tomorrow", label: "Morgen" },
+  { value: "week", label: "Diese Woche" },
 ];
 
 const DEFAULT_FILTERS: Filters = {
-  dateFilter: "alle",
+  dateFilter: "all",
   activeOnly: false,
   hidePast: true,
-  kategorieFilter: [],
+  categoryFilter: [],
   teamFilter: "",
-  nurEigene: false,
+  onlyOwn: false,
 };
 
 // Filter bleiben im Browser gespeichert (pro Person), damit sie nach einem
@@ -61,22 +61,30 @@ function isDateFilter(value: unknown): value is DateFilter {
   return DATE_FILTERS.some((f) => f === value);
 }
 
+/** Filters saved before the English names: old keys and date filter values */
+function legacyFilters(data: Record<string, unknown>): Record<string, unknown> {
+  const dates: Record<string, DateFilter> = { "alle": "all", "heute": "today", "morgen": "tomorrow", "woche": "week" };
+  const { "kategorieFilter": categoryFilter, "nurEigene": onlyOwn, ...rest } = data;
+  const dateFilter = typeof rest.dateFilter === "string" ? (dates[rest.dateFilter] ?? rest.dateFilter) : rest.dateFilter;
+  return { categoryFilter, onlyOwn, ...rest, dateFilter };
+}
+
 function loadFilters(userId: string): Partial<Filters> {
   try {
     const raw = localStorage.getItem(filterStorageKey(userId));
     if (!raw) return {};
-    const data = JSON.parse(raw) as Partial<Record<keyof Filters, unknown>>;
+    const data = legacyFilters(JSON.parse(raw) as Record<string, unknown>) as Partial<Record<keyof Filters, unknown>>;
     const result: Partial<Filters> = {};
     if (isDateFilter(data.dateFilter)) result.dateFilter = data.dateFilter;
     if (typeof data.activeOnly === "boolean") result.activeOnly = data.activeOnly;
     if (typeof data.hidePast === "boolean") result.hidePast = data.hidePast;
-    if (Array.isArray(data.kategorieFilter)) {
-      result.kategorieFilter = data.kategorieFilter.filter(
-        (k: unknown): k is string => typeof k === "string" && KATEGORIEN.some((kat) => kat.value === k)
+    if (Array.isArray(data.categoryFilter)) {
+      result.categoryFilter = data.categoryFilter.filter(
+        (k: unknown): k is string => typeof k === "string" && CATEGORIES.some((cat) => cat.value === k)
       );
     }
     if (typeof data.teamFilter === "string") result.teamFilter = data.teamFilter;
-    if (typeof data.nurEigene === "boolean") result.nurEigene = data.nurEigene;
+    if (typeof data.onlyOwn === "boolean") result.onlyOwn = data.onlyOwn;
     return result;
   } catch {
     return {};
@@ -96,10 +104,10 @@ export default function DashboardPage() {
   const isAdmin = session?.user.role === "ADMIN";
   const userId = session?.user.id;
 
-  const [aktionen, setAktionen] = useState<Aktion[]>([]);
+  const [actions, setActions] = useState<Action[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelId, setCancelId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Aktion | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Action | null>(null);
 
   // Filter: null, bis die gespeicherten Werte geladen sind. Das geht erst, wenn
   // feststeht, wer eingeloggt ist (auf dem Server ist die Session immer "loading")
@@ -108,7 +116,7 @@ export default function DashboardPage() {
     setSavedFilters({ ...DEFAULT_FILTERS, ...(userId ? loadFilters(userId) : {}) });
   }
   const filters = savedFilters ?? DEFAULT_FILTERS;
-  const { dateFilter, activeOnly, hidePast, kategorieFilter, nurEigene } = filters;
+  const { dateFilter, activeOnly, hidePast, categoryFilter, onlyOwn } = filters;
   const [teams, setTeams] = useState<TeamOption[]>([]);
   const [teamsLoaded, setTeamsLoaded] = useState(false);
 
@@ -125,7 +133,7 @@ export default function DashboardPage() {
 
   // Mehrfachauswahl fuer die Bulk-Umkategorisierung
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkKategorie, setBulkKategorie] = useState<KategorieValue | "">("");
+  const [bulkCategory, setBulkCategory] = useState<CategoryValue | "">("");
   const [bulkConfirm, setBulkConfirm] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
   const bulkBarRef = useRef<HTMLDivElement>(null);
@@ -133,9 +141,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetch("/api/actions")
-      .then((r) => readJson<Aktion[]>(r))
+      .then((r) => readJson<Action[]>(r))
       .then((data) => {
-        setAktionen(data);
+        setActions(data);
         setLoading(false);
       });
   }, []);
@@ -166,9 +174,9 @@ export default function DashboardPage() {
     dateFilter !== DEFAULT_FILTERS.dateFilter ||
     activeOnly !== DEFAULT_FILTERS.activeOnly ||
     hidePast !== DEFAULT_FILTERS.hidePast ||
-    kategorieFilter.length > 0 ||
+    categoryFilter.length > 0 ||
     teamFilter !== DEFAULT_FILTERS.teamFilter ||
-    nurEigene !== DEFAULT_FILTERS.nurEigene;
+    onlyOwn !== DEFAULT_FILTERS.onlyOwn;
 
   function handleCancel(id: string) {
     setCancelId(id);
@@ -180,7 +188,7 @@ export default function DashboardPage() {
     setCancelId(null);
     const res = await fetch(`/api/actions/${id}/cancel`, { method: "POST" });
     if (res.ok) {
-      setAktionen((prev) => prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a)));
+      setActions((prev) => prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a)));
       toast.success("Die Aktion wurde abgesagt.");
     } else {
       toast.error("Die Aktion konnte nicht abgesagt werden.");
@@ -189,24 +197,24 @@ export default function DashboardPage() {
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const { id, title: titel } = deleteTarget;
+    const { id, title: title } = deleteTarget;
     setDeleteTarget(null);
     const res = await fetch(`/api/actions/${id}`, { method: "DELETE" });
     if (res.ok) {
-      setAktionen((prev) => prev.filter((a) => a.id !== id));
+      setActions((prev) => prev.filter((a) => a.id !== id));
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
       });
-      toast.success(`„${titel}“ wurde gelöscht.`);
+      toast.success(`„${title}“ wurde gelöscht.`);
     } else {
       toast.error("Die Aktion konnte nicht gelöscht werden.");
     }
   }
 
   // Aktionen filtern
-  const filteredAktionen = aktionen.filter((a) => {
+  const filteredActions = actions.filter((a) => {
     // Status Filter
     if (activeOnly && a.status === "CANCELLED") return false;
 
@@ -214,7 +222,7 @@ export default function DashboardPage() {
     if (teamFilter && !a.teams.some((t) => t.id === teamFilter)) return false;
 
     // Nur selbst angelegte
-    if (nurEigene && a.createdById !== userId) return false;
+    if (onlyOwn && a.createdById !== userId) return false;
 
     // Vergangene ausblenden (älter als 1 Tag)
     if (hidePast) {
@@ -225,34 +233,34 @@ export default function DashboardPage() {
     }
 
     // Kategorie Filter
-    if (kategorieFilter.length > 0 && !kategorieFilter.includes(a.category)) return false;
+    if (categoryFilter.length > 0 && !categoryFilter.includes(a.category)) return false;
 
     // Datums Filter
     const date = new Date(a.date);
-    if (dateFilter === "heute" && !isToday(date)) return false;
-    if (dateFilter === "morgen" && !isTomorrow(date)) return false;
+    if (dateFilter === "today" && !isToday(date)) return false;
+    if (dateFilter === "tomorrow" && !isTomorrow(date)) return false;
     // weekStartsOn: 1 setzt Montag als ersten Tag der Woche
-    if (dateFilter === "woche" && !isThisWeek(date, { weekStartsOn: 1 })) return false;
+    if (dateFilter === "week" && !isThisWeek(date, { weekStartsOn: 1 })) return false;
 
     return true;
   });
 
   // Export-URL Parameter aufbauen
   const exportParams = new URLSearchParams();
-  if (dateFilter !== "alle") exportParams.set("dateFilter", dateFilter);
+  if (dateFilter !== "all") exportParams.set("dateFilter", dateFilter);
   if (activeOnly) exportParams.set("activeOnly", "true");
   if (hidePast) exportParams.set("hidePast", "true");
-  if (kategorieFilter.length > 0) exportParams.set("category", kategorieFilter.join(","));
+  if (categoryFilter.length > 0) exportParams.set("category", categoryFilter.join(","));
   if (teamFilter) exportParams.set("teamId", teamFilter);
-  if (nurEigene) exportParams.set("mine", "true");
+  if (onlyOwn) exportParams.set("mine", "true");
   const exportQuery = exportParams.toString() ? `&${exportParams.toString()}` : "";
 
-  function toggleKategorieFilter(value: string) {
+  function toggleCategoryFilter(value: string) {
     updateFilter(
-      "kategorieFilter",
-      kategorieFilter.includes(value)
-        ? kategorieFilter.filter((k) => k !== value)
-        : [...kategorieFilter, value]
+      "categoryFilter",
+      categoryFilter.includes(value)
+        ? categoryFilter.filter((k) => k !== value)
+        : [...categoryFilter, value]
     );
   }
 
@@ -265,24 +273,24 @@ export default function DashboardPage() {
     });
   }
 
-  const teilbareAuswahl = aktionen.filter((a) => selectedIds.has(a.id) && a.status !== "CANCELLED");
+  const shareableSelection = actions.filter((a) => selectedIds.has(a.id) && a.status !== "CANCELLED");
 
   const allVisibleSelected =
-    filteredAktionen.length > 0 && filteredAktionen.every((a) => selectedIds.has(a.id));
+    filteredActions.length > 0 && filteredActions.every((a) => selectedIds.has(a.id));
 
   function toggleSelectAll() {
-    setSelectedIds(allVisibleSelected ? new Set() : new Set(filteredAktionen.map((a) => a.id)));
+    setSelectedIds(allVisibleSelected ? new Set() : new Set(filteredActions.map((a) => a.id)));
   }
 
-  async function confirmBulkKategorie() {
-    if (!bulkKategorie || selectedIds.size === 0) return;
+  async function confirmBulkCategory() {
+    if (!bulkCategory || selectedIds.size === 0) return;
     setBulkSaving(true);
     const ids = Array.from(selectedIds);
 
     const res = await fetch("/api/actions", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids, kategorie: bulkKategorie }),
+      body: JSON.stringify({ ids, category: bulkCategory }),
     });
 
     setBulkSaving(false);
@@ -294,11 +302,11 @@ export default function DashboardPage() {
       return;
     }
 
-    setAktionen((prev) =>
-      prev.map((a) => (ids.includes(a.id) ? { ...a, kategorie: bulkKategorie } : a))
+    setActions((prev) =>
+      prev.map((a) => (ids.includes(a.id) ? { ...a, category: bulkCategory } : a))
     );
     setSelectedIds(new Set());
-    setBulkKategorie("");
+    setBulkCategory("");
     toast.success(
       `Kategorie von ${ids.length} Aktion${ids.length !== 1 ? "en" : ""} geändert.`
     );
@@ -316,7 +324,7 @@ export default function DashboardPage() {
         title="Aktionen"
         actions={
           <>
-            {filteredAktionen.length > 0 && (
+            {filteredActions.length > 0 && (
               <>
                 <a href={`/api/actions/export?format=xlsx${exportQuery}`}>
                   <Button variant="outline" size="sm">Excel exportieren</Button>
@@ -363,22 +371,22 @@ export default function DashboardPage() {
           </FilterRow>
           <FilterRow label="Art">
             <Button
-              variant={kategorieFilter.length === 0 ? "primary" : "outline"}
+              variant={categoryFilter.length === 0 ? "primary" : "outline"}
               size="sm"
-              aria-pressed={kategorieFilter.length === 0}
-              onClick={() => updateFilter("kategorieFilter", [])}
+              aria-pressed={categoryFilter.length === 0}
+              onClick={() => updateFilter("categoryFilter", [])}
             >
               Alle
             </Button>
-            {KATEGORIEN.map((kat) => (
+            {CATEGORIES.map((cat) => (
               <Button
-                key={kat.value}
-                variant={kategorieFilter.includes(kat.value) ? "primary" : "outline"}
+                key={cat.value}
+                variant={categoryFilter.includes(cat.value) ? "primary" : "outline"}
                 size="sm"
-                aria-pressed={kategorieFilter.includes(kat.value)}
-                onClick={() => toggleKategorieFilter(kat.value)}
+                aria-pressed={categoryFilter.includes(cat.value)}
+                onClick={() => toggleCategoryFilter(cat.value)}
               >
-                {kat.label}
+                {cat.label}
               </Button>
             ))}
           </FilterRow>
@@ -410,8 +418,8 @@ export default function DashboardPage() {
                 Vergangene (älter als 1 Tag)
               </FilterCheckbox>
               <FilterCheckbox
-                checked={nurEigene}
-                onChange={(checked) => updateFilter("nurEigene", checked)}
+                checked={onlyOwn}
+                onChange={(checked) => updateFilter("onlyOwn", checked)}
               >
                 Von anderen angelegte
               </FilterCheckbox>
@@ -420,10 +428,10 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {filteredAktionen.length === 0 ? (
+      {filteredActions.length === 0 ? (
         <div className="bg-white rounded-card border-ui border-line shadow-ui p-8 text-center text-gray-500">
           <p>Keine Aktionen für diese Filter gefunden.</p>
-          {aktionen.length === 0 && (
+          {actions.length === 0 && (
             <Link href="/manage/actions/new" className="text-primary font-bold hover:underline mt-2 inline-block">
               Erste Aktion anlegen
             </Link>
@@ -440,38 +448,38 @@ export default function DashboardPage() {
             />
             Alle auswählen
           </label>
-          {filteredAktionen.map((aktion) => (
+          {filteredActions.map((action) => (
             <div
-              key={aktion.id}
+              key={action.id}
               className={`bg-white rounded-card border-ui shadow-ui p-4 ${
-                selectedIds.has(aktion.id) ? "border-primary" : "border-line"
+                selectedIds.has(action.id) ? "border-primary" : "border-line"
               }`}
             >
               <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
                 <div className="flex flex-1 gap-3">
                   <input
                     type="checkbox"
-                    checked={selectedIds.has(aktion.id)}
-                    onChange={() => toggleSelection(aktion.id)}
-                    aria-label={`${aktion.title} auswählen`}
+                    checked={selectedIds.has(action.id)}
+                    onChange={() => toggleSelection(action.id)}
+                    aria-label={`${action.title} auswählen`}
                     className="w-4 h-4 mt-1 accent-primary cursor-pointer shrink-0"
                   />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center flex-wrap gap-2 mb-1">
-                    <h3 className="min-w-0 break-words hyphens-auto font-headline font-bold text-primary case-ui tracking-ui">{aktion.title}</h3>
-                    <StatusBadge status={aktion.status} />
-                    {aktion.category && (
-                      <Badge variant="info">{kategorieLabel(aktion.category)}</Badge>
+                    <h3 className="min-w-0 break-words hyphens-auto font-headline font-bold text-primary case-ui tracking-ui">{action.title}</h3>
+                    <StatusBadge status={action.status} />
+                    {action.category && (
+                      <Badge variant="info">{categoryLabel(action.category)}</Badge>
                     )}
                   </div>
                   <div className="text-sm text-ink space-y-0.5">
                     <p>
-                      📅 {format(new Date(aktion.date), "EEEE, d. MMMM yyyy", { locale: de })} · {aktion.startTime} – {aktion.endTime}
+                      📅 {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })} · {action.startTime} – {action.endTime}
                     </p>
-                    <p>📍 {aktion.address}</p>
-                    {aktion.teams.length > 0 && (
+                    <p>📍 {action.address}</p>
+                    {action.teams.length > 0 && (
                       <p className="flex flex-wrap gap-1">
-                        {aktion.teams.map((team) => (
+                        {action.teams.map((team) => (
                           <span
                             key={team.id}
                             className="text-xs font-bold case-ui tracking-ui rounded-badge bg-ink text-white px-2 py-0.5 inline-block mt-1"
@@ -482,8 +490,8 @@ export default function DashboardPage() {
                       </p>
                     )}
                     <p className="pt-1">
-                      👥 {aktion._count.signups} Anmeldungen
-                      {aktion.maxParticipants ? ` / ${aktion.maxParticipants} Plätze` : ""}
+                      👥 {action._count.signups} Anmeldungen
+                      {action.maxParticipants ? ` / ${action.maxParticipants} Plätze` : ""}
                     </p>
                   </div>
                 </div>
@@ -491,32 +499,32 @@ export default function DashboardPage() {
 
                 {/* Neben dem Text hoechstens 20rem breit, damit die Knoepfe auf Tablets umbrechen */}
                 <div className="flex flex-col gap-2 shrink-0 sm:max-w-xs xl:max-w-none sm:flex-row sm:flex-wrap items-start">
-                  <Link href={`/manage/actions/${aktion.id}/signups`} className="sm:w-auto self-start">
+                  <Link href={`/manage/actions/${action.id}/signups`} className="sm:w-auto self-start">
                     <Button variant="outline" size="sm" className="w-full sm:w-auto">
                       Anmeldungen
                     </Button>
                   </Link>
                   <div className="flex flex-wrap gap-2 w-full sm:w-auto self-start items-center">
-                    <Link href={`/manage/actions/${aktion.id}`} className="flex-1 sm:flex-none self-start">
+                    <Link href={`/manage/actions/${action.id}`} className="flex-1 sm:flex-none self-start">
                       <Button variant="outline" size="sm" className="w-full sm:w-auto">
                         Bearbeiten
                       </Button>
                     </Link>
-                    {aktion.status !== "CANCELLED" && (
-                      <LinkTeilenButton
-                        aktionIds={[aktion.id]}
-                        titel={[aktion.title]}
+                    {action.status !== "CANCELLED" && (
+                      <ShareLinkButton
+                        actionIds={[action.id]}
+                        title={[action.title]}
                         variant="outline"
                         size="sm"
                         className="flex-none self-start"
                       />
                     )}
-                    {aktion.status !== "CANCELLED" && (
+                    {action.status !== "CANCELLED" && (
                       <Button
                         variant="danger"
                         size="sm"
                         className="flex-none self-start"
-                        onClick={() => handleCancel(aktion.id)}
+                        onClick={() => handleCancel(action.id)}
                       >
                         Absagen
                       </Button>
@@ -526,7 +534,7 @@ export default function DashboardPage() {
                         variant="danger"
                         size="sm"
                         className="flex-none self-start"
-                        onClick={() => setDeleteTarget(aktion)}
+                        onClick={() => setDeleteTarget(action)}
                       >
                         Löschen
                       </Button>
@@ -548,23 +556,23 @@ export default function DashboardPage() {
             <div className="sm:w-64">
               <Select
                 label="Art der Aktion ändern in"
-                value={bulkKategorie}
-                onChange={(e) => setBulkKategorie(isKategorieValue(e.target.value) ? e.target.value : "")}
-                options={KATEGORIEN}
+                value={bulkCategory}
+                onChange={(e) => setBulkCategory(isCategoryValue(e.target.value) ? e.target.value : "")}
+                options={CATEGORIES}
                 placeholder="Bitte wählen"
               />
             </div>
             <div className="flex flex-wrap gap-2 sm:mb-0">
               <Button
                 onClick={() => setBulkConfirm(true)}
-                disabled={!bulkKategorie || bulkSaving}
+                disabled={!bulkCategory || bulkSaving}
               >
                 Kategorie ändern
               </Button>
               {/* Abgesagte Aktionen gehoeren nicht in einen Link zum Mitmachen */}
-              <LinkTeilenButton
-                aktionIds={teilbareAuswahl.map((a) => a.id)}
-                titel={teilbareAuswahl.map((a) => a.title)}
+              <ShareLinkButton
+                actionIds={shareableSelection.map((a) => a.id)}
+                title={shareableSelection.map((a) => a.title)}
               />
               <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>
                 Auswahl aufheben
@@ -581,14 +589,14 @@ export default function DashboardPage() {
       >
         <p className="mb-6 text-gray-700">
           Die Art von {selectedIds.size} Aktion{selectedIds.size !== 1 ? "en" : ""} wird auf
-          &bdquo;{kategorieLabel(bulkKategorie)}&ldquo; geändert. Es werden keine E-Mails
+          &bdquo;{categoryLabel(bulkCategory)}&ldquo; geändert. Es werden keine E-Mails
           verschickt.
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setBulkConfirm(false)}>
             Abbrechen
           </Button>
-          <Button onClick={confirmBulkKategorie} disabled={bulkSaving}>
+          <Button onClick={confirmBulkCategory} disabled={bulkSaving}>
             {bulkSaving ? "Wird geändert..." : "Ändern"}
           </Button>
         </div>

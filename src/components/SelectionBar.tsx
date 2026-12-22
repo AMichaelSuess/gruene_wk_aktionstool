@@ -3,20 +3,20 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useToastLift } from "@/components/ui/Toaster";
-import LinkTeilenButton from "@/components/LinkTeilenButton";
+import ShareLinkButton from "@/components/LinkTeilenButton";
 
 interface SelectionBarProps {
   selectedIds: string[];
-  aktionTitles: Map<string, string>;
+  actionTitles: Map<string, string>;
 }
 
-export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBarProps) {
+export default function SelectionBar({ selectedIds, actionTitles }: SelectionBarProps) {
   const router = useRouter();
   // Meldungen (z. B. "Link kopiert") erscheinen oberhalb der Leiste
   const barRef = useRef<HTMLDivElement>(null);
   useToastLift(barRef, selectedIds.length > 0);
 
-  function handleAnmelden() {
+  function handleSignUp() {
     router.push(`/signup?actions=${selectedIds.join(",")}`);
   }
 
@@ -41,7 +41,7 @@ export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBar
                   key={id}
                   className="rounded-badge text-xs bg-primary text-white px-2 py-1 font-bold case-ui tracking-ui border-badge border-line"
                 >
-                  {aktionTitles.get(id) || id}
+                  {actionTitles.get(id) || id}
                 </span>
               ))}
             </div>
@@ -49,13 +49,13 @@ export default function SelectionBar({ selectedIds, aktionTitles }: SelectionBar
 
           {/* Teilen und Anmelden: auf dem Handy untereinander, Anmelden oben */}
           <div className="flex flex-col-reverse sm:flex-row gap-2 shrink-0">
-            <LinkTeilenButton
-              aktionIds={selectedIds}
-              titel={selectedIds.map((id) => aktionTitles.get(id)).filter((t): t is string => !!t)}
+            <ShareLinkButton
+              actionIds={selectedIds}
+              title={selectedIds.map((id) => actionTitles.get(id)).filter((t): t is string => !!t)}
               className="w-full sm:w-auto"
             />
             <button
-              onClick={handleAnmelden}
+              onClick={handleSignUp}
               className="w-full sm:w-auto shrink-0 rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui text-base px-6 py-3 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
             >
               Jetzt anmelden →

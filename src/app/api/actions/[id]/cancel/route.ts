@@ -3,8 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
-import { absageEmail } from "@/lib/email-templates";
-import { hasAktionAccess } from "@/lib/aktion-teams";
+import { cancellationEmail } from "@/lib/email-templates";
+import { hasActionAccess } from "@/lib/aktion-teams";
 
 // POST: Aktion absagen. Sie bleibt erhalten (Status CANCELLED), alle
 // Angemeldeten bekommen eine Absage-Mail. Endgueltiges Loeschen ohne Mails:
@@ -30,8 +30,8 @@ export async function POST(
     return NextResponse.json({ error: "Aktion nicht gefunden" }, { status: 404 });
   }
 
-  if (!hasAktionAccess(session.user, existing)) {
-    audit("ZUGRIFF_VERWEIGERT", session.user.id, { aktionId: id, route: "POST /api/actions/[id]/cancel" });
+  if (!hasActionAccess(session.user, existing)) {
+    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "POST /api/actions/[id]/cancel" });
     return NextResponse.json({ error: "Kein Zugriff" }, { status: 403 });
   }
 
@@ -42,24 +42,24 @@ export async function POST(
 
   // Send cancellation email to all registrants
   if (existing.signups.length > 0) {
-    const emailData = absageEmail({
-      titel: existing.title,
-      datum: existing.date,
-      startzeit: existing.startTime,
-      endzeit: existing.endTime,
-      adresse: existing.address,
-      ansprechpersonName: existing.contactName,
-      ansprechpersonEmail: existing.contactEmail,
-      ansprechpersonTelefon: existing.contactPhone,
+    const emailData = cancellationEmail({
+      title: existing.title,
+      date: existing.date,
+      startTime: existing.startTime,
+      endTime: existing.endTime,
+      address: existing.address,
+      contactName: existing.contactName,
+      contactEmail: existing.contactEmail,
+      contactPhone: existing.contactPhone,
     });
 
-    for (const anmeldung of existing.signups) {
+    for (const signup of existing.signups) {
       await sendEmail({
-        to: anmeldung.email,
+        to: signup.email,
         subject: emailData.subject,
         html: emailData.html,
-        typ: "CANCELLATION",
-        aktionId: existing.id,
+        type: "CANCELLATION",
+        actionId: existing.id,
       });
     }
   }

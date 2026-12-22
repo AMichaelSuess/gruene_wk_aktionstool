@@ -4,20 +4,28 @@
  * Defaults: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte.
  */
 
-interface WahlkreisConfig {
+/**
+ * Reads an environment variable. Until every instance has switched to the
+ * English names, the German name from before the rename still works.
+ */
+function env(name: string, legacyName: string): string | undefined {
+  return process.env[name] || process.env[legacyName];
+}
+
+interface DistrictConfig {
   number: number;
   name: string;
 }
 
-function parseWahlkreise(): WahlkreisConfig[] {
-  const json = process.env.WAHLKREISE_JSON;
+function parseDistricts(): DistrictConfig[] {
+  const json = env("DISTRICTS_JSON", "WAHLKREISE_JSON");
   if (json) {
     try {
       // The configured JSON names the number "nummer" (still accepted) or "number"
-      const parsed = JSON.parse(json) as { number?: number; nummer?: number; name: string }[];
-      return parsed.map(({ number, nummer, name }) => ({ number: (number ?? nummer) as number, name }));
+      const parsed = JSON.parse(json) as { number?: number; "nummer"?: number; name: string }[];
+      return parsed.map(({ number, "nummer": legacyNumber, name }) => ({ number: (number ?? legacyNumber) as number, name }));
     } catch {
-      console.error("WAHLKREISE_JSON ist kein gültiges JSON, verwende Defaults");
+      console.error("DISTRICTS_JSON ist kein gültiges JSON, verwende Defaults");
     }
   }
   return [
@@ -52,7 +60,7 @@ export const districtConfig = {
   // Kontakt
   contactEmail: process.env.CONTACT_EMAIL || "info@gruene-mitte.de",
   websiteUrl: process.env.WEBSITE_URL || "www.gruene-mitte.de",
-  impressumUrl: process.env.IMPRESSUM_URL || "https://gruene-mitte.de/impressum",
+  imprintUrl: env("IMPRINT_URL", "IMPRESSUM_URL") || "https://gruene-mitte.de/impressum",
 
   // Adresse
   addressStreet: process.env.ADDRESS_STREET || "Tegeler Straße 31",
@@ -63,23 +71,23 @@ export const districtConfig = {
   geocodingCity: process.env.GEOCODING_CITY || process.env.ADDRESS_CITY || "Berlin",
 
   // Datenschutzbeauftragte*r
-  dsbName: process.env.DSB_NAME || "SCO-CON:SULT",
-  dsbStreet: process.env.DSB_STREET || "Hauptstraße 27",
-  dsbPostalCode: process.env.DSB_POSTAL_CODE || "53604",
-  dsbCity: process.env.DSB_CITY || "Bad Honnef",
+  dpoName: env("DPO_NAME", "DSB_NAME") || "SCO-CON:SULT",
+  dpoStreet: env("DPO_STREET", "DSB_STREET") || "Hauptstraße 27",
+  dpoPostalCode: env("DPO_POSTAL_CODE", "DSB_POSTAL_CODE") || "53604",
+  dpoCity: env("DPO_CITY", "DSB_CITY") || "Bad Honnef",
   // Mit Kontaktformular sind E-Mail und Telefon optional – dann ohne Berlin-Fallback
-  dsbEmail: process.env.DSB_EMAIL || (process.env.DSB_CONTACT_URL ? "" : "datenschutz@gruene-berlin.de"),
-  dsbPhone: process.env.DSB_PHONE || (process.env.DSB_CONTACT_URL ? "" : "02224/988290"),
-  dsbContactUrl: process.env.DSB_CONTACT_URL || "",
+  dpoEmail: env("DPO_EMAIL", "DSB_EMAIL") || (env("DPO_CONTACT_URL", "DSB_CONTACT_URL") ? "" : "datenschutz@gruene-berlin.de"),
+  dpoPhone: env("DPO_PHONE", "DSB_PHONE") || (env("DPO_CONTACT_URL", "DSB_CONTACT_URL") ? "" : "02224/988290"),
+  dpoContactUrl: env("DPO_CONTACT_URL", "DSB_CONTACT_URL") || "",
 
   // Aufsichtsbehörde
-  aufsichtName: process.env.AUFSICHT_NAME || "Berliner Beauftragte für Datenschutz und Informationsfreiheit",
-  aufsichtStreet: process.env.AUFSICHT_STREET || "Alt-Moabit 59–61",
-  aufsichtPostalCode: process.env.AUFSICHT_POSTAL_CODE || "10555",
-  aufsichtCity: process.env.AUFSICHT_CITY || "Berlin",
-  aufsichtPhone: process.env.AUFSICHT_PHONE || "030 / 138 89-0",
-  aufsichtEmail: process.env.AUFSICHT_EMAIL || "mailbox@datenschutz-berlin.de",
-  aufsichtUrl: process.env.AUFSICHT_URL || "https://www.datenschutz-berlin.de",
+  supervisoryAuthorityName: env("SUPERVISORY_AUTHORITY_NAME", "AUFSICHT_NAME") || "Berliner Beauftragte für Datenschutz und Informationsfreiheit",
+  supervisoryAuthorityStreet: env("SUPERVISORY_AUTHORITY_STREET", "AUFSICHT_STREET") || "Alt-Moabit 59–61",
+  supervisoryAuthorityPostalCode: env("SUPERVISORY_AUTHORITY_POSTAL_CODE", "AUFSICHT_POSTAL_CODE") || "10555",
+  supervisoryAuthorityCity: env("SUPERVISORY_AUTHORITY_CITY", "AUFSICHT_CITY") || "Berlin",
+  supervisoryAuthorityPhone: env("SUPERVISORY_AUTHORITY_PHONE", "AUFSICHT_PHONE") || "030 / 138 89-0",
+  supervisoryAuthorityEmail: env("SUPERVISORY_AUTHORITY_EMAIL", "AUFSICHT_EMAIL") || "mailbox@datenschutz-berlin.de",
+  supervisoryAuthorityUrl: env("SUPERVISORY_AUTHORITY_URL", "AUFSICHT_URL") || "https://www.datenschutz-berlin.de",
 
   // Auftragsverarbeiter
   hostingProvider: process.env.HOSTING_PROVIDER || "Hetzner Online GmbH",
@@ -98,13 +106,13 @@ export const districtConfig = {
     process.env.MAP_TILE_PROVIDER_PRIVACY_URL || "https://www.fossgis.de/datenschutzerklärung/",
 
   // Sonstiges
-  datenschutzStand: process.env.DATENSCHUTZ_STAND || "März 2026",
+  privacyPolicyDate: env("PRIVACY_POLICY_DATE", "DATENSCHUTZ_STAND") || "März 2026",
   accountDeletionDate: process.env.ACCOUNT_DELETION_DATE || "31. Oktober 2026",
 
   // Wahlkreise
-  wahlkreise: parseWahlkreise(),
+  districts: parseDistricts(),
 };
 
-export function getWahlkreisCount(): number {
-  return districtConfig.wahlkreise.length;
+export function getDistrictCount(): number {
+  return districtConfig.districts.length;
 }

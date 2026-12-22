@@ -10,17 +10,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import {
-  ALLE_WAHLKREISE_LABEL,
-  ALLE_WAHLKREISE_WERT,
-  alleWahlkreiseLabel,
-  formatWahlkreis,
-  formatWahlkreisMitLabel,
-  istAlleWahlkreise,
-  parseWahlkreisLabels,
-  wahlkreisIdFuerApi,
-  wahlkreisOptionen,
+  ALL_DISTRICTS_LABEL,
+  ALL_DISTRICTS_VALUE,
+  allDistrictsLabel,
+  formatDistrict,
+  formatDistrictWithLabel,
+  isAllDistricts,
+  parseDistrictLabels,
+  districtIdForApi,
+  districtOptions,
 } from "@/lib/wahlkreis-label";
-import { aktionSchema, excelRowSchema } from "@/lib/validators";
+import { actionSchema, excelRowSchema } from "@/lib/validators";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -51,52 +51,52 @@ beforeEach(() => {
 
 describe("Bezeichnung", () => {
   it("leitet sich aus der Mehrzahl ab", () => {
-    expect(alleWahlkreiseLabel(parseWahlkreisLabels(undefined, undefined, undefined))).toBe("Alle Wahlkreise");
-    expect(alleWahlkreiseLabel(parseWahlkreisLabels("Stadtbezirk", undefined, undefined))).toBe("Alle Stadtbezirke");
-    expect(alleWahlkreiseLabel(parseWahlkreisLabels("Ortsteil", "Ortsteile", undefined))).toBe("Alle Ortsteile");
+    expect(allDistrictsLabel(parseDistrictLabels(undefined, undefined, undefined))).toBe("Alle Wahlkreise");
+    expect(allDistrictsLabel(parseDistrictLabels("Stadtbezirk", undefined, undefined))).toBe("Alle Stadtbezirke");
+    expect(allDistrictsLabel(parseDistrictLabels("Ortsteil", "Ortsteile", undefined))).toBe("Alle Ortsteile");
   });
 
   it("ersetzt Wahlkreis und Label, wenn eine Aktion keinen Wahlkreis hat", () => {
-    expect(formatWahlkreis(null)).toBe(ALLE_WAHLKREISE_LABEL);
-    expect(formatWahlkreisMitLabel(null, "Stadtbezirk", false)).toBe(ALLE_WAHLKREISE_LABEL);
+    expect(formatDistrict(null)).toBe(ALL_DISTRICTS_LABEL);
+    expect(formatDistrictWithLabel(null, "Stadtbezirk", false)).toBe(ALL_DISTRICTS_LABEL);
   });
 });
 
 describe("Auswahlfeld im Formular", () => {
   it("bietet die Wahlkreise und als letzte Option alle Wahlkreise an", () => {
-    const optionen = wahlkreisOptionen([{ id: "wk-1", number: 1, name: "Mitte" }]);
-    expect(optionen.at(-1)).toEqual({ value: ALLE_WAHLKREISE_WERT, label: ALLE_WAHLKREISE_LABEL });
+    const optionen = districtOptions([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    expect(optionen.at(-1)).toEqual({ value: ALL_DISTRICTS_VALUE, label: ALL_DISTRICTS_LABEL });
     expect(optionen[0].value).toBe("wk-1");
   });
 
   it("schickt für alle Wahlkreise null an die API, sonst die ID", () => {
-    expect(wahlkreisIdFuerApi(ALLE_WAHLKREISE_WERT)).toBeNull();
-    expect(wahlkreisIdFuerApi("wk-1")).toBe("wk-1");
-    expect(wahlkreisIdFuerApi("")).toBe("");
+    expect(districtIdForApi(ALL_DISTRICTS_VALUE)).toBeNull();
+    expect(districtIdForApi("wk-1")).toBe("wk-1");
+    expect(districtIdForApi("")).toBe("");
   });
 });
 
 describe("aktionSchema: Wahlkreis", () => {
-  const aktion = {
-    titel: "Wahlparty",
-    datum: "2099-05-01",
-    startzeit: "18:00",
-    endzeit: "23:00",
-    adresse: "Markt 1, 04109 Leipzig",
-    kategorie: "OTHER",
-    ansprechpersonName: "Lara",
-    ansprechpersonEmail: "lara@example.org",
-    ansprechpersonTelefon: "0341 123456",
+  const action = {
+    title: "Wahlparty",
+    date: "2099-05-01",
+    startTime: "18:00",
+    endTime: "23:00",
+    address: "Markt 1, 04109 Leipzig",
+    category: "OTHER",
+    contactName: "Lara",
+    contactEmail: "lara@example.org",
+    contactPhone: "0341 123456",
   };
 
   it("akzeptiert null (alle Wahlkreise) und eine ID", () => {
-    expect(aktionSchema.safeParse({ ...aktion, wahlkreisId: null }).success).toBe(true);
-    expect(aktionSchema.safeParse({ ...aktion, wahlkreisId: "wk-1" }).success).toBe(true);
+    expect(actionSchema.safeParse({ ...action, districtId: null }).success).toBe(true);
+    expect(actionSchema.safeParse({ ...action, districtId: "wk-1" }).success).toBe(true);
   });
 
   it("verlangt eine bewusste Auswahl: fehlend oder leer ist ein Fehler", () => {
-    expect(aktionSchema.safeParse(aktion).success).toBe(false);
-    expect(aktionSchema.safeParse({ ...aktion, wahlkreisId: "" }).success).toBe(false);
+    expect(actionSchema.safeParse(action).success).toBe(false);
+    expect(actionSchema.safeParse({ ...action, districtId: "" }).success).toBe(false);
   });
 });
 
@@ -123,29 +123,29 @@ describe("GET /api/actions: Wahlkreis-Filter", () => {
 
 describe("Excel-Import: Spalte Wahlkreis", () => {
   it("erkennt 'alle' und die angezeigte Bezeichnung", () => {
-    expect(istAlleWahlkreise("alle")).toBe(true);
-    expect(istAlleWahlkreise("  Alle ")).toBe(true);
-    expect(istAlleWahlkreise(ALLE_WAHLKREISE_LABEL.toUpperCase())).toBe(true);
-    expect(istAlleWahlkreise("Alle Wahlkreise")).toBe(true);
-    expect(istAlleWahlkreise("Mitte")).toBe(false);
-    expect(istAlleWahlkreise(1)).toBe(false);
-    expect(istAlleWahlkreise(undefined)).toBe(false);
+    expect(isAllDistricts("alle")).toBe(true);
+    expect(isAllDistricts("  Alle ")).toBe(true);
+    expect(isAllDistricts(ALL_DISTRICTS_LABEL.toUpperCase())).toBe(true);
+    expect(isAllDistricts("Alle Wahlkreise")).toBe(true);
+    expect(isAllDistricts("Mitte")).toBe(false);
+    expect(isAllDistricts(1)).toBe(false);
+    expect(isAllDistricts(undefined)).toBe(false);
   });
 
   it("excelRowSchema akzeptiert null, aber keinen fehlenden Wahlkreis", () => {
     const row = {
-      titel: "Wahlparty",
-      datum: "01.05.2099",
-      startzeit: "18:00",
-      endzeit: "23:00",
-      adresse: "Markt 1",
-      kategorie: "OTHER",
-      ansprechpersonName: "Lara",
-      ansprechpersonEmail: "lara@example.org",
-      ansprechpersonTelefon: "0341 123456",
+      title: "Wahlparty",
+      date: "01.05.2099",
+      startTime: "18:00",
+      endTime: "23:00",
+      address: "Markt 1",
+      category: "OTHER",
+      contactName: "Lara",
+      contactEmail: "lara@example.org",
+      contactPhone: "0341 123456",
     };
-    expect(excelRowSchema.safeParse({ ...row, wahlkreis: null }).success).toBe(true);
-    expect(excelRowSchema.safeParse({ ...row, wahlkreis: undefined }).success).toBe(false);
+    expect(excelRowSchema.safeParse({ ...row, district: null }).success).toBe(true);
+    expect(excelRowSchema.safeParse({ ...row, district: undefined }).success).toBe(false);
   });
 
   it("legt eine Zeile mit 'alle' ohne Wahlkreis an", async () => {
@@ -155,20 +155,20 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
     mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.action.findFirst.mockResolvedValue(null);
     mockPrisma.action.create.mockResolvedValue({});
-    const zeile = {
-      titel: "Wahlparty",
-      datum: "01.05.2099",
-      startzeit: "18:00",
-      endzeit: "23:00",
-      adresse: "Markt 1",
-      kategorie: "OTHER",
-      ansprechpersonName: "Lara",
-      ansprechpersonEmail: "lara@example.org",
-      ansprechpersonTelefon: "0341 123456",
+    const row = {
+      title: "Wahlparty",
+      date: "01.05.2099",
+      startTime: "18:00",
+      endTime: "23:00",
+      address: "Markt 1",
+      category: "OTHER",
+      contactName: "Lara",
+      contactEmail: "lara@example.org",
+      contactPhone: "0341 123456",
     };
     parseSpy.mockResolvedValue([
-      { ...zeile, wahlkreis: "alle" },
-      { ...zeile, titel: "Infostand", wahlkreis: 1 },
+      { ...row, district: "alle" },
+      { ...row, title: "Infostand", district: 1 },
     ]);
 
     const form = new FormData();
@@ -179,8 +179,8 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
 
     expect(res.status).toBe(200);
     expect((await jsonOf(res)).created).toBe(2);
-    const angelegt = mockPrisma.action.create.mock.calls.map((c) => c[0].data.districtId);
-    expect(angelegt).toEqual([null, "wk-1"]);
+    const created = mockPrisma.action.create.mock.calls.map((c) => c[0].data.districtId);
+    expect(created).toEqual([null, "wk-1"]);
   });
 });
 
@@ -208,9 +208,9 @@ describe("Statistik: Anmeldungen nach Wahlkreis", () => {
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());
 
-    expect(data.anmeldungenByWahlkreis).toEqual([
-      { wahlkreis: "Mitte", nummer: 1, count: 3 },
-      { wahlkreis: ALLE_WAHLKREISE_LABEL, nummer: null, count: 6 },
+    expect(data.signupsByDistrict).toEqual([
+      { district: "Mitte", number: 1, count: 3 },
+      { district: ALL_DISTRICTS_LABEL, number: null, count: 6 },
     ]);
   });
 
@@ -221,6 +221,6 @@ describe("Statistik: Anmeldungen nach Wahlkreis", () => {
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());
 
-    expect(data.anmeldungenByWahlkreis).toEqual([{ wahlkreis: "Mitte", nummer: 1, count: 3 }]);
+    expect(data.signupsByDistrict).toEqual([{ district: "Mitte", number: 1, count: 3 }]);
   });
 });

@@ -226,7 +226,7 @@ Registrations hold name, email, phone and Signal handle. These are data about po
 
 - **Location**: `src/app/api/cron/daily-summary/route.ts:79-182`; `src/app/api/aktionen/[id]/route.ts:153-183`; `src/app/api/upload/route.ts:195`
 - **Current state**: The summary (names, email addresses, phone numbers, Signal handles of today's registrations and of tomorrow's participants) is sent to `Aktion.ansprechpersonEmail`. That field accepts any address and does not have to belong to a user account. A typo there is a personal-data breach under Art. 33 GDPR. A deliberate change is a way to export data that, unlike `/api/export`, leaves no audit line.
-- **Fix**: In `PUT /api/aktionen/[id]`, when `validated.ansprechpersonEmail !== existing.ansprechpersonEmail`, write `audit("USER_GEAENDERT"…)`, or better a new event `ANSPRECHPERSON_GEAENDERT` with `{ aktionId }` only (no address). Optionally show a hint in the Aktion form when the address does not match a user account ("Diese Adresse erhält täglich die Kontaktdaten aller Angemeldeten.").
+- **Fix**: In `PUT /api/aktionen/[id]`, when `validated.ansprechpersonEmail !== existing.ansprechpersonEmail`, write `audit("USER_UPDATED"…)`, or better a new event `CONTACT_CHANGED` with `{ aktionId }` only (no address). Optionally show a hint in the Aktion form when the address does not match a user account ("Diese Adresse erhält täglich die Kontaktdaten aller Angemeldeten.").
 
 ## 10 · Logging
 
@@ -372,7 +372,7 @@ Compared with `security-assessment-2026-11-18.md` (commit `12fbad8`, 13 findings
 | 2026-11-18/F-7 [LOW] capacity race | per-Aktion `pg_advisory_xact_lock` in a transaction (`0c1ef5a`), `anmeldung-kapazitaet.test.ts` |
 | 2026-11-18/F-8 [LOW] broad `img-src` | `img-src 'self' data: https://*.tile.openstreetmap.org` (`5c301da`) |
 | 2026-11-18/F-9 [LOW] `X-Powered-By` | `poweredByHeader: false` (`5ca7d4c`) |
-| 2026-11-18/F-12 [LOW] failed logins, denials, errors, imports not logged | `LOGIN_FEHLGESCHLAGEN`, `LOGIN_GESPERRT`, `ZUGRIFF_VERWEIGERT`, `AKTIONEN_IMPORTIERT`, `logServerError()` (`43175ef`), `audit-events.test.ts` |
+| 2026-11-18/F-12 [LOW] failed logins, denials, errors, imports not logged | `LOGIN_FAILED`, `LOGIN_LOCKED`, `ACCESS_DENIED`, `ACTIONS_IMPORTED`, `logServerError()` (`43175ef`), `audit-events.test.ts` |
 | 2026-11-18/F-13 [INFO] 16 high in dev tooling (`picomatch`) | No longer reported. The current audit shows a different, production-tree advisory (now F-12) |
 | D-04 recorded only in a test name | Recorded in `CLAUDE.md` → Constraints (`54ae855`) |
 

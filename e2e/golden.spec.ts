@@ -8,10 +8,10 @@
  * audit log entry).
  */
 import { test, db } from "./test";
-import { AKTIONEN, ADMIN, EXPERT, TEAM_MITTE_ID } from "./fixtures";
+import { ACTIONS, ADMIN, EXPERT, TEAM_MITTE_ID } from "./fixtures";
 import { expectGoldenDownload, expectGoldenPage } from "./golden";
 
-const { oeffentlich, abmelden, anmeldungLoeschen, voll } = AKTIONEN;
+const { publicAction, unsubscribeAction, deleteSignup, fullAction } = ACTIONS;
 
 function recordDownloads(downloads: [name: string, path: string][]) {
   for (const [name, path] of downloads) {
@@ -32,19 +32,19 @@ function record(pages: [name: string, path: string | (() => Promise<string>)][])
 test.describe("public", () => {
   record([
     ["public-actions", "/"],
-    ["public-actions-shared", `/?actions=${oeffentlich.id},${voll.id}`],
-    ["public-signup", `/signup?actions=${oeffentlich.id},${abmelden.id}`],
-    ["public-signup-full", `/signup?actions=${voll.id}`],
-    ["public-my-signups", `/my-signups?email=${abmelden.signup.email}`],
-    ["public-unsubscribe", `/unsubscribe?token=${abmelden.signup.cancelToken}`],
+    ["public-actions-shared", `/?actions=${publicAction.id},${fullAction.id}`],
+    ["public-signup", `/signup?actions=${publicAction.id},${unsubscribeAction.id}`],
+    ["public-signup-full", `/signup?actions=${fullAction.id}`],
+    ["public-my-signups", `/my-signups?email=${unsubscribeAction.signup.email}`],
+    ["public-unsubscribe", `/unsubscribe?token=${unsubscribeAction.signup.cancelToken}`],
     ["public-privacy", "/privacy"],
     ["public-imprint", "/imprint"],
     ["public-login", "/login"],
-    ["embed-action", `/embed/actions/${oeffentlich.id}`],
+    ["embed-action", `/embed/actions/${publicAction.id}`],
   ]);
   recordDownloads([
-    ["public-calendar-ics", `/api/actions/${oeffentlich.id}/calendar`],
-    ["public-calendar-google", `/api/actions/${oeffentlich.id}/calendar/google`],
+    ["public-calendar-ics", `/api/actions/${publicAction.id}/calendar`],
+    ["public-calendar-google", `/api/actions/${publicAction.id}/calendar/google`],
   ]);
 });
 
@@ -56,8 +56,8 @@ test.describe("expert", () => {
   test.use({ storageState: "e2e/.auth/expert.json" });
   record([
     ["expert-actions", "/manage/actions"],
-    ["expert-action-edit", `/manage/actions/${oeffentlich.id}`],
-    ["expert-action-signups", `/manage/actions/${anmeldungLoeschen.id}/signups`],
+    ["expert-action-edit", `/manage/actions/${publicAction.id}`],
+    ["expert-action-signups", `/manage/actions/${deleteSignup.id}/signups`],
     ["expert-statistics", "/manage/statistics"],
     ["expert-users", "/manage/users"],
     ["expert-account", "/manage/account"],
@@ -74,10 +74,10 @@ test.describe("admin", () => {
   record([
     ["admin-actions", "/manage/actions"],
     ["admin-action-new", "/manage/actions/new"],
-    ["admin-action-edit", `/manage/actions/${oeffentlich.id}`],
-    ["admin-action-edit-with-signup", `/manage/actions/${abmelden.id}`],
-    ["admin-action-signups", `/manage/actions/${anmeldungLoeschen.id}/signups`],
-    ["admin-action-signups-full", `/manage/actions/${voll.id}/signups`],
+    ["admin-action-edit", `/manage/actions/${publicAction.id}`],
+    ["admin-action-edit-with-signup", `/manage/actions/${unsubscribeAction.id}`],
+    ["admin-action-signups", `/manage/actions/${deleteSignup.id}/signups`],
+    ["admin-action-signups-full", `/manage/actions/${fullAction.id}/signups`],
     ["admin-statistics", "/manage/statistics"],
     ["admin-users", "/manage/users"],
     ["admin-user-new", "/manage/users/new"],
@@ -96,7 +96,7 @@ test.describe("admin", () => {
     ["admin-export-actions-team-txt", `/api/actions/export?format=txt&teamId=${TEAM_MITTE_ID}&activeOnly=true`],
     ["admin-export-signups-xlsx", "/api/signups/export?format=xlsx"],
     ["admin-export-signups-txt", "/api/signups/export?format=txt"],
-    ["admin-export-signups-action-txt", `/api/signups/export?format=txt&actionId=${abmelden.id}`],
+    ["admin-export-signups-action-txt", `/api/signups/export?format=txt&actionId=${unsubscribeAction.id}`],
     ["admin-export-statistics-xlsx", "/api/statistics/export"],
     ["admin-import-template-xlsx", "/api/actions/import-template"],
   ]);

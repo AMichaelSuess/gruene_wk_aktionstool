@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userSchema } from "@/lib/validators";
-import { ANONYM_DOMAIN } from "@/lib/anonym";
+import { ANONYMOUS_DOMAIN } from "@/lib/anonym";
 import bcrypt from "bcryptjs";
 
 // Expert*innen sehen aktive Mitglieder ihrer eigenen Teams (bei jeder Person nur
@@ -13,7 +13,7 @@ async function teamMembers(teamIds: string[]) {
   const members = await prisma.user.findMany({
     where: {
       active: true,
-      NOT: { email: { endsWith: ANONYM_DOMAIN } },
+      NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
     },
     select: {
@@ -34,7 +34,7 @@ async function teamMembers(teamIds: string[]) {
 
 async function allUsers() {
   const users = await prisma.user.findMany({
-    where: { NOT: { email: { endsWith: ANONYM_DOMAIN } } },
+    where: { NOT: { email: { endsWith: ANONYMOUS_DOMAIN } } },
     include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       include: { teams: { include: { team: true } } },
     });
 
-    audit("USER_ERSTELLT", session.user.id, {
+    audit("USER_CREATED", session.user.id, {
       userId: user.id,
       role: user.role,
       teamIds,

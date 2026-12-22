@@ -36,6 +36,11 @@ Nur für den einmaligen Lauf von `npm run db:bootstrap` (bzw. `node dist/bootstr
 
 Alle folgenden Variablen sind **optional** – ohne Angabe gelten die Werte von Berlin-Mitte.
 
+Until December 2026 some of these variables had German names (`WAHLKREISE_JSON`, `NEXT_PUBLIC_WAHLKREIS_LABEL…`,
+`NEXT_PUBLIC_WAHLKREIS_NUMMERN`, `IMPRESSUM_URL`, `DATENSCHUTZ_STAND`, `AUFSICHT_…`, `DSB_…`). The app still reads
+them while the new variable is missing. Existing instances should switch to the new names; the fallback is removed
+afterwards.
+
 ### Organisation
 
 | Variable                      | Beschreibung                                    | Beispiel                                   |
@@ -53,7 +58,7 @@ Alle folgenden Variablen sind **optional** – ohne Angabe gelten die Werte von 
 |-----------------------|---------------------------|-------------------------------------|
 | `CONTACT_EMAIL`       | Kontaktadresse            | `info@gruene-koeln.de`              |
 | `WEBSITE_URL`         | Website des Kreisverbands | `www.gruene-koeln.de`               |
-| `IMPRESSUM_URL`       | Link zum Impressum        | `https://gruene-koeln.de/impressum` |
+| `IMPRINT_URL`       | Link zum Impressum        | `https://gruene-koeln.de/impressum` |
 | `ADDRESS_STREET`      | Straße und Hausnummer     | `Mauritiuswall 1`                   |
 | `ADDRESS_POSTAL_CODE` | Postleitzahl              | `50676`                             |
 | `ADDRESS_CITY`        | Stadt                     | `Köln`                              |
@@ -76,11 +81,11 @@ Wer den Kachelserver wechselt, prüft auch, ob der Abschnitt „Übermittlung in
 
 | Variable                             | Beschreibung | Beispiel |
 |--------------------------------------|--------------|----------|
-| `WAHLKREISE_JSON`                    | JSON-Array mit `{nummer, name}` pro Wahlkreis. Ohne Angabe: die 7 Wahlkreise von Berlin-Mitte. Die Nummern müssen zu den Werten im Excel-Import passen. | `'[{"nummer":1,"name":"Wahlkreis 1"}]'` |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL`        | Bezeichnung der Gebietseinheit in Oberfläche, Meldungen und Excel-Dateien (Einzahl). Default: `Wahlkreis`. Excel-Importe mit der Spalte „Wahlkreis“ funktionieren weiterhin. | `Stadtbezirk` |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL` | Mehrzahl. Default: Einzahl + „e“ | `Stadtbezirke` |
-| `NEXT_PUBLIC_WAHLKREIS_LABEL_SHORT`  | Kurzform für Filter, Aktionskarten und Karten-Popups. Default: `WK`, bei eigener Einzahl diese | `Stadtbezirk` |
-| `NEXT_PUBLIC_WAHLKREIS_NUMMERN`      | `false`, wenn die Gebiete keine Nummern tragen: Die Oberfläche zeigt dann nur Namen, die Nummer bestimmt nur die Reihenfolge | `false` |
+| `DISTRICTS_JSON`                    | JSON-Array mit `{number, name}` pro Wahlkreis (`nummer` statt `number` geht weiterhin). Ohne Angabe: die 7 Wahlkreise von Berlin-Mitte. Die Nummern müssen zu den Werten im Excel-Import passen. | `'[{"number":1,"name":"Wahlkreis 1"}]'` |
+| `NEXT_PUBLIC_DISTRICT_LABEL`        | Bezeichnung der Gebietseinheit in Oberfläche, Meldungen und Excel-Dateien (Einzahl). Default: `Wahlkreis`. Excel-Importe mit der Spalte „Wahlkreis“ funktionieren weiterhin. | `Stadtbezirk` |
+| `NEXT_PUBLIC_DISTRICT_LABEL_PLURAL` | Mehrzahl. Default: Einzahl + „e“ | `Stadtbezirke` |
+| `NEXT_PUBLIC_DISTRICT_LABEL_SHORT`  | Kurzform für Filter, Aktionskarten und Karten-Popups. Default: `WK`, bei eigener Einzahl diese | `Stadtbezirk` |
+| `NEXT_PUBLIC_DISTRICT_NUMBERS`      | `false`, wenn die Gebiete keine Nummern tragen: Die Oberfläche zeigt dann nur Namen, die Nummer bestimmt nur die Reihenfolge | `false` |
 
 ### Erscheinungsbild
 
@@ -94,25 +99,25 @@ Wer den Kachelserver wechselt, prüft auch, ob der Abschnitt „Übermittlung in
 
 | Variable          | Beschreibung                    | Beispiel                 |
 |-------------------|---------------------------------|--------------------------|
-| `DSB_NAME`        | Name bzw. Organisation          | `SCO-CON:SULT`           |
-| `DSB_STREET`      | Straße und Hausnummer           | `Hauptstraße 27`         |
-| `DSB_POSTAL_CODE` | Postleitzahl                    | `53604`                  |
-| `DSB_CITY`        | Stadt                           | `Bad Honnef`             |
-| `DSB_EMAIL`       | E-Mail-Adresse                  | `datenschutz@example.de` |
-| `DSB_PHONE`       | Telefonnummer                   | `02224/988290`           |
-| `DSB_CONTACT_URL` | Kontaktformular statt E-Mail und Telefon; ist es gesetzt, dürfen `DSB_EMAIL` und `DSB_PHONE` fehlen | `https://example.org/datenschutz/kontakt/` |
+| `DPO_NAME`        | Name bzw. Organisation          | `SCO-CON:SULT`           |
+| `DPO_STREET`      | Straße und Hausnummer           | `Hauptstraße 27`         |
+| `DPO_POSTAL_CODE` | Postleitzahl                    | `53604`                  |
+| `DPO_CITY`        | Stadt                           | `Bad Honnef`             |
+| `DPO_EMAIL`       | E-Mail-Adresse                  | `datenschutz@example.de` |
+| `DPO_PHONE`       | Telefonnummer                   | `02224/988290`           |
+| `DPO_CONTACT_URL` | Kontaktformular statt E-Mail und Telefon; ist es gesetzt, dürfen `DPO_EMAIL` und `DPO_PHONE` fehlen | `https://example.org/datenschutz/kontakt/` |
 
 ### Aufsichtsbehörde
 
 | Variable               | Beschreibung          | Beispiel                                        |
 |------------------------|-----------------------|-------------------------------------------------|
-| `AUFSICHT_NAME`        | Name der Behörde      | `LfDI Baden-Württemberg`                        |
-| `AUFSICHT_STREET`      | Straße und Hausnummer | `Lautenschlagerstr. 20`                         |
-| `AUFSICHT_POSTAL_CODE` | Postleitzahl          | `70173`                                         |
-| `AUFSICHT_CITY`        | Stadt                 | `Stuttgart`                                     |
-| `AUFSICHT_PHONE`       | Telefonnummer         | `0711 / 615541-0`                               |
-| `AUFSICHT_EMAIL`       | E-Mail-Adresse        | `poststelle@lfdi.bwl.de`                        |
-| `AUFSICHT_URL`         | Website               | `https://www.baden-wuerttemberg.datenschutz.de` |
+| `SUPERVISORY_AUTHORITY_NAME`        | Name der Behörde      | `LfDI Baden-Württemberg`                        |
+| `SUPERVISORY_AUTHORITY_STREET`      | Straße und Hausnummer | `Lautenschlagerstr. 20`                         |
+| `SUPERVISORY_AUTHORITY_POSTAL_CODE` | Postleitzahl          | `70173`                                         |
+| `SUPERVISORY_AUTHORITY_CITY`        | Stadt                 | `Stuttgart`                                     |
+| `SUPERVISORY_AUTHORITY_PHONE`       | Telefonnummer         | `0711 / 615541-0`                               |
+| `SUPERVISORY_AUTHORITY_EMAIL`       | E-Mail-Adresse        | `poststelle@lfdi.bwl.de`                        |
+| `SUPERVISORY_AUTHORITY_URL`         | Website               | `https://www.baden-wuerttemberg.datenschutz.de` |
 
 ### Auftragsverarbeiter
 
@@ -129,5 +134,5 @@ Wer den Kachelserver wechselt, prüft auch, ob der Abschnitt „Übermittlung in
 
 | Variable                | Beschreibung                           | Beispiel           |
 |-------------------------|----------------------------------------|--------------------|
-| `DATENSCHUTZ_STAND`     | Stand der Datenschutzerklärung         | `März 2026`        |
+| `PRIVACY_POLICY_DATE`     | Stand der Datenschutzerklärung         | `März 2026`        |
 | `ACCOUNT_DELETION_DATE` | Löschfrist für Konten nach dem Wahlkampf | `31. Oktober 2026` |

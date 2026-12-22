@@ -18,10 +18,10 @@ const mockPrisma = {
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
-  anmeldebestaetigungEmail: vi.fn(() => ({ subject: "", html: "" })),
+  signupConfirmationEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
-const AKTION = {
+const ACTION = {
   title: "Infotisch",
   date: new Date("2099-12-01"),
   startTime: "10:00",
@@ -35,17 +35,17 @@ const AKTION = {
   _count: { signups: 0 },
 } satisfies MockRow<"action">;
 
-function signup(aktionIds: string[], ip: string) {
+function signup(actionIds: string[], ip: string) {
   return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
     body: JSON.stringify({
-      aktionIds,
-      vorname: "Max",
-      nachname: "Muster",
+      actionIds,
+      firstName: "Max",
+      lastName: "Muster",
       email: "ziel@example.org",
-      telefon: "030123456",
-      datenschutz: true,
+      phone: "030123456",
+      privacy: true,
     }),
   });
 }
@@ -56,7 +56,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
   mockPrisma.action.findUnique.mockImplementation(({ where }) =>
-    Promise.resolve({ id: where.id, ...AKTION })
+    Promise.resolve({ id: where.id, ...ACTION })
   );
 });
 
@@ -65,14 +65,14 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.signup.create.mockResolvedValueOnce({});
-    const neu = await POST(signup(["aktion-1"], "10.0.0.1"));
+    const fresh = await POST(signup(["aktion-1"], "10.0.0.1"));
 
     mockPrisma.signup.create.mockRejectedValueOnce(uniqueError());
     mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
-    const doppelt = await POST(signup(["aktion-1"], "10.0.0.2"));
+    const duplicate = await POST(signup(["aktion-1"], "10.0.0.2"));
 
-    expect(doppelt.status).toBe(neu.status);
-    expect(await jsonOf(doppelt)).toEqual(await jsonOf(neu));
+    expect(duplicate.status).toBe(fresh.status);
+    expect(await jsonOf(duplicate)).toEqual(await jsonOf(fresh));
   });
 
   it("Nur doppelte Anmeldungen → keine E-Mail", async () => {
@@ -89,7 +89,7 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
   it("Neue + bestehende Anmeldung → eine E-Mail mit beiden Aktionen und dem bestehenden Abmelde-Token", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
-    const { anmeldebestaetigungEmail } = await import("@/lib/email-templates");
+    const { signupConfirmationEmail } = await import("@/lib/email-templates");
 
     mockPrisma.signup.create
       .mockResolvedValueOnce({})
@@ -100,12 +100,12 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     const body = await jsonOf(res);
 
     expect(body.results).toEqual([
-      { aktionId: "aktion-neu", success: true },
-      { aktionId: "aktion-alt", success: true },
+      { actionId: "aktion-neu", success: true },
+      { actionId: "aktion-alt", success: true },
     ]);
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    const [, , aktionen, tokens] = vi.mocked(anmeldebestaetigungEmail).mock.calls[0];
-    expect(aktionen).toHaveLength(2);
+    const [, , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
+    expect(actions).toHaveLength(2);
     expect(tokens?.[1]).toBe("alt");
   });
 

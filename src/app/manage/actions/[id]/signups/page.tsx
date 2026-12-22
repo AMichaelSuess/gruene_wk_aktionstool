@@ -8,36 +8,36 @@ import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ActionDetail, type ActionSignup, type PublicActionDetail } from "@/lib/api";
 
-type Anmeldung = ActionSignup;
-type Aktion = ActionDetail | PublicActionDetail;
+type Signup = ActionSignup;
+type Action = ActionDetail | PublicActionDetail;
 
-export default function AnmeldungenPage({ params }: { params: Promise<{ id: string }> }) {
+export default function SignupsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const [anmeldungen, setAnmeldungen] = useState<Anmeldung[]>([]);
-  const [aktion, setAktion] = useState<Aktion | null>(null);
+  const [signups, setSignups] = useState<Signup[]>([]);
+  const [action, setAction] = useState<Action | null>(null);
   const [loading, setLoading] = useState(true);
-  const [deleteTarget, setDeleteTarget] = useState<Anmeldung | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Signup | null>(null);
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/actions/${id}/signups`).then((r) => readJson<Anmeldung[]>(r)),
-      fetch(`/api/actions/${id}`).then((r) => readJson<Aktion>(r)),
-    ]).then(([anm, akt]) => {
-      setAnmeldungen(anm);
-      setAktion(akt);
+      fetch(`/api/actions/${id}/signups`).then((r) => readJson<Signup[]>(r)),
+      fetch(`/api/actions/${id}`).then((r) => readJson<Action>(r)),
+    ]).then(([sig, act]) => {
+      setSignups(sig);
+      setAction(act);
       setLoading(false);
     });
   }, [id]);
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const anmeldungId = deleteTarget.id;
+    const signupId = deleteTarget.id;
     setDeleteTarget(null);
-    const res = await fetch(`/api/actions/${id}/signups/${anmeldungId}`, {
+    const res = await fetch(`/api/actions/${id}/signups/${signupId}`, {
       method: "DELETE",
     });
     if (res.ok) {
-      setAnmeldungen((prev) => prev.filter((a) => a.id !== anmeldungId));
+      setSignups((prev) => prev.filter((a) => a.id !== signupId));
       toast.success("Die Anmeldung wurde gelöscht.");
     } else {
       toast.error("Die Anmeldung konnte nicht gelöscht werden.");
@@ -56,7 +56,7 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
     <div>
       <PageHeader
         title="Anmeldungen"
-        description={aktion?.title}
+        description={action?.title}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => downloadExport("xlsx")}>
@@ -69,18 +69,18 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
         }
       />
 
-      {anmeldungen.length === 0 ? (
+      {signups.length === 0 ? (
         <Card>
           <p className="text-gray-500 text-center py-8">Noch keine Anmeldungen.</p>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>{anmeldungen.length} Anmeldung{anmeldungen.length !== 1 ? "en" : ""}</CardTitle>
+            <CardTitle>{signups.length} Anmeldung{signups.length !== 1 ? "en" : ""}</CardTitle>
           </CardHeader>
           {/* Mobile: stacked cards */}
           <div className="block md:hidden divide-y divide-gray-100">
-            {anmeldungen.map((a) => (
+            {signups.map((a) => (
               <div key={a.id} className="py-3">
                 <div className="font-medium">{a.firstName} {a.lastName}</div>
                 <div className="text-sm text-gray-600 break-all">{a.email}</div>
@@ -105,7 +105,7 @@ export default function AnmeldungenPage({ params }: { params: Promise<{ id: stri
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {anmeldungen.map((a) => (
+                {signups.map((a) => (
                   <tr key={a.id} className="hover:bg-gray-50">
                     <td className="py-2 font-medium">
                       {a.firstName} {a.lastName}

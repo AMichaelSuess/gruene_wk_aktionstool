@@ -8,60 +8,60 @@ import { readJson, type ErrorBody, type SignupResult } from "@/lib/api";
 
 // Shown on every success screen. The signup response deliberately does not say
 // whether someone was already registered (otherwise anyone could look that up).
-export const BEREITS_ANGEMELDET_HINWEIS =
+export const ALREADY_SIGNED_UP_NOTICE =
   "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen.";
 
 /** Result for one action, as POST /api/signups returns it */
-export interface AnmeldeErgebnis {
-  aktionId: string;
+export interface SignupOutcome {
+  actionId: string;
   success?: boolean;
   error?: string;
 }
 
 /** Why a signup for an action failed, in words for the volunteer */
-export function fehlerText(error: string | undefined): string {
+export function errorText(error: string | undefined): string {
   if (error === "Aktion ist bereits voll") return "Alle Plätze sind schon vergeben.";
   if (error === "Aktion nicht verfügbar") return "Die Aktion wurde abgesagt oder hat schon begonnen.";
   return "Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.";
 }
 
-interface AnmeldeFormularProps {
+interface SignupFormProps {
   selectedIds: string[];
   /** Called once the request went through, with one result per action */
-  onSuccess: (ergebnisse: AnmeldeErgebnis[]) => void;
+  onSuccess: (results: SignupOutcome[]) => void;
 }
 
-export default function AnmeldeFormular({
+export default function SignupForm({
   selectedIds,
   onSuccess,
-}: AnmeldeFormularProps) {
+}: SignupFormProps) {
   const [form, setForm] = useState({
-    vorname: "",
-    nachname: "",
+    firstName: "",
+    lastName: "",
     email: "",
-    telefon: "",
+    phone: "",
     signalName: "",
-    datenschutz: false,
+    privacy: false,
     honeypot: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [vornameError, setVornameError] = useState("");
-  const [nachnameError, setNachnameError] = useState("");
+  const [firstNameError, setFirstNameError] = useState("");
+  const [lastNameError, setLastNameError] = useState("");
   const [emailError, setEmailError] = useState("");
   const [contactError, setContactError] = useState("");
   const [signalError, setSignalError] = useState("");
-  const [datenschutzError, setDatenschutzError] = useState("");
+  const [privacyError, setPrivacyError] = useState("");
 
-  const TELEFON_REGEX = /^[\d\s+\-()\/]{6,20}$/;
+  const PHONE_REGEX = /^[\d\s+\-()\/]{6,20}$/;
 
-  function updateForm(field: string, value: string | boolean) {
+  function updateForm(field: keyof typeof form, value: string | boolean) {
     setForm({ ...form, [field]: value });
-    if (field === "vorname") setVornameError("");
-    if (field === "nachname") setNachnameError("");
+    if (field === "firstName") setFirstNameError("");
+    if (field === "lastName") setLastNameError("");
     if (field === "email") setEmailError("");
-    if (field === "datenschutz") setDatenschutzError("");
-    if (field === "telefon" || field === "signalName") {
+    if (field === "privacy") setPrivacyError("");
+    if (field === "phone" || field === "signalName") {
       setContactError("");
     }
     if (field === "signalName") {
@@ -73,39 +73,39 @@ export default function AnmeldeFormular({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setVornameError("");
-    setNachnameError("");
+    setFirstNameError("");
+    setLastNameError("");
     setEmailError("");
     setContactError("");
     setSignalError("");
-    setDatenschutzError("");
+    setPrivacyError("");
 
     let hasError = false;
 
-    if (!form.vorname || form.vorname.trim().length < 2) {
-      setVornameError("Vorname muss mindestens 2 Zeichen lang sein");
+    if (!form.firstName || form.firstName.trim().length < 2) {
+      setFirstNameError("Vorname muss mindestens 2 Zeichen lang sein");
       hasError = true;
     }
-    if (!form.nachname || form.nachname.trim().length < 2) {
-      setNachnameError("Nachname muss mindestens 2 Zeichen lang sein");
+    if (!form.lastName || form.lastName.trim().length < 2) {
+      setLastNameError("Nachname muss mindestens 2 Zeichen lang sein");
       hasError = true;
     }
     if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
       setEmailError("Bitte gib eine gültige E-Mail-Adresse ein");
       hasError = true;
     }
-    if (!form.telefon && !form.signalName) {
+    if (!form.phone && !form.signalName) {
       setContactError("Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an");
       hasError = true;
-    } else if (form.telefon && !TELEFON_REGEX.test(form.telefon)) {
+    } else if (form.phone && !PHONE_REGEX.test(form.phone)) {
       setContactError("Bitte gib eine gültige Telefonnummer ein");
       hasError = true;
     } else if (form.signalName && !/^[a-zA-Z0-9_]{2,32}\.\d+$/.test(form.signalName)) {
       setSignalError("Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)");
       hasError = true;
     }
-    if (!form.datenschutz) {
-      setDatenschutzError("Du musst der Datenschutzerklärung zustimmen");
+    if (!form.privacy) {
+      setPrivacyError("Du musst der Datenschutzerklärung zustimmen");
       hasError = true;
     }
 
@@ -118,13 +118,13 @@ export default function AnmeldeFormular({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          aktionIds: selectedIds,
-          vorname: form.vorname,
-          nachname: form.nachname,
+          actionIds: selectedIds,
+          firstName: form.firstName,
+          lastName: form.lastName,
           email: form.email,
-          telefon: form.telefon || null,
+          phone: form.phone || null,
           signalName: form.signalName || null,
-          datenschutz: form.datenschutz,
+          privacy: form.privacy,
           honeypot: form.honeypot,
         }),
       });
@@ -132,9 +132,9 @@ export default function AnmeldeFormular({
       if (res.ok) {
         const data = await readJson<SignupResult>(res);
         // Without results (bot trap answer) every selected action counts as done
-        const ergebnisse: AnmeldeErgebnis[] =
-          "results" in data ? data.results : selectedIds.map((aktionId) => ({ aktionId, success: true }));
-        onSuccess(ergebnisse);
+        const results: SignupOutcome[] =
+          "results" in data ? data.results : selectedIds.map((actionId) => ({ actionId, success: true }));
+        onSuccess(results);
       } else {
         const data = await readJson<ErrorBody>(res);
         setError(data.error || "Fehler bei der Anmeldung");
@@ -166,18 +166,18 @@ export default function AnmeldeFormular({
             <Input
               label="Vorname"
               hint="Pflichtfeld"
-              value={form.vorname}
-              onChange={(e) => updateForm("vorname", e.target.value)}
-              error={vornameError}
+              value={form.firstName}
+              onChange={(e) => updateForm("firstName", e.target.value)}
+              error={firstNameError}
             />
           </div>
           <div>
             <Input
               label="Nachname"
               hint="Pflichtfeld"
-              value={form.nachname}
-              onChange={(e) => updateForm("nachname", e.target.value)}
-              error={nachnameError}
+              value={form.lastName}
+              onChange={(e) => updateForm("lastName", e.target.value)}
+              error={lastNameError}
             />
           </div>
         </div>
@@ -205,8 +205,8 @@ export default function AnmeldeFormular({
               label="Telefonnummer"
               hint="Alternativ Signal-Nutzername"
               type="tel"
-              value={form.telefon}
-              onChange={(e) => updateForm("telefon", e.target.value)}
+              value={form.phone}
+              onChange={(e) => updateForm("phone", e.target.value)}
               error={contactError}
             />
           </div>
@@ -229,17 +229,17 @@ export default function AnmeldeFormular({
             <input
               type="checkbox"
               id="datenschutz-page"
-              checked={form.datenschutz}
-              onChange={(e) => updateForm("datenschutz", e.target.checked)}
+              checked={form.privacy}
+              onChange={(e) => updateForm("privacy", e.target.checked)}
               className="sr-only"
             />
             <label
               htmlFor="datenschutz-page"
               className={`w-5 h-5 border-ui border-line-strong flex items-center justify-center cursor-pointer transition-colors ${
-                form.datenschutz ? "bg-primary" : "bg-white"
+                form.privacy ? "bg-primary" : "bg-white"
               }`}
             >
-              {form.datenschutz && (
+              {form.privacy && (
                 <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                   <path strokeLinecap="square" strokeLinejoin="miter" d="M5 13l4 4L19 7" />
                 </svg>
@@ -259,7 +259,7 @@ export default function AnmeldeFormular({
               </Link>
             </label>
             <p className="text-xs text-gray-400 mt-0.5">Pflichtfeld</p>
-            {datenschutzError && <p className="mt-1 text-sm font-bold text-danger">{datenschutzError}</p>}
+            {privacyError && <p className="mt-1 text-sm font-bold text-danger">{privacyError}</p>}
           </div>
         </div>
 

@@ -6,36 +6,36 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { WAHLKREIS_LABEL, formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
 import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const [wahlkreise, setWahlkreise] = useState<District[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [form, setForm] = useState({
     name: "",
-    wahlkreisId: "",
+    districtId: "",
   });
 
   useEffect(() => {
     Promise.all([
       fetch("/api/teams").then((r) => readJson<AdminTeam[]>(r)),
       fetch("/api/districts").then((r) => readJson<District[]>(r)),
-    ]).then(([teams, wk]) => {
+    ]).then(([teams, dist]) => {
       const team = teams.find((t) => t.id === id);
       if (team) {
         setForm({
           name: team.name,
-          wahlkreisId: team.district?.id ?? "",
+          districtId: team.district?.id ?? "",
         });
       }
-      setWahlkreise(wk);
+      setDistricts(dist);
       setFetchLoading(false);
     });
   }, [id]);
@@ -48,7 +48,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
     const res = await fetch(`/api/teams/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, wahlkreisId: form.wahlkreisId || null }),
+      body: JSON.stringify({ name: form.name, districtId: form.districtId || null }),
     });
 
     if (res.ok) {
@@ -83,10 +83,10 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
             minLength={2}
           />
           <Select
-            label={`${WAHLKREIS_LABEL} (optional)`}
-            value={form.wahlkreisId}
-            onChange={(e) => setForm({ ...form, wahlkreisId: e.target.value })}
-            options={wahlkreise.map((w) => ({ value: w.id, label: formatWahlkreisMitLabel(w, WAHLKREIS_LABEL) }))}
+            label={`${DISTRICT_LABEL} (optional)`}
+            value={form.districtId}
+            onChange={(e) => setForm({ ...form, districtId: e.target.value })}
+            options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(w, DISTRICT_LABEL) }))}
             placeholder="– Bezirksweit –"
           />
 

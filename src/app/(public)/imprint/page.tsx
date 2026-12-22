@@ -1,6 +1,6 @@
 import { districtConfig } from "@/lib/district-config";
 
-export default function ImpressumPage() {
+export default function ImprintPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-8">

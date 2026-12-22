@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { WAHLKREIS_LABEL, WAHLKREIS_NUMMERN_ANZEIGEN } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
 import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
-export default function EditWahlkreisPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditDistrictPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -18,7 +18,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
 
   const [form, setForm] = useState({
     name: "",
-    nummer: "",
+    number: "",
   });
   const [counts, setCounts] = useState({ teams: 0, actions: 0 });
 
@@ -26,10 +26,10 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
     fetch("/api/districts")
       .then((r) => readJson<AdminDistrict[]>(r))
       .then((data) => {
-        const wk = data.find((w) => w.id === id);
-        if (wk) {
-          setForm({ name: wk.name, nummer: String(wk.number) });
-          setCounts(wk._count);
+        const dist = data.find((w) => w.id === id);
+        if (dist) {
+          setForm({ name: dist.name, number: String(dist.number) });
+          setCounts(dist._count);
         }
         setFetchLoading(false);
       });
@@ -40,8 +40,8 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
     setLoading(true);
     setError("");
 
-    const nummerInt = parseInt(form.nummer, 10);
-    if (isNaN(nummerInt) || nummerInt < 1) {
+    const numberInt = parseInt(form.number, 10);
+    if (isNaN(numberInt) || numberInt < 1) {
       setError("Nummer muss eine positive ganze Zahl sein");
       setLoading(false);
       return;
@@ -50,7 +50,7 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
     const res = await fetch(`/api/districts/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.name, nummer: nummerInt }),
+      body: JSON.stringify({ name: form.name, number: numberInt }),
     });
 
     if (res.ok) {
@@ -64,25 +64,25 @@ export default function EditWahlkreisPage({ params }: { params: Promise<{ id: st
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">Lade {WAHLKREIS_LABEL}...</div>;
+    return <div className="text-gray-500">Lade {DISTRICT_LABEL}...</div>;
   }
 
   return (
     <div className="max-w-xl">
-      <PageHeader title={`${WAHLKREIS_LABEL} bearbeiten`} />
+      <PageHeader title={`${DISTRICT_LABEL} bearbeiten`} />
 
       <Card>
         <CardHeader>
-          <CardTitle>{WAHLKREIS_LABEL}-Daten ändern</CardTitle>
+          <CardTitle>{DISTRICT_LABEL}-Daten ändern</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             // Ohne sichtbare Nummern bestimmt sie nur die Reihenfolge in Filter und Listen
-            label={WAHLKREIS_NUMMERN_ANZEIGEN ? "Nummer" : "Position in der Reihenfolge"}
+            label={SHOW_DISTRICT_NUMBERS ? "Nummer" : "Position in der Reihenfolge"}
             type="number"
-            value={form.nummer}
-            onChange={(e) => setForm({ ...form, nummer: e.target.value })}
+            value={form.number}
+            onChange={(e) => setForm({ ...form, number: e.target.value })}
             required
             min={1}
           />
