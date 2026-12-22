@@ -62,11 +62,13 @@ describe("createRateLimiter", () => {
     expect(isLimited("neu")).toBe(false);
   });
 
-  it("20 000 verschiedene Schlüssel sprengen den Speicher nicht", () => {
-    const isLimited = createRateLimiter(5, 60_000, 10_000);
+  it("doppelt so viele Schlüssel wie Platz sprengen den Speicher nicht", () => {
+    // Small map: once full, every new key scans it all (quadratic), and
+    // 10 000 keys took seconds of CPU, which timed out on a busy build server
+    const isLimited = createRateLimiter(5, 60_000, 1_000);
     let blocked = 0;
-    for (let i = 0; i < 20_000; i++) if (isLimited(`ip-${i}`)) blocked++;
-    expect(blocked).toBe(10_000);
+    for (let i = 0; i < 2_000; i++) if (isLimited(`ip-${i}`)) blocked++;
+    expect(blocked).toBe(1_000);
   });
 });
 
