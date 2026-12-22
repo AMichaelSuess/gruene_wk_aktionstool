@@ -1,0 +1,52 @@
+[
+  {
+    "titel": "Infostand am Leopoldplatz",
+    "beschreibung": "Flyer und Gespräche",
+    "datum": "06.03.2027",
+    "startzeit": "10:00",
+    "endzeit": "13:00",
+    "adresse": "Leopoldplatz, 13353 Berlin",
+    "wahlkreis": 5,
+    "kategorie": "INFOSTAND",
+    "ansprechpersonName": "Erna Kontakt",
+    "ansprechpersonEmail": "erna@example.org",
+    "ansprechpersonTelefon": "030 1234567",
+    "maxTeilnehmer": 8,
+    "teams": [
+      "Team Mitte",
+      "Bezirksteam BVV"
+    ]
+  },
+  {
+    "titel": "Haustür Wedding",
+    "beschreibung": "Bitte pünktlich sein",
+    "datum": "07.03.2027",
+    "startzeit": "17:30",
+    "endzeit": "19:00",
+    "adresse": "Badstraße 1",
+    "wahlkreis": 2,
+    "kategorie": "HAUSTUER",
+    "ansprechpersonName": "Kai Kontakt",
+    "ansprechpersonEmail": "kai@example.org",
+    "ansprechpersonTelefon": "+49 170 7654321",
+    "maxTeilnehmer": null,
+    "teams": [
+      "Team Mitte",
+      "Bezirksteam BVV"
+    ]
+  },
+  {
+    "titel": "Grillfest",
+    "beschreibung": "",
+    "datum": "2027-03-08",
+    "startzeit": "18:00",
+    "endzeit": "22:00",
+    "adresse": "Volkspark Rehberge",
+    "wahlkreis": "Alle",
+    "kategorie": "Grillfest",
+    "ansprechpersonName": "Ute Probe",
+    "ansprechpersonEmail": "ute@example.org",
+    "ansprechpersonTelefon": "030 999",
+    "maxTeilnehmer": null
+  }
+]
