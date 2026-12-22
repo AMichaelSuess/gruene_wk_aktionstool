@@ -5,8 +5,15 @@ import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createAktionenExcel, createAktionenTxt } from "@/lib/excel";
 import { isKategorieValue, kategorieLabel } from "@/lib/kategorien";
-import { format, startOfDay, endOfDay, addDays, subDays, startOfWeek, endOfWeek, max } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { startOfDay } from "date-fns/startOfDay";
+import { endOfDay } from "date-fns/endOfDay";
+import { addDays } from "date-fns/addDays";
+import { subDays } from "date-fns/subDays";
+import { startOfWeek } from "date-fns/startOfWeek";
+import { endOfWeek } from "date-fns/endOfWeek";
+import { max } from "date-fns/max";
+import { de } from "date-fns/locale/de";
 import { TEAMS_INCLUDE, expertAktionWhere } from "@/lib/aktion-teams";
 import { formatWahlkreis } from "@/lib/wahlkreis-label";
 

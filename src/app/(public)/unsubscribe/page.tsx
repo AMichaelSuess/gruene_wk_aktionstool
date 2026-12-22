@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
 import { readJson, type SignupLookup } from "@/lib/api";
 
 type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";

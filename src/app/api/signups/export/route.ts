@@ -4,8 +4,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createAnmeldungenExcel, createAnmeldungenTxt } from "@/lib/excel";
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
 import { expertAktionWhere } from "@/lib/aktion-teams";
 
 export async function GET(req: NextRequest) {

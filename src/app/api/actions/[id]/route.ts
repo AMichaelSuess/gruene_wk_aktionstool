@@ -10,8 +10,8 @@ import { geocodeAddress } from "@/lib/geocoding";
 import { sendEmail } from "@/lib/email";
 import { audit, logServerError } from "@/lib/audit";
 import { aenderungsEmail } from "@/lib/email-templates";
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
 import {
   TEAMS_INCLUDE,
   EIGENES_TEAM_BEHALTEN_FEHLER,

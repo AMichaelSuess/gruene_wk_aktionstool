@@ -1,5 +1,5 @@
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
 import { districtConfig } from "@/lib/district-config";
 import { theme } from "@/lib/theme";
 

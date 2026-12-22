@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db";
 import { ALLE_WAHLKREISE_LABEL } from "@/lib/wahlkreis-label";
 import { audit } from "@/lib/audit";
 import { createAuswertungExcel } from "@/lib/excel";
-import { getISOWeek, getISOWeekYear } from "date-fns";
+import { getISOWeek } from "date-fns/getISOWeek";
+import { getISOWeekYear } from "date-fns/getISOWeekYear";
 
 export async function GET() {
   const session = await auth();

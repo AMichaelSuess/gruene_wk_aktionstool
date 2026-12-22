@@ -13,6 +13,17 @@ const eslintConfig = defineConfig([
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },
       ],
+      // The barrels load every function and all ~100 locales (~1.7 s per
+      // test file under Vitest), which timed out tests on a busy machine
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "date-fns", message: 'Import each function from its subpath, e.g. "date-fns/format".' },
+            { name: "date-fns/locale", message: 'Import the locale from its subpath: "date-fns/locale/de".' },
+          ],
+        },
+      ],
     },
   },
   {

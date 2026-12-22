@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ALLE_WAHLKREISE_LABEL } from "@/lib/wahlkreis-label";
-import { getISOWeek, getISOWeekYear } from "date-fns";
+import { getISOWeek } from "date-fns/getISOWeek";
+import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
 import { expertAktionWhere } from "@/lib/aktion-teams";
 

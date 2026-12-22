@@ -1,7 +1,7 @@
 "use client";
 
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
+import { format } from "date-fns/format";
+import { de } from "date-fns/locale/de";
 import Badge from "@/components/ui/Badge";
 import { kategorieLabel } from "@/lib/kategorien";
 import { formatWahlkreisMitLabel } from "@/lib/wahlkreis-label";
