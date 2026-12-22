@@ -5,6 +5,7 @@ import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
+import { unsubscribedStatus } from "@/lib/email-log";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
 
@@ -48,11 +49,11 @@ export async function POST(req: NextRequest) {
         type: "UNSUBSCRIBE",
         recipientEmail: signup.email,
         actionId: signup.actionId,
-        status: `ABMELDUNG: ${signup.firstName} ${signup.lastName}`,
+        status: unsubscribedStatus(signup.firstName, signup.lastName),
       },
     });
 
-    return NextResponse.json({ message: "Abgemeldet" });
+    return NextResponse.json({ message: "Unsubscribed" });
   } catch (error) {
     if (error instanceof BodyTooLargeError) {
       return apiError("bodyTooLarge", 413);

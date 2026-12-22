@@ -263,6 +263,6 @@ test.describe("Unsubscribe and overview", () => {
     await expect(page.getByText("E-Mail wird gesendet")).toBeVisible();
     // The mail was attempted (and, by design of the E2E setup, not delivered)
     const log = await db.emailLog.findFirst({ where: { recipientEmail: "uebersicht@e2e.test" } });
-    expect(log?.status).toMatch(/^FEHLER/);
+    expect(log?.status).toMatch(/^FAILED: /);
   });
 });

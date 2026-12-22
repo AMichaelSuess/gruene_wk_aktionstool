@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
+import { unsubscribedName } from "@/lib/email-log";
 import { dailySummaryEmail } from "@/lib/email-templates";
 import { apiError } from "@/lib/api-response";
 
@@ -123,7 +124,7 @@ async function send() {
 
   // Add today's cancellations to the map
   for (const log of todaysUnsubscribes) {
-    if (!log.action) continue; // aktion was deleted
+    if (!log.action) continue; // action was deleted
 
     const { contactEmail: email, contactName: name } = log.action;
 
@@ -131,10 +132,7 @@ async function send() {
       byContact.set(email, { name, actions: new Map(), actionsTomorrow: [], unsubscribes: [] });
     }
 
-    // Parse "ABMELDUNG: Vorname Nachname" from status field
-    const nameParts = log.status.replace("ABMELDUNG: ", "").split(" ");
-    const firstName = nameParts[0] || "";
-    const lastName = nameParts.slice(1).join(" ") || "";
+    const { firstName, lastName } = unsubscribedName(log.status);
 
     byContact.get(email)!.unsubscribes.push({
       firstName,

@@ -1,5 +1,6 @@
 import type { EmailType } from "@prisma/client";
 import { prisma } from "./db";
+import { STATUS_SENT } from "./email-log";
 
 /**
  * Prevents overlapping runs of one cron job within this process. Mail jobs
@@ -28,7 +29,7 @@ export async function alreadyNotified(type: EmailType, now = new Date()): Promis
   const logs = await prisma.emailLog.findMany({
     where: {
       type: type,
-      status: "GESENDET",
+      status: STATUS_SENT,
       sentAt: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) },
     },
     select: { recipientEmail: true },

@@ -660,7 +660,7 @@ take it into account in the privacy policy.
 | Login keeps redirecting to `/login` | `NEXTAUTH_URL` doesn't match the domain, or `AUTH_TRUST_HOST` is missing. |
 | All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
 | Links in emails point to the wrong domain | `NEXTAUTH_URL` is missing or wrong. |
-| No emails | `SMTP_HOST` empty or credentials wrong. Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FEHLER:`. |
+| No emails | `SMTP_HOST` empty or credentials wrong. Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
 | Header, map or area name wrong | A build variable ([5.3](#53-build-variables-buildtime-and-runtime)) is missing or "Available at Buildtime" is not set: fix it and **Redeploy**. |
 | Privacy policy/imprint shows Berlin-Mitte | A variable from [5.4](#54-chapter-configuration-runtime) is missing: set it and Restart. |
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |

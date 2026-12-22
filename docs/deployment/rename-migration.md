@@ -7,6 +7,14 @@ earlier migrations, an image built before it cannot run on the migrated database
 the migrated image cannot run on the old one. This release therefore follows the steps
 below instead of the usual "Backup Now, then deploy".
 
+The same release brings a second migration,
+`prisma/migrations/20261222130000_translate_email_log_status`. It translates the stored
+values of `email_logs.status` (`GESENDET` → `SENT`, `FEHLER: …` → `FAILED: …`,
+`ABMELDUNG: …` → `UNSUBSCRIBED: …`, and the fallback error text `Unbekannter Fehler` →
+`Unknown error`). It changes values, not names, so it runs after the
+fingerprint comparison of the rename: row counts stay the same, the checksum of
+`email_logs` changes.
+
 Placeholders: `<SERVER>` is the Coolify server as used for SSH, `<PG>` the name of the
 Postgres container (`docker ps` on the server, the name contains the UUID of the
 database resource), `<USER>` and `<DB>` the database user and name from Coolify.
@@ -31,8 +39,20 @@ ssh <SERVER> "$PSQL -d <DB>_rehearsal -At -F '|'" < prisma/fingerprint.sql | cut
 diff before.txt after.txt && echo "fingerprint identical"
 ```
 
-The migration must run without an error and `diff` must print nothing. Then compare the
-structure of the copy with `schema.prisma`, through the SSH tunnel from
+The migration must run without an error and `diff` must print nothing. Then translate the
+email log status and count the values by prefix (no addresses or names leave the
+server):
+
+```bash
+STATUS="SELECT split_part(status, ':', 1), count(*) FROM email_logs GROUP BY 1 ORDER BY 1"
+ssh <SERVER> "$PSQL -d <DB>_rehearsal -At -c \"$STATUS\""
+ssh <SERVER> "$PSQL -d <DB>_rehearsal -q" < prisma/migrations/20261222130000_translate_email_log_status/migration.sql
+ssh <SERVER> "$PSQL -d <DB>_rehearsal -At -c \"$STATUS\""
+```
+
+Before: only `ABMELDUNG`, `FEHLER` and `GESENDET`; after: only `FAILED`, `SENT` and
+`UNSUBSCRIBED`, with the same counts. Then compare the structure of the copy with
+`schema.prisma`, through the SSH tunnel from
 [coolify-deployment.md, section 12](coolify-deployment.md#12-database-access-and-backups).
 It reads the schema only, no data:
 
@@ -44,7 +64,8 @@ npx prisma migrate diff \
 
 Expected: `-- This is an empty migration.` and exit code 0.
 
-Test the rollback on the same copy as well; the fingerprint must still match `before.txt`:
+Test the rollback on the same copy as well. It translates the status back as well, so
+the fingerprint must match `before.txt` again:
 
 ```bash
 ssh <SERVER> "$PSQL -d <DB>_rehearsal -q" < docs/deployment/rename-migration-rollback.sql
@@ -81,25 +102,29 @@ rm before.txt after.txt
    gets an error message and can simply try again; a failed request writes nothing.
 
 5. **Check:**
-   - Container log: `Applying migration 20261222120000_rename_schema_to_english` and
+   - Container log: `Applying migration 20261222120000_rename_schema_to_english`,
+     `Applying migration 20261222130000_translate_email_log_status` and
      `All migrations have been successfully applied`
    - `curl https://<DOMAIN>/api/health`
    - Fingerprint: the same command as in step 3 into `after.txt`, then
      `diff before.txt after.txt`. Row counts may differ only if someone signed up or the
-     hourly cleanup ran in the meantime; checksums of tables nobody wrote to must match.
+     hourly cleanup ran in the meantime; checksums of tables nobody wrote to must match,
+     except `email_logs`, whose status values were translated.
    - Quick round: home page, sign-up form, login, action list, statistics, Excel export
 
 ## 3. Rollback
 
 An older image does not start against the renamed database: it looks for `aktionen`,
-`AKTIV` etc. Instead of restoring the backup (which loses every signup since then),
-rename back:
+`AKTIV` etc. Its cron jobs would also miss the English `SENT` entries and mail
+reminders a second time. Instead of restoring the backup (which loses every signup since
+then), rename back:
 
 1. Stop the application in Coolify
 2. `ssh <SERVER> "$PSQL -d <DB> -q" < docs/deployment/rename-migration-rollback.sql`
 
-   It renames everything back and removes the migration from `_prisma_migrations`, so a
-   later deploy of the new image applies it again.
+   It translates the email log status back, renames everything back and removes both
+   migrations from `_prisma_migrations`, so a later deploy of the new image applies them
+   again.
 3. Start the previous image (Coolify → **Rollback**) or deploy the revert
 
 Restore the backup only if the rollback script fails.

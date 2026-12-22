@@ -1,6 +1,6 @@
 /**
  * Stand-in for the mail server during E2E runs: accepts every connection and
- * closes it right away. Sending fails at once and is logged as FEHLER in
+ * closes it right away. Sending fails at once and is logged as FAILED in
  * EmailLog, so no mail leaves the machine and no request waits for a timeout
  * (a closed port can hang for ~20 s instead of refusing, e.g. under WSL).
  */

@@ -172,6 +172,7 @@ describe("self-service unsubscribe: confirmation by button (POST)", () => {
     expect(logArgs.data.type).toBe("UNSUBSCRIBE");
     expect(logArgs.data.recipientEmail).toBe("max@test.de");
     expect(logArgs.data.actionId).toBe("aktion-1");
+    expect(logArgs.data.status).toBe("UNSUBSCRIBED: Max Muster");
   });
 
   it("invalid token → 404, nothing deleted", async () => {

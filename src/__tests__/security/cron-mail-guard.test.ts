@@ -65,7 +65,7 @@ describe("send-reminders", () => {
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
     const { where } = mockPrisma.emailLog.findMany.mock.calls[0][0];
-    expect(where).toMatchObject({ type: "REMINDER", status: "GESENDET" });
+    expect(where).toMatchObject({ type: "REMINDER", status: "SENT" });
   });
 
   it("sends to recipients without a reminder today", async () => {

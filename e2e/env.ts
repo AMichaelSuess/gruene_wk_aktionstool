@@ -57,7 +57,7 @@ export const e2eEnv: Record<string, string> = {
   NEXTAUTH_URL: E2E_BASE_URL,
   AUTH_TRUST_HOST: "true",
   NEXT_DIST_DIR: E2E_DIST_DIR,
-  // e2e/smtp-sink.ts: every mail fails at once and is logged as FEHLER in EmailLog
+  // e2e/smtp-sink.ts: every mail fails at once and is logged as FAILED in EmailLog
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: String(E2E_SMTP_PORT),
   SMTP_SECURE: "false",

@@ -89,8 +89,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Send logs hold recipients' email addresses (and names for ABMELDUNG), and
-  // confirmation logs carry no aktionId, so they are deleted by age as well.
+  // Send logs hold recipients' email addresses (and names for UNSUBSCRIBE), and
+  // confirmation logs carry no actionId, so they are deleted by age as well.
   // The daily summary only reads today's logs, so 7 days is enough.
   const emailLogCutoff = new Date(now.getTime() - EMAIL_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000);
   const { count: emailLogsDeleted } = await prisma.emailLog.deleteMany({

@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { prisma } from "./db";
 import { htmlToText } from "./plaintext";
+import { failedStatus, STATUS_SENT } from "./email-log";
 import type { EmailType } from "@prisma/client";
 
 const smtpSecure = process.env.SMTP_SECURE === "true";
@@ -48,7 +49,7 @@ export async function sendEmail({ to, subject, html, type, actionId, attachments
         type: type,
         recipientEmail: to,
         actionId: actionId || null,
-        status: "GESENDET",
+        status: STATUS_SENT,
       },
     });
 
@@ -59,7 +60,7 @@ export async function sendEmail({ to, subject, html, type, actionId, attachments
         type: type,
         recipientEmail: to,
         actionId: actionId || null,
-        status: `FEHLER: ${err instanceof Error ? err.message : "Unbekannter Fehler"}`,
+        status: failedStatus(err),
       },
     });
     return false;
