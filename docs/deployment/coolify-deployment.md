@@ -568,6 +568,10 @@ Enthält das Release neue Dateien unter `prisma/migrations/`:
 2. Danach wie oben deployen. Die Migration läuft beim Containerstart; ihr Ergebnis steht im
    Container-Log.
 
+Für das Release mit `20261222120000_rename_schema_to_english` (englische Tabellen- und
+Spaltennamen) gilt stattdessen [rename-migration.md](rename-migration.md): Probelauf auf einer
+Kopie, Fingerprint vorher und nachher, Rollback-Skript.
+
 ### Nach dem Deployment
 
 - Build- und Container-Log ohne Fehler

@@ -65,7 +65,7 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 
 ### Data Model
 
-Core entities in `prisma/schema.prisma`. Prisma names are English; `@map`/`@@map` keep the German table, column and enum names in the database until a rename migration removes them:
+Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the German name in brackets is the UI term):
 - **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (Wahlkreis) — electoral district
