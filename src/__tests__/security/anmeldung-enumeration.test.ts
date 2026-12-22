@@ -6,10 +6,13 @@
  * ob diese Person schon für eine Aktion angemeldet ist.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel, type MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 const mockPrisma = {
-  aktion: { findUnique: vi.fn() },
-  anmeldung: { create: vi.fn(), findUnique: vi.fn() },
+  aktion: mockModel("aktion", "findUnique"),
+  anmeldung: mockModel("anmeldung", "create", "findUnique"),
 };
 
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -30,10 +33,10 @@ const AKTION = {
   maxTeilnehmer: null,
   status: "AKTIV",
   _count: { anmeldungen: 0 },
-};
+} satisfies MockRow<"aktion">;
 
 function signup(aktionIds: string[], ip: string) {
-  return new Request("http://localhost:3000/api/signups", {
+  return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
     body: JSON.stringify({
@@ -52,7 +55,7 @@ const uniqueError = () => new Error("Unique constraint failed on the fields: (`a
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
-  mockPrisma.aktion.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+  mockPrisma.aktion.findUnique.mockImplementation(({ where }) =>
     Promise.resolve({ id: where.id, ...AKTION })
   );
 });
@@ -62,14 +65,14 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.anmeldung.create.mockResolvedValueOnce({});
-    const neu = await POST(signup(["aktion-1"], "10.0.0.1") as any);
+    const neu = await POST(signup(["aktion-1"], "10.0.0.1"));
 
     mockPrisma.anmeldung.create.mockRejectedValueOnce(uniqueError());
     mockPrisma.anmeldung.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
-    const doppelt = await POST(signup(["aktion-1"], "10.0.0.2") as any);
+    const doppelt = await POST(signup(["aktion-1"], "10.0.0.2"));
 
     expect(doppelt.status).toBe(neu.status);
-    expect(await doppelt.json()).toEqual(await neu.json());
+    expect(await jsonOf(doppelt)).toEqual(await jsonOf(neu));
   });
 
   it("Nur doppelte Anmeldungen → keine E-Mail", async () => {
@@ -78,7 +81,7 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
 
     mockPrisma.anmeldung.create.mockRejectedValueOnce(uniqueError());
     mockPrisma.anmeldung.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
-    await POST(signup(["aktion-1"], "10.0.0.3") as any);
+    await POST(signup(["aktion-1"], "10.0.0.3"));
 
     expect(sendEmail).not.toHaveBeenCalled();
   });
@@ -93,17 +96,17 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
       .mockRejectedValueOnce(uniqueError());
     mockPrisma.anmeldung.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
 
-    const res = await POST(signup(["aktion-neu", "aktion-alt"], "10.0.0.4") as any);
-    const body = await res.json();
+    const res = await POST(signup(["aktion-neu", "aktion-alt"], "10.0.0.4"));
+    const body = await jsonOf(res);
 
     expect(body.results).toEqual([
       { aktionId: "aktion-neu", success: true },
       { aktionId: "aktion-alt", success: true },
     ]);
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    const [, , aktionen, tokens] = (anmeldebestaetigungEmail as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [, , aktionen, tokens] = vi.mocked(anmeldebestaetigungEmail).mock.calls[0];
     expect(aktionen).toHaveLength(2);
-    expect(tokens[1]).toBe("alt");
+    expect(tokens?.[1]).toBe("alt");
   });
 
   it("Antwort wartet nicht auf den Mailversand (Antwortzeit verraet nichts)", async () => {
@@ -112,10 +115,10 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     const { after } = await import("next/server");
 
     // Ein Mailserver, der nie antwortet: die Antwort muss trotzdem kommen
-    (sendEmail as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(sendEmail).mockReturnValueOnce(new Promise(() => {}));
     mockPrisma.anmeldung.create.mockResolvedValueOnce({});
 
-    const res = await POST(signup(["aktion-1"], "10.0.0.5") as any);
+    const res = await POST(signup(["aktion-1"], "10.0.0.5"));
 
     expect(res.status).toBe(200);
     expect(after).toHaveBeenCalledTimes(1);

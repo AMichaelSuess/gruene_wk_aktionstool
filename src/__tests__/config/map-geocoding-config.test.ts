@@ -44,7 +44,7 @@ describe("parseMapZoom", () => {
 });
 
 describe("geocodeAddress hängt die konfigurierte Stadt an", () => {
-  const fetchMock = vi.fn();
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; json: () => Promise<unknown> }>>();
 
   beforeEach(() => {
     vi.resetModules();

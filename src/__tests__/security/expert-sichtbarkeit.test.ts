@@ -6,17 +6,19 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
+import type { Prisma } from "@prisma/client";
+import { mockModel } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: { count: vi.fn(), findMany: vi.fn() },
-  anmeldung: { count: vi.fn() },
-  team: { count: vi.fn(), findMany: vi.fn() },
-  user: { count: vi.fn(), findMany: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
-  aktionStatistik: { aggregate: vi.fn(), groupBy: vi.fn(), findMany: vi.fn() },
-  aktionStatistikTeam: { findMany: vi.fn() },
+  aktion: mockModel("aktion", "count", "findMany"),
+  anmeldung: mockModel("anmeldung", "count"),
+  team: mockModel("team", "count", "findMany"),
+  user: mockModel("user", "count", "findMany"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+  aktionStatistik: mockModel("aktionStatistik", "aggregate", "groupBy", "findMany"),
+  aktionStatistikTeam: mockModel("aktionStatistikTeam", "findMany"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -53,14 +55,15 @@ describe("Statistik (GET /api/statistics)", () => {
     expect((await GET()).status).toBe(200);
 
     for (const [args] of mockPrisma.aktion.count.mock.calls) {
-      expect(args.where.OR).toEqual(EXPERT_WHERE.OR);
+      expect(args?.where?.OR).toEqual(EXPERT_WHERE.OR);
     }
     for (const [args] of mockPrisma.aktion.findMany.mock.calls) {
       expect(args.where).toEqual(EXPERT_WHERE);
     }
     expect(mockPrisma.anmeldung.count.mock.calls[0][0].where).toEqual({ aktion: EXPERT_WHERE });
     expect(mockPrisma.team.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["team-a"] } });
-    expect(mockPrisma.wahlkreis.findMany.mock.calls[0][0].include.aktionen.where).toEqual(EXPERT_WHERE);
+    const aktionen = mockPrisma.wahlkreis.findMany.mock.calls[0][0]?.include?.aktionen as Prisma.Wahlkreis$aktionenArgs;
+    expect(aktionen.where).toEqual(EXPERT_WHERE);
 
     const statistikWhere = { teams: { some: { teamId: { in: ["team-a"] } } } };
     expect(mockPrisma.aktionStatistik.aggregate.mock.calls[0][0].where).toEqual(statistikWhere);
@@ -98,8 +101,8 @@ describe("Benutzerliste (GET /api/users)", () => {
       NOT: { email: { endsWith: "@geloescht.invalid" } },
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
     });
-    expect(args.select.password).toBeUndefined();
+    expect(args.select?.password).toBeUndefined();
     // Bei jeder Person nur die gemeinsamen Teams
-    expect(args.select.teams.where).toEqual({ teamId: { in: ["team-a"] } });
+    expect((args.select?.teams as Prisma.User$teamsArgs).where).toEqual({ teamId: { in: ["team-a"] } });
   });
 });

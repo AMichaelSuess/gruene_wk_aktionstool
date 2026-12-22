@@ -13,19 +13,25 @@ import { aktionSchema, excelRowSchema } from "@/lib/validators";
 import { BESCHREIBUNG_MAX } from "@/lib/beschreibung";
 import { anmeldebestaetigungEmail } from "@/lib/email-templates";
 import { htmlToText } from "@/lib/plaintext";
+import type { MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
-const mockPrisma = vi.hoisted(() => ({
-  aktion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
-  team: { count: vi.fn(), findMany: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
-}));
+const mockPrisma = await vi.hoisted(async () => {
+  const { mockModel } = await import("../prisma-mock");
+  return {
+    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    team: mockModel("team", "count", "findMany"),
+    wahlkreis: mockModel("wahlkreis", "findMany"),
+  };
+});
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
-const parseSpy = vi.fn();
+const parseSpy = vi.fn<(buffer: ArrayBuffer) => ReturnType<typeof import("@/lib/excel").parseExcelFile> | undefined>();
 vi.mock("@/lib/excel", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/excel")>();
   return { ...actual, parseExcelFile: (buffer: ArrayBuffer) => parseSpy(buffer) ?? actual.parseExcelFile(buffer) };
@@ -43,7 +49,7 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "SONSTIGES",
+  kategorie: "SONSTIGES" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -101,7 +107,7 @@ describe("POST /api/actions: Beschreibung", () => {
   async function post(body: Record<string, unknown>) {
     await mockAuth(EXPERT_TEAM_A);
     const { POST } = await import("@/app/api/actions/route");
-    return POST(createJsonRequest("/api/actions", body) as never);
+    return POST(createJsonRequest("/api/actions", body));
   }
 
   it("speichert die Beschreibung", async () => {
@@ -118,7 +124,7 @@ describe("POST /api/actions: Beschreibung", () => {
   it("lehnt eine zu lange Beschreibung mit deutscher Meldung ab", async () => {
     const res = await post({ ...aktionBody, beschreibung: "a".repeat(BESCHREIBUNG_MAX + 1) });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain("Beschreibung darf höchstens");
+    expect((await jsonOf(res)).error).toContain("Beschreibung darf höchstens");
     expect(mockPrisma.aktion.create).not.toHaveBeenCalled();
   });
 });
@@ -133,14 +139,14 @@ describe("PUT /api/actions/[id]: Beschreibung", () => {
     status: "AKTIV",
     createdById: "admin-1",
     anmeldungen: [{ email: "erika@example.org", cancelToken: "tok" }],
-  };
+  } satisfies MockRow<"aktion">;
 
   async function put(body: Record<string, unknown>) {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.aktion.findUnique.mockResolvedValue(existing);
     mockPrisma.aktion.update.mockResolvedValue(existing);
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT") as never, {
+    return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
     });
   }
@@ -214,10 +220,10 @@ describe("Excel: Spalte Beschreibung", () => {
     ]);
 
     const form = new FormData();
-    form.append("file", new File([new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)])], "a.xlsx"));
+    form.append("file", new File([new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)])], "a.xlsx"));
     form.append("import", "true");
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(new Request("http://localhost:3000/api/actions/import", { method: "POST", body: form }) as never);
+    const res = await POST(new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form }));
 
     expect(res.status).toBe(200);
     const gespeichert = mockPrisma.aktion.create.mock.calls.map((c) => c[0].data.beschreibung);

@@ -1,15 +1,10 @@
-import { vi } from "vitest";
+import type { Mock } from "vitest";
+import { NextRequest } from "next/server";
+import type { Session } from "next-auth";
 
-// Typ-Definitionen für Mock-Sessions
+// The session the app puts into the JWT (src/lib/auth.ts), without the expiry
 export interface MockSession {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: "ADMIN" | "EXPERT";
-    teamId: string | null;
-    teamIds?: string[];
-  };
+  user: Session["user"];
 }
 
 // Vordefinierte Test-Sessions
@@ -19,7 +14,7 @@ export const ADMIN_SESSION: MockSession = {
     name: "Admin User",
     email: "admin@test.de",
     role: "ADMIN",
-    teamId: "team-1",
+    teamIds: [],
   },
 };
 
@@ -29,7 +24,6 @@ export const EXPERT_TEAM_A: MockSession = {
     name: "Expert A",
     email: "expert-a@test.de",
     role: "EXPERT",
-    teamId: "team-a",
     teamIds: ["team-a"],
   },
 };
@@ -40,7 +34,6 @@ export const EXPERT_TEAM_B: MockSession = {
     name: "Expert B",
     email: "expert-b@test.de",
     role: "EXPERT",
-    teamId: "team-b",
     teamIds: ["team-b"],
   },
 };
@@ -51,7 +44,6 @@ export const EXPERT_OHNE_TEAM: MockSession = {
     name: "Expert ohne Team",
     email: "expert-ohne-team@test.de",
     role: "EXPERT",
-    teamId: null,
     teamIds: [],
   },
 };
@@ -60,24 +52,19 @@ export const EXPERT_OHNE_TEAM: MockSession = {
 // Muss async sein, weil wir dynamic import verwenden (path alias)
 export async function mockAuth(session: MockSession | null) {
   const { auth } = await import("@/lib/auth");
-  (auth as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(session);
+  // auth() is overloaded (session, middleware, route wrapper); the routes
+  // use the plain call that resolves to the session
+  (auth as unknown as Mock<() => Promise<MockSession | null>>).mockResolvedValue(session);
 }
 
-// Hilfsfunktion: NextRequest erstellen
-export function createRequest(
-  url: string,
-  options?: RequestInit
-): Request {
-  return new Request(`http://localhost:3000${url}`, options);
+// A request as route handlers receive it
+export function createRequest(url: string, options?: ConstructorParameters<typeof NextRequest>[1]): NextRequest {
+  return new NextRequest(`http://localhost:3000${url}`, options);
 }
 
-// Hilfsfunktion: JSON-Body-Request erstellen
-export function createJsonRequest(
-  url: string,
-  body: unknown,
-  method = "POST"
-): Request {
-  return new Request(`http://localhost:3000${url}`, {
+// A request with a JSON body
+export function createJsonRequest(url: string, body: unknown, method = "POST"): NextRequest {
+  return new NextRequest(`http://localhost:3000${url}`, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

@@ -6,20 +6,22 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION } from "./helpers";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    aktion: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    anmeldung: { findMany: vi.fn(), create: vi.fn(), count: vi.fn() },
-    user: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    team: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    wahlkreis: { findMany: vi.fn() },
-  },
-}));
+const mockPrisma = {
+  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "updateMany", "delete", "count"),
+  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
@@ -47,56 +49,55 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
   it("Ungültige E-Mail-Adresse → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.1" },
       body: JSON.stringify(createAnmeldungBody({ email: "keine-email" })),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it("Fehlende Pflichtfelder → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.2" },
       body: JSON.stringify({ aktionIds: ["aktion-1"] }), // Nur aktionIds, Rest fehlt
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it("Leere aktionIds → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.3" },
       body: JSON.stringify(createAnmeldungBody({ aktionIds: [] })),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it("SQL-Injection-Versuch im Namen → wird durch Zod/Prisma abgefangen", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
     // Aktion existiert
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       status: "AKTIV",
       maxTeilnehmer: null,
       _count: { anmeldungen: 0 },
     });
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "anm-1" });
+    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.4" },
       body: JSON.stringify(createAnmeldungBody({
@@ -105,13 +106,13 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
       })),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
 
     // Prisma parametrisiert alle Queries – SQL-Injection ist nicht möglich.
     // Der Request kann durchgehen (Zod akzeptiert den String), aber Prisma
     // behandelt ihn als sicheren String-Parameter.
     if (res.status === 200) {
-      const createCall = (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mock.calls[0][0];
+      const createCall = mockPrisma.anmeldung.create.mock.calls[0][0];
       // Der Wert wird als String-Parameter übergeben, NICHT als SQL ausgeführt
       expect(createCall.data.vorname).toBe("Robert'; DROP TABLE anmeldungen;--");
     }
@@ -122,20 +123,20 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
   it("Datenschutz nicht akzeptiert → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.5" },
       body: JSON.stringify(createAnmeldungBody({ datenschutz: false })),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it("Weder Telefon noch Signal angegeben → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.6" },
       body: JSON.stringify({
@@ -149,7 +150,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
       }),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(400);
   });
 });
@@ -158,14 +159,13 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
   it("PUT: eine ID im Body wird ignoriert, es zählt die ID aus dem Pfad", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
-    (prisma.user.update as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
+    mockPrisma.user.update.mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
 
     const req = createJsonRequest("/api/users/user-1", { id: "anderer-user", name: "Test User" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
+    expect(mockPrisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "user-1" } })
     );
   });
@@ -173,45 +173,41 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
   it("PUT mit ungueltigem E-Mail-Format wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest("/api/users/user-1", { email: "not-an-email" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(400);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("PUT mit zu kurzem Passwort wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest("/api/users/user-1", { password: "abc" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(400);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("PUT mit ungueltiger Role wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest("/api/users/user-1", { role: "SUPERADMIN" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(400);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("PUT mit gueltigem partiellem Update funktioniert (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.update as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.update.mockResolvedValue({
       id: "user-1",
       name: "Neuer Name",
       email: "test@test.de",
@@ -224,10 +220,10 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     });
 
     const req = createJsonRequest("/api/users/user-1", { name: "Neuer Name" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
+    expect(mockPrisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "user-1" } })
     );
   });
@@ -235,9 +231,8 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
   it("PUT mit active=false funktioniert (boolean-Validierung)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.update as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.update.mockResolvedValue({
       id: "user-1",
       name: "Test User",
       email: "test@test.de",
@@ -250,15 +245,13 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     });
 
     const req = createJsonRequest("/api/users/user-1", { active: false }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(prisma.user.update as ReturnType<typeof vi.fn>).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: "user-1" },
-        data: expect.objectContaining({ active: false }),
-      })
-    );
+    expect(mockPrisma.user.update).toHaveBeenCalledTimes(1);
+    const { where, data } = mockPrisma.user.update.mock.calls[0][0];
+    expect(where).toEqual({ id: "user-1" });
+    expect(data).toMatchObject({ active: false });
   });
 });
 
@@ -266,74 +259,70 @@ describe("Input-Validierung: PATCH /api/actions", () => {
   it("Ungueltige Kategorie wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest(
       "/api/actions",
       { ids: ["aktion-1"], kategorie: "DROP TABLE aktionen" },
       "PATCH"
     );
-    const res = await PATCH(req as any);
+    const res = await PATCH(req);
 
     expect(res.status).toBe(400);
-    expect(prisma.aktion.updateMany as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
   });
 
   it("Leeres ids-Array wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest(
       "/api/actions",
       { ids: [], kategorie: "HAUSTUER" },
       "PATCH"
     );
-    const res = await PATCH(req as any);
+    const res = await PATCH(req);
 
     expect(res.status).toBe(400);
     // Ohne diese Pruefung wuerde updateMany ohne id-Filter laufen
-    expect(prisma.aktion.updateMany as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
   });
 
   it("Fehlende Kategorie wird abgelehnt (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
     const req = createJsonRequest(
       "/api/actions",
       { ids: ["aktion-1"] },
       "PATCH"
     );
-    const res = await PATCH(req as any);
+    const res = await PATCH(req);
 
     expect(res.status).toBe(400);
-    expect(prisma.aktion.updateMany as ReturnType<typeof vi.fn>).not.toHaveBeenCalled();
+    expect(mockPrisma.aktion.updateMany).not.toHaveBeenCalled();
   });
 
   it("Gueltige Eingabe wird akzeptiert (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
-    (prisma.aktion.updateMany as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 1 });
+    mockPrisma.aktion.updateMany.mockResolvedValue({ count: 1 });
 
     const req = createJsonRequest(
       "/api/actions",
       { ids: ["aktion-1"], kategorie: "INFOSTAND" },
       "PATCH"
     );
-    const res = await PATCH(req as any);
+    const res = await PATCH(req);
 
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await jsonOf(res);
     expect(body.count).toBe(1);
   });
 });
 
 describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
   function post(body: unknown, ip: string, headers: Record<string, string> = {}) {
-    return new Request("http://localhost:3000/api/signups", {
+    return new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": ip, ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
@@ -343,41 +332,39 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
   it("101 Aktionen auf einmal → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const ids = Array.from({ length: 101 }, (_, i) => `aktion-${i}`);
-    const res = await POST(post(createAnmeldungBody({ aktionIds: ids }), "10.1.0.1") as any);
+    const res = await POST(post(createAnmeldungBody({ aktionIds: ids }), "10.1.0.1"));
     expect(res.status).toBe(400);
   });
 
   it("Vorname mit 101 Zeichen → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const res = await POST(post(createAnmeldungBody({ vorname: "a".repeat(101) }), "10.1.0.2") as any);
+    const res = await POST(post(createAnmeldungBody({ vorname: "a".repeat(101) }), "10.1.0.2"));
     expect(res.status).toBe(400);
   });
 
   it("Anfrage über 32 KB → 413, ohne Datenbankzugriff", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
     const body = JSON.stringify(createAnmeldungBody({ nachname: "x".repeat(40_000) }));
-    const res = await POST(post(body, "10.1.0.3") as any);
+    const res = await POST(post(body, "10.1.0.3"));
     expect(res.status).toBe(413);
-    expect(prisma.aktion.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.aktion.findUnique).not.toHaveBeenCalled();
   });
 
   it("Content-Length über dem Limit → 413 vor dem Lesen", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const res = await POST(post(createAnmeldungBody(), "10.1.0.4", { "content-length": "999999" }) as any);
+    const res = await POST(post(createAnmeldungBody(), "10.1.0.4", { "content-length": "999999" }));
     expect(res.status).toBe(413);
   });
 
   it("Ungültiges JSON → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const res = await POST(post("{kaputt", "10.1.0.5") as any);
+    const res = await POST(post("{kaputt", "10.1.0.5"));
     expect(res.status).toBe(400);
   });
 
   it("doppelte Aktions-IDs → nur eine Anmeldung", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       titel: "T",
       datum: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -391,13 +378,13 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
       status: "AKTIV",
       _count: { anmeldungen: 0 },
     });
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    mockPrisma.anmeldung.create.mockResolvedValue({});
 
     const res = await POST(
-      post(createAnmeldungBody({ aktionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6") as any
+      post(createAnmeldungBody({ aktionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6")
     );
     expect(res.status).toBe(200);
-    expect(prisma.anmeldung.create).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.anmeldung.create).toHaveBeenCalledTimes(1);
   });
 });
 

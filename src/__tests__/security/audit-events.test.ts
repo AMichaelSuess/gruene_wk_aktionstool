@@ -5,31 +5,32 @@
  * hinterlassen eine Protokollzeile – ohne E-Mail-Adressen im Klartext und
  * ohne die Argumente fehlgeschlagener Datenbankaufrufe.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
+import { mockModel, type MockRow } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  user: { findUnique: vi.fn() },
-  aktion: { findUnique: vi.fn(), update: vi.fn() },
-  team: { count: vi.fn() },
+  user: mockModel("user", "findUnique"),
+  aktion: mockModel("aktion", "findUnique", "update"),
+  team: mockModel("team", "count"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 
-const compare = vi.fn();
-vi.mock("bcryptjs", () => ({ default: { compare: (...a: unknown[]) => compare(...a) } }));
+const compare = vi.fn<(password: string, hash: string) => Promise<boolean>>();
+vi.mock("bcryptjs", () => ({ default: { compare: (password: string, hash: string) => compare(password, hash) } }));
 
-let infoSpy: ReturnType<typeof vi.spyOn>;
-let errorSpy: ReturnType<typeof vi.spyOn>;
+let infoSpy: MockInstance<typeof console.info>;
+let errorSpy: MockInstance<typeof console.error>;
 
-function lines(spy: ReturnType<typeof vi.spyOn>): Record<string, unknown>[] {
+function lines(spy: MockInstance<typeof console.info>): Record<string, unknown>[] {
   return spy.mock.calls
     .map((c: unknown[]) => String(c[0]))
     .filter((l: string) => l.startsWith("{"))
-    .map((l: string) => JSON.parse(l));
+    .map((l: string) => JSON.parse(l) as Record<string, unknown>);
 }
 
 function loginRequest(ip: string) {
@@ -91,7 +92,7 @@ describe("Verweigerter Zugriff", () => {
     mockPrisma.aktion.findUnique.mockResolvedValue({ createdById: "someone", teams: [{ teamId: "team-a" }] });
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
 
-    const res = await GET(createRequest("/api/actions/akt-1/signups") as never, {
+    const res = await GET(createRequest("/api/actions/akt-1/signups"), {
       params: Promise.resolve({ id: "akt-1" }),
     });
 
@@ -140,7 +141,7 @@ describe("Adresse der Ansprechperson", () => {
     createdById: EXPERT_TEAM_A.user.id,
     teams: [{ teamId: "team-a" }],
     anmeldungen: [],
-  };
+  } satisfies MockRow<"aktion">;
 
   function body(ansprechpersonEmail: string) {
     return {
@@ -162,7 +163,7 @@ describe("Adresse der Ansprechperson", () => {
     mockPrisma.aktion.findUnique.mockResolvedValue(BESTEHEND);
     mockPrisma.aktion.update.mockResolvedValue({ ...BESTEHEND, ansprechpersonEmail });
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body(ansprechpersonEmail), "PUT") as any, {
+    return PUT(createJsonRequest("/api/actions/aktion-1", body(ansprechpersonEmail), "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
     });
   }

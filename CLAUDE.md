@@ -108,6 +108,11 @@ A route that sends different shapes (public vs. full action, admin vs. expert li
 Two layers:
 
 - **Vitest** (`src/__tests__/`, `npm test`, runs in the Docker build): unit tests and route handler tests with mocked `auth()` and Prisma — auth protection, role authorization, data sanitization, input validation, team isolation, rate limiting, cron auth. Environment `node` (no jsdom), see `vitest.config.ts`. `src/__tests__/routing/route-links.test.ts` checks that every path in the code (`fetch`, `href`, `router.push`, email links) resolves to a page, API route or file in `public/`.
+  Tests are typed like the app code (same lint rules, no `any`), so a field renamed in `schema.prisma` or in a route is a compile error in every test that still uses the old name:
+  - Prisma mocks: `const mockPrisma = { aktion: mockModel("aktion", "findUnique", "update") }` (`src/__tests__/prisma-mock.ts`). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const AKTION = { … } satisfies MockRow<"aktion">`.
+  - Requests are `NextRequest` (`createRequest`/`createJsonRequest` in `security/helpers.ts`, or `new NextRequest(…)`), never cast.
+  - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
+  - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
 - **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FEHLER` in `EmailLog`). A test fails on any browser console error; expected ones are allowed per test via `erlaubteFehler`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, so it runs on the built-in defaults (Berlin-Mitte, brutalist) on every machine.
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
@@ -245,9 +250,8 @@ Eine Web-App zur Koordinierung und Anmeldung von Aktiven bei Wahlkampf-Aktionen 
 - Interfaces are defined inline in the file where they are first used — except API responses: pages never declare their own interface for what a route returns, see "API response types"
 ## TypeScript Usage
 - `@/*` maps to `src/*` — used throughout: `import { auth } from "@/lib/auth"`, `import Button from "@/components/ui/Button"`
-- No `any` outside the tests: type-aware ESLint (`no-unsafe-*`) rejects any `any` that flows into typed code. Request bodies are `unknown` until Zod parses them (`const body: unknown = await req.json()`), Prisma filters are `Prisma.AktionWhereInput` etc., external JSON (Nominatim) gets an interface for the fields that are read
-- `as unknown as ReturnType<typeof vi.fn>` — used in tests to type-check mocked Prisma methods
-- `as any` — used for route handler params in tests (`req as any`)
+- No `any`, tests included: type-aware ESLint (`no-unsafe-*`) rejects any `any` that flows into typed code. Request bodies are `unknown` until Zod parses them (`const body: unknown = await req.json()`), Prisma filters are `Prisma.AktionWhereInput` etc., external JSON (Nominatim) gets an interface for the fields that are read
+- Tests use typed mocks instead of casts, see "Tests"
 - `token.sub!` — non-null assertion used once in NextAuth JWT callback
 ## Import Organization
 ## Component Patterns

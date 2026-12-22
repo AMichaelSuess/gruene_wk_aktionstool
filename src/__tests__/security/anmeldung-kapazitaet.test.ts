@@ -6,14 +6,17 @@
  * wird nichts angelegt und keine Bestätigung verschickt.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel, type MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 const tx = {
-  $executeRaw: vi.fn(),
-  anmeldung: { count: vi.fn(), create: vi.fn() },
+  $executeRaw: vi.fn<(query: TemplateStringsArray, ...values: unknown[]) => Promise<number>>(),
+  anmeldung: mockModel("anmeldung", "count", "create"),
 };
 const mockPrisma = {
-  aktion: { findUnique: vi.fn() },
-  anmeldung: { create: vi.fn(), findUnique: vi.fn() },
+  aktion: mockModel("aktion", "findUnique"),
+  anmeldung: mockModel("anmeldung", "create", "findUnique"),
   $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -36,12 +39,12 @@ const AKTION = {
   maxTeilnehmer: 3,
   // Stand beim ersten Lesen: noch ein Platz frei
   _count: { anmeldungen: 2 },
-};
+} satisfies MockRow<"aktion">;
 
 let ipCounter = 0;
 function signup(body: Record<string, unknown> = {}) {
   ipCounter++;
-  return new Request("http://localhost/api/signups", {
+  return new NextRequest("http://localhost/api/signups", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": `192.0.2.${ipCounter}` },
     body: JSON.stringify({
@@ -68,11 +71,11 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
 
-    const data = await (await POST(signup() as never)).json();
+    const data = await jsonOf(await POST(signup()));
 
     expect(data.results).toEqual([{ aktionId: "akt-1", success: true }]);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(String(tx.$executeRaw.mock.calls[0][0].join("?"))).toContain("pg_advisory_xact_lock");
+    expect(tx.$executeRaw.mock.calls[0][0].join("?")).toContain("pg_advisory_xact_lock");
     expect(tx.anmeldung.create).toHaveBeenCalledTimes(1);
     expect(mockPrisma.anmeldung.create).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -83,7 +86,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
 
-    const data = await (await POST(signup() as never)).json();
+    const data = await jsonOf(await POST(signup()));
 
     expect(data.results).toEqual([{ aktionId: "akt-1", error: "Aktion ist bereits voll" }]);
     expect(tx.anmeldung.create).not.toHaveBeenCalled();
@@ -94,7 +97,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
     mockPrisma.aktion.findUnique.mockResolvedValue({ ...AKTION, maxTeilnehmer: null });
     const { POST } = await import("@/app/api/signups/route");
 
-    await POST(signup() as never);
+    await POST(signup());
 
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     expect(mockPrisma.anmeldung.create).toHaveBeenCalledTimes(1);

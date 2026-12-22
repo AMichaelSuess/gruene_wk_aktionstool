@@ -28,9 +28,8 @@ const eslintConfig = defineConfig([
   },
   {
     // No `any` may flow unchecked into typed code, e.g. a parsed request body
-    // or an untyped response. Tests follow once their mocks are typed.
+    // or an untyped response.
     files: ["**/*.ts", "**/*.tsx"],
-    ignores: ["src/__tests__/**"],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
@@ -53,14 +52,6 @@ const eslintConfig = defineConfig([
           message: "Read responses with readJson<…>() and a type from src/lib/api.ts.",
         },
       ],
-    },
-  },
-  {
-    // Loosely typed mocks (`req as any`, `Function`) are fine in tests.
-    files: ["src/__tests__/**"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unsafe-function-type": "off",
     },
   },
   // Override default ignores of eslint-config-next.

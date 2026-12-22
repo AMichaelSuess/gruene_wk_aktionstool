@@ -10,47 +10,20 @@
  * - Ungültige/fehlende Token zu einem Fehler führen
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel, type MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
+import { field } from "../fields";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    aktion: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    anmeldung: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    emailLog: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-    },
-    user: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    team: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    wahlkreis: { findMany: vi.fn() },
-  },
-}));
+const mockPrisma = {
+  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
+  anmeldung: mockModel("anmeldung", "findUnique", "findMany", "create", "update", "delete", "count"),
+  emailLog: mockModel("emailLog", "create", "findMany"),
+  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
@@ -76,7 +49,7 @@ const VALID_AKTION = {
   status: "AKTIV",
   maxTeilnehmer: null,
   _count: { anmeldungen: 0 },
-};
+} satisfies MockRow<"aktion">;
 
 const VALID_ANMELDUNG_BODY = {
   aktionIds: ["aktion-1"],
@@ -88,7 +61,7 @@ const VALID_ANMELDUNG_BODY = {
 };
 
 function createAnmeldungRequest() {
-  return new Request("http://localhost:3000/api/signups", {
+  return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -101,41 +74,39 @@ function createAnmeldungRequest() {
 describe("cancelToken-Generierung (POST /api/signups)", () => {
   it("Erstellt Anmeldung mit 64-char Hex cancelToken", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(VALID_AKTION);
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "anm-1" });
+    mockPrisma.aktion.findUnique.mockResolvedValue(VALID_AKTION);
+    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
 
     const req = createAnmeldungRequest();
-    await POST(req as any);
+    await POST(req);
 
-    expect(prisma.anmeldung.create).toHaveBeenCalledOnce();
-    const callArgs = (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(mockPrisma.anmeldung.create).toHaveBeenCalledOnce();
+    const callArgs = mockPrisma.anmeldung.create.mock.calls[0][0];
     expect(callArgs.data.cancelToken).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("cancelToken erscheint nicht im Response-Body", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(VALID_AKTION);
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "anm-1" });
+    mockPrisma.aktion.findUnique.mockResolvedValue(VALID_AKTION);
+    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
 
     const req = createAnmeldungRequest();
-    const res = await POST(req as any);
-    const body = await res.json();
+    const res = await POST(req);
+    const body = await jsonOf(res);
     const bodyStr = JSON.stringify(body);
 
-    expect(bodyStr).not.toContain("cancelToken");
+    expect(bodyStr).not.toContain(field<MockRow<"anmeldung">>("cancelToken"));
     // Also check token value doesn't appear (it's random, but verify the key is absent)
-    expect(body).not.toHaveProperty("cancelToken");
+    expect(body).not.toHaveProperty(field<MockRow<"anmeldung">>("cancelToken"));
   });
 });
 
 // ─── Selbstabmeldung ────────────────────────────────────────────────────────
 
 function createAbmeldenPost(body: unknown, path = "/api/signups/unsubscribe") {
-  return new Request(`http://localhost:3000${path}`, {
+  return new NextRequest(`http://localhost:3000${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -188,17 +159,16 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
 
   it("Gültiger Token: löscht Anmeldung und legt EmailLog ABMELDUNG an", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.anmeldung.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(MOCK_ANMELDUNG);
-    (prisma.anmeldung.delete as ReturnType<typeof vi.fn>).mockResolvedValue(MOCK_ANMELDUNG);
-    (prisma.emailLog.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "log-1" });
+    mockPrisma.anmeldung.findUnique.mockResolvedValue(MOCK_ANMELDUNG);
+    mockPrisma.anmeldung.delete.mockResolvedValue(MOCK_ANMELDUNG);
+    mockPrisma.emailLog.create.mockResolvedValue({ id: "log-1" });
 
-    const res = await POST(createAbmeldenPost({ token: "abc123valid" }) as any);
+    const res = await POST(createAbmeldenPost({ token: "abc123valid" }));
 
     expect(res.status).toBe(200);
-    expect(prisma.anmeldung.delete).toHaveBeenCalledWith({ where: { cancelToken: "abc123valid" } });
-    const logArgs = (prisma.emailLog.create as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(mockPrisma.anmeldung.delete).toHaveBeenCalledWith({ where: { cancelToken: "abc123valid" } });
+    const logArgs = mockPrisma.emailLog.create.mock.calls[0][0];
     expect(logArgs.data.typ).toBe("ABMELDUNG");
     expect(logArgs.data.empfaengerEmail).toBe("max@test.de");
     expect(logArgs.data.aktionId).toBe("aktion-1");
@@ -206,19 +176,18 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
 
   it("Ungültiger Token → 404, nichts gelöscht", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.anmeldung.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    mockPrisma.anmeldung.findUnique.mockResolvedValue(null);
 
-    const res = await POST(createAbmeldenPost({ token: "invalid-token-xyz" }) as any);
+    const res = await POST(createAbmeldenPost({ token: "invalid-token-xyz" }));
 
     expect(res.status).toBe(404);
-    expect(prisma.anmeldung.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.anmeldung.delete).not.toHaveBeenCalled();
   });
 
   it("Fehlender Token → 400", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
-    const res = await POST(createAbmeldenPost({}) as any);
+    const res = await POST(createAbmeldenPost({}));
     expect(res.status).toBe(400);
   });
 });
@@ -226,27 +195,25 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
 describe("Selbstabmeldung: Aktions-Info für die Bestätigungsseite", () => {
   it("liefert nur Titel, Datum und Startzeit – keine persönlichen Daten", async () => {
     const { POST } = await import("@/app/api/signups/lookup/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.anmeldung.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
-      aktion: { titel: "Infotisch", datum: "2099-04-01T00:00:00.000Z", startzeit: "10:00" },
+    mockPrisma.anmeldung.findUnique.mockResolvedValue({
+      aktion: { titel: "Infotisch", datum: new Date("2099-04-01T00:00:00.000Z"), startzeit: "10:00" },
     });
 
-    const res = await POST(createAbmeldenPost({ token: "abc" }, "/api/signups/lookup") as any);
+    const res = await POST(createAbmeldenPost({ token: "abc" }, "/api/signups/lookup"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ titel: "Infotisch", datum: "2099-04-01T00:00:00.000Z", startzeit: "10:00" });
+    expect(await jsonOf(res)).toEqual({ titel: "Infotisch", datum: "2099-04-01T00:00:00.000Z", startzeit: "10:00" });
 
-    const args = (prisma.anmeldung.findUnique as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const args = mockPrisma.anmeldung.findUnique.mock.calls[0][0];
     expect(args.select).toEqual({ aktion: { select: { titel: true, datum: true, startzeit: true } } });
-    expect(prisma.anmeldung.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.anmeldung.delete).not.toHaveBeenCalled();
   });
 
   it("Ungültiger Token → 404", async () => {
     const { POST } = await import("@/app/api/signups/lookup/route");
-    const { prisma } = await import("@/lib/db");
-    (prisma.anmeldung.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    mockPrisma.anmeldung.findUnique.mockResolvedValue(null);
 
-    const res = await POST(createAbmeldenPost({ token: "x" }, "/api/signups/lookup") as any);
+    const res = await POST(createAbmeldenPost({ token: "x" }, "/api/signups/lookup"));
     expect(res.status).toBe(404);
   });
 });

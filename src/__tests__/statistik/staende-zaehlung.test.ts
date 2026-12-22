@@ -9,17 +9,19 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION } from "../security/helpers";
+import { mockModel } from "../prisma-mock";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: { count: vi.fn(), findMany: vi.fn() },
-  anmeldung: { count: vi.fn() },
-  team: { count: vi.fn(), findMany: vi.fn() },
-  user: { count: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
-  aktionStatistik: { aggregate: vi.fn(), groupBy: vi.fn(), findMany: vi.fn() },
-  aktionStatistikTeam: { findMany: vi.fn() },
+  aktion: mockModel("aktion", "count", "findMany"),
+  anmeldung: mockModel("anmeldung", "count"),
+  team: mockModel("team", "count", "findMany"),
+  user: mockModel("user", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+  aktionStatistik: mockModel("aktionStatistik", "aggregate", "groupBy", "findMany"),
+  aktionStatistikTeam: mockModel("aktionStatistikTeam", "findMany"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -60,7 +62,7 @@ describe("Staende in der Statistik (GET /api/statistics)", () => {
   it("zaehlt eine bestehende Aktion mit Statistik nur einmal", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/statistics/route");
-    const data = await (await GET()).json();
+    const data = await jsonOf(await GET());
 
     expect(data.staendeByTeam).toEqual([{ team: "Team A", count: 2 }]);
     expect(data.anmeldungenByTeam).toEqual([{ team: "Team A", count: 6 }]);

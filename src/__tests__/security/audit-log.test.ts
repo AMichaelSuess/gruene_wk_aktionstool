@@ -5,14 +5,16 @@
  * eine Protokollzeile (wer, was, wann) – ohne selbst personenbezogene Daten
  * oder Passwörter zu enthalten.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION, createJsonRequest } from "./helpers";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  anmeldung: { findMany: vi.fn() },
-  user: { update: vi.fn(), delete: vi.fn(), findUnique: vi.fn() },
+  anmeldung: mockModel("anmeldung", "findMany"),
+  user: mockModel("user", "update", "delete", "findUnique"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/excel", () => ({
@@ -21,13 +23,13 @@ vi.mock("@/lib/excel", () => ({
 }));
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "$2a$12$hash") } }));
 
-let infoSpy: ReturnType<typeof vi.spyOn>;
+let infoSpy: MockInstance<typeof console.info>;
 
 function auditLines(): Record<string, unknown>[] {
   return infoSpy.mock.calls
     .map((c: unknown[]) => String(c[0]))
     .filter((l: string) => l.includes('"audit":true'))
-    .map((l: string) => JSON.parse(l));
+    .map((l: string) => JSON.parse(l) as Record<string, unknown>);
 }
 
 beforeEach(() => {
@@ -61,7 +63,7 @@ describe("Audit-Protokoll", () => {
     ]);
 
     const { GET } = await import("@/app/api/signups/export/route");
-    await GET(new Request("http://localhost:3000/api/signups/export?format=xlsx&actionId=aktion-1") as any);
+    await GET(new NextRequest("http://localhost:3000/api/signups/export?format=xlsx&actionId=aktion-1"));
 
     const lines = auditLines();
     expect(lines).toHaveLength(1);
@@ -95,7 +97,7 @@ describe("Audit-Protokoll", () => {
         email: "neu@test.de",
         password: "GeheimesPasswort123",
         role: "ADMIN",
-      }, "PUT") as any,
+      }, "PUT"),
       { params: Promise.resolve({ id: "user-9" }) }
     );
 
@@ -116,7 +118,7 @@ describe("Audit-Protokoll", () => {
     mockPrisma.user.delete.mockResolvedValue({});
 
     const { DELETE } = await import("@/app/api/users/[id]/route");
-    await DELETE(new Request("http://localhost:3000/api/users/user-9", { method: "DELETE" }) as any, {
+    await DELETE(new NextRequest("http://localhost:3000/api/users/user-9", { method: "DELETE" }), {
       params: Promise.resolve({ id: "user-9" }),
     });
 

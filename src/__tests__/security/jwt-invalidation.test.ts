@@ -5,21 +5,19 @@
  * Tests laufen gegen den jwt-Callback der NextAuth-Konfiguration.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel } from "../prisma-mock";
 
 // DB-Mock muss vor dem Importieren von auth gesetzt sein
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    user: {
-      findUnique: vi.fn(),
-    },
-  },
-}));
+const mockPrisma = {
+  user: mockModel("user", "findUnique"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 // next-auth muss gemockt werden, damit der Import von auth.ts keine Initialisierung startet
 vi.mock("next-auth", () => {
-  let capturedCallbacks: Record<string, Function> = {};
+  let capturedCallbacks: Record<string, unknown> = {};
   return {
-    default: vi.fn((config: { callbacks?: Record<string, Function> }) => {
+    default: vi.fn((config: { callbacks?: Record<string, unknown> }) => {
       if (config?.callbacks) {
         capturedCallbacks = config.callbacks;
       }
@@ -57,9 +55,9 @@ async function getJwtCallback() {
   const nextAuthModule = await import("next-auth");
   const NextAuth = nextAuthModule.default;
 
-  let capturedCallbacks: Record<string, Function> = {};
+  let capturedCallbacks: Record<string, unknown> = {};
   (NextAuth as ReturnType<typeof vi.fn>).mockImplementation(
-    (config: { callbacks?: Record<string, Function> }) => {
+    (config: { callbacks?: Record<string, unknown> }) => {
       if (config?.callbacks) {
         capturedCallbacks = config.callbacks;
       }
@@ -84,9 +82,8 @@ async function getJwtCallback() {
 describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
   it("Test 1: Wenn token.lastChecked undefined ist (Legacy-Token), wird DB-Check sofort ausgeführt und lastChecked gesetzt", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
@@ -102,7 +99,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
     const result = await jwt({ token });
 
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: "user-1" },
       select: {
         active: true,
@@ -118,7 +115,6 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
   it("Test 2: Wenn lastChecked weniger als 5 Minuten alt ist, wird kein DB-Check durchgeführt", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
     const recentTimestamp = Date.now() - 2 * 60 * 1000; // vor 2 Minuten
     const token: Record<string, unknown> = {
@@ -130,16 +126,15 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
     const result = await jwt({ token });
 
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
     expect(result).not.toBeNull();
     expect(result).toEqual(token); // Token unverändert zurückgegeben
   });
 
   it("Test 3: Wenn lastChecked mehr als 5 Minuten alt ist und user.active === true, wird lastChecked aktualisiert", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
@@ -158,7 +153,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
     const result = await jwt({ token });
     const after = Date.now();
 
-    expect(prisma.user.findUnique).toHaveBeenCalled();
+    expect(mockPrisma.user.findUnique).toHaveBeenCalled();
     expect(result).not.toBeNull();
     const updatedTimestamp = (result as Record<string, unknown>).lastChecked as number;
     expect(updatedTimestamp).toBeGreaterThanOrEqual(before);
@@ -167,9 +162,8 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
   it("Test 4: Wenn lastChecked mehr als 5 Minuten alt ist und user.active === false, wird null zurückgegeben", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: false,
     });
 
@@ -183,15 +177,14 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
     const result = await jwt({ token });
 
-    expect(prisma.user.findUnique).toHaveBeenCalled();
+    expect(mockPrisma.user.findUnique).toHaveBeenCalled();
     expect(result).toBeNull();
   });
 
   it("Test 5: Wenn lastChecked mehr als 5 Minuten alt ist und User nicht in DB gefunden wird, wird null zurückgegeben", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    mockPrisma.user.findUnique.mockResolvedValue(null);
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000;
     const token: Record<string, unknown> = {
@@ -203,15 +196,14 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
     const result = await jwt({ token });
 
-    expect(prisma.user.findUnique).toHaveBeenCalled();
+    expect(mockPrisma.user.findUnique).toHaveBeenCalled();
     expect(result).toBeNull();
   });
 
   it("Test 6: Beim Re-Check werden Rolle und Teams aus der DB übernommen", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
@@ -250,8 +242,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
 
   it("Passwort seit dem Login geaendert (andere sessionVersion) → Session endet", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
       role: "EXPERT",
       sessionVersion: 1,
@@ -267,8 +258,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
 
   it("Token aus der Zeit vor sessionVersion → Session endet", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
-    (prisma.user.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
@@ -282,7 +272,6 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
 
   it("Login vor mehr als 7 Tagen → Session endet, auch ohne DB-Check", async () => {
     const jwt = await getJwtCallback();
-    const { prisma } = await import("@/lib/db");
 
     const result = await jwt({
       token: {
@@ -294,7 +283,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
     });
 
     expect(result).toBeNull();
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
 
   it("Token ohne loginAt (vor der Hoechstdauer ausgestellt) → Session endet", async () => {

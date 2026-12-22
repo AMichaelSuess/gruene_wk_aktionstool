@@ -7,11 +7,15 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, createJsonRequest } from "./helpers";
+import type { Prisma } from "@prisma/client";
+import { mockModel } from "../prisma-mock";
+import { field } from "../fields";
+import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 const mockPrisma = {
-  aktion: { findMany: vi.fn() },
-  team: { update: vi.fn() },
+  aktion: mockModel("aktion", "findMany"),
+  team: mockModel("team", "update"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -49,9 +53,19 @@ describe("Namen und Signal-Textexport", () => {
 
   it("TXT-Export: Altdaten mit Zeilenumbruch ergeben trotzdem eine Zeile pro Anmeldung", async () => {
     const { createAnmeldungenTxt } = await vi.importActual<typeof import("@/lib/excel")>("@/lib/excel");
+    const aktion = {
+      email: "x@test.de",
+      aktionTitel: "Infostand",
+      aktionDatum: "01.06.2099",
+      aktionOrt: "Alexanderplatz",
+      aktionDatumMitTag: "Mo, 01.06.2099",
+      aktionStartzeit: "10:00",
+      aktionEndzeit: "12:00",
+      aktionAnsprechpersonName: "Lara Test",
+    };
     const txt = createAnmeldungenTxt([
-      { vorname: "Max\r\nNeue Zeile", nachname: "Muster", telefon: "030\n123", signalName: null } as never,
-      { vorname: "Lisa", nachname: "Test", telefon: null, signalName: "lisa.01" } as never,
+      { ...aktion, vorname: "Max\r\nNeue Zeile", nachname: "Muster", telefon: "030\n123", signalName: null },
+      { ...aktion, vorname: "Lisa", nachname: "Test", telefon: null, signalName: "lisa.01" },
     ]);
     expect(txt.split("\n")).toEqual(["Max Neue Zeile Muster – Tel: 030 123", "Lisa Test – Signal: lisa.01"]);
   });
@@ -61,7 +75,7 @@ describe("PUT /api/teams", () => {
   it("ungültiger Body (Name als Objekt) → 400, keine Änderung", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/teams/[id]/route");
-    const res = await PUT(createJsonRequest("/api/teams/t1", { name: { set: "x" } }, "PUT") as any, { params: Promise.resolve({ id: "t1" }) });
+    const res = await PUT(createJsonRequest("/api/teams/t1", { name: { set: "x" } }, "PUT"), { params: Promise.resolve({ id: "t1" }) });
     expect(res.status).toBe(400);
     expect(mockPrisma.team.update).not.toHaveBeenCalled();
   });
@@ -70,7 +84,7 @@ describe("PUT /api/teams", () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.team.update.mockResolvedValue({ id: "t1", name: "Team Nord" });
     const { PUT } = await import("@/app/api/teams/[id]/route");
-    const res = await PUT(createJsonRequest("/api/teams/t1", { name: "Team Nord", extra: "x" }, "PUT") as any, { params: Promise.resolve({ id: "t1" }) });
+    const res = await PUT(createJsonRequest("/api/teams/t1", { name: "Team Nord", extra: "x" }, "PUT"), { params: Promise.resolve({ id: "t1" }) });
     expect(res.status).toBe(200);
     expect(mockPrisma.team.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "t1" }, data: { name: "Team Nord", wahlkreisId: null } })
@@ -83,36 +97,38 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     await mockAuth(null);
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
-    const res = await GET(new Request("http://localhost:3000/api/actions?district=abc&from=kaputt&to=x") as any);
+    const res = await GET(new NextRequest("http://localhost:3000/api/actions?district=abc&from=kaputt&to=x"));
     expect(res.status).toBe(200);
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where).not.toHaveProperty("wahlkreis");
-    expect(where).not.toHaveProperty("AND");
-    expect(Number.isNaN(where.datum.gte.getTime())).toBe(false);
-    expect(where.datum).not.toHaveProperty("lte");
+    expect(where).not.toHaveProperty(field<Prisma.AktionWhereInput>("wahlkreis"));
+    expect(where).not.toHaveProperty(field<Prisma.AktionWhereInput>("AND"));
+    const datum = where?.datum as Prisma.DateTimeFilter;
+    expect(datum.gte).toBeInstanceOf(Date);
+    expect(Number.isNaN((datum.gte as Date).getTime())).toBe(false);
+    expect(datum).not.toHaveProperty(field<Prisma.DateTimeFilter>("lte"));
   });
 
   it("gültige Filter werden weiter angewendet", async () => {
     await mockAuth(null);
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
-    await GET(new Request("http://localhost:3000/api/actions?district=1,x,3&from=2099-01-01&to=2099-01-31") as any);
+    await GET(new NextRequest("http://localhost:3000/api/actions?district=1,x,3&from=2099-01-01&to=2099-01-31"));
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where.AND).toEqual([
+    expect(where?.AND).toEqual([
       { OR: [{ wahlkreis: { nummer: { in: [1, 3] } } }, { wahlkreisId: null }] },
     ]);
-    expect(where.datum.lte).toEqual(new Date("2099-01-31"));
+    expect(where).toMatchObject({ datum: { lte: new Date("2099-01-31") } });
   });
 
   it("geteilter Link: nur diese Aktionen, weiter nur aktive und künftige", async () => {
     await mockAuth(null);
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
-    await GET(new Request("http://localhost:3000/api/actions?public=true&actions=a1,a2") as any);
+    await GET(new NextRequest("http://localhost:3000/api/actions?public=true&actions=a1,a2"));
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where.id).toEqual({ in: ["a1", "a2"] });
-    expect(where.status).toEqual({ in: ["AKTIV", "GEAENDERT"] });
-    expect(where.datum.gte).toBeInstanceOf(Date);
+    expect(where?.id).toEqual({ in: ["a1", "a2"] });
+    expect(where?.status).toEqual({ in: ["AKTIV", "GEAENDERT"] });
+    expect((where?.datum as Prisma.DateTimeFilter).gte).toBeInstanceOf(Date);
   });
 
   it("geteilter Link: unpassende IDs fallen weg, höchstens 20", async () => {
@@ -120,19 +136,20 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
     const viele = Array.from({ length: 30 }, (_, i) => `id${i}`).join(",");
-    await GET(new Request(`http://localhost:3000/api/actions?actions=${"x".repeat(41)},a%20b,${viele}`) as any);
+    await GET(new NextRequest(`http://localhost:3000/api/actions?actions=${"x".repeat(41)},a%20b,${viele}`));
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where.id.in).toHaveLength(20);
-    expect(where.id.in[0]).toBe("id0");
+    const ids = (where?.id as Prisma.StringFilter).in;
+    expect(ids).toHaveLength(20);
+    expect(ids?.[0]).toBe("id0");
   });
 
   it("geteilter Link ohne gültige ID filtert nicht", async () => {
     await mockAuth(null);
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
-    await GET(new Request("http://localhost:3000/api/actions?actions=a%20b,,") as any);
+    await GET(new NextRequest("http://localhost:3000/api/actions?actions=a%20b,,"));
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where).not.toHaveProperty("id");
+    expect(where).not.toHaveProperty(field<Prisma.AktionWhereInput>("id"));
   });
 });
 

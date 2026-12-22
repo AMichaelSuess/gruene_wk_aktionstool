@@ -9,11 +9,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createRequest, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
+import { mockModel } from "../prisma-mock";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  user: { findUnique: vi.fn(), findMany: vi.fn(), delete: vi.fn(), update: vi.fn(), create: vi.fn() },
+  user: mockModel("user", "findUnique", "findMany", "delete", "update", "create"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -26,7 +28,7 @@ beforeEach(() => {
 
 async function del(id: string) {
   const { DELETE } = await import("@/app/api/users/[id]/route");
-  return DELETE(createRequest(`/api/users/${id}`, { method: "DELETE" }) as any, { params: Promise.resolve({ id }) });
+  return DELETE(createRequest(`/api/users/${id}`, { method: "DELETE" }), { params: Promise.resolve({ id }) });
 }
 
 describe("Benutzer*in löschen", () => {
@@ -57,7 +59,7 @@ describe("Benutzer*in löschen", () => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { aktionen: 0 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ anonymisiert: false });
+    expect(await jsonOf(res)).toEqual({ anonymisiert: false });
     expect(mockPrisma.user.delete).toHaveBeenCalledWith({ where: { id: "user-x" } });
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
@@ -67,7 +69,7 @@ describe("Benutzer*in löschen", () => {
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { aktionen: 3 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ anonymisiert: true });
+    expect(await jsonOf(res)).toEqual({ anonymisiert: true });
     expect(mockPrisma.user.delete).not.toHaveBeenCalled();
 
     const { where, data } = mockPrisma.user.update.mock.calls[0][0];
@@ -79,7 +81,7 @@ describe("Benutzer*in löschen", () => {
     expect(data.teams).toEqual({ deleteMany: {} });
     // Neues Passwort ist ein bcrypt-Hash, kein bekannter Wert
     expect(data.password).toMatch(/^\$2[aby]\$12\$/);
-    expect(await bcrypt.compare("", data.password)).toBe(false);
+    expect(await bcrypt.compare("", data.password as string)).toBe(false);
   });
 
   it("anonymisierte Konten erscheinen nicht in der Admin-Liste", async () => {
@@ -109,7 +111,7 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
         password: "langes-passwort-123",
         role: "ADMIN",
         teamIds: ["team-a"],
-      }) as any
+      })
     );
     expect(res.status).toBe(201);
     expect(mockPrisma.user.create.mock.calls[0][0].data.teams).toEqual({ create: [] });
@@ -118,7 +120,7 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
   it("wer zum Admin wird, verliert alle Team-Mitgliedschaften", async () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     const res = await PUT(
-      createJsonRequest("/api/users/user-x", { role: "ADMIN", teamIds: ["team-a"] }, "PUT") as any, { params: Promise.resolve({ id: "user-x" }) }
+      createJsonRequest("/api/users/user-x", { role: "ADMIN", teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) }
     );
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
@@ -127,14 +129,14 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
   it("Team-Angaben fuer bestehende Admins werden ignoriert", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN" });
     const { PUT } = await import("@/app/api/users/[id]/route");
-    await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT") as any, { params: Promise.resolve({ id: "user-x" }) });
+    await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
   });
 
   it("Expert*innen behalten ihre Teams", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ role: "EXPERT" });
     const { PUT } = await import("@/app/api/users/[id]/route");
-    await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT") as any, { params: Promise.resolve({ id: "user-x" }) });
+    await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({
       deleteMany: {},
       create: [{ teamId: "team-a" }],
@@ -144,7 +146,7 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
 
 async function put({ id, ...body }: { id: string } & Record<string, unknown>) {
   const { PUT } = await import("@/app/api/users/[id]/route");
-  return PUT(createJsonRequest(`/api/users/${id}`, body, "PUT") as any, { params: Promise.resolve({ id }) });
+  return PUT(createJsonRequest(`/api/users/${id}`, body, "PUT"), { params: Promise.resolve({ id }) });
 }
 
 describe("Admin-Konten: kein Selbstaussperren", () => {

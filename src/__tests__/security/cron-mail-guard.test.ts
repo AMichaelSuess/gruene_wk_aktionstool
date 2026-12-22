@@ -6,11 +6,13 @@
  *   erneuten Lauf keine zweite
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
 
 const mockPrisma = {
-  anmeldung: { findMany: vi.fn() },
-  aktion: { findMany: vi.fn() },
-  emailLog: { findMany: vi.fn() },
+  anmeldung: mockModel("anmeldung", "findMany"),
+  aktion: mockModel("aktion", "findMany"),
+  emailLog: mockModel("emailLog", "findMany"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -24,7 +26,7 @@ vi.mock("@/lib/email-templates", () => ({
 const CRON_SECRET = "test-cron-secret-0123456789abcdef";
 
 function cronRequest(name: string) {
-  return new Request(`http://localhost:3000/api/cron/${name}`, {
+  return new NextRequest(`http://localhost:3000/api/cron/${name}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${CRON_SECRET}` },
   });
@@ -58,7 +60,7 @@ describe("send-erinnerungen", () => {
     mockPrisma.emailLog.findMany.mockResolvedValue([{ empfaengerEmail: "schon@test.de" }]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    const res = await POST(cronRequest("send-erinnerungen") as any);
+    const res = await POST(cronRequest("send-erinnerungen"));
 
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
@@ -71,18 +73,18 @@ describe("send-erinnerungen", () => {
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    await POST(cronRequest("send-erinnerungen") as any);
+    await POST(cronRequest("send-erinnerungen"));
 
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it("zweiter Start während eines laufenden Laufs → 409", async () => {
-    let release!: (v: unknown[]) => void;
+    let release!: (v: []) => void;
     mockPrisma.anmeldung.findMany.mockReturnValue(new Promise((r) => (release = r)));
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    const first = POST(cronRequest("send-erinnerungen") as any);
-    const second = await POST(cronRequest("send-erinnerungen") as any);
+    const first = POST(cronRequest("send-erinnerungen"));
+    const second = await POST(cronRequest("send-erinnerungen"));
     expect(second.status).toBe(409);
 
     release([]);
@@ -90,7 +92,7 @@ describe("send-erinnerungen", () => {
 
     // nach Ende des Laufs ist ein neuer Start wieder möglich
     mockPrisma.anmeldung.findMany.mockResolvedValue([]);
-    expect((await POST(cronRequest("send-erinnerungen") as any)).status).toBe(200);
+    expect((await POST(cronRequest("send-erinnerungen"))).status).toBe(200);
   });
 });
 
@@ -100,12 +102,12 @@ describe("daily-summary", () => {
       { ...ANMELDUNG("max@test.de"), aktionId: "a1", nachname: "Muster", telefon: null, signalName: null },
     ]);
     mockPrisma.aktion.findMany.mockResolvedValue([]);
-    mockPrisma.emailLog.findMany.mockImplementation(async ({ where }: { where: { typ: string } }) =>
-      where.typ === "TAEGLICHE_UEBERSICHT" ? [{ empfaengerEmail: "lara@test.de" }] : []
+    mockPrisma.emailLog.findMany.mockImplementation(async ({ where }) =>
+      where?.typ === "TAEGLICHE_UEBERSICHT" ? [{ empfaengerEmail: "lara@test.de" }] : []
     );
 
     const { POST } = await import("@/app/api/cron/daily-summary/route");
-    const res = await POST(cronRequest("daily-summary") as any);
+    const res = await POST(cronRequest("daily-summary"));
 
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();

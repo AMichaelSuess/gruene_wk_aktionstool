@@ -5,42 +5,18 @@
  * vor systematischem Datenharvesting geschützt sind.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    aktion: {
-      findUnique: vi.fn(),
-      findMany: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    anmeldung: {
-      findMany: vi.fn(),
-      create: vi.fn(),
-      count: vi.fn(),
-    },
-    user: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    team: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      create: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-    },
-    wahlkreis: {
-      findMany: vi.fn(),
-    },
-  },
-}));
+const mockPrisma = {
+  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
+  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn().mockResolvedValue(null), // Kein angemeldeter User (public endpoint)
@@ -66,8 +42,8 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-function createGetRequest(url: string, ip: string): Request {
-  return new Request(`http://localhost:3000${url}`, {
+function createGetRequest(url: string, ip: string): NextRequest {
+  return new NextRequest(`http://localhost:3000${url}`, {
     method: "GET",
     headers: {
       "x-forwarded-for": ip,
@@ -78,58 +54,55 @@ function createGetRequest(url: string, ip: string): Request {
 describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
   it("Test 1: Erlaubt 60 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
     const { GET } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.10";
 
     // 60 Anfragen sollten durchgehen
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", testIp);
-      const res = await GET(req as any);
+      const res = await GET(req);
       expect(res.status).not.toBe(429);
     }
   });
 
   it("Test 2: Blockiert die 61. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
     const { GET } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.20";
 
     // 60 Anfragen durchlassen
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", testIp);
-      await GET(req as any);
+      await GET(req);
     }
 
     // 61. Anfrage muss blockiert werden
     const req = createGetRequest("/api/actions", testIp);
-    const res = await GET(req as any);
+    const res = await GET(req);
     expect(res.status).toBe(429);
 
-    const body = await res.json();
+    const body = await jsonOf(res);
     expect(body.error).toContain("Zu viele Anfragen");
   });
 
   it("Test 6: Unterschiedliche IPs werden unabhängig limitiert", async () => {
     const { GET } = await import("@/app/api/actions/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
 
     // 60 Anfragen von IP A durchlassen (Rate-Limit erreicht)
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", "10.0.0.1");
-      await GET(req as any);
+      await GET(req);
     }
 
     // IP B sollte trotzdem funktionieren
     const req = createGetRequest("/api/actions", "10.0.0.2");
-    const res = await GET(req as any);
+    const res = await GET(req);
     expect(res.status).not.toBe(429);
   });
 });
@@ -137,9 +110,8 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
 describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
   it("Test 3: Erlaubt 30 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       titel: "Test Aktion",
       kategorie: "SONSTIGES",
@@ -154,16 +126,15 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     // 30 Anfragen sollten durchgehen
     for (let i = 0; i < 30; i++) {
       const req = createGetRequest("/api/actions/aktion-1", testIp);
-      const res = await GET(req as any, { params: Promise.resolve({ id: "aktion-1" }) });
+      const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
       expect(res.status).not.toBe(429);
     }
   });
 
   it("Test 4: Blockiert die 31. Anfrage von derselben IP mit 429 und deutschem Fehlertext", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       titel: "Test Aktion",
       kategorie: "SONSTIGES",
@@ -178,23 +149,22 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     // 30 Anfragen durchlassen
     for (let i = 0; i < 30; i++) {
       const req = createGetRequest("/api/actions/aktion-1", testIp);
-      await GET(req as any, { params: Promise.resolve({ id: "aktion-1" }) });
+      await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
     }
 
     // 31. Anfrage muss blockiert werden
     const req = createGetRequest("/api/actions/aktion-1", testIp);
-    const res = await GET(req as any, { params: Promise.resolve({ id: "aktion-1" }) });
+    const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
     expect(res.status).toBe(429);
 
-    const body = await res.json();
+    const body = await jsonOf(res);
     expect(body.error).toContain("Zu viele Anfragen");
   });
 
   it("Test 5: Rate-Limit-Fenster läuft ab — neue Anfragen werden wieder erlaubt", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       titel: "Test Aktion",
       kategorie: "SONSTIGES",
@@ -215,12 +185,12 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
       // 30 Anfragen durchlassen (Limit erreicht)
       for (let i = 0; i < 30; i++) {
         const req = createGetRequest("/api/actions/aktion-1", testIp);
-        await GET(req as any, { params: Promise.resolve({ id: "aktion-1" }) });
+        await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
       }
 
       // 31. blockiert
       const req31 = createGetRequest("/api/actions/aktion-1", testIp);
-      const res31 = await GET(req31 as any, { params: Promise.resolve({ id: "aktion-1" }) });
+      const res31 = await GET(req31, { params: Promise.resolve({ id: "aktion-1" }) });
       expect(res31.status).toBe(429);
 
       // Zeit 2 Minuten vorspulen (> RATE_WINDOW = 60 Sekunden)
@@ -228,7 +198,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
 
       // Jetzt sollte wieder ein Request erlaubt sein
       const reqAfterReset = createGetRequest("/api/actions/aktion-1", testIp);
-      const resAfterReset = await GET(reqAfterReset as any, {
+      const resAfterReset = await GET(reqAfterReset, {
         params: Promise.resolve({ id: "aktion-1" }),
       });
       expect(resAfterReset.status).not.toBe(429);

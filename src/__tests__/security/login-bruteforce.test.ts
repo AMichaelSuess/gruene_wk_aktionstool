@@ -7,12 +7,13 @@
  *   unbekannte Konten, damit die Antwortzeit nichts verrät.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { mockModel, type MockRow } from "../prisma-mock";
 
-const mockPrisma = { user: { findUnique: vi.fn() } };
+const mockPrisma = { user: mockModel("user", "findUnique") };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-const compare = vi.fn();
-vi.mock("bcryptjs", () => ({ default: { compare: (...a: unknown[]) => compare(...a) } }));
+const compare = vi.fn<(password: string, hash: string) => Promise<boolean>>();
+vi.mock("bcryptjs", () => ({ default: { compare: (password: string, hash: string) => compare(password, hash) } }));
 
 const USER = {
   id: "u1",
@@ -22,7 +23,7 @@ const USER = {
   active: true,
   password: "$2b$12$echterhash",
   teams: [{ teamId: "t1" }],
-};
+} satisfies MockRow<"user">;
 
 function req(ip: string) {
   return new Request("http://localhost:3000/api/auth/callback/credentials", {

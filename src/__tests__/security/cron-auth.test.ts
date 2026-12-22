@@ -6,21 +6,17 @@
  * Er muss durch ein Bearer-Token geschützt sein.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Prisma } from "@prisma/client";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    anmeldung: {
-      findMany: vi.fn(),
-    },
-    aktion: {
-      findMany: vi.fn(),
-    },
-    emailLog: {
-      findMany: vi.fn(),
-      deleteMany: vi.fn(),
-    },
-  },
-}));
+const mockPrisma = {
+  anmeldung: mockModel("anmeldung", "findMany"),
+  aktion: mockModel("aktion", "findMany"),
+  emailLog: mockModel("emailLog", "findMany", "deleteMany"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
@@ -39,58 +35,57 @@ describe("Cron-Endpunkt-Schutz", () => {
   it("Ohne Authorization-Header → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
-    const req = new Request("http://localhost:3000/api/cron/daily-summary", {
+    const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
   it("Mit falschem Bearer-Token → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
-    const req = new Request("http://localhost:3000/api/cron/daily-summary", {
+    const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
       headers: {
         Authorization: "Bearer falscher-token",
       },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
   it("Mit korrektem Bearer-Token → Zugriff erlaubt", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.anmeldung.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (prisma.aktion.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (prisma.emailLog.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    mockPrisma.anmeldung.findMany.mockResolvedValue([]);
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
-    const req = new Request("http://localhost:3000/api/cron/daily-summary", {
+    const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${CRON_SECRET}`,
       },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(200);
   });
 
   it("Bearer-Prefix fehlt → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
-    const req = new Request("http://localhost:3000/api/cron/daily-summary", {
+    const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
       headers: {
         Authorization: CRON_SECRET, // Ohne "Bearer " Prefix
       },
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(401);
   });
 });
@@ -106,11 +101,11 @@ describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist"
     it(`${name}: CRON_SECRET leer + "Bearer undefined" → 401`, async () => {
       vi.stubEnv("CRON_SECRET", "");
       const { POST } = await load();
-      const req = new Request(`http://localhost:3000/api/cron/${name}`, {
+      const req = new NextRequest(`http://localhost:3000/api/cron/${name}`, {
         method: "POST",
         headers: { Authorization: "Bearer undefined" },
       });
-      const res = await POST(req as any);
+      const res = await POST(req);
       expect(res.status).toBe(401);
     });
 
@@ -118,11 +113,11 @@ describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist"
       const shortSecret = "a".repeat(31);
       vi.stubEnv("CRON_SECRET", shortSecret);
       const { POST } = await load();
-      const req = new Request(`http://localhost:3000/api/cron/${name}`, {
+      const req = new NextRequest(`http://localhost:3000/api/cron/${name}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${shortSecret}` },
       });
-      const res = await POST(req as any);
+      const res = await POST(req);
       expect(res.status).toBe(401);
     });
   }
@@ -131,24 +126,23 @@ describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist"
 describe("Cleanup-Cron löscht Versandprotokolle (DSGVO)", () => {
   it("löscht EmailLog-Einträge, die älter als 7 Tage sind", async () => {
     const { POST } = await import("@/app/api/cron/cleanup-signups/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
-    (prisma.emailLog.deleteMany as ReturnType<typeof vi.fn>).mockResolvedValue({ count: 3 });
+    mockPrisma.aktion.findMany.mockResolvedValue([]);
+    mockPrisma.emailLog.deleteMany.mockResolvedValue({ count: 3 });
 
     const before = Date.now();
     const res = await POST(
-      new Request("http://localhost:3000/api/cron/cleanup-signups", {
+      new NextRequest("http://localhost:3000/api/cron/cleanup-signups", {
         method: "POST",
         headers: { Authorization: `Bearer ${CRON_SECRET}` },
-      }) as any
+      })
     );
 
     expect(res.status).toBe(200);
-    expect((await res.json()).emailLogsDeleted).toBe(3);
+    expect((await jsonOf(res)).emailLogsDeleted).toBe(3);
 
-    const { where } = (prisma.emailLog.deleteMany as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    const cutoff = (where.gesendetAm.lt as Date).getTime();
+    const { where } = mockPrisma.emailLog.deleteMany.mock.calls[0][0];
+    const cutoff = ((where?.gesendetAm as Prisma.DateTimeFilter).lt as Date).getTime();
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
     expect(cutoff).toBeGreaterThanOrEqual(before - sevenDays - 1000);
     expect(cutoff).toBeLessThanOrEqual(Date.now() - sevenDays);

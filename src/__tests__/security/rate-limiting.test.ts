@@ -5,16 +5,18 @@
  * und Spam-Angriffen geschützt ist.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    aktion: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    anmeldung: { findMany: vi.fn(), create: vi.fn(), count: vi.fn() },
-    user: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    team: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn(), count: vi.fn() },
-    wahlkreis: { findMany: vi.fn() },
-  },
-}));
+const mockPrisma = {
+  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
+  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/email-templates", () => ({
@@ -28,7 +30,7 @@ beforeEach(() => {
 });
 
 function createAnmeldungRequest(ip: string) {
-  return new Request("http://localhost:3000/api/signups", {
+  return new NextRequest("http://localhost:3000/api/signups", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -48,56 +50,54 @@ function createAnmeldungRequest(ip: string) {
 describe("Rate-Limiting für öffentliche Anmeldungen", () => {
   it("Erlaubt 10 Anfragen pro IP, blockiert die 11.", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
     // Mock: Aktion existiert und ist aktiv
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       status: "AKTIV",
       maxTeilnehmer: null,
       _count: { anmeldungen: 0 },
     });
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "anm-1" });
+    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
 
     const testIp = "192.168.1.100";
 
     // 10 Anfragen sollten durchgehen
     for (let i = 0; i < 10; i++) {
       const req = createAnmeldungRequest(testIp);
-      const res = await POST(req as any);
+      const res = await POST(req);
       expect(res.status).not.toBe(429);
     }
 
     // 11. Anfrage muss blockiert werden
     const req = createAnmeldungRequest(testIp);
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(429);
 
-    const body = await res.json();
+    const body = await jsonOf(res);
     expect(body.error).toContain("Zu viele Anfragen");
   });
 
   it("Unterschiedliche IPs werden unabhängig limitiert", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
-    (prisma.aktion.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
+    mockPrisma.aktion.findUnique.mockResolvedValue({
       id: "aktion-1",
       status: "AKTIV",
       maxTeilnehmer: null,
       _count: { anmeldungen: 0 },
     });
-    (prisma.anmeldung.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "anm-1" });
+    mockPrisma.anmeldung.create.mockResolvedValue({ id: "anm-1" });
 
     // 10 Anfragen von IP A
     for (let i = 0; i < 10; i++) {
       const req = createAnmeldungRequest("10.0.0.1");
-      await POST(req as any);
+      await POST(req);
     }
 
     // IP B sollte trotzdem funktionieren
     const req = createAnmeldungRequest("10.0.0.2");
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).not.toBe(429);
   });
 });
@@ -105,9 +105,8 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
 describe("Honeypot-Schutz gegen Spam-Bots", () => {
   it("Anfrage mit ausgefülltem Honeypot-Feld wird still akzeptiert aber nicht verarbeitet", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const { prisma } = await import("@/lib/db");
 
-    const req = new Request("http://localhost:3000/api/signups", {
+    const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -124,10 +123,10 @@ describe("Honeypot-Schutz gegen Spam-Bots", () => {
       }),
     });
 
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(200); // Akzeptiert, aber...
 
     // ...es wurde NICHTS in die Datenbank geschrieben
-    expect(prisma.anmeldung.create).not.toHaveBeenCalled();
+    expect(mockPrisma.anmeldung.create).not.toHaveBeenCalled();
   });
 });

@@ -9,11 +9,12 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createJsonRequest, EXPERT_TEAM_A, EXPERT_TEAM_B } from "./helpers";
+import { mockModel } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  user: { findUnique: vi.fn(), update: vi.fn() },
+  user: mockModel("user", "findUnique", "update"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -27,7 +28,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.user.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+  mockPrisma.user.findUnique.mockImplementation(({ where }) =>
     Promise.resolve({ id: where.id, password: hash, active: true })
   );
   mockPrisma.user.update.mockResolvedValue({});
@@ -35,7 +36,7 @@ beforeEach(() => {
 
 async function post(body: unknown) {
   const { PUT } = await import("@/app/api/me/password/route");
-  return PUT(createJsonRequest("/api/me/password", body, "PUT") as any);
+  return PUT(createJsonRequest("/api/me/password", body, "PUT"));
 }
 
 describe("Passwort ändern", () => {
@@ -53,7 +54,7 @@ describe("Passwort ändern", () => {
 
     const args = mockPrisma.user.update.mock.calls[0][0];
     expect(args.where).toEqual({ id: EXPERT_TEAM_A.user.id });
-    expect(await bcrypt.compare(NEU, args.data.password)).toBe(true);
+    expect(await bcrypt.compare(NEU, args.data.password as string)).toBe(true);
   });
 
   it("beendet mit dem Passwortwechsel alle bestehenden Sitzungen (neue sessionVersion)", async () => {
@@ -92,7 +93,7 @@ describe("Eigenes Konto (PATCH /api/me)", () => {
   it("401 ohne Sitzung", async () => {
     await mockAuth(null);
     const { PATCH } = await import("@/app/api/me/route");
-    const res = await PATCH(createJsonRequest("/api/me", { name: "Neu" }, "PATCH") as any);
+    const res = await PATCH(createJsonRequest("/api/me", { name: "Neu" }, "PATCH"));
     expect(res.status).toBe(401);
   });
 
@@ -101,7 +102,7 @@ describe("Eigenes Konto (PATCH /api/me)", () => {
     mockPrisma.user.update.mockResolvedValue({});
     const { PATCH } = await import("@/app/api/me/route");
     const res = await PATCH(
-      createJsonRequest("/api/me", { name: "  Neuer Name ", role: "ADMIN", email: "x@y.de" }, "PATCH") as any
+      createJsonRequest("/api/me", { name: "  Neuer Name ", role: "ADMIN", email: "x@y.de" }, "PATCH")
     );
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update).toHaveBeenCalledWith({
@@ -113,7 +114,7 @@ describe("Eigenes Konto (PATCH /api/me)", () => {
   it("lehnt Namen mit Zeilenumbruch ab", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { PATCH } = await import("@/app/api/me/route");
-    const res = await PATCH(createJsonRequest("/api/me", { name: "Max\nMuster" }, "PATCH") as any);
+    const res = await PATCH(createJsonRequest("/api/me", { name: "Max\nMuster" }, "PATCH"));
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });

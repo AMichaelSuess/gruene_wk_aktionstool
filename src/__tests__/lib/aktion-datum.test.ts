@@ -11,19 +11,25 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import { aktionSchema, aktionUpdateSchema, DATUM_VERGANGEN_FEHLER } from "@/lib/validators";
 import { heuteInBerlin } from "@/lib/aktion-zeit";
+import type { MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
-const mockPrisma = vi.hoisted(() => ({
-  aktion: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
-  team: { count: vi.fn(), findMany: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
-}));
+const mockPrisma = await vi.hoisted(async () => {
+  const { mockModel } = await import("../prisma-mock");
+  return {
+    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    team: mockModel("team", "count", "findMany"),
+    wahlkreis: mockModel("wahlkreis", "findMany"),
+  };
+});
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
-const parseSpy = vi.fn();
+const parseSpy = vi.fn<typeof import("@/lib/excel").parseExcelFile>();
 vi.mock("@/lib/excel", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/excel")>();
   return { ...actual, parseExcelFile: (buffer: ArrayBuffer) => parseSpy(buffer) };
@@ -51,7 +57,7 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "SONSTIGES",
+  kategorie: "SONSTIGES" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -109,7 +115,7 @@ describe("POST /api/actions", () => {
     mockPrisma.aktion.create.mockResolvedValue({ id: "neu" });
     const { POST } = await import("@/app/api/actions/route");
 
-    const res = await POST(createJsonRequest("/api/actions", aktionBody) as never);
+    const res = await POST(createJsonRequest("/api/actions", aktionBody));
 
     expect(res.status).toBe(201);
     expect(mockPrisma.aktion.create).toHaveBeenCalled();
@@ -126,12 +132,12 @@ describe("PUT /api/actions/[id]", () => {
       status: "AKTIV",
       createdById: "admin-1",
       anmeldungen: [],
-    };
+    } satisfies MockRow<"aktion">;
     await mockAuth(ADMIN_SESSION);
     mockPrisma.aktion.findUnique.mockResolvedValue(existing);
     mockPrisma.aktion.update.mockResolvedValue(existing);
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT") as never, {
+    return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT"), {
       params: Promise.resolve({ id: "aktion-1" }),
     });
   }
@@ -150,7 +156,7 @@ describe("PUT /api/actions/[id]", () => {
   it("verschiebt keine Aktion in die Vergangenheit", async () => {
     const res = await put(HEUTE, { ...aktionBody, datum: GESTERN });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe(DATUM_VERGANGEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(DATUM_VERGANGEN_FEHLER);
     expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
   });
 });
@@ -167,12 +173,12 @@ describe("POST /api/actions/import", () => {
     ]);
 
     const form = new FormData();
-    form.append("file", new File([new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)])], "a.xlsx"));
+    form.append("file", new File([new Uint8Array([0x50, 0x4b, 0x05, 0x06, ...new Array<number>(18).fill(0)])], "a.xlsx"));
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(new Request("http://localhost:3000/api/actions/import", { method: "POST", body: form }) as never);
+    const res = await POST(new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form }));
 
     expect(res.status).toBe(200);
-    const { results } = await res.json();
+    const { results } = await jsonOf(res);
     expect(results.map((r: { valid: boolean }) => r.valid)).toEqual([true, false]);
     expect(results[1].errors).toContain(DATUM_VERGANGEN_FEHLER);
   });

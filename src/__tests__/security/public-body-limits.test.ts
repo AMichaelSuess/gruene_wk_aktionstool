@@ -10,14 +10,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
 import path from "path";
 import { NextRequest } from "next/server";
+import { mockModel } from "../prisma-mock";
 
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    aktion: { findUnique: vi.fn() },
-    anmeldung: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
-    emailLog: { create: vi.fn() },
-  },
-}));
+const mockPrisma = {
+  aktion: mockModel("aktion", "findUnique"),
+  anmeldung: mockModel("anmeldung", "findUnique", "findMany", "create", "delete"),
+  emailLog: mockModel("emailLog", "create"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
 beforeEach(() => {
@@ -109,9 +109,8 @@ describe.each(PUBLIC_ROUTES)("$name", (route) => {
 
 describe("Meine Aktionen per E-Mail", () => {
   it("POST mit Adresse im Body verschickt die Übersicht an genau diese Adresse", async () => {
-    const { prisma } = await import("@/lib/db");
     const { sendEmail } = await import("@/lib/email");
-    (prisma.anmeldung.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    mockPrisma.anmeldung.findMany.mockResolvedValue([]);
     const { POST } = await import("@/app/api/signups/send-overview/route");
 
     const res = await POST(

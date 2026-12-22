@@ -6,10 +6,13 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { hatBegonnen } from "@/lib/aktion-zeit";
+import { mockModel } from "../prisma-mock";
+import { jsonOf } from "../response";
+import { NextRequest } from "next/server";
 
 const mockPrisma = {
-  aktion: { findUnique: vi.fn() },
-  anmeldung: { create: vi.fn(), findUnique: vi.fn() },
+  aktion: mockModel("aktion", "findUnique"),
+  anmeldung: mockModel("anmeldung", "create", "findUnique"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -70,7 +73,7 @@ describe("POST /api/signups: vergangene Aktionen", () => {
 
     const { POST } = await import("@/app/api/signups/route");
     const res = await POST(
-      new Request("http://localhost:3000/api/signups", {
+      new NextRequest("http://localhost:3000/api/signups", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-forwarded-for": "10.2.0.1" },
         body: JSON.stringify({
@@ -81,10 +84,10 @@ describe("POST /api/signups: vergangene Aktionen", () => {
           telefon: "030123456",
           datenschutz: true,
         }),
-      }) as any
+      })
     );
 
-    const body = await res.json();
+    const body = await jsonOf(res);
     expect(body.results).toEqual([{ aktionId: "alt", error: "Aktion nicht verfügbar" }]);
     expect(mockPrisma.anmeldung.create).not.toHaveBeenCalled();
   });

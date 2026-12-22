@@ -8,11 +8,12 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
+import { mockModel } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  aktion: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  aktion: mockModel("aktion", "findUnique", "update", "delete"),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -45,12 +46,12 @@ const FREMDE_AKTION = { ...EIGENE_AKTION, id: "fremde", createdById: "expert-b",
 
 async function absagen(id: string) {
   const { POST } = await import("@/app/api/actions/[id]/cancel/route");
-  return POST(createRequest(`/api/actions/${id}/cancel`, { method: "POST" }) as any, params(id));
+  return POST(createRequest(`/api/actions/${id}/cancel`, { method: "POST" }), params(id));
 }
 
 async function loeschen(id: string) {
   const { DELETE } = await import("@/app/api/actions/[id]/route");
-  return DELETE(createRequest(`/api/actions/${id}`, { method: "DELETE" }) as any, params(id));
+  return DELETE(createRequest(`/api/actions/${id}`, { method: "DELETE" }), params(id));
 }
 
 beforeEach(() => {

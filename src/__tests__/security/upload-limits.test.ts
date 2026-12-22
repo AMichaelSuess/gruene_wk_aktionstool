@@ -7,18 +7,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import ExcelJS from "exceljs";
 import { mockAuth, EXPERT_TEAM_A } from "./helpers";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
-vi.mock("@/lib/db", () => ({
-  prisma: {
-    wahlkreis: { findMany: vi.fn(async () => []) },
-    team: { findMany: vi.fn(async () => []), count: vi.fn(async () => 1) },
-    aktion: { findFirst: vi.fn(), create: vi.fn() },
-  },
-}));
+const mockPrisma = {
+  wahlkreis: mockModel("wahlkreis", "findMany"),
+  team: mockModel("team", "findMany", "count"),
+  aktion: mockModel("aktion", "findFirst", "create"),
+};
+vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 
-const parseSpy = vi.fn();
+const parseSpy = vi.fn<(buffer: ArrayBuffer) => ReturnType<typeof import("@/lib/excel").parseExcelFile> | undefined>();
 vi.mock("@/lib/excel", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/excel")>();
   return {
@@ -37,11 +39,14 @@ async function xlsxBuffer(): Promise<ArrayBuffer> {
 function upload(content: BlobPart, name = "aktionen.xlsx") {
   const form = new FormData();
   form.append("file", new File([content], name));
-  return new Request("http://localhost:3000/api/actions/import", { method: "POST", body: form });
+  return new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form });
 }
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  mockPrisma.wahlkreis.findMany.mockResolvedValue([]);
+  mockPrisma.team.findMany.mockResolvedValue([]);
+  mockPrisma.team.count.mockResolvedValue(1);
   parseSpy.mockReturnValue(undefined);
   await mockAuth(EXPERT_TEAM_A);
 });
@@ -49,32 +54,32 @@ beforeEach(async () => {
 describe("POST /api/actions/import: Grenzen", () => {
   it("Datei über 5 MB → 413, wird nicht eingelesen", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(upload(new Uint8Array(5 * 1024 * 1024 + 1)) as any);
+    const res = await POST(upload(new Uint8Array(5 * 1024 * 1024 + 1)));
     expect(res.status).toBe(413);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
   it("Content-Length deutlich über 5 MB → 413 vor dem Einlesen", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const req = new Request("http://localhost:3000/api/actions/import", {
+    const req = new NextRequest("http://localhost:3000/api/actions/import", {
       method: "POST",
       headers: { "content-length": String(50 * 1024 * 1024) },
       body: "x",
     });
-    const res = await POST(req as any);
+    const res = await POST(req);
     expect(res.status).toBe(413);
   });
 
   it("Keine .xlsx-Datei → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(upload(await xlsxBuffer(), "aktionen.xls") as any);
+    const res = await POST(upload(await xlsxBuffer(), "aktionen.xls"));
     expect(res.status).toBe(400);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
   it("Datei ist kein Zip → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(upload(new TextEncoder().encode("kein excel"), "a.xlsx") as any);
+    const res = await POST(upload(new TextEncoder().encode("kein excel"), "a.xlsx"));
     expect(res.status).toBe(400);
     expect(parseSpy).not.toHaveBeenCalled();
   });
@@ -90,35 +95,46 @@ describe("POST /api/actions/import: Grenzen", () => {
     const cd = view.getUint32(eocd + 16, true);
     view.setUint32(cd + 24, 200 * 1024 * 1024, true);
 
-    const res = await POST(upload(buf) as any);
+    const res = await POST(upload(buf));
     expect(res.status).toBe(413);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
   it("mehr als 2000 Zeilen → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    parseSpy.mockReturnValue(Promise.resolve(Array.from({ length: 2001 }, () => ({}))));
-    const res = await POST(upload(await xlsxBuffer()) as any);
+    const row = {
+      titel: "Infostand",
+      datum: "2099-06-01",
+      startzeit: "10:00",
+      endzeit: "12:00",
+      adresse: "Alexanderplatz 1",
+      wahlkreis: 1,
+      kategorie: "INFOSTAND",
+      ansprechpersonName: "Lara Test",
+      ansprechpersonEmail: "lara@test.de",
+      ansprechpersonTelefon: "030123456",
+    };
+    parseSpy.mockReturnValue(Promise.resolve(Array.from({ length: 2001 }, () => row)));
+    const res = await POST(upload(await xlsxBuffer()));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toContain("2000");
+    expect((await jsonOf(res)).error).toContain("2000");
   });
 
   it("gültige kleine Datei wird eingelesen", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     parseSpy.mockReturnValue(Promise.resolve([]));
-    const res = await POST(upload(await xlsxBuffer()) as any);
+    const res = await POST(upload(await xlsxBuffer()));
     expect(res.status).toBe(200);
     expect(parseSpy).toHaveBeenCalledOnce();
   });
 
   it("Import sucht höchstens 100 verschiedene Adressen (Geocoding-Warteschlange bleibt frei)", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const { prisma } = await import("@/lib/db");
     const { geocodeAddress } = await import("@/lib/geocoding");
-    (prisma.wahlkreis.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
-    (prisma.aktion.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue(null);
-    (prisma.aktion.create as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (geocodeAddress as ReturnType<typeof vi.fn>).mockResolvedValue({ latitude: 52.5, longitude: 13.4, displayName: "" });
+    mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1, name: "Mitte" }]);
+    mockPrisma.aktion.findFirst.mockResolvedValue(null);
+    mockPrisma.aktion.create.mockResolvedValue({});
+    vi.mocked(geocodeAddress).mockResolvedValue({ latitude: 52.5, longitude: 13.4, displayName: "" });
 
     parseSpy.mockReturnValue(
       Promise.resolve(
@@ -140,8 +156,8 @@ describe("POST /api/actions/import: Grenzen", () => {
     const req = upload(await xlsxBuffer());
     const form = await req.formData();
     form.append("import", "true");
-    const res = await POST(new Request("http://localhost:3000/api/actions/import", { method: "POST", body: form }) as any);
-    const body = await res.json();
+    const res = await POST(new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form }));
+    const body = await jsonOf(res);
 
     expect(res.status).toBe(200);
     expect(body.created).toBe(150);

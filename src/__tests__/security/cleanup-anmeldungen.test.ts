@@ -6,16 +6,20 @@
  *   gelöscht; die vorhandene Statistik wird dann hochgezählt statt doppelt angelegt.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { mockModel } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { field } from "../fields";
+import type { Prisma } from "@prisma/client";
 
 const tx = {
-  anmeldung: { count: vi.fn(), deleteMany: vi.fn() },
-  aktionStatistik: { create: vi.fn(), update: vi.fn() },
-  emailLog: { deleteMany: vi.fn() },
+  anmeldung: mockModel("anmeldung", "count", "deleteMany"),
+  aktionStatistik: mockModel("aktionStatistik", "create", "update"),
+  emailLog: mockModel("emailLog", "deleteMany"),
 };
 
 const mockPrisma = {
-  aktion: { findMany: vi.fn() },
-  emailLog: { deleteMany: vi.fn() },
+  aktion: mockModel("aktion", "findMany"),
+  emailLog: mockModel("emailLog", "deleteMany"),
   $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
 };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -40,10 +44,10 @@ function aktion(overrides: Record<string, unknown> = {}) {
 async function runCleanup() {
   const { POST } = await import("@/app/api/cron/cleanup-signups/route");
   return POST(
-    new Request("http://localhost:3000/api/cron/cleanup-signups", {
+    new NextRequest("http://localhost:3000/api/cron/cleanup-signups", {
       method: "POST",
       headers: { Authorization: `Bearer ${CRON_SECRET}` },
-    }) as any
+    })
   );
 }
 
@@ -59,7 +63,7 @@ describe("cleanup-anmeldungen", () => {
     mockPrisma.aktion.findMany.mockResolvedValue([]);
     await runCleanup();
     const { where } = mockPrisma.aktion.findMany.mock.calls[0][0];
-    expect(where).not.toHaveProperty("statistik");
+    expect(where).not.toHaveProperty(field<Prisma.AktionWhereInput>("statistik"));
   });
 
   it("erste Bereinigung: Statistik anlegen, Anmeldungen und Versandprotokolle der Aktion löschen", async () => {
@@ -69,9 +73,8 @@ describe("cleanup-anmeldungen", () => {
     const res = await runCleanup();
     expect(res.status).toBe(200);
 
-    expect(tx.aktionStatistik.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ aktionId: "aktion-1", anmeldungenCount: 3 }) })
-    );
+    expect(tx.aktionStatistik.create).toHaveBeenCalledTimes(1);
+    expect(tx.aktionStatistik.create.mock.calls[0][0].data).toMatchObject({ aktionId: "aktion-1", anmeldungenCount: 3 });
     expect(tx.aktionStatistik.update).not.toHaveBeenCalled();
     expect(tx.anmeldung.deleteMany).toHaveBeenCalledWith({ where: { aktionId: "aktion-1" } });
     expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { aktionId: "aktion-1" } });

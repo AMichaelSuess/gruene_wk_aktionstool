@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/lib/db";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -13,7 +14,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-const queryRaw = prisma.$queryRaw as unknown as ReturnType<typeof vi.fn>;
+const queryRaw = vi.mocked(prisma.$queryRaw);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -28,7 +29,7 @@ describe("Health-Endpunkt", () => {
     const res = await GET();
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "ok" });
+    expect(await jsonOf(res)).toEqual({ status: "ok" });
   });
 
   it("Datenbank nicht erreichbar → 503 ohne Fehlerdetails", async () => {
@@ -38,6 +39,6 @@ describe("Health-Endpunkt", () => {
     const res = await GET();
 
     expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ status: "error" });
+    expect(await jsonOf(res)).toEqual({ status: "error" });
   });
 });

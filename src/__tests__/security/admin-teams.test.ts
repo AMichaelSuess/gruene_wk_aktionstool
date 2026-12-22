@@ -9,6 +9,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, type MockSession } from "./helpers";
 import { EIGENES_TEAM_BEHALTEN_FEHLER, FREMDES_TEAM_ENTFERNEN_FEHLER, UNBEKANNTES_TEAM_FEHLER } from "@/lib/aktion-teams";
+import type { Prisma } from "@prisma/client";
+import type { MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
+import { field } from "../fields";
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
@@ -16,16 +21,14 @@ vi.mock("@/lib/auth", () => ({
 
 // vi.hoisted, weil @/lib/aktion-teams oben statisch importiert wird und dabei
 // den gemockten Prisma-Client schon braucht
-const mockPrisma = vi.hoisted(() => ({
-  aktion: {
-    findUnique: vi.fn(),
-    findFirst: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-  },
-  team: { count: vi.fn(), findMany: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
-}));
+const mockPrisma = await vi.hoisted(async () => {
+  const { mockModel } = await import("../prisma-mock");
+  return {
+    aktion: mockModel("aktion", "findUnique", "findFirst", "create", "update"),
+    team: mockModel("team", "count", "findMany"),
+    wahlkreis: mockModel("wahlkreis", "findMany"),
+  };
+});
 
 vi.mock("@/lib/db", () => ({
   prisma: mockPrisma,
@@ -45,7 +48,7 @@ const excelRow = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreis: 1,
-  kategorie: "INFOSTAND",
+  kategorie: "INFOSTAND" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
@@ -74,7 +77,6 @@ const ADMIN_IN_TEAM_A: MockSession = {
     name: "Admin User",
     email: "admin@test.de",
     role: "ADMIN",
-    teamId: "team-a",
     teamIds: ["team-a"],
   },
 };
@@ -86,13 +88,13 @@ const aktionBody = {
   endzeit: "12:00",
   adresse: "Alexanderplatz 1, 10178 Berlin",
   wahlkreisId: "wk-1",
-  kategorie: "INFOSTAND",
+  kategorie: "INFOSTAND" as const,
   ansprechpersonName: "Max Muster",
   ansprechpersonEmail: "max@test.de",
   ansprechpersonTelefon: "0171234567",
 };
 
-function importRequest(teamIds: string[] = []): Request {
+function importRequest(teamIds: string[] = []): NextRequest {
   const formData = new FormData();
   formData.append("file", new File(["x"], "aktionen.xlsx"));
   formData.append("import", "true");
@@ -100,7 +102,7 @@ function importRequest(teamIds: string[] = []): Request {
   return createRequest("/api/actions/import", { method: "POST", body: formData });
 }
 
-function previewRequest(): Request {
+function previewRequest(): NextRequest {
   const formData = new FormData();
   formData.append("file", new File(["x"], "aktionen.xlsx"));
   return createRequest("/api/actions/import", { method: "POST", body: formData });
@@ -108,7 +110,8 @@ function previewRequest(): Request {
 
 function createdTeamIds(callIndex = 0): string[] {
   const data = mockPrisma.aktion.create.mock.calls[callIndex][0].data;
-  return data.teams.create.map((t: { teamId: string }) => t.teamId);
+  const created = data.teams?.create as Prisma.AktionTeamUncheckedCreateWithoutAktionInput[];
+  return created.map((t) => t.teamId);
 }
 
 beforeEach(() => {
@@ -118,8 +121,8 @@ beforeEach(() => {
   mockPrisma.wahlkreis.findMany.mockResolvedValue([{ id: "wk-1", nummer: 1 }]);
   mockPrisma.team.findMany.mockResolvedValue(KNOWN_TEAMS);
   mockPrisma.team.count.mockImplementation(
-    async ({ where }: { where: { id: { in: string[] } } }) =>
-      where.id.in.filter((id) => KNOWN_TEAMS.some((t) => t.id === id)).length
+    async ({ where }) =>
+      (where?.id as { in: string[] }).in.filter((id) => KNOWN_TEAMS.some((t) => t.id === id)).length
   );
 });
 
@@ -129,7 +132,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-b", "team-c"] }) as any
+      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-b", "team-c"] })
     );
 
     expect(res.status).toBe(201);
@@ -140,7 +143,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: [] }) as any);
+    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: [] }));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual([]);
@@ -151,7 +154,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-c"] }) as any
+      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-c"] })
     );
 
     expect(res.status).toBe(201);
@@ -162,7 +165,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-c"] }) as any);
+    const res = await POST(createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-c"] }));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual(["team-c"]);
@@ -173,7 +176,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
-    const res = await POST(createJsonRequest("/api/actions", aktionBody) as any);
+    const res = await POST(createJsonRequest("/api/actions", aktionBody));
 
     expect(res.status).toBe(201);
     expect(createdTeamIds()).toEqual(["team-a"]);
@@ -184,7 +187,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-a"] }) as any
+      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "team-a"] })
     );
 
     expect(res.status).toBe(201);
@@ -196,11 +199,11 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "gibt-es-nicht"] }) as any
+      createJsonRequest("/api/actions", { ...aktionBody, teamIds: ["team-a", "gibt-es-nicht"] })
     );
 
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe(UNBEKANNTES_TEAM_FEHLER);
+    expect((await jsonOf(res)).error).toBe(UNBEKANNTES_TEAM_FEHLER);
     expect(mockPrisma.aktion.create).not.toHaveBeenCalled();
   });
 });
@@ -215,14 +218,14 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     status: "AKTIV",
     createdById: "expert-x",
     anmeldungen: [],
-  };
+  } satisfies MockRow<"aktion">;
 
   async function put(body: Record<string, unknown>, aktion = existing) {
     mockPrisma.aktion.findUnique.mockResolvedValue(aktion);
     mockPrisma.aktion.update.mockResolvedValue(aktion);
     const { PUT } = await import("@/app/api/actions/[id]/route");
     const req = createJsonRequest("/api/actions/aktion-1", body, "PUT");
-    return PUT(req as any, { params: Promise.resolve({ id: "aktion-1" }) });
+    return PUT(req, { params: Promise.resolve({ id: "aktion-1" }) });
   }
 
   it("ADMIN kann alle Team-Zuordnungen entfernen", async () => {
@@ -255,7 +258,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["team-c"] });
 
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe(EIGENES_TEAM_BEHALTEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(EIGENES_TEAM_BEHALTEN_FEHLER);
     expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
   });
 
@@ -265,7 +268,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["team-c"] }, { ...existing, createdById: "expert-a" });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data.teams.create).toEqual([{ teamId: "team-c" }]);
+    expect(mockPrisma.aktion.update.mock.calls[0][0].data).toMatchObject({ teams: { create: [{ teamId: "team-c" }] } });
   });
 
   it("Ohne teamIds im Body bleibt die Team-Zuordnung unverändert", async () => {
@@ -274,7 +277,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put(aktionBody);
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.aktion.update.mock.calls[0][0].data).not.toHaveProperty("teams");
+    expect(mockPrisma.aktion.update.mock.calls[0][0].data).not.toHaveProperty(field<Prisma.AktionUpdateInput>("teams"));
   });
 
   it("Unbekannte Team-ID → 400, keine Änderung", async () => {
@@ -295,7 +298,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     const res = await put({ ...aktionBody, teamIds: ["team-a"] }, gemeinsam);
 
     expect(res.status).toBe(403);
-    expect((await res.json()).error).toBe(FREMDES_TEAM_ENTFERNEN_FEHLER);
+    expect((await jsonOf(res)).error).toBe(FREMDES_TEAM_ENTFERNEN_FEHLER);
     expect(mockPrisma.aktion.update).not.toHaveBeenCalled();
   });
 
@@ -342,16 +345,16 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
     mockPrisma.aktion.findUnique.mockResolvedValue(aktion);
     const { GET } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-9");
-    return (await GET(req as any, { params: Promise.resolve({ id: "aktion-9" }) })).json();
+    return jsonOf(await GET(req, { params: Promise.resolve({ id: "aktion-9" }) }));
   }
 
   it("EXPERT eines anderen Teams sieht keine E-Mail/Telefon der Ansprechperson", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const data = await get(fremd);
     expect(data.titel).toBe(aktionBody.titel);
-    expect(data).not.toHaveProperty("ansprechpersonEmail");
-    expect(data).not.toHaveProperty("ansprechpersonTelefon");
-    expect(data).not.toHaveProperty("createdById");
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
   });
 
   it("EXPERT mit Zugriff (eigenes Team) sieht die Kontaktdaten", async () => {
@@ -372,7 +375,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest(["team-b", "team-c"]) as any);
+    const res = await POST(importRequest(["team-b", "team-c"]));
 
     expect(res.status).toBe(200);
     expect(createdTeamIds()).toEqual(["team-b", "team-c"]);
@@ -382,7 +385,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest() as any);
+    const res = await POST(importRequest());
 
     expect(res.status).toBe(200);
     expect(createdTeamIds()).toEqual([]);
@@ -392,7 +395,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest(["team-a", "team-c"]) as any);
+    const res = await POST(importRequest(["team-a", "team-c"]));
 
     expect(res.status).toBe(200);
     expect(createdTeamIds()).toEqual(["team-a", "team-c"]);
@@ -402,7 +405,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest() as any);
+    const res = await POST(importRequest());
 
     expect(res.status).toBe(200);
     expect(createdTeamIds()).toEqual(["team-a"]);
@@ -411,13 +414,13 @@ describe("Team-Zuordnung beim Excel-Import", () => {
   it("Spalte „Teams“ hat Vorrang vor der Auswahl (Namen ohne Groß-/Kleinschreibung)", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { parseExcelFile } = await import("@/lib/excel");
-    (parseExcelFile as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+    vi.mocked(parseExcelFile).mockResolvedValueOnce([
       { ...excelRow, teams: ["team ost", "Team A"] },
       { ...excelRow, titel: "Ohne Teams-Spalte" },
     ]);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest(["team-b"]) as any);
+    const res = await POST(importRequest(["team-b"]));
 
     expect(res.status).toBe(200);
     expect(createdTeamIds(0)).toEqual(["team-c", "team-a"]);
@@ -427,15 +430,15 @@ describe("Team-Zuordnung beim Excel-Import", () => {
   it("Unbekannter Team-Name in der Spalte „Teams“ macht die Zeile ungültig", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { parseExcelFile } = await import("@/lib/excel");
-    (parseExcelFile as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+    vi.mocked(parseExcelFile).mockResolvedValueOnce([
       { ...excelRow, teams: ["Team Nirgendwo"] },
     ]);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(previewRequest() as any);
+    const res = await POST(previewRequest());
 
     expect(res.status).toBe(200);
-    const data = await res.json();
+    const data = await jsonOf(res);
     expect(data.results[0].valid).toBe(false);
     expect(data.results[0].errors).toContain("Unbekanntes Team: Team Nirgendwo");
   });
@@ -444,7 +447,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest(["gibt-es-nicht"]) as any);
+    const res = await POST(importRequest(["gibt-es-nicht"]));
 
     expect(res.status).toBe(400);
     expect(mockPrisma.aktion.create).not.toHaveBeenCalled();

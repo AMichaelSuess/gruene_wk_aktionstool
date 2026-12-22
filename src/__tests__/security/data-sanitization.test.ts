@@ -6,24 +6,21 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest } from "./helpers";
+import { mockModel, type MockRow } from "../prisma-mock";
+import { NextRequest } from "next/server";
+import { jsonOf } from "../response";
+import { field } from "../fields";
 
 vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
 const mockPrisma = {
-  aktion: {
-    findUnique: vi.fn(),
-    findMany: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn(),
-    count: vi.fn(),
-  },
-  anmeldung: { findMany: vi.fn(), create: vi.fn(), count: vi.fn() },
-  user: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
-  team: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), delete: vi.fn(), count: vi.fn() },
-  wahlkreis: { findMany: vi.fn() },
+  aktion: mockModel("aktion", "findUnique", "findMany", "create", "update", "delete", "count"),
+  anmeldung: mockModel("anmeldung", "findMany", "create", "count"),
+  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
+  wahlkreis: mockModel("wahlkreis", "findMany"),
 };
 
 vi.mock("@/lib/db", () => ({
@@ -68,11 +65,11 @@ describe("Passwörter werden nie in Responses exponiert", () => {
 
     const { GET } = await import("@/app/api/users/route");
     const res = await GET();
-    const data = await res.json();
+    const data = await jsonOf(res);
 
     expect(res.status).toBe(200);
     expect(data).toHaveLength(1);
-    expect(data[0]).not.toHaveProperty("password");
+    expect(data[0]).not.toHaveProperty(field<MockRow<"user">>("password"));
     expect(JSON.stringify(data)).not.toContain("geheimerHash");
   });
 
@@ -101,11 +98,11 @@ describe("Passwörter werden nie in Responses exponiert", () => {
       teamIds: ["team-1"],
     });
 
-    const res = await POST(req as any);
-    const data = await res.json();
+    const res = await POST(req);
+    const data = await jsonOf(res);
 
     expect(res.status).toBe(201);
-    expect(data).not.toHaveProperty("password");
+    expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
     expect(JSON.stringify(data)).not.toContain("neuerHash");
   });
 
@@ -126,11 +123,11 @@ describe("Passwörter werden nie in Responses exponiert", () => {
 
     const { PUT } = await import("@/app/api/users/[id]/route");
     const req = createJsonRequest("/api/users/user-1", { name: "Geändert" }, "PUT");
-    const res = await PUT(req as any, { params: Promise.resolve({ id: "user-1" }) });
-    const data = await res.json();
+    const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
+    const data = await jsonOf(res);
 
     expect(res.status).toBe(200);
-    expect(data).not.toHaveProperty("password");
+    expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
     expect(JSON.stringify(data)).not.toContain("aktualisierterHash");
   });
 });
@@ -158,29 +155,29 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
         ansprechpersonEmail: "kontakt@gruene.de",
         ansprechpersonTelefon: "030123456",
       },
-    ];
+    ] satisfies MockRow<"aktion">[];
 
     mockPrisma.aktion.findMany.mockResolvedValue(mockAktionen);
 
     const { GET } = await import("@/app/api/actions/route");
-    const req = new Request("http://localhost:3000/api/actions");
-    const res = await GET(req as any);
-    const data = await res.json();
+    const req = new NextRequest("http://localhost:3000/api/actions");
+    const res = await GET(req);
+    const data = await jsonOf(res);
 
     expect(res.status).toBe(200);
     expect(data).toHaveLength(1);
 
     // Anmeldungsdaten (vorname, nachname, email, telefon) dürfen NICHT enthalten sein
     const responseText = JSON.stringify(data);
-    expect(responseText).not.toContain("vorname");
-    expect(responseText).not.toContain("nachname");
-    expect(data[0]).not.toHaveProperty("anmeldungen");
+    expect(responseText).not.toContain(field<MockRow<"anmeldung">>("vorname"));
+    expect(responseText).not.toContain(field<MockRow<"anmeldung">>("nachname"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("anmeldungen"));
 
     // Kontaktdaten der Ansprechperson und interne User-IDs sind nicht öffentlich
     expect(data[0].ansprechpersonName).toBe("K.P.");
-    expect(data[0]).not.toHaveProperty("ansprechpersonEmail");
-    expect(data[0]).not.toHaveProperty("ansprechpersonTelefon");
-    expect(data[0]).not.toHaveProperty("createdById");
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
   });
 
   it("GET /api/actions?public=true (eingeloggt) → keine Kontaktdaten der Ansprechperson", async () => {
@@ -203,12 +200,12 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     ]);
 
     const { GET } = await import("@/app/api/actions/route");
-    const res = await GET(new Request("http://localhost:3000/api/actions?public=true") as any);
-    const data = await res.json();
+    const res = await GET(new NextRequest("http://localhost:3000/api/actions?public=true"));
+    const data = await jsonOf(res);
 
-    expect(data[0]).not.toHaveProperty("ansprechpersonEmail");
-    expect(data[0]).not.toHaveProperty("ansprechpersonTelefon");
-    expect(data[0]).not.toHaveProperty("createdById");
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
+    expect(data[0]).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
   });
 
   it("GET /api/actions/[id] (öffentlich) → keine Kontaktdaten und keine User-ID", async () => {
@@ -226,15 +223,15 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     });
 
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const res = await GET(new Request("http://localhost:3000/api/actions/aktion-1") as any, {
+    const res = await GET(new NextRequest("http://localhost:3000/api/actions/aktion-1"), {
       params: Promise.resolve({ id: "aktion-1" }),
     });
-    const data = await res.json();
+    const data = await jsonOf(res);
 
     expect(res.status).toBe(200);
     expect(data.ansprechpersonName).toBe("K.P.");
-    expect(data).not.toHaveProperty("ansprechpersonEmail");
-    expect(data).not.toHaveProperty("ansprechpersonTelefon");
-    expect(data).not.toHaveProperty("createdById");
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonEmail"));
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("ansprechpersonTelefon"));
+    expect(data).not.toHaveProperty(field<MockRow<"aktion">>("createdById"));
   });
 });
