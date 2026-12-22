@@ -8,7 +8,7 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 
-// Nach einem Passwortwechsel kommt man abgemeldet hierher (alle Sitzungen enden)
+// After a password change you land here logged out (all sessions end)
 function PasswordChangedNotice() {
   const searchParams = useSearchParams();
   if (!searchParams.has("passwordChanged")) return null;

@@ -1,11 +1,11 @@
 /**
- * Welches Datum eine Aktion haben darf
+ * Which date an action may have
  *
- * Anlegen und Import: ab heute, damit auch kurzfristige Aktionen eingetragen
- * werden koennen. Bearbeiten: das bisherige Datum bleibt immer erlaubt, auch am
- * Aktionstag und danach (Treffpunkt aendert sich, Tippfehler nachtraeglich
- * korrigieren); nur ein neues Datum darf nicht in der Vergangenheit liegen.
- * "Heute" ist der Tag in Berlin, nicht in UTC, wo der Server laeuft.
+ * Create and import: from today on, so that short-notice actions can be
+ * entered too. Edit: the previous date always stays allowed, also on the day
+ * of the action and after it (meeting point changes, fixing typos
+ * afterwards); only a new date must not lie in the past.
+ * "Today" is the day in Berlin, not in UTC, where the server runs.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
@@ -36,7 +36,7 @@ vi.mock("@/lib/excel", async (importOriginal) => {
   return { ...actual, parseExcelFile: (buffer: ArrayBuffer) => parseSpy(buffer) };
 });
 
-// 20.12.2026, 00:30 Uhr in Berlin (MEZ = UTC+1); in UTC ist noch der 19.
+// 20.12.2026, 00:30 in Berlin (CET = UTC+1); in UTC it is still the 19th
 const NOW = new Date("2026-12-19T23:30:00Z");
 const TODAY = "2026-12-20";
 const YESTERDAY = "2026-12-19";
@@ -64,24 +64,24 @@ const actionBody = {
   contactPhone: "0171234567",
 };
 
-describe("heuteInBerlin", () => {
-  it("wechselt den Tag um Mitternacht Berliner Zeit, nicht UTC", () => {
+describe("todayInBerlin", () => {
+  it("changes the day at midnight Berlin time, not UTC", () => {
     expect(todayInBerlin(new Date("2026-12-19T22:59:00Z"))).toBe("2026-12-19");
     expect(todayInBerlin(new Date("2026-12-19T23:00:00Z"))).toBe("2026-12-20");
   });
 
-  it("beachtet die Sommerzeit (UTC+2)", () => {
+  it("respects daylight saving time (UTC+2)", () => {
     expect(todayInBerlin(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01");
     expect(todayInBerlin(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
   });
 });
 
-describe("aktionSchema (Anlegen)", () => {
-  it("erlaubt eine Aktion für heute", () => {
+describe("actionSchema (create)", () => {
+  it("allows an action for today", () => {
     expect(actionSchema.safeParse(actionBody).success).toBe(true);
   });
 
-  it("lehnt gestern ab, auch wenn in UTC noch gestern ist", () => {
+  it("rejects yesterday, even when it is still yesterday in UTC", () => {
     const result = actionSchema.safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe("dateInPast");
@@ -89,20 +89,20 @@ describe("aktionSchema (Anlegen)", () => {
   });
 });
 
-describe("aktionUpdateSchema (Bearbeiten)", () => {
-  it("lässt das bisherige Datum stehen, auch wenn es heute ist", () => {
+describe("actionUpdateSchema (edit)", () => {
+  it("keeps the previous date, even when it is today", () => {
     expect(actionUpdateSchema(TODAY).safeParse(actionBody).success).toBe(true);
   });
 
-  it("lässt das bisherige Datum stehen, auch wenn es schon vorbei ist", () => {
+  it("keeps the previous date, even when it has already passed", () => {
     expect(actionUpdateSchema("2026-12-01").safeParse({ ...actionBody, date: "2026-12-01" }).success).toBe(true);
   });
 
-  it("erlaubt, eine Aktion auf heute zu verschieben", () => {
+  it("allows moving an action to today", () => {
     expect(actionUpdateSchema("2026-12-24").safeParse(actionBody).success).toBe(true);
   });
 
-  it("lehnt ein neues Datum in der Vergangenheit ab", () => {
+  it("rejects a new date in the past", () => {
     const result = actionUpdateSchema(TODAY).safeParse({ ...actionBody, date: YESTERDAY });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe("dateInPast");
@@ -110,7 +110,7 @@ describe("aktionUpdateSchema (Bearbeiten)", () => {
 });
 
 describe("POST /api/actions", () => {
-  it("legt eine Aktion für heute an", async () => {
+  it("creates an action for today", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.action.create.mockResolvedValue({ id: "neu" });
@@ -143,18 +143,18 @@ describe("PUT /api/actions/[id]", () => {
     });
   }
 
-  it("ändert am Aktionstag den Treffpunkt", async () => {
+  it("changes the meeting point on the day of the action", async () => {
     const res = await put(TODAY, { ...actionBody, address: "Rosenthaler Platz, 10119 Berlin" });
     expect(res.status).toBe(200);
     expect(mockPrisma.action.update.mock.calls[0][0].data.address).toBe("Rosenthaler Platz, 10119 Berlin");
   });
 
-  it("korrigiert eine vergangene Aktion, ohne das Datum zu ändern", async () => {
+  it("corrects a past action without changing the date", async () => {
     const res = await put(YESTERDAY, { ...actionBody, date: YESTERDAY, title: "Infostand (korrigiert)" });
     expect(res.status).toBe(200);
   });
 
-  it("verschiebt keine Aktion in die Vergangenheit", async () => {
+  it("does not move an action into the past", async () => {
     const res = await put(TODAY, { ...actionBody, date: YESTERDAY });
     expect(res.status).toBe(400);
     expect(await jsonOf(res)).toMatchObject({ code: "validation", issues: [{ field: "date", rule: "dateInPast" }] });
@@ -163,7 +163,7 @@ describe("PUT /api/actions/[id]", () => {
 });
 
 describe("POST /api/actions/import", () => {
-  it("nimmt Zeilen für heute an und lehnt gestern ab", async () => {
+  it("accepts rows for today and rejects yesterday", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);

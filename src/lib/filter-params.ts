@@ -1,11 +1,11 @@
 import type { FilterState } from "@/components/FilterBar";
 
-/** Hoechstens so viele geteilte Aktionen in einem Link (haelt URL und Datenbankabfrage klein). */
+/** At most this many shared actions in one link (keeps the URL and the database query small). */
 export const MAX_SHARED_ACTIONS = 20;
 
 /**
- * Aktions-IDs aus einem Parameter wie "id1,id2". Unpassende Werte fallen weg,
- * damit ein kaputter Link nicht zu einem Fehler fuehrt.
+ * Action IDs from a parameter like "id1,id2". Values that don't fit are dropped,
+ * so a broken link does not lead to an error.
  */
 export function parseActionIds(value: string | null): string[] {
   if (!value) return [];
@@ -14,9 +14,9 @@ export function parseActionIds(value: string | null): string[] {
 }
 
 /**
- * Erzeugt die Query-Parameter aus dem Filterzustand.
- * Wird sowohl fuer die URL (teilbare Links) als auch fuer den API-Fetch genutzt,
- * damit beide nicht auseinanderdriften.
+ * Builds the query parameters from the filter state.
+ * Used both for the URL (shareable links) and for the API fetch,
+ * so the two do not drift apart.
  */
 export function buildFilterParams(filters: FilterState): URLSearchParams {
   const params = new URLSearchParams();
@@ -33,7 +33,7 @@ export function buildFilterParams(filters: FilterState): URLSearchParams {
 const LEGACY_TIME_OF_DAY: Record<string, string> = { "vormittags": "morning", "tagsueber": "daytime", "abends": "evening" };
 
 /**
- * Liest den Filterzustand aus der URL, Gegenstueck zu buildFilterParams.
+ * Reads the filter state from the URL, counterpart to buildFilterParams.
  */
 export function parseFilterParams(params: { get(name: string): string | null }): FilterState {
   const get = (name: string) => params.get(name) ?? "";
@@ -49,8 +49,8 @@ export function parseFilterParams(params: { get(name: string): string | null }):
 }
 
 /**
- * Pfad zum Teilen ausgewaehlter Aktionen: die Startseite mit dem Filter
- * "Mit dir geteilt". Kommas bleiben lesbar (die IDs brauchen keine Kodierung).
+ * Path for sharing selected actions: the home page with the filter
+ * "Mit dir geteilt". Commas stay readable (the IDs need no encoding).
  */
 export function sharePath(actionIds: string[]): string {
   return `/?actions=${parseActionIds(actionIds.join(",")).join(",")}`;

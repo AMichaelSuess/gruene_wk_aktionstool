@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Rollenberechtigung
+ * Security tests: role authorization
  *
- * Prüft, dass EXPERT-Benutzer keinen Zugriff auf Admin-Endpunkte haben.
- * Nur ADMIN-Benutzer dürfen Benutzer, Teams und Statistiken verwalten.
- * Lesend (auf eigene Teams beschraenkt) siehe expert-visibility.test.ts.
+ * Checks that EXPERT users have no access to admin endpoints.
+ * Only ADMIN users may manage users, teams and statistics.
+ * Read access (limited to own teams): see expert-visibility.test.ts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
@@ -32,15 +32,15 @@ vi.mock("@/lib/email-templates", () => ({
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  await mockAuth(EXPERT_TEAM_A); // Angemeldet als EXPERT
+  await mockAuth(EXPERT_TEAM_A); // logged in as EXPERT
 });
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
-// GET /api/users und GET /api/statistics sind fuer EXPERT erlaubt, aber auf
-// die eigenen Teams eingeschraenkt: siehe expert-visibility.test.ts
-describe("EXPERT darf nicht auf Admin-Benutzerverwaltung zugreifen", () => {
-  it("POST /api/users → 401 für EXPERT", async () => {
+// GET /api/users and GET /api/statistics are allowed for EXPERT, but limited
+// to their own teams: see expert-visibility.test.ts
+describe("EXPERT may not access the admin user management", () => {
+  it("POST /api/users → 401 for EXPERT", async () => {
     const { POST } = await import("@/app/api/users/route");
     const req = createJsonRequest("/api/users", {
       name: "Hacker",
@@ -52,14 +52,14 @@ describe("EXPERT darf nicht auf Admin-Benutzerverwaltung zugreifen", () => {
     expect(res.status).toBe(401);
   });
 
-  it("PUT /api/users/[id] → 401 für EXPERT", async () => {
+  it("PUT /api/users/[id] → 401 for EXPERT", async () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     const req = createJsonRequest("/api/users/admin-1", { role: "ADMIN" }, "PUT");
     const res = await PUT(req, params("admin-1"));
     expect(res.status).toBe(401);
   });
 
-  it("DELETE /api/users/[id] → 401 für EXPERT", async () => {
+  it("DELETE /api/users/[id] → 401 for EXPERT", async () => {
     const { DELETE } = await import("@/app/api/users/[id]/route");
     const req = createRequest("/api/users/admin-1", { method: "DELETE" });
     const res = await DELETE(req, params("admin-1"));
@@ -67,8 +67,8 @@ describe("EXPERT darf nicht auf Admin-Benutzerverwaltung zugreifen", () => {
   });
 });
 
-describe("EXPERT darf Teams nur lesen", () => {
-  it("GET /api/teams → EXPERT bekommt nur ID und Name, keine Zahlen", async () => {
+describe("EXPERT may only read teams", () => {
+  it("GET /api/teams → EXPERT gets only ID and name, no counts", async () => {
     const { GET } = await import("@/app/api/teams/route");
     mockPrisma.team.findMany.mockResolvedValue([]);
     const res = await GET();
@@ -78,21 +78,21 @@ describe("EXPERT darf Teams nur lesen", () => {
     );
   });
 
-  it("POST /api/teams → 401 für EXPERT", async () => {
+  it("POST /api/teams → 401 for EXPERT", async () => {
     const { POST } = await import("@/app/api/teams/route");
     const req = createJsonRequest("/api/teams", { name: "Neues Team" });
     const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
-  it("PUT /api/teams/[id] → 401 für EXPERT", async () => {
+  it("PUT /api/teams/[id] → 401 for EXPERT", async () => {
     const { PUT } = await import("@/app/api/teams/[id]/route");
     const req = createJsonRequest("/api/teams/team-1", { name: "Umbenannt" }, "PUT");
     const res = await PUT(req, params("team-1"));
     expect(res.status).toBe(401);
   });
 
-  it("DELETE /api/teams/[id] → 401 für EXPERT", async () => {
+  it("DELETE /api/teams/[id] → 401 for EXPERT", async () => {
     const { DELETE } = await import("@/app/api/teams/[id]/route");
     const req = createRequest("/api/teams/team-1", { method: "DELETE" });
     const res = await DELETE(req, params("team-1"));
@@ -100,8 +100,8 @@ describe("EXPERT darf Teams nur lesen", () => {
   });
 });
 
-describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
-  it("GET /api/districts → EXPERT bekommt keine Zahlen", async () => {
+describe("EXPERT may not access other admin endpoints", () => {
+  it("GET /api/districts → EXPERT gets no counts", async () => {
     const { GET } = await import("@/app/api/districts/route");
     mockPrisma.district.findMany.mockResolvedValue([]);
     const res = await GET();
@@ -109,20 +109,20 @@ describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
     expect(mockPrisma.district.findMany).toHaveBeenCalledWith({ orderBy: { number: "asc" } });
   });
 
-  it("PUT /api/districts/[id] → 401 für EXPERT", async () => {
+  it("PUT /api/districts/[id] → 401 for EXPERT", async () => {
     const { PUT } = await import("@/app/api/districts/[id]/route");
     const req = createJsonRequest("/api/districts/wk-1", { name: "Neu", number: 1 }, "PUT");
     const res = await PUT(req, params("wk-1"));
     expect(res.status).toBe(401);
   });
 
-  it("GET /api/statistics/export → 401 für EXPERT", async () => {
+  it("GET /api/statistics/export → 401 for EXPERT", async () => {
     const { GET } = await import("@/app/api/statistics/export/route");
     const res = await GET();
     expect(res.status).toBe(401);
   });
 
-  it("DELETE /api/actions/[id] → 403 für EXPERT, nichts gelöscht", async () => {
+  it("DELETE /api/actions/[id] → 403 for EXPERT, nothing deleted", async () => {
     const { DELETE } = await import("@/app/api/actions/[id]/route");
     const req = createRequest("/api/actions/aktion-1", { method: "DELETE" });
     const res = await DELETE(req, { params: Promise.resolve({ id: "aktion-1" }) });
@@ -131,14 +131,14 @@ describe("EXPERT darf nicht auf weitere Admin-Endpunkte zugreifen", () => {
   });
 });
 
-describe("Ohne Login kein Zugriff auf Admin-Endpunkte", () => {
+describe("no access to admin endpoints without login", () => {
   it("GET /api/statistics/export → 401", async () => {
     await mockAuth(null);
     const stats = await import("@/app/api/statistics/export/route");
     expect((await stats.GET()).status).toBe(401);
   });
 
-  it("GET /api/districts ist öffentlich, aber ohne Zahlen", async () => {
+  it("GET /api/districts is public, but without counts", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/districts/route");
     mockPrisma.district.findMany.mockResolvedValue([]);
@@ -147,8 +147,8 @@ describe("Ohne Login kein Zugriff auf Admin-Endpunkte", () => {
   });
 });
 
-describe("ADMIN bekommt für die Verwaltung die Zahlen", () => {
-  it("GET /api/teams und /api/districts → mit Anzahl Mitglieder/Teams und Aktionen", async () => {
+describe("ADMIN gets the counts for the administration", () => {
+  it("GET /api/teams and /api/districts → with number of members/teams and actions", async () => {
     await mockAuth(ADMIN_SESSION);
     const teams = await import("@/app/api/teams/route");
     const districts = await import("@/app/api/districts/route");

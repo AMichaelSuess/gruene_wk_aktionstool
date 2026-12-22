@@ -1,11 +1,11 @@
 /**
- * Aktionen für alle Wahlkreise ("Alle Stadtbezirke")
+ * Actions for all districts ("Alle Stadtbezirke")
  *
- * Eine Aktion ohne Wahlkreis (z. B. zentrale Wahlparty, Termine für die ganze
- * Mitgliedschaft) gilt für alle Gebiete: Sie erscheint bei jedem
- * Wahlkreis-Filter, wird als "Alle Wahlkreise" bzw. "Alle Stadtbezirke"
- * angezeigt, kann per Excel mit "alle" importiert werden und hat in der
- * Statistik eine eigene Zeile.
+ * An action without a district (e.g. a central election party, events for
+ * the whole membership) applies to every area: it shows up under every
+ * district filter, is shown as "Alle Wahlkreise" or "Alle Stadtbezirke",
+ * can be imported from Excel with "alle" and has its own row in the
+ * statistics.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
@@ -49,34 +49,34 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Bezeichnung", () => {
-  it("leitet sich aus der Mehrzahl ab", () => {
+describe("label", () => {
+  it("is derived from the plural", () => {
     expect(allDistrictsLabel(parseDistrictLabels(undefined, undefined, undefined))).toBe("Alle Wahlkreise");
     expect(allDistrictsLabel(parseDistrictLabels("Stadtbezirk", undefined, undefined))).toBe("Alle Stadtbezirke");
     expect(allDistrictsLabel(parseDistrictLabels("Ortsteil", "Ortsteile", undefined))).toBe("Alle Ortsteile");
   });
 
-  it("ersetzt Wahlkreis und Label, wenn eine Aktion keinen Wahlkreis hat", () => {
+  it("replaces district and label when an action has no district", () => {
     expect(formatDistrict(null)).toBe(ALL_DISTRICTS_LABEL);
     expect(formatDistrictWithLabel(null, "Stadtbezirk", false)).toBe(ALL_DISTRICTS_LABEL);
   });
 });
 
-describe("Auswahlfeld im Formular", () => {
-  it("bietet die Wahlkreise und als letzte Option alle Wahlkreise an", () => {
+describe("select in the form", () => {
+  it("offers the districts and, as the last option, all districts", () => {
     const optionen = districtOptions([{ id: "wk-1", number: 1, name: "Mitte" }]);
     expect(optionen.at(-1)).toEqual({ value: ALL_DISTRICTS_VALUE, label: ALL_DISTRICTS_LABEL });
     expect(optionen[0].value).toBe("wk-1");
   });
 
-  it("schickt für alle Wahlkreise null an die API, sonst die ID", () => {
+  it("sends null to the API for all districts, otherwise the ID", () => {
     expect(districtIdForApi(ALL_DISTRICTS_VALUE)).toBeNull();
     expect(districtIdForApi("wk-1")).toBe("wk-1");
     expect(districtIdForApi("")).toBe("");
   });
 });
 
-describe("aktionSchema: Wahlkreis", () => {
+describe("actionSchema: district", () => {
   const action = {
     title: "Wahlparty",
     date: "2099-05-01",
@@ -89,19 +89,19 @@ describe("aktionSchema: Wahlkreis", () => {
     contactPhone: "0341 123456",
   };
 
-  it("akzeptiert null (alle Wahlkreise) und eine ID", () => {
+  it("accepts null (all districts) and an ID", () => {
     expect(actionSchema.safeParse({ ...action, districtId: null }).success).toBe(true);
     expect(actionSchema.safeParse({ ...action, districtId: "wk-1" }).success).toBe(true);
   });
 
-  it("verlangt eine bewusste Auswahl: fehlend oder leer ist ein Fehler", () => {
+  it("requires a deliberate choice: missing or empty is an error", () => {
     expect(actionSchema.safeParse(action).success).toBe(false);
     expect(actionSchema.safeParse({ ...action, districtId: "" }).success).toBe(false);
   });
 });
 
-describe("GET /api/actions: Wahlkreis-Filter", () => {
-  it("zeigt bei einem Wahlkreis-Filter auch die Aktionen für alle Wahlkreise", async () => {
+describe("GET /api/actions: district filter", () => {
+  it("with a district filter, also shows the actions for all districts", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -110,7 +110,7 @@ describe("GET /api/actions: Wahlkreis-Filter", () => {
     expect(where?.AND).toEqual([{ OR: [{ district: { number: { in: [2] } } }, { districtId: null }] }]);
   });
 
-  it("behält für Experts die Team-Einschränkung (OR) neben dem Filter", async () => {
+  it("keeps the team restriction (OR) for experts next to the filter", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -121,8 +121,8 @@ describe("GET /api/actions: Wahlkreis-Filter", () => {
   });
 });
 
-describe("Excel-Import: Spalte Wahlkreis", () => {
-  it("erkennt 'alle' und die angezeigte Bezeichnung", () => {
+describe("Excel import: district column", () => {
+  it("recognizes 'alle' and the displayed label", () => {
     expect(isAllDistricts("alle")).toBe(true);
     expect(isAllDistricts("  Alle ")).toBe(true);
     expect(isAllDistricts(ALL_DISTRICTS_LABEL.toUpperCase())).toBe(true);
@@ -132,7 +132,7 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
     expect(isAllDistricts(undefined)).toBe(false);
   });
 
-  it("excelRowSchema akzeptiert null, aber keinen fehlenden Wahlkreis", () => {
+  it("excelRowSchema accepts null, but not a missing district", () => {
     const row = {
       title: "Wahlparty",
       date: "01.05.2099",
@@ -148,7 +148,7 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
     expect(excelRowSchema.safeParse({ ...row, district: undefined }).success).toBe(false);
   });
 
-  it("legt eine Zeile mit 'alle' ohne Wahlkreis an", async () => {
+  it("creates a row with 'alle' without a district", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
@@ -184,7 +184,7 @@ describe("Excel-Import: Spalte Wahlkreis", () => {
   });
 });
 
-describe("Statistik: Anmeldungen nach Wahlkreis", () => {
+describe("statistics: signups by district", () => {
   beforeEach(() => {
     mockPrisma.action.count.mockResolvedValue(0);
     mockPrisma.team.count.mockResolvedValue(0);
@@ -199,7 +199,7 @@ describe("Statistik: Anmeldungen nach Wahlkreis", () => {
     ]);
   });
 
-  it("zählt Aktionen für alle Wahlkreise in einer eigenen Zeile (live + archiviert)", async () => {
+  it("counts actions for all districts in a row of their own (live + archived)", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.signup.count.mockImplementation(async (args) =>
       args?.where?.action && "districtId" in args.where.action ? 4 : 0
@@ -214,7 +214,7 @@ describe("Statistik: Anmeldungen nach Wahlkreis", () => {
     ]);
   });
 
-  it("lässt die Zeile weg, solange es dort keine Anmeldungen gibt", async () => {
+  it("leaves the row out as long as it has no signups", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.signup.count.mockResolvedValue(0);
     mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);

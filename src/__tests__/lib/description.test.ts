@@ -1,10 +1,10 @@
 /**
- * Optionale Beschreibung einer Aktion
+ * Optional description of an action
  *
- * Erklärt Aktionen, deren Titel nicht für sich spricht (z. B. "Lucky Walk").
- * Mehrzeiliger reiner Text, höchstens 500 Zeichen, leer = keine Beschreibung.
- * Wird öffentlich angezeigt und steht in Bestätigungs- und Erinnerungsmail.
- * Eine geänderte Beschreibung löst keine Änderungs-Mail aus.
+ * Explains actions whose title doesn't speak for itself (e.g. "Lucky Walk").
+ * Multi-line plain text, at most 500 characters, empty = no description.
+ * Shown publicly and included in the confirmation and reminder emails.
+ * A changed description does not trigger a change email.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import ExcelJS from "exceljs";
@@ -57,40 +57,40 @@ const actionBody = {
   contactPhone: "0171234567",
 };
 
-describe("aktionSchema: Beschreibung", () => {
+describe("actionSchema: description", () => {
   const parse = (description: unknown) => actionSchema.safeParse({ ...actionBody, description });
 
-  it("ist optional", () => {
+  it("is optional", () => {
     const result = actionSchema.safeParse(actionBody);
     expect(result.success).toBe(true);
     expect(result.data?.description).toBeUndefined();
   });
 
-  it("speichert ein leeres Feld als null", () => {
+  it("stores an empty field as null", () => {
     expect(parse("").data?.description).toBeNull();
     expect(parse("  \n ").data?.description).toBeNull();
     expect(parse(null).data?.description).toBeNull();
   });
 
-  it("behält Zeilenumbrüche und vereinheitlicht sie", () => {
+  it("keeps line breaks and normalizes them", () => {
     expect(parse("  Klatschen\r\nFragen stellen\rFotos machen  ").data?.description).toBe(
       "Klatschen\nFragen stellen\nFotos machen"
     );
   });
 
-  it(`erlaubt höchstens ${DESCRIPTION_MAX} Zeichen`, () => {
+  it(`allows at most ${DESCRIPTION_MAX} characters`, () => {
     expect(parse("a".repeat(DESCRIPTION_MAX)).success).toBe(true);
     const tooLong = parse("a".repeat(DESCRIPTION_MAX + 1));
     expect(tooLong.success).toBe(false);
     expect(tooLong.error?.issues[0].message).toBe("tooLong");
   });
 
-  it("lehnt andere Steuerzeichen ab", () => {
+  it("rejects other control characters", () => {
     expect(parse("Text\u0007mit Klingel").success).toBe(false);
     expect(parse("Text\u0000").success).toBe(false);
   });
 
-  it("gilt genauso für den Excel-Import", () => {
+  it("applies the same way to the Excel import", () => {
     const row = { ...actionBody, date: "01.06.2099", district: 1 };
     expect(excelRowSchema.safeParse(row).success).toBe(true);
     expect(excelRowSchema.safeParse({ ...row, description: "Zeile 1\r\nZeile 2" }).data?.description).toBe(
@@ -100,7 +100,7 @@ describe("aktionSchema: Beschreibung", () => {
   });
 });
 
-describe("POST /api/actions: Beschreibung", () => {
+describe("POST /api/actions: description", () => {
   beforeEach(() => {
     mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.action.create.mockResolvedValue({ id: "neu" });
@@ -112,18 +112,18 @@ describe("POST /api/actions: Beschreibung", () => {
     return POST(createJsonRequest("/api/actions", body));
   }
 
-  it("speichert die Beschreibung", async () => {
+  it("stores the description", async () => {
     const res = await post({ ...actionBody, description: "Wir laufen los und klingeln." });
     expect(res.status).toBe(201);
     expect(mockPrisma.action.create.mock.calls[0][0].data.description).toBe("Wir laufen los und klingeln.");
   });
 
-  it("speichert ohne Beschreibung null", async () => {
+  it("stores null without a description", async () => {
     await post(actionBody);
     expect(mockPrisma.action.create.mock.calls[0][0].data.description).toBeNull();
   });
 
-  it("lehnt eine zu lange Beschreibung mit deutscher Meldung ab", async () => {
+  it("rejects a too long description with a German message", async () => {
     const res = await post({ ...actionBody, description: "a".repeat(DESCRIPTION_MAX + 1) });
     expect(res.status).toBe(400);
     const body = await jsonOf(res);
@@ -133,7 +133,7 @@ describe("POST /api/actions: Beschreibung", () => {
   });
 });
 
-describe("PUT /api/actions/[id]: Beschreibung", () => {
+describe("PUT /api/actions/[id]: description", () => {
   const existing = {
     id: "aktion-1",
     ...actionRow(actionBody),
@@ -155,7 +155,7 @@ describe("PUT /api/actions/[id]: Beschreibung", () => {
     });
   }
 
-  it("ändert die Beschreibung ohne Änderungs-Mail und ohne Status GEAENDERT", async () => {
+  it("changes the description without a change email and without status CHANGED", async () => {
     const res = await put({ ...actionBody, description: "Neue Beschreibung" });
     expect(res.status).toBe(200);
     const { data } = mockPrisma.action.update.mock.calls[0][0];
@@ -165,18 +165,18 @@ describe("PUT /api/actions/[id]: Beschreibung", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("löscht die Beschreibung bei leerem Feld", async () => {
+  it("clears the description when the field is empty", async () => {
     await put({ ...actionBody, description: "" });
     expect(mockPrisma.action.update.mock.calls[0][0].data.description).toBeNull();
   });
 
-  it("lässt die Beschreibung unverändert, wenn das Feld fehlt", async () => {
+  it("leaves the description unchanged when the field is missing", async () => {
     await put(actionBody);
     expect(mockPrisma.action.update.mock.calls[0][0].data.description).toBeUndefined();
   });
 });
 
-describe("Excel: Spalte Beschreibung", () => {
+describe('Excel: column "Beschreibung"', () => {
   async function workbookBuffer(rows: Record<string, unknown>[]): Promise<ArrayBuffer> {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Aktionen");
@@ -187,7 +187,7 @@ describe("Excel: Spalte Beschreibung", () => {
     return buffer as ArrayBuffer;
   }
 
-  it("liest mehrzeiligen und teilweise formatierten Text", async () => {
+  it("reads multi-line and partly formatted text", async () => {
     const { parseExcelFile } = await import("@/lib/excel");
     const buffer = await workbookBuffer([
       { "Titel": "Wahlforum", "Beschreibung": "Klatschen\nFragen stellen" },
@@ -198,19 +198,19 @@ describe("Excel: Spalte Beschreibung", () => {
     expect(rows.map((r) => r.description)).toEqual(["Klatschen\nFragen stellen", "Wir laufen", undefined]);
   });
 
-  it("die Vorlage enthält die Spalte", async () => {
+  it("the template contains the column", async () => {
     const { createTemplateExcel, parseExcelFile } = await import("@/lib/excel");
     const buffer = await createTemplateExcel();
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     const headers = workbook.worksheets[0].getRow(1).values as unknown[];
     expect(headers).toContain("Beschreibung");
-    // Vorlage bleibt importierbar: die leere Beispiel-Beschreibung ist gültig
+    // The template stays importable: the empty example description is valid
     const [row] = await parseExcelFile(new Uint8Array(buffer).buffer);
     expect(excelRowSchema.safeParse({ ...row, district: 1 }).success).toBe(true);
   });
 
-  it("der Import speichert die bereinigte Beschreibung", async () => {
+  it("the import stores the cleaned-up description", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
@@ -235,7 +235,7 @@ describe("Excel: Spalte Beschreibung", () => {
   });
 });
 
-describe("Bestätigungsmail: Beschreibung", () => {
+describe("confirmation email: description", () => {
   const action = {
     title: "Wahlforum",
     date: new Date("2099-06-01"),
@@ -247,7 +247,7 @@ describe("Bestätigungsmail: Beschreibung", () => {
     contactPhone: "0341 123456",
   };
 
-  it("zeigt die Beschreibung maskiert und mit Zeilenumbrüchen", () => {
+  it("shows the description escaped and with line breaks", () => {
     const { html } = signupConfirmationEmail("Erika", "erika@example.org", [
       { ...action, description: "Klatschen\n<b>kluge</b> Fragen stellen" },
     ]);
@@ -255,7 +255,7 @@ describe("Bestätigungsmail: Beschreibung", () => {
     expect(htmlToText(html)).toContain("Klatschen\n<b>kluge</b> Fragen stellen");
   });
 
-  it("lässt den Absatz ohne Beschreibung weg", () => {
+  it("leaves out the paragraph without a description", () => {
     const withText = signupConfirmationEmail("Erika", "erika@example.org", [{ ...action, description: "x" }]).html;
     const withoutText = signupConfirmationEmail("Erika", "erika@example.org", [{ ...action, description: null }]).html;
     expect(withText).toContain("overflow-wrap:anywhere");

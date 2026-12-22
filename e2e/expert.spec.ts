@@ -3,8 +3,8 @@ import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card, dateInDays } from "./helpers";
 
-test.describe("Expert*in: Navigation und Rechte", () => {
-  test("Menü zeigt nur die Bereiche für Expert*innen", async ({ page }) => {
+test.describe("Expert: navigation and permissions", () => {
+  test("menu shows only the sections for experts", async ({ page }) => {
     await page.goto("/manage");
     await expect(page).toHaveURL("/manage/actions");
 
@@ -15,14 +15,14 @@ test.describe("Expert*in: Navigation und Rechte", () => {
     await expect(menu.getByRole("link", { name: "Teams" })).toHaveCount(0);
   });
 
-  test("Admin-Seiten leiten zur Aktionsliste", async ({ page }) => {
+  test("admin pages redirect to the action list", async ({ page }) => {
     for (const path of ["/manage/teams", "/manage/teams/new", "/manage/districts", "/manage/users/new"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/manage/actions");
     }
   });
 
-  test("Statistik, Benutzer*innen und Konto laden", async ({ page }) => {
+  test("statistics, users and account load", async ({ page }) => {
     await page.goto("/manage/statistics");
     await expect(page.getByRole("heading", { name: "Statistik deiner Teams" })).toBeVisible();
 
@@ -35,8 +35,8 @@ test.describe("Expert*in: Navigation und Rechte", () => {
   });
 });
 
-test.describe("Expert*in: Aktionen", () => {
-  test("Aktion anlegen", async ({ page }) => {
+test.describe("Expert: actions", () => {
+  test("create an action", async ({ page }) => {
     const title = "E2E Neue Aktion von Expert";
     await page.goto("/manage/actions");
     await page.getByRole("button", { name: "Neue Aktion" }).click();
@@ -47,7 +47,7 @@ test.describe("Expert*in: Aktionen", () => {
     await page.getByLabel("Startzeit").fill("14:00");
     await page.getByLabel("Endzeit").fill("16:00");
     await page.getByLabel("Adresse").fill("Alexanderplatz 1");
-    // Wahlkreis (label depends on NEXT_PUBLIC_DISTRICT_LABEL) and Art der Aktion
+    // District (label depends on NEXT_PUBLIC_DISTRICT_LABEL) and "Art der Aktion"
     await page.getByRole("combobox").nth(0).selectOption({ index: 1 });
     await page.getByLabel("Art der Aktion").selectOption({ index: 1 });
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
@@ -60,7 +60,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect(await db.action.count({ where: { title: title } })).toBe(1);
   });
 
-  test("Aktion für alle Wahlkreise erscheint bei jedem Wahlkreis-Filter", async ({ page }) => {
+  test("action for all districts appears under every district filter", async ({ page }) => {
     const title = "E2E Zentrale Wahlparty";
     await page.goto("/manage/actions/new");
     await page.getByLabel("Titel").fill(title);
@@ -68,7 +68,7 @@ test.describe("Expert*in: Aktionen", () => {
     await page.getByLabel("Startzeit").fill("18:00");
     await page.getByLabel("Endzeit").fill("23:00");
     await page.getByLabel("Adresse").fill("Alexanderplatz 1");
-    // Last option of the Wahlkreis select: "Alle Wahlkreise" / "Alle Stadtbezirke"
+    // Last option of the district select: "Alle Wahlkreise" / "Alle Stadtbezirke"
     await page.getByRole("combobox").nth(0).selectOption("all");
     await page.getByLabel("Art der Aktion").selectOption("OTHER");
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
@@ -93,7 +93,7 @@ test.describe("Expert*in: Aktionen", () => {
     await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title, exact: true })).toHaveCount(0);
   });
 
-  test("Link zu einer Aktion teilen", async ({ page, context }) => {
+  test("share a link to an action", async ({ page, context }) => {
     const { id, title: title } = ACTIONS.publicAction;
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/manage/actions");
@@ -103,7 +103,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect(link.endsWith(`/?actions=${id}`)).toBe(true);
   });
 
-  test("Aktion bearbeiten", async ({ page }) => {
+  test("edit an action", async ({ page }) => {
     const { id, title: title } = ACTIONS.editAction;
     const newTitle = `${title} (geändert)`;
     await page.goto("/manage/actions");
@@ -120,7 +120,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect(action?.description).toBe("Erst Flyer abholen,\ndann verteilen.");
   });
 
-  test("Anmeldungen ansehen und eine löschen", async ({ page }) => {
+  test("view signups and delete one", async ({ page }) => {
     const { id, title: title, signup: signup } = ACTIONS.deleteSignup;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Anmeldungen" }).click();
@@ -135,7 +135,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect(await db.signup.count({ where: { actionId: id } })).toBe(0);
   });
 
-  test("Aktion absagen", async ({ page }) => {
+  test("cancel an action", async ({ page }) => {
     const { id, title: title } = ACTIONS.cancelAction;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Absagen" }).click();
@@ -145,7 +145,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect((await db.action.findUnique({ where: { id } }))?.status).toBe("CANCELLED");
   });
 
-  test("Excel-Vorlage für den Import herunterladen", async ({ page }) => {
+  test("download the Excel template for the import", async ({ page }) => {
     await page.goto("/manage/actions/new");
     await page.getByRole("button", { name: "Excel-Import" }).click();
     const download = page.waitForEvent("download");
@@ -153,7 +153,7 @@ test.describe("Expert*in: Aktionen", () => {
     expect((await download).suggestedFilename()).toBe("aktionen-vorlage.xlsx");
   });
 
-  test("Aktionen als Excel exportieren", async ({ page }) => {
+  test("export actions as Excel", async ({ page }) => {
     await page.goto("/manage/actions");
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Excel exportieren" }).click();

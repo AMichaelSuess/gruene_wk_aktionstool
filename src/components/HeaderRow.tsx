@@ -9,25 +9,25 @@ import { districtConfig } from "@/lib/district-config";
 export interface HeaderLink {
   href: string;
   label: string;
-  // Kuerzere Beschriftung unterhalb von md, falls die normale zu lang ist
+  // Shorter label below md, in case the normal one is too long
   mobileLabel?: string;
-  // Ersatz fuer die Beschriftung, wenn selbst der Kurzname sonst nicht in die Zeile passt
+  // Replaces the label when even the short name wouldn't fit in the row otherwise
   icon: NavIconName;
 }
 
 interface Props {
   className: string;
-  // Vor der Marke, z. B. der Menue-Button im internen Bereich
+  // Before the brand, e.g. the menu button in the internal area
   start?: ReactNode;
   brandHref: string;
   logo?: ReactNode;
   nameClass: string;
-  // Zusatz hinter dem Namen, z. B. "Wahlkampfaktionen" (nur auf breiten Bildschirmen)
+  // Addition after the name, e.g. "Wahlkampfaktionen" (only on wide screens)
   subtitle?: ReactNode;
   link?: HeaderLink;
 }
 
-// Stufen, von der ausfuehrlichsten zur knappsten: [Name, Link]
+// Levels, from the most detailed to the most compact: [name, link]
 const LEVELS = [
   ["full", "text"],
   ["short", "text"],
@@ -35,9 +35,9 @@ const LEVELS = [
 ] as const;
 
 /**
- * Zeile mit Marke und Link in den Kopfzeilen fester Hoehe (h-16). Zeigt den vollen
- * Namen; passt er neben dem Link nicht in die Zeile (schmales Handy, langer Name),
- * erst den Kurznamen, als letztes Mittel statt der Link-Beschriftung ein Icon.
+ * Row with brand and link in the fixed-height headers (h-16). Shows the full
+ * name; if it doesn't fit next to the link (narrow phone, long name), first
+ * the short name, and as a last resort an icon instead of the link label.
  */
 export default function HeaderRow({ className, start, brandHref, logo, nameClass, subtitle, link }: Props) {
   const [level, setLevel] = useState(0);
@@ -49,8 +49,8 @@ export default function HeaderRow({ className, start, brandHref, logo, nameClass
     const name = nameRef.current;
     if (!row || !name) return;
     const check = () => {
-      // Jede Stufe kurz direkt im DOM einstellen und messen. Das passiert synchron
-      // vor dem Zeichnen; danach stellt React die gewaehlte Stufe dar.
+      // Briefly set each level directly in the DOM and measure it. This happens
+      // synchronously before painting; React then renders the chosen level.
       const parts = [...row.querySelectorAll<HTMLElement>("[data-fit]")];
       const saved = parts.map((p) => p.className);
       let fitting = LEVELS.length - 1;
@@ -67,14 +67,14 @@ export default function HeaderRow({ className, start, brandHref, logo, nameClass
       setLevel(fitting);
     };
     check();
-    // Zeile: Bildschirmbreite; Name: nachgeladene Schrift aendert seine Breite
+    // Row: screen width; name: a late-loaded font changes its width
     const observer = new ResizeObserver(check);
     observer.observe(row);
     observer.observe(name);
     return () => observer.disconnect();
   }, []);
 
-  // Teil, der nur auf den angegebenen Stufen sichtbar ist
+  // Part that is only visible on the given levels
   const fit = (variant: string, base: string) => {
     const levels = LEVELS.flatMap(([n, l], i) => (n === variant || l === variant ? [i] : []));
     return {

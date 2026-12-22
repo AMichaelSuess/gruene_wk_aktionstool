@@ -1,6 +1,6 @@
 /**
- * Startansicht der Karte, solange keine Aktionen mit Koordinaten vorhanden sind.
- * Default: Berlin-Mitte. Format NEXT_PUBLIC_MAP_CENTER: "lat,lng"
+ * Initial view of the map as long as there are no actions with coordinates.
+ * Default: Berlin-Mitte. Format of NEXT_PUBLIC_MAP_CENTER: "lat,lng"
  */
 
 export const DEFAULT_MAP_CENTER: [number, number] = [52.5235, 13.4115];
@@ -17,13 +17,13 @@ export function parseMapZoom(value: string | undefined): number {
 }
 
 /**
- * Kachelserver der Karte. Default: Server von OpenStreetMap Deutschland (FOSSGIS e.V.,
- * Server in der EU). Dessen Nutzungsbedingungen verlangen Lizenzangaben und einen Link
- * zum Melden von Kartenfehlern, siehe
+ * Tile server of the map. Default: the server of OpenStreetMap Germany (FOSSGIS e.V.,
+ * servers in the EU). Its terms of use require license notices and a link for
+ * reporting map errors, see
  * https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
  *
- * Wer NEXT_PUBLIC_MAP_TILE_URL ändert, setzt auch die passende Quellenangabe und
- * MAP_TILE_PROVIDER / MAP_TILE_PROVIDER_PRIVACY_URL für die Datenschutzerklärung.
+ * Whoever changes NEXT_PUBLIC_MAP_TILE_URL also sets the matching attribution and
+ * MAP_TILE_PROVIDER / MAP_TILE_PROVIDER_PRIVACY_URL for the privacy policy.
  */
 export const DEFAULT_MAP_TILE_URL = "https://tile.openstreetmap.de/{z}/{x}/{y}.png";
 export const DEFAULT_MAP_ATTRIBUTION =
@@ -33,8 +33,8 @@ export const DEFAULT_MAP_ATTRIBUTION =
   '<a href="https://openstreetmap.org/fixthemap">mitmachen/Fehler melden</a>';
 
 /**
- * Quelle für die CSP (img-src/connect-src) aus der Kachel-URL: Schema und Host,
- * ein Subdomain-Platzhalter {s} wird zu "*". Nur HTTPS ist erlaubt.
+ * Source for the CSP (img-src/connect-src) from the tile URL: scheme and host,
+ * a subdomain placeholder {s} becomes "*". Only HTTPS is allowed.
  */
 export function tileSourceForCsp(tileUrl: string): string {
   const match = /^https:\/\/([^/?#]+)\//.exec(tileUrl);
@@ -48,9 +48,9 @@ export function tileSourceForCsp(tileUrl: string): string {
   return `https://${host}`;
 }
 
-// NEXT_PUBLIC_*-Variablen müssen wörtlich referenziert werden, damit Next.js sie einbettet
+// NEXT_PUBLIC_* variables must be referenced literally so that Next.js inlines them
 export const MAP_CENTER = parseMapCenter(process.env.NEXT_PUBLIC_MAP_CENTER);
 export const MAP_ZOOM = parseMapZoom(process.env.NEXT_PUBLIC_MAP_ZOOM);
 export const MAP_TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || DEFAULT_MAP_TILE_URL;
-// Wird von Leaflet als HTML eingefügt. Kommt nur aus der Build-Konfiguration, nie aus Nutzerdaten.
+// Inserted by Leaflet as HTML. Comes only from the build configuration, never from user data.
 export const MAP_ATTRIBUTION = process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || DEFAULT_MAP_ATTRIBUTION;

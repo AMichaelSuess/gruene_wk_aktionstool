@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Datensäuberung
+ * Security tests: data sanitization
  *
- * Prüft, dass sensible Daten (Passwörter) niemals in API-Responses
- * auftauchen und dass öffentliche Endpunkte keine persönlichen Daten leaken.
+ * Checks that sensitive data (passwords) never appears in API responses
+ * and that public endpoints do not leak personal data.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest } from "./helpers";
@@ -45,8 +45,8 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Passwörter werden nie in Responses exponiert", () => {
-  it("GET /api/users → Passwörter entfernt", async () => {
+describe("Passwords are never exposed in responses", () => {
+  it("GET /api/users → passwords removed", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.user.findMany.mockResolvedValue([
@@ -73,10 +73,10 @@ describe("Passwörter werden nie in Responses exponiert", () => {
     expect(JSON.stringify(data)).not.toContain("geheimerHash");
   });
 
-  it("POST /api/users → Passwort nicht in Response", async () => {
+  it("POST /api/users → password not in the response", async () => {
     await mockAuth(ADMIN_SESSION);
 
-    mockPrisma.user.findUnique.mockResolvedValue(null); // Kein existierender User
+    mockPrisma.user.findUnique.mockResolvedValue(null); // No existing user
     mockPrisma.user.create.mockResolvedValue({
       id: "new-user",
       name: "Neue Person",
@@ -106,7 +106,7 @@ describe("Passwörter werden nie in Responses exponiert", () => {
     expect(JSON.stringify(data)).not.toContain("neuerHash");
   });
 
-  it("PUT /api/users → Passwort nicht in Response", async () => {
+  it("PUT /api/users → password not in the response", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.user.update.mockResolvedValue({
@@ -132,16 +132,16 @@ describe("Passwörter werden nie in Responses exponiert", () => {
   });
 });
 
-describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
-  it("GET /api/actions (öffentlich) → enthält keine Anmeldungsdaten", async () => {
-    await mockAuth(null); // Nicht authentifiziert
+describe("Public endpoints do not leak personal data", () => {
+  it("GET /api/actions (public) → contains no signup data", async () => {
+    await mockAuth(null); // Not authenticated
 
     const mockActions = [
       {
         id: "aktion-1",
         title: "Haustürwahlkampf",
         description: "Test",
-        // Zukünftiges Datum, da vergangene Aktionen öffentlich ausgeblendet werden
+        // Future date, because past actions are hidden from the public
         date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         startTime: "10:00",
         endTime: "12:00",
@@ -150,7 +150,7 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
         district: { id: "wk-1", name: "Wahlkreis 1", number: 1 },
         teams: [{ team: { id: "team-1", name: "Team 1" } }],
         _count: { signups: 5 },
-        // Persönliche Daten die NICHT exponiert werden sollten:
+        // Personal data that should NOT be exposed:
         contactName: "Kontakt Person",
         contactEmail: "kontakt@gruene.de",
         contactPhone: "030123456",
@@ -167,20 +167,20 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     expect(res.status).toBe(200);
     expect(data).toHaveLength(1);
 
-    // Anmeldungsdaten (vorname, nachname, email, telefon) dürfen NICHT enthalten sein
+    // Signup data (firstName, lastName, email, phone) must NOT be included
     const responseText = JSON.stringify(data);
     expect(responseText).not.toContain(field<MockRow<"signup">>("firstName"));
     expect(responseText).not.toContain(field<MockRow<"signup">>("lastName"));
     expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("signups"));
 
-    // Kontaktdaten der Ansprechperson und interne User-IDs sind nicht öffentlich
+    // The contact's details and internal user IDs are not public
     expect(data[0].contactName).toBe("K.P.");
     expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactEmail"));
     expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("contactPhone"));
     expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
-  it("GET /api/actions?public=true (eingeloggt) → keine Kontaktdaten der Ansprechperson", async () => {
+  it("GET /api/actions?public=true (logged in) → no contact details of the contact", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findMany.mockResolvedValue([
@@ -208,7 +208,7 @@ describe("Öffentliche Endpunkte leaken keine persönlichen Daten", () => {
     expect(data[0]).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
-  it("GET /api/actions/[id] (öffentlich) → keine Kontaktdaten und keine User-ID", async () => {
+  it("GET /api/actions/[id] (public) → no contact details and no user ID", async () => {
     await mockAuth(null);
 
     mockPrisma.action.findUnique.mockResolvedValue({

@@ -16,7 +16,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
-  // Die eigene Rolle und den eigenen Status sperrt auch die API (Selbst-Aussperren)
+  // The API also locks your own role and status (self-lockout)
   const isSelf = session?.user.id === id;
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,7 +72,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       email: form.email,
       role: form.role,
       active: form.active,
-      // Admins stehen über den Teams und bekommen keine Team-Zuordnung
+      // Admins stand above the teams and get no team assignment
       teamIds: form.role === "ADMIN" ? [] : form.teamIds,
     };
     if (form.newPassword) {

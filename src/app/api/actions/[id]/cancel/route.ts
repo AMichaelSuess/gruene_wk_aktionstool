@@ -7,9 +7,9 @@ import { cancellationEmail } from "@/lib/email-templates";
 import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
-// POST: Aktion absagen. Sie bleibt erhalten (Status CANCELLED), alle
-// Angemeldeten bekommen eine Absage-Mail. Endgueltiges Loeschen ohne Mails:
-// DELETE /api/actions/[id] (nur Admins).
+// POST: cancel an action. It is kept (status CANCELLED), everyone signed up
+// gets a cancellation email. Permanent deletion without emails:
+// DELETE /api/actions/[id] (admins only).
 export async function POST(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

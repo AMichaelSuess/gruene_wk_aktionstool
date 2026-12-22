@@ -1,10 +1,10 @@
 /**
- * Sicherheitstests: Größenlimit und Rate-Limit für öffentliche Schreib-Endpunkte
+ * Security tests: size limit and rate limit for public write endpoints
  *
- * Jeder Endpunkt, der ohne Login einen Request-Body annimmt, muss zu große
- * Bodies ablehnen, bevor er sie vollständig einliest (sonst kann jede*r den
- * Speicher des einzigen Containers füllen). Kommt ein neuer öffentlicher
- * POST/PUT/PATCH-Endpunkt hinzu, gehört er in PUBLIC_ROUTES.
+ * Every endpoint that accepts a request body without login must reject
+ * bodies that are too large before reading them completely (otherwise anyone
+ * can fill the memory of the single container). When a new public
+ * POST/PUT/PATCH endpoint is added, it belongs in PUBLIC_ROUTES.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -79,14 +79,14 @@ function request(url: string, body: string, headers: Record<string, string> = {}
 describe.each(PUBLIC_ROUTES)("$name", (route) => {
   const url = "http://localhost/api/" + route.file.replace(/\/?route\.ts$/, "");
 
-  it("Body über dem Limit → 413", async () => {
+  it("body over the limit → 413", async () => {
     const { POST } = await route.load();
     const body = JSON.stringify({ token: "a".repeat(route.limitBytes) });
     const res = await POST(request(url, body));
     expect(res.status).toBe(413);
   });
 
-  it("Content-Length über dem Limit → 413 vor dem Lesen", async () => {
+  it("Content-Length over the limit → 413 before reading", async () => {
     const { POST } = await route.load();
     const res = await POST(
       request(url, "{}", { "content-length": String(50 * 1024 * 1024) })
@@ -95,7 +95,7 @@ describe.each(PUBLIC_ROUTES)("$name", (route) => {
   });
 
   if (route.rateLimitPerMinute) {
-    it(`mehr als ${route.rateLimitPerMinute} Anfragen pro Minute von einer IP → 429`, async () => {
+    it(`more than ${route.rateLimitPerMinute} requests per minute from one IP → 429`, async () => {
       const { POST } = await route.load();
       const ip = "203.0.113.77";
       let last: Response | undefined;
@@ -107,8 +107,8 @@ describe.each(PUBLIC_ROUTES)("$name", (route) => {
   }
 });
 
-describe("Meine Aktionen per E-Mail", () => {
-  it("POST mit Adresse im Body verschickt die Übersicht an genau diese Adresse", async () => {
+describe("My signups by email", () => {
+  it("POST with the address in the body sends the overview to exactly that address", async () => {
     const { sendEmail } = await import("@/lib/email");
     mockPrisma.signup.findMany.mockResolvedValue([]);
     const { POST } = await import("@/app/api/signups/send-overview/route");
@@ -121,14 +121,14 @@ describe("Meine Aktionen per E-Mail", () => {
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "max@example.org" }));
   });
 
-  it("kein GET mehr – die Adresse gehört nicht in die URL", async () => {
+  it("no GET anymore – the address does not belong in the URL", async () => {
     const mod = await import("@/app/api/signups/send-overview/route");
     expect("GET" in mod).toBe(false);
   });
 });
 
-describe("Öffentliche API-Routen lesen Bodies nur begrenzt ein", () => {
-  it("keine Route ohne auth() verwendet req.json() oder req.formData()", () => {
+describe("Public API routes read bodies only up to a limit", () => {
+  it("no route without auth() uses req.json() or req.formData()", () => {
     const apiDir = path.join(process.cwd(), "src/app/api");
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -144,7 +144,7 @@ describe("Öffentliche API-Routen lesen Bodies nur begrenzt ein", () => {
       const source = readFileSync(file, "utf8");
       const readsBody = /\b(req|request)\.(json|formData|text|arrayBuffer)\(\)/.test(source);
       const requiresLogin = /\bawait auth\(\)/.test(source) || /isCronAuthorized\(/.test(source);
-      // Login-Pflicht steht vor dem Lesen des Bodys; ohne sie muss readJsonLimited her
+      // The login requirement comes before reading the body; without it, readJsonLimited is needed
       return readsBody && !requiresLogin;
     });
 

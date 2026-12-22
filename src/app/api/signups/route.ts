@@ -99,7 +99,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // Create registrations for each action.
     // An existing registration is answered exactly like a new one, so the
     // response does not reveal whether an email address is already
-    // registered for an action (DSGVO: participation is political opinion).
+    // registered for an action (GDPR: participation is political opinion).
     const results: SignupOutcome[] = [];
     const successfulActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
     const existingActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
@@ -198,10 +198,10 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
 
       const attachments = calendarAttachments(confirmed.map((s) => s.action));
 
-      // Erst nach der Antwort senden: sonst waere eine Anmeldung, die nur schon
-      // bestehende Anmeldungen trifft (keine Mail), messbar schneller und die
-      // Antwortzeit verriete, wer schon angemeldet ist. sendEmail faengt alle
-      // Fehler selbst ab.
+      // Send only after the response: otherwise a signup that only hits
+      // existing signups (no email) would be measurably faster, and the
+      // response time would reveal who is already signed up. sendEmail catches
+      // all errors itself.
       after(() =>
         sendEmail({
           to: validated.email,

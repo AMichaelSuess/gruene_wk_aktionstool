@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Was Expert*innen in Statistik und Benutzerliste sehen
+ * Security tests: what experts see in the statistics and the user list
  *
- * Statistik und Benutzerliste sind fuer EXPERT lesbar, aber auf die eigenen
- * Teams (und selbst angelegte Aktionen) eingeschraenkt.
+ * Statistics and user list are readable for EXPERT, but limited to their own
+ * teams (and actions they created themselves).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
@@ -42,14 +42,14 @@ beforeEach(() => {
   mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([]);
 });
 
-describe("Statistik (GET /api/statistics)", () => {
-  it("401 ohne Sitzung", async () => {
+describe("statistics (GET /api/statistics)", () => {
+  it("401 without a session", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/statistics/route");
     expect((await GET()).status).toBe(401);
   });
 
-  it("EXPERT: alle Abfragen sind auf eigene Teams und eigene Aktionen eingeschraenkt", async () => {
+  it("EXPERT: all queries are limited to own teams and own actions", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/statistics/route");
     expect((await GET()).status).toBe(200);
@@ -74,7 +74,7 @@ describe("Statistik (GET /api/statistics)", () => {
     });
   });
 
-  it("ADMIN: keine Einschraenkung", async () => {
+  it("ADMIN: no restriction", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/statistics/route");
     expect((await GET()).status).toBe(200);
@@ -83,14 +83,14 @@ describe("Statistik (GET /api/statistics)", () => {
   });
 });
 
-describe("Benutzerliste (GET /api/users)", () => {
-  it("401 ohne Sitzung", async () => {
+describe("user list (GET /api/users)", () => {
+  it("401 without a session", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/users/route");
     expect((await GET()).status).toBe(401);
   });
 
-  it("EXPERT sieht nur aktive Mitglieder eigener Teams und Admins, ohne Passwort-Hash", async () => {
+  it("EXPERT sees only active members of own teams and admins, without password hash", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/users/route");
     expect((await GET()).status).toBe(200);
@@ -102,7 +102,7 @@ describe("Benutzerliste (GET /api/users)", () => {
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
     });
     expect(args.select?.password).toBeUndefined();
-    // Bei jeder Person nur die gemeinsamen Teams
+    // For each person only the shared teams
     expect((args.select?.teams as Prisma.User$teamsArgs).where).toEqual({ teamId: { in: ["team-a"] } });
   });
 });

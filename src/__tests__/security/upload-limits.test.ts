@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Grenzen für den Excel-Import
+ * Security tests: limits for the Excel import
  *
- * Eine sehr große Datei, eine Zip-Bombe oder zehntausende Zeilen dürfen den
- * Server nicht lahmlegen. Geocoding hält sich an Nominatims 1 Anfrage/Sekunde.
+ * A very large file, a zip bomb or tens of thousands of rows must not bring
+ * the server down. Geocoding sticks to Nominatim's 1 request/second.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import ExcelJS from "exceljs";
@@ -51,15 +51,15 @@ beforeEach(async () => {
   await mockAuth(EXPERT_TEAM_A);
 });
 
-describe("POST /api/actions/import: Grenzen", () => {
-  it("Datei über 5 MB → 413, wird nicht eingelesen", async () => {
+describe("POST /api/actions/import: limits", () => {
+  it("file over 5 MB → 413, not read", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const res = await POST(upload(new Uint8Array(5 * 1024 * 1024 + 1)));
     expect(res.status).toBe(413);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
-  it("Content-Length deutlich über 5 MB → 413 vor dem Einlesen", async () => {
+  it("Content-Length well over 5 MB → 413 before reading", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const req = new NextRequest("http://localhost:3000/api/actions/import", {
       method: "POST",
@@ -70,25 +70,25 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(res.status).toBe(413);
   });
 
-  it("Keine .xlsx-Datei → 400", async () => {
+  it("not an .xlsx file → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const res = await POST(upload(await xlsxBuffer(), "aktionen.xls"));
     expect(res.status).toBe(400);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
-  it("Datei ist kein Zip → 400", async () => {
+  it("file is not a zip → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const res = await POST(upload(new TextEncoder().encode("kein excel"), "a.xlsx"));
     expect(res.status).toBe(400);
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
-  it("Zip-Bombe (entpackt über 100 MB) → 413, wird nicht entpackt", async () => {
+  it("zip bomb (over 100 MB unpacked) → 413, not unpacked", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const buf = await xlsxBuffer();
 
-    // Im Zentralverzeichnis die entpackte Größe des ersten Eintrags auf 200 MB setzen
+    // Set the uncompressed size of the first entry in the central directory to 200 MB
     const view = new DataView(buf);
     let eocd = buf.byteLength - 22;
     while (view.getUint32(eocd, true) !== 0x06054b50) eocd--;
@@ -100,7 +100,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(parseSpy).not.toHaveBeenCalled();
   });
 
-  it("mehr als 2000 Zeilen → 400", async () => {
+  it("more than 2000 rows → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const row = {
       title: "Infostand",
@@ -120,7 +120,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(await jsonOf(res)).toMatchObject({ code: "tooManyRows", limit: 2000 });
   });
 
-  it("gültige kleine Datei wird eingelesen", async () => {
+  it("valid small file is read", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     parseSpy.mockReturnValue(Promise.resolve([]));
     const res = await POST(upload(await xlsxBuffer()));
@@ -128,7 +128,7 @@ describe("POST /api/actions/import: Grenzen", () => {
     expect(parseSpy).toHaveBeenCalledOnce();
   });
 
-  it("Import sucht höchstens 100 verschiedene Adressen (Geocoding-Warteschlange bleibt frei)", async () => {
+  it("import looks up at most 100 different addresses (geocoding queue stays free)", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const { geocodeAddress } = await import("@/lib/geocoding");
     mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
@@ -168,7 +168,7 @@ describe("POST /api/actions/import: Grenzen", () => {
 });
 
 describe("xlsxUncompressedSize", () => {
-  it("liefert für eine echte .xlsx eine plausible Größe", async () => {
+  it("returns a plausible size for a real .xlsx", async () => {
     const { xlsxUncompressedSize } = await vi.importActual<typeof import("@/lib/excel")>("@/lib/excel");
     const size = xlsxUncompressedSize(await xlsxBuffer());
     expect(size).toBeGreaterThan(0);
@@ -176,13 +176,13 @@ describe("xlsxUncompressedSize", () => {
   });
 });
 
-describe("Geocoding: höchstens 1 Anfrage pro Sekunde", () => {
+describe("Geocoding: at most 1 request per second", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it("drei gleichzeitige Aufrufe gehen im Abstand von ≥ 1,1 s an Nominatim", async () => {
+  it("three simultaneous calls reach Nominatim at intervals of ≥ 1.1 s", async () => {
     vi.useFakeTimers();
     const times: number[] = [];
     vi.stubGlobal(
@@ -204,12 +204,12 @@ describe("Geocoding: höchstens 1 Anfrage pro Sekunde", () => {
   });
 });
 
-describe("Geocoding: Zeitlimit und User-Agent", () => {
+describe("Geocoding: timeout and User-Agent", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("Anfrage hat ein Zeitlimit und einen User-Agent mit Kontakt-URL", async () => {
+  it("request has a timeout and a User-Agent with a contact URL", async () => {
     const fetchMock = vi.fn(async () => new Response("[]", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const { geocodeAddress } = await vi.importActual<typeof import("@/lib/geocoding")>("@/lib/geocoding");
@@ -223,7 +223,7 @@ describe("Geocoding: Zeitlimit und User-Agent", () => {
     );
   });
 
-  it("Zeitüberschreitung → null statt hängender Anfrage", async () => {
+  it("timeout → null instead of a hanging request", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {

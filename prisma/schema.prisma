@@ -43,7 +43,7 @@ model User {
   name           String
   role           Role       @default(EXPERT)
   active         Boolean    @default(true)
-  // Wird bei jedem Passwortwechsel erhoeht; Sitzungen mit aelterer Version enden
+  // Incremented on every password change; sessions with an older version end
   sessionVersion Int        @default(0)
   teams          UserTeam[]
   actions        Action[]
@@ -98,7 +98,7 @@ model Action {
   address         String
   latitude        Float?
   longitude       Float?
-  // null = alle Wahlkreise (z. B. zentrale Wahlparty, Termine für die ganze Mitgliedschaft)
+  // null = all districts (e.g. a central election party, events for the whole membership)
   districtId      String?
   district        District?        @relation(fields: [districtId], references: [id], onDelete: Restrict)
   contactName     String
@@ -119,8 +119,8 @@ model Action {
   @@map("actions")
 }
 
-// Eine Aktion kann mehreren Teams gehoeren (z. B. Themen-Team + Bezirks-Team).
-// Keine Zeile = Aktion ohne Team (nur Admins und die Person, die sie angelegt hat).
+// An action can belong to several teams (e.g. a topic team plus a local team).
+// No row = action without a team (only admins and the person who created it).
 model ActionTeam {
   actionId String
   teamId   String
@@ -162,9 +162,9 @@ model EmailLog {
 
 model ActionStatistic {
   id          String                @id @default(cuid())
-  // Wird mit der Aktion geloescht: eine endgueltig geloeschte Aktion (Test,
-  // Dublette, Fehleingabe) soll in keiner Statistik mehr auftauchen. Echte
-  // Absagen laufen ueber CANCELLED und behalten ihre Statistik.
+  // Deleted with the action: a permanently deleted action (test, duplicate,
+  // mistaken entry) should no longer appear in any statistics. Real
+  // cancellations go through CANCELLED and keep their statistics.
   actionId    String?               @unique
   action      Action?               @relation(fields: [actionId], references: [id], onDelete: Cascade)
   signupCount Int
@@ -177,8 +177,8 @@ model ActionStatistic {
   @@map("action_statistics")
 }
 
-// Teams einer archivierten Aktion. Wird ein Team geloescht, verschwindet nur
-// die Zuordnung, die Statistik selbst bleibt erhalten.
+// Teams of an archived action. If a team is deleted, only the assignment
+// disappears; the statistic itself is kept.
 model ActionStatisticTeam {
   statisticId String
   teamId      String

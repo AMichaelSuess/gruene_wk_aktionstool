@@ -48,7 +48,7 @@ export default function NewUserPage() {
     const res = await fetch("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // Admins stehen über den Teams und bekommen keine Team-Zuordnung
+      // Admins are above the teams and get no team assignment
       body: JSON.stringify({ ...form, teamIds: form.role === "ADMIN" ? [] : form.teamIds }),
     });
 

@@ -14,9 +14,9 @@ import { apiError, toIssues } from "@/lib/api-response";
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024; // 100 MB unpacked
 const MAX_ROWS = 2000;
-// Geocoding ist auf 1 Anfrage/s gedrosselt und die Warteschlange ist fuer alle
-// gemeinsam. Ohne Grenze wuerde ein grosser Import das Anlegen und Bearbeiten
-// von Aktionen fuer alle anderen bis zu ~35 Minuten aufhalten.
+// Geocoding is throttled to 1 request/s and the queue is shared by everyone.
+// Without a limit, a large import would hold up creating and editing actions
+// for everyone else for up to ~35 minutes.
 const MAX_GEOCODED_ADDRESSES = 100;
 
 export async function POST(req: NextRequest) {
@@ -60,8 +60,8 @@ export async function POST(req: NextRequest) {
       return apiError("tooManyRows", 400, { limit: MAX_ROWS });
     }
 
-    // Spalte "Wahlkreis" (Nummer oder Name) einem vorhandenen Eintrag zuordnen;
-    // "alle" ergibt null (Aktion für alle Wahlkreise)
+    // Match the column "Wahlkreis" (number or name) to an existing entry;
+    // "alle" gives null (action for all districts)
     const districts = await prisma.district.findMany({
       select: { id: true, number: true, name: true },
       orderBy: { number: "asc" },
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       return {
         index,
         row,
-        // Bereinigte Beschreibung (Zeilenumbrueche vereinheitlicht, leer = null)
+        // Cleaned-up description (line breaks normalized, empty = null)
         description: validation.success ? (validation.data.description ?? null) : null,
         valid: validation.success,
         errors: validation.success
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    // Wie beim Anlegen im Formular: ab heute (Berliner Datum)
+    // As when creating in the form: from today (Berlin date)
     const today = todayInBerlin();
     for (const result of results) {
       if (result.valid && convertDateToISO(result.row.date) < today) {
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Team-Namen aus der Spalte "Teams" in IDs uebersetzen (Gross-/Kleinschreibung egal)
+    // Translate team names from the column "Teams" into IDs (case doesn't matter)
     const allTeams = await prisma.team.findMany({ select: { id: true, name: true } });
     const teamIdByName = new Map(allTeams.map((t) => [t.name.trim().toLowerCase(), t.id]));
     const rowTeamIds = new Map<number, string[]>();
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
       rowTeamIds.set(result.index, [...new Set(ids)]);
     }
 
-    // Check for duplicates against existing Aktionen
+    // Check for duplicates against existing actions
     for (const result of results) {
       if (!result.valid) continue;
       const isoDate = convertDateToISO(result.row.date);
@@ -145,9 +145,9 @@ export async function POST(req: NextRequest) {
         return apiError("noValidRows", 400);
       }
 
-      // Beim Hochladen gewaehlte Teams gelten fuer alle Zeilen ohne eigene
-      // "Teams"-Angabe. Admins duerfen bewusst keins waehlen; bei Experts wird
-      // ohne Auswahl das eigene Team gesetzt.
+      // Teams chosen when uploading apply to all rows without their own
+      // "Teams" entry. Admins may deliberately choose none; for experts,
+      // their own team is set if nothing is selected.
       let defaultTeamIds = normalizeTeamIds(formData.getAll("teamIds"));
       const ownTeamIds = session.user.teamIds ?? [];
       if (defaultTeamIds.length === 0 && session.user.role === "EXPERT" && ownTeamIds.length > 0) {
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
         let latitude: number | null = null;
         let longitude: number | null = null;
         // Same address only once per import (geocoding is throttled to 1/s);
-        // beyond the limit, Aktionen are saved without a map point
+        // beyond the limit, actions are saved without a map point
         if (!geoCache.has(row.address)) {
           if (geoCache.size < MAX_GEOCODED_ADDRESSES) {
             geoCache.set(row.address, await geocodeAddress(row.address));
@@ -197,8 +197,8 @@ export async function POST(req: NextRequest) {
             latitude,
             longitude,
             districtId: districtId,
-            // Zeile wurde bereits gegen excelRowSchema validiert, daher ist der
-            // Wert garantiert ein gueltiger AktionKategorie-Enumwert.
+            // The row was already validated against excelRowSchema, so the
+            // value is guaranteed to be a valid ActionCategory enum value.
             category: row.category as ExcelRowInput["category"],
             contactName: row.contactName,
             contactEmail: row.contactEmail,

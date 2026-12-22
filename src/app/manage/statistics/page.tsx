@@ -10,7 +10,7 @@ import { readJson, type Statistics } from "@/lib/api";
 type Stats = Statistics;
 
 export default function AdminPage() {
-  // Expert*innen bekommen dieselbe Seite, die API liefert nur ihre Teams
+  // Experts get the same page, the API returns only their teams
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
   const [stats, setStats] = useState<Stats | null>(null);

@@ -36,9 +36,9 @@ export async function GET(req: NextRequest) {
   const where: Prisma.ActionWhereInput = {};
 
   if (session.user.role === "EXPERT") {
-    // Team-Isolation: nur Aktionen der eigenen Teams oder selbst erstellte
+    // Team isolation: only actions of their own teams or self-created ones
     Object.assign(where, expertActionWhere(session.user));
-    // Team-Filter nur fuer eigene Teams; fremde teamIds werden ignoriert
+    // Team filter only for their own teams; foreign teamIds are ignored
     if (teamId && session.user.teamIds?.includes(teamId)) {
       where.teams = { some: { teamId } };
     }
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     where.createdById = session.user.id;
   }
 
-  // Datums-Filter auf Prisma anwenden
+  // Apply the date filter to Prisma
   const now = new Date();
   let dateWhere: { gte: Date; lte?: Date } | undefined;
   if (dateFilter === "today") {
@@ -65,14 +65,14 @@ export async function GET(req: NextRequest) {
       lte: endOfDay(tomorrow),
     };
   } else if (dateFilter === "week") {
-    // weekStartsOn: 1 -> Montag
+    // weekStartsOn: 1 -> Monday
     dateWhere = {
       gte: startOfWeek(now, { weekStartsOn: 1 }),
       lte: endOfWeek(now, { weekStartsOn: 1 }),
     };
   }
 
-  // Vergangene ausblenden (aelter als 1 Tag), wie in der Dashboard-Liste
+  // Hide past ones (older than 1 day), as in the dashboard list
   if (hidePast) {
     const cutoff = startOfDay(subDays(now, 1));
     dateWhere = { ...dateWhere, gte: dateWhere ? max([dateWhere.gte, cutoff]) : cutoff };
@@ -81,12 +81,12 @@ export async function GET(req: NextRequest) {
     where.date = dateWhere;
   }
 
-  // Status-Filter auf Prisma anwenden
+  // Apply the status filter to Prisma
   if (activeOnly) {
     where.status = { in: ["ACTIVE", "CHANGED"] };
   }
 
-  // Kategorie-Filter auf Prisma anwenden
+  // Apply the category filter to Prisma
   if (category) {
     const categories = category
       .split(",")

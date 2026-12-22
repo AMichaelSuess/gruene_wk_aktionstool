@@ -3,15 +3,15 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
 
-// Seiten des internen Bereichs, die nur Admins oeffnen duerfen. Alle anderen
-// (Aktionen, Statistik, Benutzer*innen-Liste, Konto) sehen auch Expert*innen;
-// die Daten dort sind auf die eigenen Teams eingeschraenkt, die APIs pruefen das selbst.
+// Pages of the internal area that only admins may open. All others
+// (actions, statistics, user list, account) are open to experts too;
+// the data there is limited to their own teams, the APIs check that themselves.
 const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
 
 function isAdminOnlyPage(pathname: string) {
   return (
     ADMIN_ONLY_SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`)) ||
-    // Benutzer*innen anlegen und bearbeiten (/manage/users/new, /manage/users/[id])
+    // Create and edit users (/manage/users/new, /manage/users/[id])
     pathname.startsWith("/manage/users/")
   );
 }
@@ -32,8 +32,8 @@ const pageGuard = auth((req) => {
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
   if (req.nextUrl.pathname.startsWith("/api/")) {
-    // Schreibende Anfragen nur von der eigenen Seite (Schutz gegen CSRF von
-    // anderen Subdomains derselben Domain; die APIs pruefen Rechte selbst)
+    // Writing requests only from our own site (protection against CSRF from
+    // other subdomains of the same domain; the APIs check permissions themselves)
     if (isCrossOriginWrite(req.method, req.headers.get("origin"), appOrigin(req.nextUrl.origin))) {
       return apiError("forbidden", 403);
     }

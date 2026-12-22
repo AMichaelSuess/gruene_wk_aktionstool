@@ -3,9 +3,9 @@
 import { todayInBerlin } from "@/lib/action-time";
 
 /**
- * Hinweis im Aktionsformular, wenn das Datum heute ist: Erinnerungen und die
- * Liste fuer die Ansprechperson gehen am Vortag raus, eine Aktion am selben
- * Tag bekommt beides nicht.
+ * Notice in the action form when the date is today: reminders and the list
+ * for the contact go out the day before, so an action on the same day gets
+ * neither.
  */
 export default function TodayNotice({ date }: { date: string }) {
   if (date !== todayInBerlin()) return null;

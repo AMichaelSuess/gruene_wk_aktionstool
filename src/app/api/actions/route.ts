@@ -64,7 +64,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   const category = searchParams.get("category");
   const teamId = searchParams.get("teamId");
   const isPublic = searchParams.get("public") === "true";
-  // Geteilter Link ("Mit dir geteilt"): nur diese Aktionen
+  // Shared link ("Mit dir geteilt"): only these actions
   const sharedIds = parseActionIds(searchParams.get("actions"));
 
   let where: Prisma.ActionWhereInput = {};
@@ -91,8 +91,8 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     // Ignore anything that is not a whole number (would make Prisma throw)
     const districtNumbers = district.split(",").map(Number).filter(Number.isInteger);
     if (districtNumbers.length > 0) {
-      // Aktionen fuer alle Wahlkreise (ohne Wahlkreis) gehoeren zu jedem Filter.
-      // Als AND-Eintrag, weil `where` fuer Experts schon ein OR enthaelt.
+      // Actions for all districts (without a district) belong to every filter.
+      // As an AND entry, because `where` already contains an OR for experts.
       const and = where.AND === undefined ? [] : Array.isArray(where.AND) ? where.AND : [where.AND];
       where.AND = [
         ...and,
@@ -130,10 +130,10 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
   });
 
-  // Filter by tageszeit client-side (based on startzeit); supports multiple values (comma-separated)
+  // Filter by time of day client-side (based on startTime); supports multiple values (comma-separated)
   let filtered = actions.map(flattenTeams);
 
-  // Aktionen ausblenden, deren Startzeit bereits erreicht wurde (nur für öffentliche Ansicht)
+  // Hide actions whose start time has already been reached (public view only)
   if (!session || isPublic) {
     const now = new Date();
     filtered = filtered.filter((a) => !hasStarted(a, now));
@@ -181,9 +181,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Admins und Experts duerfen beliebige Teams zuordnen (z. B. Themen-Team
-    // + Bezirks-Team). Admins duerfen bewusst keins waehlen; bei Experts wird
-    // ohne Auswahl das eigene Team gesetzt.
+    // Admins and experts may assign any teams (e.g. a topic team plus a
+    // local team). Admins may deliberately choose none; for experts, their
+    // own team is set if nothing is selected.
     let teamIds = normalizeTeamIds(validated.teamIds);
     if (teamIds.length === 0 && session.user.role === "EXPERT" && session.user.teamIds?.length > 0) {
       teamIds = [session.user.teamIds[0]];
@@ -226,11 +226,11 @@ export async function POST(req: NextRequest) {
 
 
 /**
- * PATCH: Kategorie mehrerer Aktionen auf einmal setzen.
+ * PATCH: set the category of several actions at once.
  *
- * Bewusst ohne aktionSchema und ohne Datumspruefung — auch vergangene Aktionen
- * muessen nachtraeglich umkategorisiert werden koennen. Es werden keine E-Mails
- * verschickt und der Status bleibt unveraendert.
+ * Deliberately without actionSchema and without a date check — past actions
+ * must also be recategorizable afterwards. No emails are sent and the status
+ * stays unchanged.
  */
 export async function PATCH(req: NextRequest) {
   const session = await auth();
@@ -244,8 +244,8 @@ export async function PATCH(req: NextRequest) {
 
     const where: Prisma.ActionWhereInput = { id: { in: validated.ids } };
 
-    // Team-Isolation: EXPERT darf nur Aktionen seiner Teams oder selbst
-    // angelegte umkategorisieren
+    // Team isolation: EXPERT may only recategorize actions of their teams or
+    // ones they created
     if (session.user.role === "EXPERT") {
       Object.assign(where, expertActionWhere(session.user));
     }

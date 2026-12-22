@@ -1,16 +1,16 @@
 /**
- * Einmaliges Backfill-Skript: normalisiert bestehende Anmeldung.email-Werte
- * auf getrimmte Kleinschreibung.
+ * One-time backfill script: normalizes existing Signup.email values
+ * to trimmed lower case.
  *
- * Hintergrund: Vor diesem Fix wurde die E-Mail-Adresse bei der Anmeldung
- * unverändert gespeichert (z. B. "Max@Domain.de"). Die "Meine Aktionen"-
- * Übersichtsmail (GET /api/anmeldungen/meine-aktionen) hat zwar mittlerweile
- * einen case-insensitive Vergleich (mode: "insensitive"), aber inkonsistent
- * geschriebene Bestandsdaten sollen trotzdem einmalig bereinigt werden
- * (u. a. damit der @@unique([aktionId, email])-Constraint zukünftig wirklich
- * Duplikate verhindert).
+ * Background: before this fix the email address was stored unchanged on
+ * signup (e.g. "Max@Domain.de"). The "Meine Aktionen" overview email
+ * (POST /api/signups/send-overview) now compares case-insensitively
+ * (mode: "insensitive"), but inconsistently written existing data should
+ * still be cleaned up once (among other things so that the
+ * @@unique([actionId, email]) constraint really prevents duplicates from
+ * now on).
  *
- * Aufruf: npx tsx prisma/normalize-signup-emails.ts
+ * Usage: npx tsx prisma/normalize-signup-emails.ts
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -25,7 +25,7 @@ async function main() {
     select: { id: true, actionId: true, email: true, createdAt: true },
   });
 
-  // Aktueller Stand pro (aktionId, normalisierte E-Mail), um Kollisionen zu erkennen
+  // Current state per (actionId, normalized email), to detect collisions
   const byKey = new Map<string, { id: string; email: string; createdAt: Date }[]>();
   for (const a of signups) {
     const key = `${a.actionId}::${normalize(a.email)}`;
@@ -40,8 +40,8 @@ async function main() {
 
   for (const [key, rows] of byKey) {
     if (rows.length > 1) {
-      // Gleiche Aktion + gleiche E-Mail (nach Normalisierung) mehrfach vorhanden.
-      // Nicht automatisch löschen/mergen — nur melden, damit das manuell geprüft wird.
+      // Same action + same email (after normalization) present more than once.
+      // Don't delete/merge automatically — only report it so it gets checked by hand.
       collisions++;
       console.warn(
         `⚠️  Collision for ${key}: ${rows.length} signups that differ only in case ` +

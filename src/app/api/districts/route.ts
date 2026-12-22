@@ -3,8 +3,8 @@ import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
-// Oeffentlich (Filter, Formulare). Admins bekommen fuer die Verwaltung
-// zusaetzlich die Anzahl der Teams und Aktionen.
+// Public (filters, forms). For the administration, admins also get the
+// number of teams and actions.
 const ADMIN_INCLUDE = { _count: { select: { teams: true, actions: true } } } satisfies Prisma.DistrictInclude;
 
 // Declared, because TypeScript would drop the admin list from an inferred

@@ -1,17 +1,17 @@
 /**
- * Einmalige Grundeinrichtung einer Produktions-Datenbank.
+ * One-time initial setup of a production database.
  *
- * Legt die Wahlkreise (aus WAHLKREISE_JSON bzw. district-config), je Wahlkreis
- * ein Team ("Team <Name>") und einen Admin-Account an – ohne die Demo-Daten aus
- * seed.ts. Mehrfaches Ausführen ist unschädlich: Wahlkreise werden per Nummer
- * aktualisiert, ein Team wird nur für Wahlkreise ohne Team angelegt, ein bereits
- * vorhandener Account wird nicht verändert.
+ * Creates the districts (from DISTRICTS_JSON or district-config), one team per
+ * district ("Team <Name>") and an admin account, without the demo data from
+ * seed.ts. Running it more than once is harmless: districts are updated by
+ * number, a team is only created for districts without a team, an existing
+ * account is not changed.
  *
- * Benötigte Umgebungsvariablen:
- *   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD (min. 12 Zeichen),
- *   BOOTSTRAP_ADMIN_NAME (optional, Default "Admin")
+ * Required environment variables:
+ *   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD (min. 12 characters),
+ *   BOOTSTRAP_ADMIN_NAME (optional, default "Admin")
  *
- * Lokal:     npx tsx prisma/bootstrap.ts
+ * Local:     npx tsx prisma/bootstrap.ts
  * Container: node dist/bootstrap.js
  */
 import { PrismaClient } from "@prisma/client";
@@ -37,8 +37,8 @@ async function main() {
     fail("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters long");
   }
 
-  // district-config fällt bei ungültigem JSON still auf die Berlin-Mitte-Defaults
-  // zurück – hier soll stattdessen abgebrochen werden.
+  // district-config silently falls back to the Berlin-Mitte defaults on invalid
+  // JSON; here we want to abort instead.
   const districtsJson = process.env.DISTRICTS_JSON || process.env.WAHLKREISE_JSON;
   if (districtsJson) {
     try {
@@ -58,7 +58,7 @@ async function main() {
     });
     console.log(`District ${dist.number}: ${dist.name}`);
 
-    // Ein Team pro Wahlkreis. Vorhandene Teams (auch umbenannte) bleiben unverändert.
+    // One team per district. Existing teams (renamed ones too) stay unchanged.
     const team = await prisma.team.findFirst({ where: { districtId: district.id } });
     if (team) {
       console.log(`  Team vorhanden: ${team.name}`);

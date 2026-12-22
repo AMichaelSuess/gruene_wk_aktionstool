@@ -52,8 +52,8 @@ const DEFAULT_FILTERS: Filters = {
   onlyOwn: false,
 };
 
-// Filter bleiben im Browser gespeichert (pro Person), damit sie nach einem
-// Seitenwechsel oder Neuladen erhalten bleiben
+// Filters stay saved in the browser (per person), so they survive a
+// page change or reload
 function filterStorageKey(userId: string) {
   return `dashboard-filter:${userId}`;
 }
@@ -96,7 +96,7 @@ function saveFilters(userId: string, filters: Filters) {
   try {
     localStorage.setItem(filterStorageKey(userId), JSON.stringify(filters));
   } catch {
-    // Speicher nicht verfuegbar (z. B. privates Fenster): Filter gelten nur bis zum Neuladen
+    // Storage not available (e.g. private window): filters only last until the reload
   }
 }
 
@@ -110,8 +110,8 @@ export default function DashboardPage() {
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Action | null>(null);
 
-  // Filter: null, bis die gespeicherten Werte geladen sind. Das geht erst, wenn
-  // feststeht, wer eingeloggt ist (auf dem Server ist die Session immer "loading")
+  // Filters: null until the saved values are loaded. That is only possible once
+  // it is known who is logged in (on the server the session is always "loading")
   const [savedFilters, setSavedFilters] = useState<Filters | null>(null);
   if (savedFilters === null && sessionStatus !== "loading") {
     setSavedFilters({ ...DEFAULT_FILTERS, ...(userId ? loadFilters(userId) : {}) });
@@ -132,7 +132,7 @@ export default function DashboardPage() {
     if (userId) saveFilters(userId, DEFAULT_FILTERS);
   }
 
-  // Mehrfachauswahl fuer die Bulk-Umkategorisierung
+  // Multiple selection for bulk recategorization
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkCategory, setBulkCategory] = useState<CategoryValue | "">("");
   const [bulkConfirm, setBulkConfirm] = useState(false);
@@ -149,7 +149,7 @@ export default function DashboardPage() {
       });
   }, []);
 
-  // Teams fuer den Team-Filter: Admins alle Teams, Expert*innen ihre eigenen
+  // Teams for the team filter: all teams for admins, their own for experts
   useEffect(() => {
     if (!session) return;
     fetch(isAdmin ? "/api/teams" : "/api/me/teams")
@@ -160,17 +160,17 @@ export default function DashboardPage() {
       });
   }, [session, isAdmin]);
 
-  // Expert*innen mit nur einem Team brauchen keinen Team-Filter
+  // Experts with only one team need no team filter
   const showTeamFilter = isAdmin ? teams.length > 0 : teams.length > 1;
 
-  // Ein gespeichertes Team, das es nicht mehr gibt (oder dessen Filter gar nicht
-  // angezeigt wird), wuerde sonst unsichtbar alle Aktionen ausblenden
+  // A saved team that no longer exists (or whose filter isn't shown at all)
+  // would otherwise invisibly hide all actions
   const teamFilter =
     !teamsLoaded || (showTeamFilter && teams.some((t) => t.id === filters.teamFilter))
       ? filters.teamFilter
       : "";
 
-  // "Filter zurücksetzen" nur anbieten, wenn etwas vom Standard abweicht
+  // Only offer "Filter zurücksetzen" when something differs from the default
   const filtersActive =
     dateFilter !== DEFAULT_FILTERS.dateFilter ||
     activeOnly !== DEFAULT_FILTERS.activeOnly ||
@@ -214,18 +214,18 @@ export default function DashboardPage() {
     }
   }
 
-  // Aktionen filtern
+  // Filter actions
   const filteredActions = actions.filter((a) => {
-    // Status Filter
+    // Status filter
     if (activeOnly && a.status === "CANCELLED") return false;
 
-    // Team Filter
+    // Team filter
     if (teamFilter && !a.teams.some((t) => t.id === teamFilter)) return false;
 
-    // Nur selbst angelegte
+    // Only self-created ones
     if (onlyOwn && a.createdById !== userId) return false;
 
-    // Vergangene ausblenden (älter als 1 Tag)
+    // Hide past ones (older than 1 day)
     if (hidePast) {
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 1);
@@ -233,20 +233,20 @@ export default function DashboardPage() {
       if (new Date(a.date) < cutoff) return false;
     }
 
-    // Kategorie Filter
+    // Category filter
     if (categoryFilter.length > 0 && !categoryFilter.includes(a.category)) return false;
 
-    // Datums Filter
+    // Date filter
     const date = new Date(a.date);
     if (dateFilter === "today" && !isToday(date)) return false;
     if (dateFilter === "tomorrow" && !isTomorrow(date)) return false;
-    // weekStartsOn: 1 setzt Montag als ersten Tag der Woche
+    // weekStartsOn: 1 sets Monday as the first day of the week
     if (dateFilter === "week" && !isThisWeek(date, { weekStartsOn: 1 })) return false;
 
     return true;
   });
 
-  // Export-URL Parameter aufbauen
+  // Build the export URL parameters
   const exportParams = new URLSearchParams();
   if (dateFilter !== "all") exportParams.set("dateFilter", dateFilter);
   if (activeOnly) exportParams.set("activeOnly", "true");
@@ -313,8 +313,8 @@ export default function DashboardPage() {
     );
   }
 
-  // Erst rendern, wenn die gespeicherten Filter da sind, damit die Liste nicht
-  // kurz mit den Standardfiltern aufblitzt
+  // Only render once the saved filters are there, so the list doesn't
+  // briefly flash with the default filters
   if (loading || savedFilters === null) {
     return <div className="text-gray-500 p-8">Lade Aktionen...</div>;
   }
@@ -498,7 +498,7 @@ export default function DashboardPage() {
                 </div>
                 </div>
 
-                {/* Neben dem Text hoechstens 20rem breit, damit die Knoepfe auf Tablets umbrechen */}
+                {/* At most 20rem wide next to the text, so the buttons wrap on tablets */}
                 <div className="flex flex-col gap-2 shrink-0 sm:max-w-xs xl:max-w-none sm:flex-row sm:flex-wrap items-start">
                   <Link href={`/manage/actions/${action.id}/signups`} className="sm:w-auto self-start">
                     <Button variant="outline" size="sm" className="w-full sm:w-auto">
@@ -547,7 +547,7 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
-      {/* Aktionsleiste fuer die Mehrfachauswahl */}
+      {/* Action bar for the multiple selection */}
       {selectedIds.size > 0 && (
         <div ref={bulkBarRef} className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-ui border-line p-4 shadow-ui-up">
           <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-end gap-3">
@@ -570,7 +570,7 @@ export default function DashboardPage() {
               >
                 Kategorie ändern
               </Button>
-              {/* Abgesagte Aktionen gehoeren nicht in einen Link zum Mitmachen */}
+              {/* Cancelled actions don't belong in a link to join in */}
               <ShareLinkButton
                 actionIds={shareableSelection.map((a) => a.id)}
                 title={shareableSelection.map((a) => a.title)}
@@ -647,7 +647,7 @@ export default function DashboardPage() {
   );
 }
 
-// Eine Filterzeile: Beschriftung links, auf dem Handy darueber
+// One filter row: label on the left, above it on phones
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-4">

@@ -1,10 +1,10 @@
 /**
- * Sicherheitstests: Team-Zuordnung beim Anlegen, Bearbeiten und Importieren
+ * Security tests: team assignment when creating, editing and importing
  *
- * Eine Aktion kann mehreren Teams gehören (z. B. Themen-Team + Bezirks-Team).
- * Admins und Experts dürfen beliebige Teams zuordnen. Admins dürfen bewusst
- * keins wählen. Wer eine fremde Aktion bearbeitet, muss mindestens eines
- * seiner eigenen Teams zugeordnet lassen, damit er sich nicht aussperrt.
+ * An action can belong to several teams (e.g. a topic team plus a local team).
+ * Admins and experts may assign any teams. Admins may deliberately choose
+ * none. Whoever edits a foreign action must keep at least one of their own
+ * teams assigned, so they don't lock themselves out.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, type MockSession } from "./helpers";
@@ -19,8 +19,8 @@ vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
-// vi.hoisted, weil @/lib/action-teams oben statisch importiert wird und dabei
-// den gemockten Prisma-Client schon braucht
+// vi.hoisted, because @/lib/action-teams is imported statically above and
+// already needs the mocked Prisma client then
 const mockPrisma = await vi.hoisted(async () => {
   const { mockModel } = await import("../prisma-mock");
   return {
@@ -56,7 +56,7 @@ const excelRow = {
 
 vi.mock("@/lib/excel", () => ({
   parseExcelFile: vi.fn(async () => [excelRow]),
-  // Die Testdatei ist kein echtes .xlsx; Größenprüfung hier als bestanden annehmen
+  // The test file is not a real .xlsx; treat the size check as passed here
   xlsxUncompressedSize: vi.fn(() => 1),
   convertDateToISO: (date: string) => {
     const m = date.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
@@ -70,7 +70,7 @@ const KNOWN_TEAMS = [
   { id: "team-c", name: "Team Ost" },
 ] satisfies MockRow<"team">[];
 
-// Admin, der selbst genau einem Team angehört
+// Admin who is a member of exactly one team
 const ADMIN_IN_TEAM_A: MockSession = {
   user: {
     id: "admin-1",
@@ -126,8 +126,8 @@ beforeEach(() => {
   );
 });
 
-describe("Team-Zuordnung: Aktion anlegen", () => {
-  it("ADMIN kann mehrere Teams wählen, auch solche, denen er nicht angehört", async () => {
+describe("team assignment: create an action", () => {
+  it("ADMIN can choose several teams, including ones they are not a member of", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -139,7 +139,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(createdTeamIds()).toEqual(["team-b", "team-c"]);
   });
 
-  it("ADMIN ohne Teamwahl legt Aktion ohne Team an (keine Zuordnung zum eigenen Team)", async () => {
+  it("ADMIN without a team choice creates an action without a team (not assigned to their own team)", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -149,7 +149,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(createdTeamIds()).toEqual([]);
   });
 
-  it("EXPERT kann eigenes und fremdes Team zuordnen (Themen-Team + Bezirks-Team)", async () => {
+  it("EXPERT can assign their own and a foreign team (topic team plus local team)", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -161,7 +161,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(createdTeamIds()).toEqual(["team-a", "team-c"]);
   });
 
-  it("EXPERT kann eine Aktion nur einem fremden Team zuordnen (behält als Ersteller Zugriff)", async () => {
+  it("EXPERT can assign an action to a foreign team only (keeps access as the creator)", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -172,7 +172,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(mockPrisma.action.create.mock.calls[0][0].data.createdById).toBe("expert-a");
   });
 
-  it("EXPERT ohne Teamwahl bekommt sein eigenes Team", async () => {
+  it("EXPERT without a team choice gets their own team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -182,7 +182,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(createdTeamIds()).toEqual(["team-a"]);
   });
 
-  it("Doppelte Team-IDs werden nur einmal zugeordnet", async () => {
+  it("duplicate team IDs are assigned only once", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -194,7 +194,7 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
     expect(createdTeamIds()).toEqual(["team-a"]);
   });
 
-  it("Unbekannte Team-ID → 400, keine Aktion angelegt", async () => {
+  it("unknown team ID → 400, no action created", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/route");
@@ -208,8 +208,8 @@ describe("Team-Zuordnung: Aktion anlegen", () => {
   });
 });
 
-describe("Team-Zuordnung: Aktion bearbeiten", () => {
-  // Aktion von jemand anderem, zugeordnet zu Team A
+describe("team assignment: edit an action", () => {
+  // Action by someone else, assigned to Team A
   const existing = {
     id: "aktion-1",
     ...actionRow(actionBody),
@@ -228,7 +228,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     return PUT(req, { params: Promise.resolve({ id: "aktion-1" }) });
   }
 
-  it("ADMIN kann alle Team-Zuordnungen entfernen", async () => {
+  it("ADMIN can remove all team assignments", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: [] });
@@ -240,7 +240,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     });
   });
 
-  it("EXPERT kann ein fremdes Team hinzufügen", async () => {
+  it("EXPERT can add a foreign team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-a", "team-c"] });
@@ -252,7 +252,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     });
   });
 
-  it("EXPERT kann sein letztes eigenes Team NICHT von einer fremden Aktion entfernen → 400", async () => {
+  it("EXPERT can NOT remove their last own team from a foreign action → 400", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-c"] });
@@ -262,7 +262,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
-  it("EXPERT, der die Aktion angelegt hat, darf sein eigenes Team entfernen", async () => {
+  it("EXPERT who created the action may remove their own team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-c"] }, { ...existing, createdById: "expert-a" });
@@ -271,7 +271,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(mockPrisma.action.update.mock.calls[0][0].data).toMatchObject({ teams: { create: [{ teamId: "team-c" }] } });
   });
 
-  it("Ohne teamIds im Body bleibt die Team-Zuordnung unverändert", async () => {
+  it("without teamIds in the body the team assignment stays unchanged", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put(actionBody);
@@ -280,7 +280,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(mockPrisma.action.update.mock.calls[0][0].data).not.toHaveProperty(field<Prisma.ActionUpdateInput>("teams"));
   });
 
-  it("Unbekannte Team-ID → 400, keine Änderung", async () => {
+  it("unknown team ID → 400, no change", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["gibt-es-nicht"] });
@@ -289,10 +289,10 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
-  // Gemeinsame Aktion von Team A und Team B, angelegt von jemand Drittem
+  // Shared action of Team A and Team B, created by a third person
   const shared = { ...existing, teams: [{ teamId: "team-a" }, { teamId: "team-b" }] };
 
-  it("EXPERT kann ein fremdes Team NICHT aus einer gemeinsamen Aktion entfernen → 403", async () => {
+  it("EXPERT can NOT remove a foreign team from a shared action → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-a"] }, shared);
@@ -302,7 +302,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
-  it("EXPERT darf sein eigenes Team aus einer gemeinsamen Aktion entfernen, wenn ein eigenes bleibt", async () => {
+  it("EXPERT may remove their own team from a shared action if one of their own remains", async () => {
     await mockAuth({ ...EXPERT_TEAM_A, user: { ...EXPERT_TEAM_A.user, teamIds: ["team-a", "team-c"] } });
 
     const res = await put(
@@ -313,7 +313,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(res.status).toBe(200);
   });
 
-  it("wer die Aktion angelegt hat, darf auch fremde Teams entfernen", async () => {
+  it("whoever created the action may also remove foreign teams", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-a"] }, { ...shared, createdById: "expert-a" });
@@ -321,7 +321,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
     expect(res.status).toBe(200);
   });
 
-  it("ADMIN darf fremde Teams entfernen", async () => {
+  it("ADMIN may remove foreign teams", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const res = await put({ ...actionBody, teamIds: ["team-a"] }, shared);
@@ -330,7 +330,7 @@ describe("Team-Zuordnung: Aktion bearbeiten", () => {
   });
 });
 
-describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
+describe("view an action: contact details only with access", () => {
   const foreign = {
     id: "aktion-9",
     title: actionBody.title,
@@ -356,7 +356,7 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
     return jsonOf(await GET(req, { params: Promise.resolve({ id: "aktion-9" }) }));
   }
 
-  it("EXPERT eines anderen Teams sieht keine E-Mail/Telefon der Ansprechperson", async () => {
+  it("EXPERT of another team sees no email/phone of the contact", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const data = await get(foreign);
     expect(data.title).toBe(actionBody.title);
@@ -365,21 +365,21 @@ describe("Aktion ansehen: Kontaktdaten nur mit Zugriff", () => {
     expect(data).not.toHaveProperty(field<MockRow<"action">>("createdById"));
   });
 
-  it("EXPERT mit Zugriff (eigenes Team) sieht die Kontaktdaten", async () => {
+  it("EXPERT with access (own team) sees the contact details", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const data = await get({ ...foreign, teams: [{ team: { id: "team-a", name: "Team A" } }] });
     expect(data.contactEmail).toBe(actionBody.contactEmail);
   });
 
-  it("ADMIN sieht die Kontaktdaten", async () => {
+  it("ADMIN sees the contact details", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
     const data = await get(foreign);
     expect(data.contactEmail).toBe(actionBody.contactEmail);
   });
 });
 
-describe("Team-Zuordnung beim Excel-Import", () => {
-  it("ADMIN kann in Teams importieren, denen er nicht angehört", async () => {
+describe("team assignment in the Excel import", () => {
+  it("ADMIN can import into teams they are not a member of", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
@@ -389,7 +389,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(createdTeamIds()).toEqual(["team-b", "team-c"]);
   });
 
-  it("ADMIN ohne Teamwahl importiert ohne Team", async () => {
+  it("ADMIN without a team choice imports without a team", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
@@ -399,7 +399,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(createdTeamIds()).toEqual([]);
   });
 
-  it("EXPERT kann in ein fremdes Team importieren", async () => {
+  it("EXPERT can import into a foreign team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
@@ -409,7 +409,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(createdTeamIds()).toEqual(["team-a", "team-c"]);
   });
 
-  it("EXPERT ohne Teamwahl importiert in sein eigenes Team", async () => {
+  it("EXPERT without a team choice imports into their own team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
@@ -419,7 +419,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(createdTeamIds()).toEqual(["team-a"]);
   });
 
-  it("Spalte „Teams“ hat Vorrang vor der Auswahl (Namen ohne Groß-/Kleinschreibung)", async () => {
+  it('column "Teams" takes precedence over the selection (names ignore case)', async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { parseExcelFile } = await import("@/lib/excel");
     vi.mocked(parseExcelFile).mockResolvedValueOnce([
@@ -435,7 +435,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(createdTeamIds(1)).toEqual(["team-b"]);
   });
 
-  it("Unbekannter Team-Name in der Spalte „Teams“ macht die Zeile ungültig", async () => {
+  it('unknown team name in the column "Teams" makes the row invalid', async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { parseExcelFile } = await import("@/lib/excel");
     vi.mocked(parseExcelFile).mockResolvedValueOnce([
@@ -451,7 +451,7 @@ describe("Team-Zuordnung beim Excel-Import", () => {
     expect(data.results[0].errors).toContainEqual({ field: "teams", rule: "unknownTeam", value: "Team Nirgendwo" });
   });
 
-  it("Unbekannte Team-ID in der Auswahl → 400, nichts importiert", async () => {
+  it("unknown team ID in the selection → 400, nothing imported", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");

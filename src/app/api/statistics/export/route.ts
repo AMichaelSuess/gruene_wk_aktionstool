@@ -61,7 +61,7 @@ export async function GET() {
       },
       orderBy: { name: "asc" },
     }),
-    // Eine archivierte Aktion zaehlt fuer jedes ihrer Teams
+    // An archived action counts for each of its teams
     prisma.actionStatisticTeam.findMany({
       select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
     }),
@@ -87,7 +87,7 @@ export async function GET() {
         dist.actions.reduce((sum, a) => sum + a._count.signups, 0) +
         (archivedMap.get(dist.id) ?? 0),
     }));
-  // Aktionen fuer alle Wahlkreise: eigene Zeile, nur wenn es dort Anmeldungen gibt
+  // Actions for all districts: own row, only if there are signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
     signupsByDistrict.push({ district: ALL_DISTRICTS_LABEL, number: null, count: allDistrictsCount });
@@ -96,7 +96,7 @@ export async function GET() {
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();
   for (const r of archivedByTeam) {
     const entry = archivedTeamMap.get(r.teamId) ?? { infoStands: 0, signups: 0 };
-    // Gibt es die Aktion noch, zaehlt sie schon als Stand ueber die Live-Daten
+    // If the action still exists, it already counts as an info stand via the live data
     if (r.statistic.actionId === null) entry.infoStands += 1;
     entry.signups += r.statistic.signupCount;
     archivedTeamMap.set(r.teamId, entry);

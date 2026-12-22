@@ -1,9 +1,9 @@
 /**
- * Kalendereinträge für Aktionen: .ics-Datei (RFC 5545) und Link zu Google Kalender.
+ * Calendar entries for actions: .ics file (RFC 5545) and link to Google Calendar.
  *
- * Die Zeiten einer Aktion sind Berliner Ortszeit ("HH:MM" am Kalendertag
- * `datum`). In der Datei stehen sie in UTC, so zeigt jeder Kalender sie in
- * seiner eigenen Zeitzone richtig an, auch über die Zeitumstellung hinweg.
+ * The times of an action are Berlin local time ("HH:MM" on the calendar day
+ * `date`). The file has them in UTC, so every calendar shows them correctly in
+ * its own time zone, also across the daylight saving time change.
  */
 import type { ActionStatus } from "@prisma/client";
 
@@ -47,7 +47,7 @@ export interface CalendarContact {
   phone: string;
 }
 
-/** Abstand der Berliner Zeit zu UTC in ms zum gegebenen Zeitpunkt. */
+/** Offset of Berlin time from UTC in ms at the given point in time. */
 function berlinOffset(moment: number): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: ZONE,
@@ -63,17 +63,17 @@ function berlinOffset(moment: number): number {
   return asUtc - Math.floor(moment / 60_000) * 60_000;
 }
 
-/** Berliner Ortszeit (Tag "YYYY-MM-DD", Zeit "HH:MM") als Zeitpunkt. */
+/** Berlin local time (day "YYYY-MM-DD", time "HH:MM") as a point in time. */
 export function berlinToUtc(tag: string, time: string): Date {
   const [year, month, t] = tag.split("-").map(Number);
   const [hour, minute] = time.split(":").map(Number);
   const local = Date.UTC(year, month - 1, t, hour, minute);
-  // Zweimal: der Abstand gilt für den UTC-Zeitpunkt, nicht für die Ortszeit
+  // Twice: the offset applies to the UTC point in time, not to the local time
   const approximate = local - berlinOffset(local);
   return new Date(local - berlinOffset(approximate));
 }
 
-/** Kalendertag der Aktion, wie in hatBegonnen() (src/lib/action-time.ts). */
+/** Calendar day of the action, as in hasStarted() (src/lib/action-time.ts). */
 function calendarDay(date: Date | string): string {
   return new Date(date).toLocaleDateString("sv-SE", { timeZone: ZONE }); // YYYY-MM-DD
 }
@@ -88,7 +88,7 @@ function utcStamp(d: Date): string {
   return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
-/** Textwert maskieren (RFC 5545, 3.3.11). */
+/** Escape a text value (RFC 5545, 3.3.11). */
 function text(value: string): string {
   return value
     .replace(/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f]/g, "")
@@ -99,7 +99,7 @@ function text(value: string): string {
     .replace(/\n/g, "\\n");
 }
 
-/** Zeilen über 75 Byte falten, ohne ein UTF-8-Zeichen zu teilen (RFC 5545, 3.1). */
+/** Fold lines longer than 75 bytes without splitting a UTF-8 character (RFC 5545, 3.1). */
 function fold(row: string): string {
   const encoder = new TextEncoder();
   const parts: string[] = [];
@@ -112,7 +112,7 @@ function fold(row: string): string {
       parts.push(current);
       current = "";
       bytes = 0;
-      limit = 74; // Folgezeilen beginnen mit einem Leerzeichen
+      limit = 74; // Continuation lines start with a space
     }
     current += characters;
     bytes += charBytes;
@@ -135,9 +135,9 @@ function descriptionText(action: CalendarAction, contact?: CalendarContact): str
 }
 
 /**
- * .ics-Datei mit einer Aktion. Mit `kontakt` (nur in der E-Mail an die
- * angemeldete Person) stehen die Kontaktdaten der Ansprechperson in der
- * Beschreibung; die öffentliche Datei enthält nur, was auch die Aktionsliste zeigt.
+ * .ics file with one action. With `contact` (only in the email to the person
+ * who signed up), the contact's details are in the description; the
+ * public file contains only what the action list shows as well.
  */
 export function icsFile(action: CalendarAction, contact?: CalendarContact, now: Date = new Date()): string {
   const { start, end } = period(action);
@@ -149,7 +149,7 @@ export function icsFile(action: CalendarAction, contact?: CalendarContact, now: 
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    // Gleiche UID: ein zweiter Import ersetzt den Eintrag statt ihn zu verdoppeln
+    // Same UID: a second import replaces the entry instead of duplicating it
     `UID:${action.id}@${host}`,
     `DTSTAMP:${utcStamp(now)}`,
     ...(action.updatedAt ? [`LAST-MODIFIED:${utcStamp(new Date(action.updatedAt))}`] : []),
@@ -173,7 +173,7 @@ export function icsFile(action: CalendarAction, contact?: CalendarContact, now: 
   return rows.map(fold).join("\r\n") + "\r\n";
 }
 
-/** Dateiname aus Datum und Titel, nur ASCII: 2026-12-10-infostand-am-markt.ics */
+/** File name from date and title, ASCII only: 2026-12-10-infostand-am-markt.ics */
 export function icsFileName(action: Pick<CalendarAction, "date" | "title">): string {
   const slug = action.title
     .toLowerCase()
@@ -189,10 +189,10 @@ export function icsFileName(action: Pick<CalendarAction, "date" | "title">): str
   return `${calendarDay(action.date)}-${slug || "aktion"}.ics`;
 }
 
-// Lange Beschreibungen machen die URL zu lang für manche Browser und Server
+// Long descriptions make the URL too long for some browsers and servers
 const GOOGLE_DETAILS_MAX = 1500;
 
-/** Link, der in Google Kalender einen neuen Termin mit den Angaben der Aktion öffnet. */
+/** Link that opens a new event in Google Calendar with the details of the action. */
 export function googleCalendarUrl(action: CalendarAction): string {
   const { start, end } = period(action);
   let details = descriptionText(action);

@@ -3,7 +3,7 @@ import { test, expect } from "./test";
 import { ADMIN, EXPERT } from "./fixtures";
 
 for (const [role, account] of [["expert", EXPERT], ["admin", ADMIN]] as const) {
-  test(`Login als ${role}`, async ({ page }) => {
+  test(`log in as ${role}`, async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("E-Mail").fill(account.email);
     await page.getByLabel("Passwort").fill(account.password);

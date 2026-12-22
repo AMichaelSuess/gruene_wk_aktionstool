@@ -2,12 +2,12 @@ import type { Session } from "next-auth";
 import { prisma } from "@/lib/db";
 
 /**
- * Team-Zuordnung von Aktionen. Eine Aktion kann mehreren Teams gehoeren
- * (z. B. Themen-Team "Flyern" + Bezirks-Team "Ost"). Zugriff hat jedes
- * Mitglied eines zugeordneten Teams sowie die Person, die die Aktion angelegt hat.
+ * Team assignment of actions. An action can belong to several teams
+ * (e.g. topic team "Flyern" + local team "Ost"). Every member of an
+ * assigned team has access, as does the person who created the action.
  */
 
-// Prisma-Include, das die Teams einer Aktion als { team: { id, name } }[] laedt
+// Prisma include that loads the teams of an action as { team: { id, name } }[]
 export const TEAMS_INCLUDE = {
   select: { team: { select: { id: true, name: true } } },
 } as const;
@@ -16,7 +16,7 @@ interface WithTeamRelation {
   teams: { team: { id: string; name: string } }[];
 }
 
-// { teams: [{ team: {...} }] } → { teams: [{ id, name }] } fuer API-Antworten
+// { teams: [{ team: {...} }] } → { teams: [{ id, name }] } for API responses
 export function flattenTeams<T extends WithTeamRelation>(
   action: T
 ): Omit<T, "teams"> & { teams: { id: string; name: string }[] } {
@@ -24,8 +24,8 @@ export function flattenTeams<T extends WithTeamRelation>(
 }
 
 /**
- * Prisma-where fuer Aktionen, die ein EXPERT sehen und bearbeiten darf:
- * Aktionen eines seiner Teams oder selbst angelegte.
+ * Prisma where for actions an EXPERT may see and edit: actions of one of
+ * their teams or ones they created.
  */
 export function expertActionWhere(user: Session["user"]) {
   const teamIds = user.teamIds ?? [];
@@ -48,8 +48,8 @@ export function hasActionAccess(
 }
 
 /**
- * Regel gegen Selbst-Aussperren: Wer eine fremde Aktion (nicht selbst angelegt)
- * bearbeitet, muss mindestens eines seiner eigenen Teams zugeordnet lassen.
+ * Rule against locking yourself out: whoever edits a foreign action (not
+ * created by them) must keep at least one of their own teams assigned.
  */
 export function keepsOwnTeam(
   user: Session["user"],
@@ -63,9 +63,9 @@ export function keepsOwnTeam(
 }
 
 /**
- * Wer eine fremde Aktion (nicht selbst angelegt) bearbeitet, darf nur eigene
- * Teams entfernen. Sonst könnte ein Team ein anderes aus einer gemeinsamen
- * Aktion werfen und ihm den Zugriff auf die Anmeldungen nehmen.
+ * Whoever edits a foreign action (not created by them) may only remove their
+ * own teams. Otherwise one team could throw another out of a shared action
+ * and take away its access to the signups.
  */
 export function removesForeignTeam(
   user: Session["user"],
@@ -78,14 +78,14 @@ export function removesForeignTeam(
   return action.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));
 }
 
-// Prueft, ob alle IDs zu existierenden Teams gehoeren
+// Checks whether all IDs belong to existing teams
 export async function teamsExist(teamIds: string[]): Promise<boolean> {
   if (teamIds.length === 0) return true;
   const count = await prisma.team.count({ where: { id: { in: teamIds } } });
   return count === teamIds.length;
 }
 
-// Entfernt Duplikate und leere Werte
+// Removes duplicates and empty values
 export function normalizeTeamIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((v): v is string => typeof v === "string" && v.length > 0))];

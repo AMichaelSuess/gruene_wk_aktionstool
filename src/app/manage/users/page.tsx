@@ -14,7 +14,7 @@ import { apiErrorText } from "@/lib/error-text";
 // Experts get the members of their teams, admins every user with more fields
 type User = TeamMember | AdminUser;
 
-// Admins haben ueber ihre Rolle Zugriff auf alle Teams
+// Admins have access to all teams through their role
 function teamsText(user: User) {
   if (user.role === "ADMIN") return "Alle Teams";
   return user.teams.length > 0 ? user.teams.map((t) => t.name).join(", ") : "–";
@@ -37,7 +37,7 @@ function StatusBadge({ user }: { user: User }) {
 }
 
 export default function UsersPage() {
-  // Expert*innen sehen hier nur die Mitglieder ihrer Teams, ohne Bearbeiten
+  // Experts only see the members of their teams here, without editing
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
   const [users, setUsers] = useState<User[]>([]);
@@ -81,7 +81,7 @@ export default function UsersPage() {
       toast.error(apiErrorText(data, "Die Person konnte nicht gelöscht werden."));
       return;
     }
-    // Anonymisierte Konten erscheinen nicht mehr in der Liste
+    // Anonymized accounts no longer appear in the list
     setUsers((prev) => prev.filter((u) => u.id !== id));
     toast.success(`${name} wurde gelöscht.`);
   }
@@ -98,7 +98,7 @@ export default function UsersPage() {
         <Link href={`/manage/users/${user.id}`}>
           <Button variant="outline" size="sm">Bearbeiten</Button>
         </Link>
-        {/* Sich selbst deaktivieren oder loeschen sperrt sich aus */}
+        {/* Deactivating or deleting yourself locks you out */}
         {user.id !== session?.user.id && (
           <>
             <Button variant="outline" size="sm" onClick={() => toggleActive(user)}>
@@ -127,8 +127,8 @@ export default function UsersPage() {
         }
       />
 
-      {/* Bis 1280px Karten: neben der Seitenleiste ist die Tabelle sonst zu breit
-          und E-Mail oder Knoepfe waeren abgeschnitten */}
+      {/* Cards up to 1280px: next to the sidebar the table is otherwise too wide
+          and the email or buttons would be cut off */}
       <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
         {users.map((user) => (
           <div key={user.id} className="bg-white rounded-card border-ui border-line p-4 shadow-ui">
@@ -146,7 +146,7 @@ export default function UsersPage() {
         ))}
       </div>
 
-      {/* Breite Bildschirme: Tabelle */}
+      {/* Wide screens: table */}
       <div className="hidden xl:block rounded-card border-ui border-line overflow-x-auto shadow-ui">
         <table className="w-full">
           <thead className="bg-muted border-b-ui border-line">

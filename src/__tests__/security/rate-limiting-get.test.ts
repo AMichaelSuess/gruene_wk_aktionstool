@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Rate-Limiting für öffentliche GET-Endpunkte (SEC-05)
+ * Security tests: rate limiting for public GET endpoints (SEC-05)
  *
- * Prüft, dass GET /api/actions und GET /api/actions/[id]
- * vor systematischem Datenharvesting geschützt sind.
+ * Checks that GET /api/actions and GET /api/actions/[id]
+ * are protected against systematic data harvesting.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -19,7 +19,7 @@ const mockPrisma = {
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/auth", () => ({
-  auth: vi.fn().mockResolvedValue(null), // Kein angemeldeter User (public endpoint)
+  auth: vi.fn().mockResolvedValue(null), // No logged-in user (public endpoint)
 }));
 
 vi.mock("@/lib/geocoding", () => ({
@@ -38,7 +38,7 @@ vi.mock("@/lib/email-templates", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Rate-Limit-Map zurücksetzen, indem Modul neu geladen wird
+  // Reset the rate limit map by reloading the module
   vi.resetModules();
 });
 
@@ -51,15 +51,15 @@ function createGetRequest(url: string, ip: string): NextRequest {
   });
 }
 
-describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
-  it("Test 1: Erlaubt 60 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
+describe("rate limiting: GET /api/actions (SEC-05)", () => {
+  it("Test 1: allows 60 requests per IP — no 429 under normal use", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
     mockPrisma.action.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.10";
 
-    // 60 Anfragen sollten durchgehen
+    // 60 requests should go through
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", testIp);
       const res = await GET(req);
@@ -67,20 +67,20 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
     }
   });
 
-  it("Test 2: Blockiert die 61. Anfrage von derselben IP mit 429 und rateLimited", async () => {
+  it("Test 2: blocks the 61st request from the same IP with 429 and rateLimited", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
     mockPrisma.action.findMany.mockResolvedValue([]);
 
     const testIp = "192.168.1.20";
 
-    // 60 Anfragen durchlassen
+    // let 60 requests through
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", testIp);
       await GET(req);
     }
 
-    // 61. Anfrage muss blockiert werden
+    // 61st request must be blocked
     const req = createGetRequest("/api/actions", testIp);
     const res = await GET(req);
     expect(res.status).toBe(429);
@@ -89,26 +89,26 @@ describe("Rate-Limiting: GET /api/actions (SEC-05)", () => {
     expect(body.code).toBe("rateLimited");
   });
 
-  it("Test 6: Unterschiedliche IPs werden unabhängig limitiert", async () => {
+  it("Test 6: different IPs are limited independently", async () => {
     const { GET } = await import("@/app/api/actions/route");
 
     mockPrisma.action.findMany.mockResolvedValue([]);
 
-    // 60 Anfragen von IP A durchlassen (Rate-Limit erreicht)
+    // let 60 requests from IP A through (rate limit reached)
     for (let i = 0; i < 60; i++) {
       const req = createGetRequest("/api/actions", "10.0.0.1");
       await GET(req);
     }
 
-    // IP B sollte trotzdem funktionieren
+    // IP B should still work
     const req = createGetRequest("/api/actions", "10.0.0.2");
     const res = await GET(req);
     expect(res.status).not.toBe(429);
   });
 });
 
-describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
-  it("Test 3: Erlaubt 30 Anfragen pro IP — keine 429 bei normaler Nutzung", async () => {
+describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
+  it("Test 3: allows 30 requests per IP — no 429 under normal use", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -123,7 +123,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
 
     const testIp = "192.168.1.30";
 
-    // 30 Anfragen sollten durchgehen
+    // 30 requests should go through
     for (let i = 0; i < 30; i++) {
       const req = createGetRequest("/api/actions/aktion-1", testIp);
       const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
@@ -131,7 +131,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     }
   });
 
-  it("Test 4: Blockiert die 31. Anfrage von derselben IP mit 429 und rateLimited", async () => {
+  it("Test 4: blocks the 31st request from the same IP with 429 and rateLimited", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -146,13 +146,13 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
 
     const testIp = "192.168.1.40";
 
-    // 30 Anfragen durchlassen
+    // let 30 requests through
     for (let i = 0; i < 30; i++) {
       const req = createGetRequest("/api/actions/aktion-1", testIp);
       await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
     }
 
-    // 31. Anfrage muss blockiert werden
+    // 31st request must be blocked
     const req = createGetRequest("/api/actions/aktion-1", testIp);
     const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
     expect(res.status).toBe(429);
@@ -161,7 +161,7 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     expect(body.code).toBe("rateLimited");
   });
 
-  it("Test 5: Rate-Limit-Fenster läuft ab — neue Anfragen werden wieder erlaubt", async () => {
+  it("Test 5: rate limit window expires — new requests are allowed again", async () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -178,25 +178,25 @@ describe("Rate-Limiting: GET /api/actions/[id] (SEC-05)", () => {
     const originalDateNow = Date.now;
 
     try {
-      // Ersten Zeitpunkt setzen
+      // Set the first point in time
       let mockTime = 1000000;
       Date.now = vi.fn(() => mockTime);
 
-      // 30 Anfragen durchlassen (Limit erreicht)
+      // let 30 requests through (limit reached)
       for (let i = 0; i < 30; i++) {
         const req = createGetRequest("/api/actions/aktion-1", testIp);
         await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
       }
 
-      // 31. blockiert
+      // 31st blocked
       const req31 = createGetRequest("/api/actions/aktion-1", testIp);
       const res31 = await GET(req31, { params: Promise.resolve({ id: "aktion-1" }) });
       expect(res31.status).toBe(429);
 
-      // Zeit 2 Minuten vorspulen (> RATE_WINDOW = 60 Sekunden)
+      // Fast-forward time by 2 minutes (> RATE_WINDOW = 60 seconds)
       mockTime += 2 * 60 * 1000;
 
-      // Jetzt sollte wieder ein Request erlaubt sein
+      // Now a request should be allowed again
       const reqAfterReset = createGetRequest("/api/actions/aktion-1", testIp);
       const resAfterReset = await GET(reqAfterReset, {
         params: Promise.resolve({ id: "aktion-1" }),

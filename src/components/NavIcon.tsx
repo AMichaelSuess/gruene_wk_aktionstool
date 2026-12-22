@@ -1,6 +1,6 @@
-// Strich-Icons fuer die Seitenleiste. Sie uebernehmen die Textfarbe (currentColor),
-// damit sie auf jedem Hintergrund und in jedem Theme lesbar sind; Emojis haben
-// feste Farben und verschwinden z. B. lila auf dunkelgruenem Grund.
+// Line icons for the sidebar. They take on the text color (currentColor), so
+// they are readable on every background and in every theme; emojis have fixed
+// colors and vanish, e.g. purple on a dark green background.
 
 export type NavIconName =
   | "actions"
@@ -65,7 +65,7 @@ const paths: Record<NavIconName, React.ReactNode> = {
       <path d="M2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20" />
     </>
   ),
-  // Gegenstueck zu "abmelden": Pfeil in die Tuer hinein
+  // Counterpart to "abmelden": arrow into the door
   internal: (
     <>
       <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />

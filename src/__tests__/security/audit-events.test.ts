@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Protokoll für Angriffsspuren
+ * Security tests: log of attack traces
  *
- * Fehlgeschlagene Logins, Sperren, verweigerte Zugriffe und Serverfehler
- * hinterlassen eine Protokollzeile – ohne E-Mail-Adressen im Klartext und
- * ohne die Argumente fehlgeschlagener Datenbankaufrufe.
+ * Failed logins, lockouts, denied access and server errors leave a log
+ * line, without email addresses in plain text and without the arguments
+ * of failed database calls.
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
@@ -55,8 +55,8 @@ afterEach(() => {
   errorSpy.mockRestore();
 });
 
-describe("Login-Protokoll", () => {
-  it("fehlgeschlagener Login → Zeile mit IP und Pseudonym, ohne E-Mail-Adresse", async () => {
+describe("login log", () => {
+  it("failed login → line with IP and pseudonym, without email address", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     await authorizeCredentials({ email: "Opfer@Example.org", password: "falsch" }, loginRequest("10.1.0.1"));
 
@@ -66,13 +66,13 @@ describe("Login-Protokoll", () => {
     expect(JSON.stringify(line).toLowerCase()).not.toContain("opfer");
   });
 
-  it("gleiche Adresse in anderer Schreibweise → gleiches Pseudonym", async () => {
+  it("same address in a different spelling → same pseudonym", async () => {
     const { emailPseudonym } = await import("@/lib/audit");
     expect(emailPseudonym(" Opfer@Example.org ")).toBe(emailPseudonym("opfer@example.org"));
     expect(emailPseudonym("a@example.org")).not.toBe(emailPseudonym("b@example.org"));
   });
 
-  it("der 5. Fehlversuch für eine Adresse von einer IP meldet die Sperre genau einmal", async () => {
+  it("the 5th failed attempt for an address from one IP reports the lockout exactly once", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 7; i++) {
       await authorizeCredentials({ email: "opfer@example.org", password: "falsch" }, loginRequest("10.2.0.1"));
@@ -86,8 +86,8 @@ describe("Login-Protokoll", () => {
   });
 });
 
-describe("Verweigerter Zugriff", () => {
-  it("Expert eines fremden Teams liest Anmeldungen → 403 und Protokollzeile", async () => {
+describe("denied access", () => {
+  it("expert of a foreign team reads signups → 403 and log line", async () => {
     await mockAuth(EXPERT_TEAM_B);
     mockPrisma.action.findUnique.mockResolvedValue({ createdById: "someone", teams: [{ teamId: "team-a" }] });
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
@@ -102,8 +102,8 @@ describe("Verweigerter Zugriff", () => {
   });
 });
 
-describe("Serverfehler", () => {
-  it("protokolliert Typ, Code und erste Zeile – nicht die Argumente des Aufrufs", async () => {
+describe("server errors", () => {
+  it("logs type, code and first line, not the arguments of the call", async () => {
     const { logServerError } = await import("@/lib/audit");
     const err = Object.assign(
       new Error("\nInvalid `prisma.anmeldung.create()` invocation:\n\n{ data: { email: \"geheim@example.org\" } }"),
@@ -123,7 +123,7 @@ describe("Serverfehler", () => {
   });
 });
 
-describe("Adresse der Ansprechperson", () => {
+describe("contact email address", () => {
   const EXISTING = {
     id: "aktion-1",
     title: "Infostand",
@@ -168,7 +168,7 @@ describe("Adresse der Ansprechperson", () => {
     });
   }
 
-  it("Aenderung wird protokolliert, ohne die Adresse", async () => {
+  it("a change is logged, without the address", async () => {
     const res = await put("neu@example.org");
     expect(res.status).toBe(200);
     const rows = lines(infoSpy).filter((l) => l.event === "CONTACT_CHANGED");
@@ -177,7 +177,7 @@ describe("Adresse der Ansprechperson", () => {
     expect(JSON.stringify(rows[0])).not.toContain("example.org");
   });
 
-  it("gleiche Adresse → keine Protokollzeile", async () => {
+  it("same address → no log line", async () => {
     const res = await put("lara@example.org");
     expect(res.status).toBe(200);
     expect(lines(infoSpy).filter((l) => l.event === "CONTACT_CHANGED")).toHaveLength(0);

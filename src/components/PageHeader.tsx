@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 
 interface PageHeaderProps {
   title: ReactNode;
-  // Kurzer Hinweis unter dem Titel
+  // Short note below the title
   description?: ReactNode;
-  // Knoepfe/Links rechts neben dem Titel, mobil darunter
+  // Buttons/links to the right of the title, below it on mobile
   actions?: ReactNode;
 }
 
 /**
- * Titelzeile jeder Seite im internen Bereich. Bricht auf schmalen Bildschirmen
- * um, damit Titel und Knoepfe nie breiter als der Bildschirm werden.
- * src/__tests__/layout/manage-page-header.test.ts sorgt dafuer, dass alle Seiten sie nutzen.
+ * Title row of every page in the internal area. Wraps on narrow screens,
+ * so title and buttons never get wider than the screen.
+ * src/__tests__/layout/manage-page-header.test.ts makes sure all pages use it.
  */
 export default function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (

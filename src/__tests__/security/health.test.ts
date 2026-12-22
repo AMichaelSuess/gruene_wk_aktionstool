@@ -1,8 +1,8 @@
 /**
- * Health-Endpunkt /api/health
+ * Health endpoint /api/health
  *
- * Wird von Coolify ohne Authentifizierung abgefragt und darf daher
- * keine Interna (Fehlermeldungen, Verbindungsdaten) preisgeben.
+ * Queried by Coolify without authentication, so it must not reveal
+ * any internals (error messages, connection details).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/lib/db";
@@ -21,8 +21,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-describe("Health-Endpunkt", () => {
-  it("Datenbank erreichbar → 200", async () => {
+describe("health endpoint", () => {
+  it("database reachable → 200", async () => {
     queryRaw.mockResolvedValue([{ "?column?": 1 }]);
     const { GET } = await import("@/app/api/health/route");
 
@@ -32,7 +32,7 @@ describe("Health-Endpunkt", () => {
     expect(await jsonOf(res)).toEqual({ status: "ok" });
   });
 
-  it("Datenbank nicht erreichbar → 503 ohne Fehlerdetails", async () => {
+  it("database unreachable → 503 without error details", async () => {
     queryRaw.mockRejectedValue(new Error("connect ECONNREFUSED 10.0.0.5:5432 password=geheim"));
     const { GET } = await import("@/app/api/health/route");
 

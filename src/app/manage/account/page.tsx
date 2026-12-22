@@ -22,7 +22,7 @@ export default function AccountPage() {
   const [nameSuccess, setNameSuccess] = useState(false);
   const [nameSaving, setNameSaving] = useState(false);
 
-  // Passwort
+  // Password
   const [form, setForm] = useState(emptyPasswordForm);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -57,9 +57,9 @@ export default function AccountPage() {
       return;
     }
 
-    // Sitzung neu laden, damit der neue Name sofort in der Seitenleiste steht. Erst ein
-    // Argument macht daraus ein POST mit trigger "update"; der jwt-Callback liest den
-    // Namen dann aus der Datenbank, der Inhalt des Arguments wird ignoriert.
+    // Reload the session so the new name shows in the sidebar right away. Only an
+    // argument turns this into a POST with trigger "update"; the jwt callback then reads
+    // the name from the database, the content of the argument is ignored.
     await update({});
     setNameSuccess(true);
   }
@@ -96,7 +96,7 @@ export default function AccountPage() {
       return;
     }
 
-    // Der Passwortwechsel beendet alle Sitzungen, auch diese: neu anmelden
+    // The password change ends all sessions, this one too: log in again
     setForm(emptyPasswordForm);
     setSuccess(true);
     await signOut({ callbackUrl: "/login?passwordChanged=1" });

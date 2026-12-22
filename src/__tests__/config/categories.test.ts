@@ -1,9 +1,9 @@
 /**
- * Konfigurationstests: Aktions-Kategorien
+ * Configuration tests: action categories
  *
- * Prüft, dass die zentrale Kategorienliste zum Prisma-Enum passt, dass
- * Excel-Import und Validierung alle Kategorien kennen und dass die frühere
- * Kategorie "Straße" weiterhin als "Infostand" importiert wird.
+ * Checks that the central category list matches the Prisma enum, that the
+ * Excel import and validation know every category and that the former
+ * category "Straße" is still imported as "Infostand".
  */
 import { describe, it, expect } from "vitest";
 import ExcelJS from "exceljs";
@@ -30,42 +30,42 @@ const EXPECTED = [
   { value: "OTHER", label: "Sonstiges" },
 ];
 
-describe("Kategorienliste", () => {
-  it("enthält genau die sechs Kategorien in der Anzeige-Reihenfolge", () => {
+describe("Category list", () => {
+  it("contains exactly the six categories in display order", () => {
     expect(CATEGORIES).toEqual(EXPECTED);
   });
 
-  it("KATEGORIE_VALUES stimmt mit KATEGORIEN überein", () => {
+  it("CATEGORY_VALUES matches CATEGORIES", () => {
     expect([...CATEGORY_VALUES]).toEqual(CATEGORIES.map((k) => k.value));
   });
 
-  it("stimmt mit dem Prisma-Enum AktionKategorie überein", () => {
+  it("matches the Prisma enum ActionCategory", () => {
     expect([...CATEGORY_VALUES].sort()).toEqual(Object.values(ActionCategory).sort());
   });
 
-  it("enthält die frühere Kategorie STRASSE nicht mehr", () => {
+  it("no longer contains the former category STRASSE", () => {
     expect(CATEGORY_VALUES).not.toContain("STRASSE");
   });
 });
 
-describe("kategorieLabel", () => {
+describe("categoryLabel", () => {
   it.each(EXPECTED)("$value → $label", ({ value, label }) => {
     expect(categoryLabel(value)).toBe(label);
   });
 
-  it("gibt unbekannte Werte unverändert zurück", () => {
+  it("returns unknown values unchanged", () => {
     expect(categoryLabel("UNBEKANNT")).toBe("UNBEKANNT");
   });
 
-  it("gibt bei fehlendem Wert einen Leerstring zurück", () => {
+  it("returns an empty string for a missing value", () => {
     expect(categoryLabel(null)).toBe("");
     expect(categoryLabel(undefined)).toBe("");
     expect(categoryLabel("")).toBe("");
   });
 });
 
-describe("parseKategorie", () => {
-  it.each(EXPECTED)("erkennt Enum-Wert und Label von $label", ({ value, label }) => {
+describe("parseCategory", () => {
+  it.each(EXPECTED)("recognizes the enum value and label of $label", ({ value, label }) => {
     expect(parseCategory(value)).toBe(value);
     expect(parseCategory(label)).toBe(value);
   });
@@ -89,28 +89,28 @@ describe("parseKategorie", () => {
     ["Wahlpodium", "DISCUSSION"],
     ["Podiumsdiskussion", "DISCUSSION"],
     ["sonstige", "OTHER"],
-  ])("erkennt Schreibweise %j", (input, expected) => {
+  ])("recognizes the spelling %j", (input, expected) => {
     expect(parseCategory(input)).toBe(expected);
   });
 
   it.each(["Straße", "Strasse", "STRASSE", "Straßenwahlkampf"])(
-    "ordnet die frühere Kategorie %j dem Infostand zu",
+    'maps the former category %j to "Infostand"',
     (input) => {
       expect(parseCategory(input)).toBe("INFO_STAND");
     }
   );
 
-  it.each(["", "   ", "Quatsch", "Telefonieren"])("lehnt %j ab", (input) => {
+  it.each(["", "   ", "Quatsch", "Telefonieren"])("rejects %j", (input) => {
     expect(parseCategory(input)).toBeNull();
   });
 
-  it("lehnt null und undefined ab", () => {
+  it("rejects null and undefined", () => {
     expect(parseCategory(null)).toBeNull();
     expect(parseCategory(undefined)).toBeNull();
   });
 });
 
-describe("excelRowSchema: Kategorie", () => {
+describe("excelRowSchema: category", () => {
   const row = {
     title: "Testaktion",
     date: "15.04.2026",
@@ -123,11 +123,11 @@ describe("excelRowSchema: Kategorie", () => {
     contactPhone: "030 1234567",
   };
 
-  it.each(CATEGORY_VALUES)("akzeptiert %s", (category) => {
+  it.each(CATEGORY_VALUES)("accepts %s", (category) => {
     expect(excelRowSchema.safeParse({ ...row, category }).success).toBe(true);
   });
 
-  it("lehnt STRASSE ab und nennt alle erlaubten Kategorien", () => {
+  it("rejects STRASSE and lists all allowed categories", () => {
     const result = excelRowSchema.safeParse({ ...row, category: "STRASSE" });
     expect(result.success).toBe(false);
     const message = issueText(toIssues(result.error!)[0], { context: "excel" });
@@ -137,7 +137,7 @@ describe("excelRowSchema: Kategorie", () => {
   });
 });
 
-describe("formatSignalInfo: Emoji je Kategorie", () => {
+describe("formatSignalInfo: emoji per category", () => {
   function signal(category?: string) {
     return formatSignalInfo("Mi, 15.04.", "10:00", "12:00", "Test", "Alexanderplatz 1", "Max", category);
   }
@@ -153,13 +153,13 @@ describe("formatSignalInfo: Emoji je Kategorie", () => {
     expect(signal(label)).toContain(`Uhr ${emoji} Test`);
   });
 
-  it("nutzt für unbekannte oder fehlende Kategorien das Sonstiges-Emoji", () => {
+  it('uses the "Sonstiges" emoji for unknown or missing categories', () => {
     expect(signal("Unbekannt")).toContain("Uhr ▶️ Test");
     expect(signal(undefined)).toContain("Uhr ▶️ Test");
   });
 });
 
-describe("Excel-Import: Kategorie-Spalte", () => {
+describe("Excel import: category column", () => {
   async function runImport(categories: string[]) {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Aktionen");
@@ -169,7 +169,7 @@ describe("Excel-Import: Kategorie-Spalte", () => {
     return parseExcelFile(buffer as ArrayBuffer);
   }
 
-  it("übersetzt Labels in Enum-Werte, auch die frühere Kategorie Straße", async () => {
+  it('translates labels into enum values, including the former category "Straße"', async () => {
     const rows = await runImport(["Haustür", "Flyern", "Infostand", "Plakatieren", "Diskussion", "Sonstiges", "Straße"]);
     expect(rows.map((r) => r.category)).toEqual([
       "CANVASSING",
@@ -182,18 +182,18 @@ describe("Excel-Import: Kategorie-Spalte", () => {
     ]);
   });
 
-  it("reicht unbekannte Werte unverändert durch, damit die Vorschau einen Fehler zeigt", async () => {
+  it("passes unknown values through unchanged so that the preview shows an error", async () => {
     const rows = await runImport(["Quatsch"]);
     expect(rows[0].category).toBe("Quatsch");
   });
 
-  it("die Beispielzeile der Vorlage ist ein gültiger Infostand", async () => {
+  it("the example row of the template is a valid info stand", async () => {
     const template = await createTemplateExcel();
     const rows = await parseExcelFile(new Uint8Array(template).buffer);
     expect(rows).toHaveLength(1);
     expect(rows[0].category).toBe("INFO_STAND");
-    // Wie in der Upload-Route: Name oder Nummer des Wahlkreises erst zuordnen.
-    // Je nach NEXT_PUBLIC_DISTRICT_NUMBERS enthält die Vorlage "1" oder einen Namen.
+    // As in the upload route: match the district name or number first.
+    // Depending on NEXT_PUBLIC_DISTRICT_NUMBERS the template contains "1" or a name.
     const district = findDistrict(rows[0].district, districtConfig.districts);
     expect(district).toBeDefined();
     expect(excelRowSchema.safeParse({ ...rows[0], district: district?.number }).success).toBe(true);

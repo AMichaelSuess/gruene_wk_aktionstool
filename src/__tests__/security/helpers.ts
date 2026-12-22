@@ -7,7 +7,7 @@ export interface MockSession {
   user: Session["user"];
 }
 
-// Vordefinierte Test-Sessions
+// Predefined test sessions
 export const ADMIN_SESSION: MockSession = {
   user: {
     id: "admin-1",
@@ -48,8 +48,8 @@ export const EXPERT_WITHOUT_TEAM: MockSession = {
   },
 };
 
-// Hilfsfunktion: auth()-Mock setzen
-// Muss async sein, weil wir dynamic import verwenden (path alias)
+// Helper: set the auth() mock
+// Must be async because we use a dynamic import (path alias)
 export async function mockAuth(session: MockSession | null) {
   const { auth } = await import("@/lib/auth");
   // auth() is overloaded (session, middleware, route wrapper); the routes

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Der interne Bereich beginnt mit der Aktionsliste
+// The internal area starts with the action list
 export default function ManagePage() {
   redirect("/manage/actions");
 }

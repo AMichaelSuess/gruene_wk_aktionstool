@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Audit-Protokoll
+ * Security tests: audit log
  *
- * Exporte personenbezogener Daten und Änderungen an Accounts hinterlassen
- * eine Protokollzeile (wer, was, wann) – ohne selbst personenbezogene Daten
- * oder Passwörter zu enthalten.
+ * Exports of personal data and changes to accounts leave a log line
+ * (who, what, when) – without containing personal data or passwords
+ * themselves.
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION, createJsonRequest } from "./helpers";
@@ -41,8 +41,8 @@ afterEach(() => {
   infoSpy.mockRestore();
 });
 
-describe("Audit-Protokoll", () => {
-  it("Export von Anmeldungen → eine Zeile mit Anzahl, ohne E-Mail-Adressen oder Namen", async () => {
+describe("audit log", () => {
+  it("export of signups → one line with the count, without email addresses or names", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.signup.findMany.mockResolvedValue([
       {
@@ -79,7 +79,7 @@ describe("Audit-Protokoll", () => {
     expect(raw).not.toContain("Muster");
   });
 
-  it("Account-Änderung → Feldnamen und neue Rolle, aber nie Passwort, Name oder E-Mail", async () => {
+  it("account change → field names and new role, but never password, name or email", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValue({
       id: "user-9",
@@ -112,7 +112,7 @@ describe("Audit-Protokoll", () => {
     expect(raw).not.toContain("Neuer Name");
   });
 
-  it("Account löschen → Zeile USER_DELETED", async () => {
+  it("deleting an account → line USER_DELETED", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-9", _count: { actions: 0 } });
     mockPrisma.user.delete.mockResolvedValue({});

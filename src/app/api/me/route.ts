@@ -5,7 +5,7 @@ import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
 import { apiError, validationError } from "@/lib/api-response";
 
-// GET: eigene Kontodaten (Name, E-Mail)
+// GET: own account data (name, email)
 export async function GET() {
   const session = await auth();
   if (!session) {
@@ -22,7 +22,7 @@ export async function GET() {
   return NextResponse.json(user);
 }
 
-// PATCH: eigenen Namen aendern. E-Mail (Login) und Rolle aendern nur Admins.
+// PATCH: change own name. Only admins change email (login) and role.
 export async function PATCH(req: NextRequest) {
   const session = await auth();
   if (!session) {

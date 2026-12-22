@@ -11,8 +11,8 @@ const empty: FilterState = {
   categories: [],
 };
 
-describe("Filter in der URL (teilbare Links)", () => {
-  it("stellt einen geteilten Link wieder her: parse(build(x)) === x", () => {
+describe("filters in the URL (shareable links)", () => {
+  it("restores a shared link: parse(build(x)) === x", () => {
     const filters: FilterState = {
       sharedIds: ["clx1abc", "e2e-aktion-oeffentlich"],
       date: "2026-12-01",
@@ -25,25 +25,25 @@ describe("Filter in der URL (teilbare Links)", () => {
     expect(parseFilterParams(url.searchParams)).toEqual(filters);
   });
 
-  it("ohne Parameter sind keine Filter gesetzt", () => {
+  it("without parameters no filters are set", () => {
     expect(parseFilterParams(new URLSearchParams())).toEqual(empty);
     expect(buildFilterParams(empty).toString()).toBe("");
   });
 
-  it("ignoriert ungueltige Wahlkreis-Nummern", () => {
+  it("ignores invalid district numbers", () => {
     expect(parseFilterParams(new URLSearchParams("district=1,abc,,0,2")).districts).toEqual([1, 2]);
   });
 });
 
-describe("Geteilte Aktionen", () => {
-  it("der Teilen-Link setzt genau den Filter \"Mit dir geteilt\"", () => {
+describe("shared actions", () => {
+  it("the share link sets exactly the filter \"Mit dir geteilt\"", () => {
     const path = sharePath(["a1", "a2"]);
     expect(path).toBe("/?actions=a1,a2");
     const url = new URL(path, "http://localhost");
     expect(parseFilterParams(url.searchParams)).toEqual({ ...empty, sharedIds: ["a1", "a2"] });
   });
 
-  it("unpassende IDs fallen weg, doppelte zaehlen einmal, hoechstens 20", () => {
+  it("invalid IDs are dropped, duplicates count once, at most 20", () => {
     expect(parseActionIds("a1,,a 2,a1,<x>," + "x".repeat(41) + ",a3")).toEqual(["a1", "a3"]);
     const many = Array.from({ length: 25 }, (_, i) => `id${i}`);
     expect(parseActionIds(many.join(","))).toEqual(many.slice(0, 20));

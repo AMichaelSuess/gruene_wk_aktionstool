@@ -24,7 +24,7 @@ export const test = base.extend<{ allowedErrors: RegExp[]; browserErrors: string
       });
       await use(errors);
       const unexpected = errors.filter((e) => !allowedErrors.some((re) => re.test(e)));
-      expect(unexpected, "Fehler in der Browser-Konsole").toEqual([]);
+      expect(unexpected, "Errors in the browser console").toEqual([]);
     },
     { auto: true },
   ],

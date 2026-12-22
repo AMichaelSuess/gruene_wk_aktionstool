@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Teilnahme-Limit hält auch bei gleichzeitigen Anmeldungen
+ * Security tests: the participant limit holds even with simultaneous signups
  *
- * Hat eine Aktion ein Limit, laufen Zählen und Anlegen in einer Transaktion
- * mit einer Advisory-Sperre pro Aktion. Ist die Aktion inzwischen voll,
- * wird nichts angelegt und keine Bestätigung verschickt.
+ * If an action has a limit, counting and creating run in one transaction
+ * with an advisory lock per action. If the action has filled up meanwhile,
+ * nothing is created and no confirmation is sent.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
@@ -38,7 +38,7 @@ const ACTION = {
   contactPhone: "030 123",
   status: "ACTIVE",
   maxParticipants: 3,
-  // Stand beim ersten Lesen: noch ein Platz frei
+  // State at the first read: one place still free
   _count: { signups: 2 },
 } satisfies MockRow<"action">;
 
@@ -66,8 +66,8 @@ beforeEach(() => {
   mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 });
 
-describe("POST /api/signups: Teilnahme-Limit", () => {
-  it("Platz frei → Anlegen unter Sperre in einer Transaktion", async () => {
+describe("POST /api/signups: participant limit", () => {
+  it("place free → create under a lock in a transaction", async () => {
     tx.signup.count.mockResolvedValue(2);
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
@@ -82,7 +82,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("inzwischen voll (parallele Anmeldung war schneller) → nichts angelegt, keine Mail", async () => {
+  it("full meanwhile (a parallel signup was faster) → nothing created, no email", async () => {
     tx.signup.count.mockResolvedValue(3);
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
@@ -94,7 +94,7 @@ describe("POST /api/signups: Teilnahme-Limit", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("ohne Limit → keine Transaktion nötig", async () => {
+  it("without a limit → no transaction needed", async () => {
     mockPrisma.action.findUnique.mockResolvedValue({ ...ACTION, maxParticipants: null });
     const { POST } = await import("@/app/api/signups/route");
 

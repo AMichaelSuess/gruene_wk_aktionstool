@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Cron-Endpunkt-Authentifizierung
+ * Security tests: cron endpoint authentication
  *
- * Der Cron-Endpunkt /api/cron/daily-summary sendet tägliche Übersichten
- * mit persönlichen Daten (Namen, E-Mails, Telefonnummern) per E-Mail.
- * Er muss durch ein Bearer-Token geschützt sein.
+ * The cron endpoint /api/cron/daily-summary sends daily summaries
+ * with personal data (names, emails, phone numbers) by email.
+ * It must be protected by a bearer token.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Prisma } from "@prisma/client";
@@ -24,15 +24,15 @@ vi.mock("@/lib/email-templates", () => ({
   reminderEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 
-const CRON_SECRET = "test-cron-secret-0123456789abcdef"; // ≥ 32 Zeichen
+const CRON_SECRET = "test-cron-secret-0123456789abcdef"; // ≥ 32 characters
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
 });
 
-describe("Cron-Endpunkt-Schutz", () => {
-  it("Ohne Authorization-Header → 401", async () => {
+describe("cron endpoint protection", () => {
+  it("without Authorization header → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
     const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
@@ -43,7 +43,7 @@ describe("Cron-Endpunkt-Schutz", () => {
     expect(res.status).toBe(401);
   });
 
-  it("Mit falschem Bearer-Token → 401", async () => {
+  it("with wrong bearer token → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
     const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
@@ -57,7 +57,7 @@ describe("Cron-Endpunkt-Schutz", () => {
     expect(res.status).toBe(401);
   });
 
-  it("Mit korrektem Bearer-Token → Zugriff erlaubt", async () => {
+  it("with correct bearer token → access allowed", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
@@ -75,13 +75,13 @@ describe("Cron-Endpunkt-Schutz", () => {
     expect(res.status).toBe(200);
   });
 
-  it("Bearer-Prefix fehlt → 401", async () => {
+  it("missing Bearer prefix → 401", async () => {
     const { POST } = await import("@/app/api/cron/daily-summary/route");
 
     const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
       headers: {
-        Authorization: CRON_SECRET, // Ohne "Bearer " Prefix
+        Authorization: CRON_SECRET, // Without "Bearer " prefix
       },
     });
 
@@ -96,9 +96,9 @@ const CRON_ROUTES = [
   ["send-erinnerungen", () => import("@/app/api/cron/send-reminders/route")],
 ] as const;
 
-describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist", () => {
+describe("cron endpoints are locked when CRON_SECRET is missing or too short", () => {
   for (const [name, load] of CRON_ROUTES) {
-    it(`${name}: CRON_SECRET leer + "Bearer undefined" → 401`, async () => {
+    it(`${name}: empty CRON_SECRET + "Bearer undefined" → 401`, async () => {
       vi.stubEnv("CRON_SECRET", "");
       const { POST } = await load();
       const req = new NextRequest(`http://localhost:3000/api/cron/${name}`, {
@@ -109,7 +109,7 @@ describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist"
       expect(res.status).toBe(401);
     });
 
-    it(`${name}: CRON_SECRET mit 31 Zeichen → 401 auch mit passendem Token`, async () => {
+    it(`${name}: CRON_SECRET with 31 characters → 401 even with a matching token`, async () => {
       const shortSecret = "a".repeat(31);
       vi.stubEnv("CRON_SECRET", shortSecret);
       const { POST } = await load();
@@ -123,8 +123,8 @@ describe("Cron-Endpunkte sind gesperrt, wenn CRON_SECRET fehlt oder zu kurz ist"
   }
 });
 
-describe("Cleanup-Cron löscht Versandprotokolle (DSGVO)", () => {
-  it("löscht EmailLog-Einträge, die älter als 7 Tage sind", async () => {
+describe("cleanup cron deletes email logs (GDPR)", () => {
+  it("deletes EmailLog entries older than 7 days", async () => {
     const { POST } = await import("@/app/api/cron/cleanup-signups/route");
 
     mockPrisma.action.findMany.mockResolvedValue([]);

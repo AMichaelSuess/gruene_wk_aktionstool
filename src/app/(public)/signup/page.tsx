@@ -25,7 +25,7 @@ function SignupPageContent() {
   const [actions, setActions] = useState<Action[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  // Erhoehen laedt die Aktionen neu ("Nochmal versuchen")
+  // Incrementing reloads the actions ("Nochmal versuchen")
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [results, setResults] = useState<SignupOutcome[] | null>(null);
 
@@ -69,8 +69,8 @@ function SignupPageContent() {
     [actions]
   );
 
-  // Ausgewaehlte Aktionen, die nicht mehr in der Liste stehen (abgesagt, vorbei),
-  // fallen weg, statt als rohe ID zu erscheinen
+  // Selected actions that are no longer in the list (cancelled, past) are
+  // dropped instead of showing up as a raw ID
   const availableIds = loading ? selectedIds : selectedIds.filter((id) => actionTitles.has(id));
   const dropped = selectedIds.length - availableIds.length;
 

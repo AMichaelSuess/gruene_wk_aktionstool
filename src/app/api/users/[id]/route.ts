@@ -22,9 +22,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // The ID comes from the path, never from the body
     const validated = userUpdateSchema.parse({ ...body, id });
 
-    // Sich selbst die Admin-Rolle entziehen oder deaktivieren wuerde im Zweifel
-    // den letzten Admin aussperren. Da die handelnde Person selbst aktiver Admin
-    // ist, bleibt so immer mindestens ein Admin uebrig.
+    // Removing one's own admin role or deactivating oneself could lock out the
+    // last admin. Since the acting person is an active admin themselves, at
+    // least one admin always remains this way.
     if (validated.id === session.user.id && (validated.role === "EXPERT" || validated.active === false)) {
       return apiError("cannotChangeOwnRole", 400);
     }
@@ -36,12 +36,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (validated.active !== undefined) updateData.active = validated.active;
     if (validated.password !== undefined) {
       updateData.password = await bcrypt.hash(validated.password, 12);
-      // Neues Passwort beendet alle Sitzungen der Person (z. B. nach einem Verdacht)
+      // A new password ends all sessions of the person (e.g. after a suspicion)
       updateData.sessionVersion = { increment: 1 };
     }
 
-    // Admins haben keine Team-Mitgliedschaften: Wird jemand Admin, verschwinden sie;
-    // Team-Angaben fuer bestehende Admins werden ignoriert
+    // Admins have no team memberships: when someone becomes admin, they disappear;
+    // team data for existing admins is ignored
     let teamIds = validated.teamIds;
     let becomesAdmin = validated.role === "ADMIN";
     if (validated.role === undefined && teamIds !== undefined) {
@@ -83,10 +83,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 /**
- * DELETE: Person loeschen. Ohne angelegte Aktionen wird das Konto wirklich
- * geloescht. Hat sie Aktionen angelegt, verweisen diese auf sie; dann werden
- * Name, E-Mail und Passwort unkenntlich gemacht, Teams entfernt und das Konto
- * deaktiviert (DSGVO: personenbezogene Daten weg, Aktionen bleiben).
+ * DELETE: delete a person. Without created actions the account is really
+ * deleted. If they created actions, these point to them; then name, email
+ * and password are made unrecognizable, teams removed and the account
+ * deactivated (GDPR: personal data gone, actions stay).
  */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
@@ -115,7 +115,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ anonymized: false });
     }
 
-    // Unbrauchbares Passwort: Hash eines Zufallswerts, den niemand kennt
+    // Unusable password: hash of a random value nobody knows
     const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     await prisma.user.update({
       where: { id },

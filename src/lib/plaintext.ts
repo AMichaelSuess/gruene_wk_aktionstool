@@ -1,21 +1,21 @@
 /**
- * Erzeugt aus dem HTML unserer Mail-Templates eine lesbare Textversion.
- * Mails mit Textteil landen seltener im Spam und sind in Programmen lesbar,
- * die nur Text anzeigen. Bewusst einfach gehalten – es muss nur das HTML aus
- * src/lib/email-templates.ts verstehen, kein beliebiges HTML.
+ * Builds a readable text version from the HTML of our email templates.
+ * Emails with a text part land in spam less often and are readable in programs
+ * that show only text. Deliberately simple – it only has to understand the HTML
+ * from src/lib/email-templates.ts, not arbitrary HTML.
  */
 export function htmlToText(html: string): string {
   let text = html
-    // Kopfbereich (Styles, Meta) und Bilder haben keinen Textinhalt
+    // The head (styles, meta) and images have no text content
     .replace(/<head[\s\S]*?<\/head>/gi, "")
     .replace(/<img[^>]*>/gi, "")
-    // Zeilenumbrüche im Quelltext sind in HTML nur Leerzeichen
+    // Line breaks in the source are only whitespace in HTML
     .replace(/\s+/g, " ")
-    // Links: Beschriftung plus Adresse, denn im Text kann man nicht klicken
+    // Links: label plus address, because text can't be clicked
     .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => {
       const cleanLabel = stripTags(label).replace(/\s*→\s*$/, "").trim();
-      // Leerzeichen drumherum, damit nichts mit Folgetext verklebt.
-      // mailto:/tel:-Links zeigen Adresse bzw. Nummer schon als Beschriftung.
+      // Spaces around it so nothing sticks to the following text.
+      // mailto:/tel: links already show the address or number as their label.
       if (/^(mailto|tel):/i.test(href)) return ` ${cleanLabel || href.replace(/^[a-z]+:/i, "")} `;
       return cleanLabel === href || cleanLabel === "" ? ` ${href} ` : ` ${cleanLabel}: ${href} `;
     })
@@ -46,6 +46,6 @@ function decodeEntities(text: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    // zuletzt, damit z. B. "&amp;lt;" zu "&lt;" wird und nicht zu "<"
+    // last, so that e.g. "&amp;lt;" becomes "&lt;" and not "<"
     .replace(/&amp;/g, "&");
 }

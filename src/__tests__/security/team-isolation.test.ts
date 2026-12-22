@@ -1,11 +1,11 @@
 /**
- * Sicherheitstests: Team-Datenisolierung
+ * Security tests: team data isolation
  *
- * Der KRITISCHSTE Test: Stellt sicher, dass ein EXPERT nur Daten
- * von Aktionen seiner Teams (eine Aktion kann mehreren Teams gehören) oder
- * selbst angelegter Aktionen sehen und bearbeiten kann. Verhindert, dass
- * persönliche Daten (Namen, E-Mails, Telefonnummern) an unbefugte
- * Team-Mitglieder gelangen.
+ * The MOST CRITICAL test: makes sure an EXPERT can only see and edit data
+ * of actions of their teams (an action can belong to several teams) or
+ * of actions they created themselves. Keeps personal data (names, emails,
+ * phone numbers) from reaching unauthorized
+ * team members.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, EXPERT_WITHOUT_TEAM, ADMIN_SESSION } from "./helpers";
@@ -49,11 +49,11 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
-  it("EXPERT kann Anmeldungen des eigenen Teams abrufen", async () => {
+describe("team isolation: signups (personal data)", () => {
+  it("EXPERT can fetch signups of their own team", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    // Aktion gehört zu Team A
+    // Action belongs to team A
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
       createdById: "expert-x",
@@ -72,16 +72,16 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
     expect(data).toHaveLength(1);
     expect(data[0].firstName).toBe("Max");
 
-    // Abmelde-Token darf nicht an den Browser gehen
+    // The unsubscribe token must not reach the browser
     const { select } = mockPrisma.signup.findMany.mock.calls[0][0];
     expect(select).toBeDefined();
     expect(select).not.toHaveProperty(field<Prisma.SignupSelect>("cancelToken"));
   });
 
-  it("EXPERT kann NICHT Anmeldungen eines fremden Teams abrufen → 403", async () => {
+  it("EXPERT can NOT fetch signups of a foreign team → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    // Aktion gehört zu Team B – NICHT Team A
+    // Action belongs to team B – NOT team A
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-2",
       createdById: "expert-b",
@@ -96,11 +96,11 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
     const body = await jsonOf(res);
     expect(body.code).toBe("forbidden");
 
-    // Sicherstellen, dass keine Anmeldungsdaten abgerufen wurden
+    // Make sure no signup data was fetched
     expect(mockPrisma.signup.findMany).not.toHaveBeenCalled();
   });
 
-  it("ADMIN kann Anmeldungen aller Teams abrufen", async () => {
+  it("ADMIN can fetch signups of all teams", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -119,10 +119,10 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
     expect(res.status).toBe(200);
   });
 
-  it("EXPERT sieht Anmeldungen, wenn sein Team eines von mehreren Teams der Aktion ist", async () => {
+  it("EXPERT sees signups when their team is one of several teams of the action", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    // Aktion von Team B angelegt und zusätzlich Team A zugeordnet
+    // Action created by team B and also assigned to team A
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-3",
       createdById: "expert-b",
@@ -137,7 +137,7 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
     expect(res.status).toBe(200);
   });
 
-  it("EXPERT sieht Anmeldungen selbst angelegter Aktionen, auch wenn nur fremde Teams zugeordnet sind", async () => {
+  it("EXPERT sees signups of actions they created, even when only foreign teams are assigned", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -155,11 +155,11 @@ describe("Team-Isolation: Anmeldungen (persönliche Daten)", () => {
   });
 });
 
-describe("Team-Isolation: Anmeldung löschen", () => {
-  it("EXPERT kann KEINE Anmeldung einer fremden Aktion über die eigene Aktion löschen → 404", async () => {
+describe("team isolation: delete signup", () => {
+  it("EXPERT can NOT delete a signup of a foreign action via their own action → 404", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
-    // Eigene Aktion im Pfad, aber anmeldungId gehört zu einer fremden Aktion
+    // Own action in the path, but signupId belongs to a foreign action
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "eigene",
       createdById: "expert-x",
@@ -177,7 +177,7 @@ describe("Team-Isolation: Anmeldung löschen", () => {
     });
   });
 
-  it("EXPERT kann Anmeldung der eigenen Aktion löschen", async () => {
+  it("EXPERT can delete a signup of their own action", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -194,7 +194,7 @@ describe("Team-Isolation: Anmeldung löschen", () => {
     expect(res.status).toBe(200);
   });
 
-  it("EXPERT kann NICHT Anmeldungen einer fremden Aktion löschen → 403", async () => {
+  it("EXPERT can NOT delete signups of a foreign action → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -212,8 +212,8 @@ describe("Team-Isolation: Anmeldung löschen", () => {
   });
 });
 
-describe("Team-Isolation: Aktionen bearbeiten", () => {
-  it("EXPERT kann NICHT Aktion eines fremden Teams bearbeiten → 403", async () => {
+describe("team isolation: edit actions", () => {
+  it("EXPERT can NOT edit an action of a foreign team → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -246,7 +246,7 @@ describe("Team-Isolation: Aktionen bearbeiten", () => {
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
-  it("EXPERT kann NICHT Aktion eines fremden Teams löschen → 403", async () => {
+  it("EXPERT can NOT delete an action of a foreign team → 403", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -265,8 +265,8 @@ describe("Team-Isolation: Aktionen bearbeiten", () => {
   });
 });
 
-describe("Team-Isolation: Datenexport", () => {
-  it("EXPERT-Export filtert automatisch auf eigenes Team", async () => {
+describe("team isolation: data export", () => {
+  it("EXPERT export filters on their own team automatically", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
@@ -277,29 +277,29 @@ describe("Team-Isolation: Datenexport", () => {
 
     expect(res.status).toBe(200);
 
-    // Prüfen, dass der Prisma-Aufruf den Team-Filter enthält
+    // Check that the Prisma call contains the team filter
     const callArgs = mockPrisma.signup.findMany.mock.calls[0][0];
     expect(callArgs.where?.action).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] });
   });
 
-  it("EXPERT kann NICHT Daten anderer Teams exportieren (teamId-Parameter wird ignoriert)", async () => {
+  it("EXPERT can NOT export data of other teams (teamId parameter is ignored)", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
 
     const { GET } = await import("@/app/api/signups/export/route");
-    // Versuch, Team B zu exportieren
+    // Attempt to export team B
     const req = createRequest("/api/signups/export?format=txt&teamId=team-b");
     const res = await GET(req);
 
     expect(res.status).toBe(200);
 
-    // Auch wenn teamId=team-b übergeben wird, muss der Filter team-a verwenden
+    // Even when teamId=team-b is passed, the filter must use team-a
     const callArgs = mockPrisma.signup.findMany.mock.calls[0][0];
     expect(callArgs.where?.action).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] });
   });
 
-  it("EXPERT ohne Team exportiert nur Anmeldungen selbst erstellter Aktionen", async () => {
+  it("EXPERT without a team exports only signups of actions they created", async () => {
     await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
@@ -314,7 +314,7 @@ describe("Team-Isolation: Datenexport", () => {
     expect(callArgs.where?.action).toEqual({ OR: [{ createdById: "expert-ohne-team" }] });
   });
 
-  it("EXPERT ohne Team kann NICHT per teamId-Parameter fremde Anmeldungen exportieren", async () => {
+  it("EXPERT without a team can NOT export foreign signups via the teamId parameter", async () => {
     await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.signup.findMany.mockResolvedValue([]);
@@ -330,8 +330,8 @@ describe("Team-Isolation: Datenexport", () => {
   });
 });
 
-describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
-  it("EXPERT-Export filtert automatisch auf eigenes Team", async () => {
+describe("team isolation: action export (actions/export)", () => {
+  it("EXPERT export filters on their own team automatically", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -346,7 +346,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where?.OR).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] }.OR);
   });
 
-  it("EXPERT kann NICHT Aktionen anderer Teams exportieren (teamId-Parameter wird ignoriert)", async () => {
+  it("EXPERT can NOT export actions of other teams (teamId parameter is ignored)", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -357,13 +357,13 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
 
     expect(res.status).toBe(200);
 
-    // Auch wenn teamId=team-b übergeben wird, muss der Filter team-a verwenden
+    // Even when teamId=team-b is passed, the filter must use team-a
     const callArgs = mockPrisma.action.findMany.mock.calls[0][0];
     expect(callArgs.where?.OR).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] }.OR);
     expect(callArgs.where).not.toHaveProperty(field<Prisma.ActionWhereInput>("teams"));
   });
 
-  it("EXPERT ohne Team exportiert nur selbst erstellte Aktionen", async () => {
+  it("EXPERT without a team exports only actions they created", async () => {
     await mockAuth(EXPERT_WITHOUT_TEAM);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -379,7 +379,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where?.OR).toEqual([{ createdById: "expert-ohne-team" }]);
   });
 
-  it("ADMIN sieht alle Aktionen ohne Filter", async () => {
+  it("ADMIN sees all actions without a filter", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -395,7 +395,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where).not.toHaveProperty(field<Prisma.ActionWhereInput>("OR"));
   });
 
-  it("ADMIN kann nach teamId filtern", async () => {
+  it("ADMIN can filter by teamId", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -410,7 +410,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where?.teams).toEqual({ some: { teamId: "team-b" } });
   });
 
-  it("EXPERT kann nach eigenem Team filtern, ohne die Team-Isolation zu verlieren", async () => {
+  it("EXPERT can filter by their own team without losing team isolation", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -426,7 +426,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where?.OR).toEqual([{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }]);
   });
 
-  it("nurEigene beschraenkt den Export auf selbst angelegte Aktionen", async () => {
+  it("mine limits the export to actions created by the user", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -441,7 +441,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
     expect(callArgs.where?.createdById).toBe(ADMIN_SESSION.user.id);
   });
 
-  it("hidePast laesst Aktionen aelter als einen Tag weg", async () => {
+  it("hidePast leaves out actions older than one day", async () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findMany.mockResolvedValue([]);
@@ -460,7 +460,7 @@ describe("Team-Isolation: Aktionen-Export (export-aktionen)", () => {
   });
 });
 
-describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
+describe("PII protection: public action access", () => {
   const actionWithPII = {
     id: "aktion-1",
     createdById: "expert-a",
@@ -472,7 +472,7 @@ describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
     _count: { signups: 3 },
   } satisfies MockRow<"action">;
 
-  it("Unauthentifizierter Caller sieht keine Kontakt-PII", async () => {
+  it("unauthenticated caller sees no contact PII", async () => {
     await mockAuth(null);
 
     mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
@@ -489,7 +489,7 @@ describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
     expect(data.contactPhone).toBeUndefined();
   });
 
-  it("Authentifizierter Nutzer sieht Kontakt-PII", async () => {
+  it("authenticated user sees contact PII", async () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
@@ -507,8 +507,8 @@ describe("PII-Schutz: Oeffentlicher Aktionszugriff", () => {
   });
 });
 
-describe("Team-Isolation: Bulk-Umkategorisierung", () => {
-  it("EXPERT-Bulk-Update setzt Team-Filter im where", async () => {
+describe("team isolation: bulk recategorization", () => {
+  it("EXPERT bulk update sets the team filter in where", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
 
@@ -523,14 +523,14 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     expect(res.status).toBe(200);
 
     const where = mockPrisma.action.updateMany.mock.calls[0][0].where;
-    // Ohne diesen Filter koennte ein EXPERT fremde Aktionen umkategorisieren
+    // Without this filter an EXPERT could recategorize foreign actions
     expect(where?.OR).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] }.OR);
     expect(where?.id).toEqual({ in: ["aktion-1", "fremde-aktion"] });
   });
 
-  it("Fremde Aktions-IDs bleiben unveraendert (count 0)", async () => {
+  it("foreign action IDs stay unchanged (count 0)", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    // Prisma matcht keine Zeile, weil die IDs zu Team B gehoeren
+    // Prisma matches no row because the IDs belong to team B
     mockPrisma.action.updateMany.mockResolvedValue({ count: 0 });
 
     const { PATCH } = await import("@/app/api/actions/route");
@@ -546,7 +546,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     expect(data.count).toBe(0);
   });
 
-  it("ADMIN-Bulk-Update ohne Team-Filter", async () => {
+  it("ADMIN bulk update without team filter", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.action.updateMany.mockResolvedValue({ count: 2 });
 
@@ -563,7 +563,7 @@ describe("Team-Isolation: Bulk-Umkategorisierung", () => {
     expect(where?.OR).toBeUndefined();
   });
 
-  it("Bulk-Update verschickt keine E-Mails und aendert den Status nicht", async () => {
+  it("bulk update sends no emails and doesn't change the status", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
     const { sendEmail } = await import("@/lib/email");

@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: SMTP nur verschlüsselt
+ * Security tests: SMTP only encrypted
  *
- * Ohne erzwungenes STARTTLS könnte ein Angreifer im Netz die Verschlüsselung
- * unterdrücken und SMTP-Passwort sowie Mail-Inhalte mitlesen.
+ * Without enforced STARTTLS an attacker on the network could suppress the
+ * encryption and read the SMTP password and email contents.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -19,8 +19,8 @@ beforeEach(() => {
   createTransport.mockClear();
 });
 
-describe("SMTP-Transport", () => {
-  it("Port 587 (SMTP_SECURE nicht gesetzt) → STARTTLS ist Pflicht, mindestens TLS 1.2", async () => {
+describe("SMTP transport", () => {
+  it("port 587 (SMTP_SECURE not set) → STARTTLS is required, at least TLS 1.2", async () => {
     vi.stubEnv("SMTP_SECURE", "");
     await import("@/lib/email");
     expect(createTransport).toHaveBeenCalledWith(
@@ -28,7 +28,7 @@ describe("SMTP-Transport", () => {
     );
   });
 
-  it("Port 465 (SMTP_SECURE=true) → direktes TLS", async () => {
+  it("port 465 (SMTP_SECURE=true) → direct TLS", async () => {
     vi.stubEnv("SMTP_SECURE", "true");
     await import("@/lib/email");
     expect(createTransport).toHaveBeenCalledWith(
@@ -36,7 +36,7 @@ describe("SMTP-Transport", () => {
     );
   });
 
-  it("Zertifikatsprüfung bleibt aktiv", async () => {
+  it("certificate verification stays enabled", async () => {
     await import("@/lib/email");
     const options = (createTransport.mock.calls[0] as unknown[])[0] as { tls: Record<string, unknown> };
     expect(options.tls).not.toHaveProperty("rejectUnauthorized");

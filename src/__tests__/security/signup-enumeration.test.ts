@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Öffentliche Anmeldung verrät keine bestehenden Anmeldungen
+ * Security tests: the public signup reveals no existing signups
  *
- * Die Teilnahme an Wahlkampf-Aktionen ist eine politische Meinung (Art. 9 DSGVO).
- * Wer eine fremde E-Mail-Adresse einträgt, darf an der Antwort nicht erkennen,
- * ob diese Person schon für eine Aktion angemeldet ist.
+ * Taking part in campaign actions is a political opinion (Art. 9 GDPR).
+ * Whoever enters someone else's email address must not be able to tell from
+ * the response whether that person is already signed up for an action.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
@@ -60,8 +60,8 @@ beforeEach(() => {
   );
 });
 
-describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", () => {
-  it("Doppelte Anmeldung liefert dieselbe Antwort wie eine neue Anmeldung", async () => {
+describe("public signup: no information about existing signups", () => {
+  it("a duplicate signup returns the same response as a new signup", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.signup.create.mockResolvedValueOnce({});
@@ -75,7 +75,7 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     expect(await jsonOf(duplicate)).toEqual(await jsonOf(fresh));
   });
 
-  it("Nur doppelte Anmeldungen → keine E-Mail", async () => {
+  it("only duplicate signups → no email", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
 
@@ -86,7 +86,7 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it("Neue + bestehende Anmeldung → eine E-Mail mit beiden Aktionen und dem bestehenden Abmelde-Token", async () => {
+  it("new + existing signup → one email with both actions and the existing unsubscribe token", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
     const { signupConfirmationEmail } = await import("@/lib/email-templates");
@@ -109,12 +109,12 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     expect(tokens?.[1]).toBe("alt");
   });
 
-  it("Antwort wartet nicht auf den Mailversand (Antwortzeit verraet nichts)", async () => {
+  it("the response does not wait for the email to be sent (response time reveals nothing)", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
     const { after } = await import("next/server");
 
-    // Ein Mailserver, der nie antwortet: die Antwort muss trotzdem kommen
+    // A mail server that never answers: the response must come anyway
     vi.mocked(sendEmail).mockReturnValueOnce(new Promise(() => {}));
     mockPrisma.signup.create.mockResolvedValueOnce({});
 
@@ -125,7 +125,7 @@ describe("Öffentliche Anmeldung: keine Auskunft über bestehende Anmeldungen", 
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("Versand laeuft ueber after(), nicht direkt im Handler", async () => {
+  it("sending runs via after(), not directly in the handler", async () => {
     const { readFileSync } = await import("fs");
     const source = readFileSync("src/app/api/signups/route.ts", "utf8");
     expect(source).not.toMatch(/await sendEmail\(/);

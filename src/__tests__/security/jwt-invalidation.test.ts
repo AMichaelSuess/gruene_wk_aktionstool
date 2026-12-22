@@ -1,19 +1,19 @@
 /**
- * Sicherheitstests: JWT-Invalidierung bei User-Deaktivierung (SEC-04)
+ * Security tests: JWT invalidation on user deactivation (SEC-04)
  *
- * Prüft, dass deaktivierte Nutzer innerhalb von 5 Minuten den Zugang verlieren.
- * Tests laufen gegen den jwt-Callback der NextAuth-Konfiguration.
+ * Checks that deactivated users lose access within 5 minutes.
+ * The tests run against the jwt callback of the NextAuth configuration.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient } from "../prisma-mock";
 
-// DB-Mock muss vor dem Importieren von auth gesetzt sein
+// The DB mock must be set before importing auth
 const mockPrisma = {
   user: mockModel("user", "findUnique"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-// next-auth muss gemockt werden, damit der Import von auth.ts keine Initialisierung startet
+// next-auth must be mocked so that importing auth.ts doesn't start an initialization
 vi.mock("next-auth", () => {
   let capturedCallbacks: Record<string, unknown> = {};
   return {
@@ -49,9 +49,9 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-// Hilfsfunktion: jwt-Callback aus der auth-Konfiguration extrahieren
+// Helper: extract the jwt callback from the auth configuration
 async function getJwtCallback() {
-  // next-auth mock neu aufsetzen, damit capturedCallbacks befüllt wird
+  // set up the next-auth mock again so that capturedCallbacks gets filled
   const nextAuthModule = await import("next-auth");
   const NextAuth = nextAuthModule.default;
 
@@ -70,7 +70,7 @@ async function getJwtCallback() {
     }
   );
 
-  // auth.ts laden — löst NextAuth(...) aus, capturedCallbacks wird befüllt
+  // load auth.ts — triggers NextAuth(...), capturedCallbacks gets filled
   await import("@/lib/auth");
 
   return capturedCallbacks.jwt as (args: {
@@ -79,8 +79,8 @@ async function getJwtCallback() {
   }) => Promise<Record<string, unknown> | null>;
 }
 
-describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
-  it("Test 1: Wenn token.lastChecked undefined ist (Legacy-Token), wird DB-Check sofort ausgeführt und lastChecked gesetzt", async () => {
+describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
+  it("Test 1: if token.lastChecked is undefined (legacy token), the DB check runs immediately and lastChecked is set", async () => {
     const jwt = await getJwtCallback();
 
     mockPrisma.user.findUnique.mockResolvedValue({
@@ -94,7 +94,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
       sub: "user-1",
       loginAt: Date.now(),
       sessionVersion: 0,
-      // lastChecked absichtlich nicht gesetzt (Legacy-Token)
+      // lastChecked deliberately not set (legacy token)
     };
 
     const result = await jwt({ token });
@@ -113,10 +113,10 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
     expect(typeof (result as Record<string, unknown>).lastChecked).toBe("number");
   });
 
-  it("Test 2: Wenn lastChecked weniger als 5 Minuten alt ist, wird kein DB-Check durchgeführt", async () => {
+  it("Test 2: if lastChecked is less than 5 minutes old, no DB check is done", async () => {
     const jwt = await getJwtCallback();
 
-    const recentTimestamp = Date.now() - 2 * 60 * 1000; // vor 2 Minuten
+    const recentTimestamp = Date.now() - 2 * 60 * 1000; // 2 minutes ago
     const token: Record<string, unknown> = {
       sub: "user-1",
       loginAt: Date.now(),
@@ -128,10 +128,10 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
 
     expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
     expect(result).not.toBeNull();
-    expect(result).toEqual(token); // Token unverändert zurückgegeben
+    expect(result).toEqual(token); // token returned unchanged
   });
 
-  it("Test 3: Wenn lastChecked mehr als 5 Minuten alt ist und user.active === true, wird lastChecked aktualisiert", async () => {
+  it("Test 3: if lastChecked is more than 5 minutes old and user.active === true, lastChecked is updated", async () => {
     const jwt = await getJwtCallback();
 
     mockPrisma.user.findUnique.mockResolvedValue({
@@ -141,7 +141,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
       teams: [],
     });
 
-    const oldTimestamp = Date.now() - 6 * 60 * 1000; // vor 6 Minuten
+    const oldTimestamp = Date.now() - 6 * 60 * 1000; // 6 minutes ago
     const token: Record<string, unknown> = {
       sub: "user-1",
       loginAt: Date.now(),
@@ -160,7 +160,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
     expect(updatedTimestamp).toBeLessThanOrEqual(after);
   });
 
-  it("Test 4: Wenn lastChecked mehr als 5 Minuten alt ist und user.active === false, wird null zurückgegeben", async () => {
+  it("Test 4: if lastChecked is more than 5 minutes old and user.active === false, null is returned", async () => {
     const jwt = await getJwtCallback();
 
     mockPrisma.user.findUnique.mockResolvedValue({
@@ -181,7 +181,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
     expect(result).toBeNull();
   });
 
-  it("Test 5: Wenn lastChecked mehr als 5 Minuten alt ist und User nicht in DB gefunden wird, wird null zurückgegeben", async () => {
+  it("Test 5: if lastChecked is more than 5 minutes old and the user is not found in the DB, null is returned", async () => {
     const jwt = await getJwtCallback();
 
     mockPrisma.user.findUnique.mockResolvedValue(null);
@@ -200,7 +200,7 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
     expect(result).toBeNull();
   });
 
-  it("Test 6: Beim Re-Check werden Rolle und Teams aus der DB übernommen", async () => {
+  it("Test 6: the re-check takes role and teams from the DB", async () => {
     const jwt = await getJwtCallback();
 
     mockPrisma.user.findUnique.mockResolvedValue({
@@ -226,10 +226,10 @@ describe("JWT-Callback: lastChecked und User-Deaktivierung (SEC-04)", () => {
   });
 });
 
-describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
+describe("JWT callback: password change and maximum duration (F-3)", () => {
   const OLD = Date.now() - 6 * 60 * 1000;
 
-  it("Login setzt sessionVersion und loginAt im Token", async () => {
+  it("login sets sessionVersion and loginAt in the token", async () => {
     const jwt = await getJwtCallback();
     const result = (await jwt({
       token: { sub: "user-1" },
@@ -240,7 +240,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
     expect(typeof result.loginAt).toBe("number");
   });
 
-  it("Passwort seit dem Login geaendert (andere sessionVersion) → Session endet", async () => {
+  it("password changed since login (different sessionVersion) → session ends", async () => {
     const jwt = await getJwtCallback();
     mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
@@ -256,7 +256,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
     expect(result).toBeNull();
   });
 
-  it("Token aus der Zeit vor sessionVersion → Session endet", async () => {
+  it("token from before sessionVersion → session ends", async () => {
     const jwt = await getJwtCallback();
     mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
@@ -270,7 +270,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
     expect(result).toBeNull();
   });
 
-  it("Login vor mehr als 7 Tagen → Session endet, auch ohne DB-Check", async () => {
+  it("login more than 7 days ago → session ends, even without a DB check", async () => {
     const jwt = await getJwtCallback();
 
     const result = await jwt({
@@ -286,7 +286,7 @@ describe("JWT-Callback: Passwortwechsel und Hoechstdauer (F-3)", () => {
     expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
 
-  it("Token ohne loginAt (vor der Hoechstdauer ausgestellt) → Session endet", async () => {
+  it("token without loginAt (issued before the maximum duration) → session ends", async () => {
     const jwt = await getJwtCallback();
     const result = await jwt({ token: { sub: "user-1", sessionVersion: 0, lastChecked: Date.now() } });
     expect(result).toBeNull();

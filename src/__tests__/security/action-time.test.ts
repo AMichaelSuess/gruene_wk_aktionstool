@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Anmeldungen nur für Aktionen, die noch nicht begonnen haben
+ * Security tests: signups only for actions that have not started yet
  *
- * Anmeldungen für vergangene Aktionen würden der 72-h-Löschung entgehen
- * (DSGVO-Speicherfrist). Die API muss sie ablehnen – nicht nur die Oberfläche.
+ * Signups for past actions would escape the 72-hour deletion (GDPR
+ * retention period). The API must reject them, not just the UI.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { hasStarted } from "@/lib/action-time";
@@ -26,37 +26,37 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-describe("hatBegonnen (Berliner Zeit)", () => {
-  // 17.11.2026, 14:30 Uhr in Berlin (MEZ = UTC+1)
+describe("hasStarted (Berlin time)", () => {
+  // 17.11.2026, 14:30 in Berlin (CET = UTC+1)
   const now = new Date("2026-11-17T13:30:00Z");
 
-  it("Aktion morgen → noch nicht begonnen", () => {
+  it("action tomorrow → not started yet", () => {
     expect(hasStarted({ date: new Date("2026-11-18"), startTime: "09:00" }, now)).toBe(false);
   });
 
-  it("heute, Start später → noch nicht begonnen", () => {
+  it("today, start later → not started yet", () => {
     expect(hasStarted({ date: new Date("2026-11-17"), startTime: "15:00" }, now)).toBe(false);
   });
 
-  it("heute, Start genau jetzt oder früher → begonnen", () => {
+  it("today, start right now or earlier → started", () => {
     expect(hasStarted({ date: new Date("2026-11-17"), startTime: "14:30" }, now)).toBe(true);
     expect(hasStarted({ date: new Date("2026-11-17"), startTime: "10:00" }, now)).toBe(true);
   });
 
-  it("gestern → begonnen", () => {
+  it("yesterday → started", () => {
     expect(hasStarted({ date: new Date("2026-11-16"), startTime: "23:00" }, now)).toBe(true);
   });
 
-  it("kurz nach Mitternacht Berliner Zeit zählt schon der neue Tag", () => {
-    // 23:30 UTC am 17.11. = 00:30 Uhr am 18.11. in Berlin
+  it("shortly after midnight Berlin time the new day already counts", () => {
+    // 23:30 UTC on 17.11. = 00:30 on 18.11. in Berlin
     const afterMidnight = new Date("2026-11-17T23:30:00Z");
     expect(hasStarted({ date: new Date("2026-11-17"), startTime: "20:00" }, afterMidnight)).toBe(true);
     expect(hasStarted({ date: new Date("2026-11-18"), startTime: "08:00" }, afterMidnight)).toBe(false);
   });
 });
 
-describe("POST /api/signups: vergangene Aktionen", () => {
-  it("Anmeldung für eine Aktion von gestern → actionUnavailable, keine Anmeldung angelegt", async () => {
+describe("POST /api/signups: past actions", () => {
+  it("signup for an action from yesterday → actionUnavailable, no signup created", async () => {
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "alt",
       title: "Vorbei",

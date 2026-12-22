@@ -1,6 +1,6 @@
 /**
- * Zentrale Konfiguration der Aktions-Kategorien.
- * Die Werte entsprechen dem Prisma-Enum `ActionCategory`.
+ * Central configuration of the action categories.
+ * The values match the Prisma enum `ActionCategory`.
  */
 
 export interface CategoryConfig {
@@ -32,10 +32,10 @@ export function categoryLabel(value: string | null | undefined): string {
 }
 
 /**
- * Tolerante Eingabe-Erkennung für Excel-Import und URL-Parameter.
- * Akzeptiert Enum-Werte ("CANVASSING", auch die früheren "HAUSTUER"), deutsche Labels ("Haustür", "Infostand")
- * sowie umlautfreie Schreibweisen ("Haustuer") — jeweils case-insensitiv.
- * Gibt bei unbekannten Werten `null` zurück.
+ * Tolerant input recognition for the Excel import and URL parameters.
+ * Accepts enum values ("CANVASSING", also the former "HAUSTUER"), German labels ("Haustür", "Infostand")
+ * and spellings without umlauts ("Haustuer"), all case-insensitive.
+ * Returns `null` for unknown values.
  */
 export function parseCategory(value: unknown): string | null {
   if (value === null || value === undefined) return null;
@@ -64,7 +64,7 @@ export function parseCategory(value: unknown): string | null {
     case "info_stand":
     case "infostand":
     case "infostaende":
-    // Frühere Kategorie "Straße" — heißt jetzt "Infostand".
+    // Former category "Straße", now called "Infostand".
     case "strasse":
     case "strassenwahlkampf":
       return "INFO_STAND";

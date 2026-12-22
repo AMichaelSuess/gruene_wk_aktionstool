@@ -6,7 +6,7 @@ import { DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/district-labe
 import { theme } from "@/lib/theme";
 
 interface FilterState {
-  /** IDs aus einem geteilten Link ("Mit dir geteilt"); leer, wenn kein Link geteilt wurde */
+  /** IDs from a shared link ("Mit dir geteilt"); empty when no link was shared */
   sharedIds: string[];
   date: string;
   dateTo: string;
@@ -55,7 +55,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
     onFilterChange({ ...filters, categories: next });
   }
 
-  // Das Datum zaehlt als ein Filter, egal ob Anfang, Ende oder beides gesetzt ist
+  // The date counts as one filter, whether start, end or both are set
   const activeFilterCount =
     (filters.sharedIds.length > 0 ? 1 : 0) +
     (filters.date || filters.dateTo ? 1 : 0) +
@@ -77,8 +77,8 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
     </button>
   );
 
-  // Nur da, solange ein geteilter Link aktiv ist. Ohne IDs laesst er sich nicht
-  // wieder einschalten, darum verschwindet die Zeile nach dem Abwaehlen.
+  // Only present while a shared link is active. Without IDs it can't be
+  // switched on again, so the row disappears after deselecting.
   const sharedRow = filters.sharedIds.length > 0 && (
     <FilterRow label="Aktionen">
       <Chip active onClick={() => onFilterChange({ ...filters, sharedIds: [] })}>
@@ -87,11 +87,11 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
     </FilterRow>
   );
 
-  // Mit Kampagnen-Kopfbereich gibt es auf der Startseite keinen sticky Header darüber
+  // With a campaign hero, the home page has no sticky header above it
   return (
     <div className={`bg-white border-b-ui border-line sticky z-40 ${theme.hero ? "top-0" : "top-[52px]"}`}>
       <div className="max-w-7xl mx-auto px-4">
-        {/* Kopfzeile auf Handy und Tablet: Auf-/Zuklappen, Zuruecksetzen auch im zugeklappten Zustand */}
+        {/* Header row on phone and tablet: expand/collapse, reset also when collapsed */}
         <div className="lg:hidden flex items-center gap-4">
           <button
             type="button"
@@ -106,7 +106,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
           {resetLink}
         </div>
 
-        {/* Auf Handy und Tablet auch im zugeklappten Zustand sichtbar, sonst wirkt die Liste unvollstaendig */}
+        {/* Visible on phone and tablet even when collapsed, otherwise the list looks incomplete */}
         {sharedRow && <div className="lg:hidden pb-3">{sharedRow}</div>}
 
         <div
@@ -185,7 +185,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
                   key={dist.number}
                   active={filters.districts.includes(dist.number)}
                   onClick={() => toggleDistrict(dist.number)}
-                  // Nummern-Chips bleiben kompakt (lange Berliner Namen); der Name steht im Tooltip
+                  // Number chips stay compact (long Berlin names); the name is in the tooltip
                   title={SHOW_DISTRICT_NUMBERS ? dist.name : undefined}
                   compact={SHOW_DISTRICT_NUMBERS}
                 >
@@ -195,7 +195,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
             </FilterRow>
           </div>
 
-          {/* Auf grossen Bildschirmen oben rechts */}
+          {/* Top right on large screens */}
           <div className="hidden lg:block">{resetLink}</div>
         </div>
       </div>
@@ -215,7 +215,7 @@ const EMPTY_FILTER: FilterState = {
 const DATE_INPUT_CLASS =
   "min-w-0 flex-1 sm:flex-none text-sm rounded-control border-ui border-line-strong bg-white px-2 py-1 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus";
 
-// Eine Filterzeile: Beschriftung links, auf dem Handy darueber
+// One filter row: label on the left, above it on phones
 function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">

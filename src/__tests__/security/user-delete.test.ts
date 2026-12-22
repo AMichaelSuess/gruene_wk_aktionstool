@@ -1,10 +1,10 @@
 /**
- * Sicherheitstests: Benutzer*innen loeschen (DELETE /api/users)
- * und Admins ohne Team-Mitgliedschaften (POST/PUT /api/users)
+ * Security tests: deleting users (DELETE /api/users)
+ * and admins without team memberships (POST/PUT /api/users)
  *
- * Ohne angelegte Aktionen wird das Konto geloescht, sonst anonymisiert und
- * deaktiviert (DSGVO: personenbezogene Daten weg, Aktionen bleiben). Admins
- * koennen sich nicht selbst loeschen.
+ * Without created actions the account is deleted, otherwise anonymized and
+ * deactivated (GDPR: personal data gone, actions stay). Admins cannot
+ * delete themselves.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
@@ -31,8 +31,8 @@ async function del(id: string) {
   return DELETE(createRequest(`/api/users/${id}`, { method: "DELETE" }), { params: Promise.resolve({ id }) });
 }
 
-describe("Benutzer*in löschen", () => {
-  it("EXPERT darf nicht löschen", async () => {
+describe("Deleting a user", () => {
+  it("EXPERT may not delete", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await del("user-x");
     expect(res.status).toBe(401);
@@ -40,7 +40,7 @@ describe("Benutzer*in löschen", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("Admin kann sich nicht selbst löschen", async () => {
+  it("admin cannot delete themselves", async () => {
     await mockAuth(ADMIN_SESSION);
     const res = await del(ADMIN_SESSION.user.id);
     expect(res.status).toBe(400);
@@ -48,13 +48,13 @@ describe("Benutzer*in löschen", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("404 für unbekannte Person", async () => {
+  it("404 for an unknown person", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue(null);
     expect((await del("gibt-es-nicht")).status).toBe(404);
   });
 
-  it("ohne angelegte Aktionen wird das Konto gelöscht", async () => {
+  it("without created actions the account is deleted", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 0 } });
     const res = await del("user-x");
@@ -64,7 +64,7 @@ describe("Benutzer*in löschen", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("mit angelegten Aktionen wird das Konto anonymisiert und deaktiviert", async () => {
+  it("with created actions the account is anonymized and deactivated", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 3 } });
     const res = await del("user-x");
@@ -79,12 +79,12 @@ describe("Benutzer*in löschen", () => {
     expect(data.active).toBe(false);
     expect(data.role).toBe("EXPERT");
     expect(data.teams).toEqual({ deleteMany: {} });
-    // Neues Passwort ist ein bcrypt-Hash, kein bekannter Wert
+    // The new password is a bcrypt hash, not a known value
     expect(data.password).toMatch(/^\$2[aby]\$12\$/);
     expect(await bcrypt.compare("", data.password as string)).toBe(false);
   });
 
-  it("anonymisierte Konten erscheinen nicht in der Admin-Liste", async () => {
+  it("anonymized accounts do not appear in the admin list", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/users/route");
     await GET();
@@ -94,14 +94,14 @@ describe("Benutzer*in löschen", () => {
   });
 });
 
-describe("Admins haben keine Team-Mitgliedschaften", () => {
+describe("Admins have no team memberships", () => {
   beforeEach(async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValue({ id: "user-x", password: "h", teams: [] });
     mockPrisma.user.create.mockResolvedValue({ id: "user-x", password: "h", role: "ADMIN", teams: [] });
   });
 
-  it("neuer Admin wird ohne Teams angelegt, auch wenn Teams mitgeschickt werden", async () => {
+  it("a new admin is created without teams, even if teams are sent", async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
     const { POST } = await import("@/app/api/users/route");
     const res = await POST(
@@ -117,7 +117,7 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
     expect(mockPrisma.user.create.mock.calls[0][0].data.teams).toEqual({ create: [] });
   });
 
-  it("wer zum Admin wird, verliert alle Team-Mitgliedschaften", async () => {
+  it("whoever becomes admin loses all team memberships", async () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     const res = await PUT(
       createJsonRequest("/api/users/user-x", { role: "ADMIN", teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) }
@@ -126,14 +126,14 @@ describe("Admins haben keine Team-Mitgliedschaften", () => {
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
   });
 
-  it("Team-Angaben fuer bestehende Admins werden ignoriert", async () => {
+  it("teams sent for existing admins are ignored", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN" });
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
   });
 
-  it("Expert*innen behalten ihre Teams", async () => {
+  it("experts keep their teams", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ role: "EXPERT" });
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
@@ -149,22 +149,22 @@ async function put({ id, ...body }: { id: string } & Record<string, unknown>) {
   return PUT(createJsonRequest(`/api/users/${id}`, body, "PUT"), { params: Promise.resolve({ id }) });
 }
 
-describe("Admin-Konten: kein Selbstaussperren", () => {
-  it("Admin kann sich nicht selbst die Admin-Rolle entziehen", async () => {
+describe("Admin accounts: no locking yourself out", () => {
+  it("admin cannot remove their own admin role", async () => {
     await mockAuth(ADMIN_SESSION);
     const res = await put({ id: ADMIN_SESSION.user.id, role: "EXPERT" });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("Admin kann sich nicht selbst deaktivieren", async () => {
+  it("admin cannot deactivate themselves", async () => {
     await mockAuth(ADMIN_SESSION);
     const res = await put({ id: ADMIN_SESSION.user.id, active: false });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("eigenen Namen aendern bleibt moeglich", async () => {
+  it("changing your own name is still possible", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValueOnce({ id: ADMIN_SESSION.user.id, password: "x", teams: [] });
     const res = await put({ id: ADMIN_SESSION.user.id, name: "Neuer Name", role: "ADMIN", active: true });
@@ -172,8 +172,8 @@ describe("Admin-Konten: kein Selbstaussperren", () => {
   });
 });
 
-describe("Passwort-Reset durch Admin", () => {
-  it("beendet alle Sitzungen der Person", async () => {
+describe("Password reset by an admin", () => {
+  it("ends all sessions of the person", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValueOnce({ id: "user-x", password: "x", teams: [] });
     const res = await put({ id: "user-x", password: "ganz-neues-passwort" });

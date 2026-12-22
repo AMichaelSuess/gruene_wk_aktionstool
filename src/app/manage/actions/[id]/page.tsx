@@ -40,7 +40,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // Wer am Aktionstag nur Treffpunkt o. Ae. korrigiert, braucht den Hinweis nicht
+  // Whoever only corrects the meeting point or similar on the day of the action does not need the notice
   const [previousDate, setPreviousDate] = useState("");
 
   const [form, setForm] = useState({

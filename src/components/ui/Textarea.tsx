@@ -8,7 +8,7 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: string;
 }
 
-// Mehrzeiliges Gegenstück zu Input, gleiche Beschriftung und Rahmen
+// Multi-line counterpart to Input, same label and border
 const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, hint, error, className = "", id, rows = 3, ...props }, ref) => {
     const textareaId = id || label?.toLowerCase().replace(/\s+/g, "-");

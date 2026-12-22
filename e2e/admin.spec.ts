@@ -4,7 +4,7 @@ import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
 
 test.describe("Admin: Navigation", () => {
-  test("Menü zeigt auch die Verwaltung", async ({ page }) => {
+  test("menu also shows the administration", async ({ page }) => {
     await page.goto("/manage/actions");
     const menu = page.getByRole("complementary");
     for (const name of ["Aktionen", "Statistik", "Teams", "Benutzer*innen"]) {
@@ -13,7 +13,7 @@ test.describe("Admin: Navigation", () => {
     await expect(menu.locator('a[href="/manage/districts"]')).toBeVisible();
   });
 
-  test("Statistik lädt und lässt sich exportieren", async ({ page }) => {
+  test("statistics load and can be exported", async ({ page }) => {
     await page.goto("/manage/statistics");
     await expect(page.getByRole("heading", { name: "Gesamtübersicht" })).toBeVisible();
     const download = page.waitForEvent("download");
@@ -22,8 +22,8 @@ test.describe("Admin: Navigation", () => {
   });
 });
 
-test.describe("Admin: Verwaltung", () => {
-  test("Benutzer*in anlegen", async ({ page }) => {
+test.describe("Admin: administration", () => {
+  test("create a user", async ({ page }) => {
     await page.goto("/manage/users");
     await page.getByRole("link", { name: /Neue/ }).click();
     await expect(page).toHaveURL("/manage/users/new");
@@ -40,7 +40,7 @@ test.describe("Admin: Verwaltung", () => {
     expect((await db.user.findUnique({ where: { email: "erik@e2e.test" } }))?.role).toBe("EXPERT");
   });
 
-  test("Team anlegen und wieder löschen", async ({ page }) => {
+  test("create a team and delete it again", async ({ page }) => {
     const name = "E2E Team";
     await page.goto("/manage/teams");
     await page.getByRole("button", { name: "Neues Team" }).click();
@@ -56,7 +56,7 @@ test.describe("Admin: Verwaltung", () => {
     expect(await db.team.count({ where: { name } })).toBe(0);
   });
 
-  test("Wahlkreis umbenennen", async ({ page }) => {
+  test("rename a district", async ({ page }) => {
     await page.goto("/manage/districts");
     await page.locator('a[href^="/manage/districts/"]').first().click();
     await expect(page).toHaveURL(/\/manage\/districts\/[^/]+$/);
@@ -69,7 +69,7 @@ test.describe("Admin: Verwaltung", () => {
     expect((await db.district.findUnique({ where: { id } }))?.name).toBe("E2E Bezirk");
   });
 
-  test("Aktion endgültig löschen", async ({ page }) => {
+  test("delete an action permanently", async ({ page }) => {
     const { id, title: title } = ACTIONS.deleteAction;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Löschen" }).click();
@@ -80,13 +80,13 @@ test.describe("Admin: Verwaltung", () => {
   });
 });
 
-test.describe("Admin: schmale Bildschirme", () => {
-  // Kein interner Inhalt darf breiter sein als sein Platz: sonst scrollt die
-  // Seite seitlich, oder Spalten und Knoepfe liegen ausserhalb einer Box.
-  // 320px = schmalstes uebliches Handy, 900px = Tablet mit Seitenleiste (dort ist
-  // der Inhalt am schmalsten), 1280px = Desktop. 320 statt 375 laesst Luft, weil Schriften in echten
-  // Browsern oft etwas breiter laufen als im Test-Chromium.
-  test("keine interne Seite ist zu breit", async ({ page }) => {
+test.describe("Admin: narrow screens", () => {
+  // No internal content may be wider than its space: otherwise the page
+  // scrolls sideways, or columns and buttons sit outside a box.
+  // 320px = narrowest common phone, 900px = tablet with sidebar (where the
+  // content is narrowest), 1280px = desktop. 320 instead of 375 leaves room, because fonts in real
+  // browsers often run a little wider than in the test Chromium.
+  test("no internal page is too wide", async ({ page }) => {
     const [action, team, user, district] = await Promise.all([
       db.action.findFirstOrThrow(),
       db.team.findFirstOrThrow(),
@@ -117,14 +117,14 @@ test.describe("Admin: schmale Bildschirme", () => {
         await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
         const result = await page.evaluate(() => {
           const main = document.querySelector("main")!;
-          // Sichtbare Boxen mit eigenem Scrollbereich, deren Inhalt nicht passt.
-          // Eingabefelder scrollen langen Text immer, das ist gewollt.
+          // Visible boxes with their own scroll area whose content doesn't fit.
+          // Input fields always scroll long text, that is intended.
           const tooWide = [...main.querySelectorAll<HTMLElement>("*")]
             .filter((e) => !["INPUT", "TEXTAREA", "SELECT"].includes(e.tagName))
             .filter((e) => e.offsetParent !== null && getComputedStyle(e).overflowX !== "visible")
             .filter((e) => e.scrollWidth > e.clientWidth + 1)
             .map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
-          // Nennt bei einem Fehler die Elemente, die rechts aus dem Inhalt ragen
+          // On failure, names the elements that stick out of the content on the right
           const rand = main.getBoundingClientRect().left + main.clientWidth;
           const overflows = [...main.querySelectorAll<HTMLElement>("*")]
             .filter((e) => e.offsetParent !== null && e.getBoundingClientRect().right > rand + 0.5)
@@ -137,7 +137,7 @@ test.describe("Admin: schmale Bildschirme", () => {
             overflows,
           };
         });
-        expect(result, `${path} bei ${width}px`).toEqual({ page: 0, content: 0, tooWide: [], overflows: [] });
+        expect(result, `${path} at ${width}px`).toEqual({ page: 0, content: 0, tooWide: [], overflows: [] });
       }
     }
   });

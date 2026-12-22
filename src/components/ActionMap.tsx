@@ -21,7 +21,7 @@ const DefaultIcon = L.icon({
   shadowSize: [41, 41],
 });
 
-// Marker in den Theme-Farben, falls das Theme welche vorgibt
+// Marker in the theme colors, if the theme sets any
 function themedIcon(colors: NonNullable<typeof theme.mapMarker>) {
   return L.divIcon({
     className: "",

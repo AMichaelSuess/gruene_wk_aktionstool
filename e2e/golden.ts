@@ -29,9 +29,9 @@ const REPLACEMENTS: [RegExp, string][] = [
   [/\b\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?\b/g, "<DATE>"],
   // 05.01.2027, 5.1.27, 05.01.
   [/\b\d{1,2}\.\d{1,2}\.(\d{4}|\d{2}\b)?/g, "<DATE>"],
-  // 5. Januar 2027, 5. Jan. 2027, 5. Jan
+  // "5. Januar 2027", "5. Jan. 2027", "5. Jan"
   [new RegExp(`\\b\\d{1,2}\\. ?(${MONTHS}|(${MONTHS_SHORT})\\.?)( \\d{4})?`, "g"), "<DATE>"],
-  // Januar 2027 (month headings)
+  // "Januar 2027" (month headings)
   [new RegExp(`\\b(${MONTHS}) \\d{4}\\b`, "g"), "<MONTH>"],
   [new RegExp(`\\b(${WEEKDAYS})\\b`, "g"), "<WEEKDAY>"],
   [new RegExp(`\\b(${WEEKDAYS_SHORT})(?=[.,] )`, "g"), "<WEEKDAY>"],

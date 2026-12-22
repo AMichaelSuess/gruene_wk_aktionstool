@@ -97,7 +97,7 @@ async function main() {
     },
   });
 
-  console.log("E2E-Aktionen angelegt");
+  console.log("Created the E2E actions");
 }
 
 main()

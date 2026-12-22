@@ -3,11 +3,11 @@
 import { Toaster as SonnerToaster, toast as sonnerToast } from "sonner";
 import { useEffect, type ReactNode, type RefObject } from "react";
 
-// Kurze Rueckmeldungen nach Aktionen in Listen (Loeschen, Absagen, Import).
-// Fehler in Formularen bleiben am Formular stehen, nicht als Toast.
+// Short feedback after operations in lists (delete, cancel, import).
+// Errors in forms stay at the form, not as a toast.
 //
-// Fehler und Hinweise bleiben laenger stehen als Erfolgsmeldungen, damit
-// auch langsamere Leser*innen sie erfassen; jede Meldung hat ein "X".
+// Errors and notices stay longer than success messages, so slower
+// readers catch them too; every message has an "X".
 const DURATION_SHORT = 5000;
 const DURATION_LONG = 10000;
 
@@ -24,9 +24,9 @@ export const toast = {
     sonnerToast.error(message, { duration: DURATION_LONG, ...options }),
 };
 
-// Leisten, die unten am Bildschirm kleben (z. B. die Auswahlleiste im
-// Dashboard), schieben die Toasts per --toast-lift nach oben, solange sie
-// sichtbar sind. Sonst lagen die Meldungen unter der Leiste.
+// Bars that stick to the bottom of the screen (e.g. the selection bar in the
+// dashboard) push the toasts up via --toast-lift while they are visible.
+// Otherwise the messages ended up under the bar.
 export function useToastLift(ref: RefObject<HTMLElement | null>, active: boolean) {
   useEffect(() => {
     const el = ref.current;
@@ -91,9 +91,9 @@ const icons = {
   ),
 };
 
-// Signalfarbe als Band links mit dem Icon darin. Helle Signalfarben
-// (warning) tragen ein dunkles Icon, dunkle ein weisses.
-// Kein ::before/::after: die nutzt sonner selbst fuer die Hover-Luecke.
+// Signal color as a band on the left with the icon in it. Light signal colors
+// (warning) carry a dark icon, dark ones a white one.
+// No ::before/::after: sonner uses those itself for the hover gap.
 const signal = {
   success: "[&_[data-icon]]:bg-success [&_[data-icon]]:text-white",
   error: "[&_[data-icon]]:bg-danger [&_[data-icon]]:text-white",
@@ -115,7 +115,7 @@ export default function Toaster() {
         unstyled: true,
         closeButtonAriaLabel: "Meldung schließen",
         classNames: {
-          // sonner setzt eine eigene Schrift am Container, daher font-sans
+          // sonner sets its own font on the container, hence font-sans
           toast:
             "relative flex w-full items-stretch overflow-hidden rounded-card border-ui border-line bg-white font-sans text-ink shadow-ui-lg",
           icon: "flex w-12 shrink-0 items-center justify-center",

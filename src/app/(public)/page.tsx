@@ -31,16 +31,16 @@ function ActionsPageInner() {
   const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  // Erhoehen laedt die Liste neu ("Nochmal versuchen")
+  // Incrementing reloads the list ("Nochmal versuchen")
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [view, setView] = useState<"list" | "map">("list");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [actionTitles, setActionTitles] = useState<Map<string, string>>(new Map());
   const [filters, setFilters] = useState<FilterState>(() => parseFilterParams(searchParams));
-  // Aktionen aus einem geteilten Link werden beim ersten Laden vorausgewaehlt
+  // Actions from a shared link are preselected on the first load
   const preselection = useRef(filters.sharedIds);
 
-  // Nur der geteilte Link filtert: dann heisst eine leere Liste, dass die Aktionen vorbei sind
+  // Only the shared link filters: then an empty list means the actions are over
   const onlyShared =
     filters.sharedIds.length > 0 && buildFilterParams({ ...filters, sharedIds: [] }).toString() === "";
 
@@ -50,7 +50,7 @@ function ActionsPageInner() {
   }
 
   useEffect(() => {
-    // Ohne Wahlkreise fehlt nur dieser Filter, die Liste bleibt nutzbar
+    // Without districts only this filter is missing, the list stays usable
     loadList<District>("/api/districts")
       .then(setDistricts)
       .catch(() => {});
@@ -59,7 +59,7 @@ function ActionsPageInner() {
   useEffect(() => {
     const params = buildFilterParams(filters);
     params.set("public", "true");
-    // Antworten auf aeltere Filter verwerfen, wenn schon neu gefiltert wurde
+    // Discard responses to older filters when a new filter has already been applied
     let current = true;
     loadList<Action>(`/api/actions?${params}`)
       .then((data) => {
@@ -67,7 +67,7 @@ function ActionsPageInner() {
         setActions(data);
         setLoadError(false);
         if (preselection.current.length > 0) {
-          // Nur, was noch stattfindet und nicht voll ist
+          // Only what still takes place and is not full
           const ids = data
             .filter((a) => preselection.current.includes(a.id))
             .filter((a) => a.maxParticipants === null || a._count.signups < a.maxParticipants)

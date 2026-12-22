@@ -1,4 +1,4 @@
-# Abhängigkeiten und Build-Ausgaben
+# Dependencies and build output
 node_modules
 .next
 .next-e2e
@@ -11,11 +11,11 @@ coverage
 *.tsbuildinfo
 npm-debug.log*
 
-# Umgebung und Secrets
+# Environment and secrets
 .env
 .env*.local
 
-# Entwicklung
+# Development
 .git
 .ddev
 .vscode

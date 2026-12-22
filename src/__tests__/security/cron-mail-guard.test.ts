@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Mail-Cronjobs senden nicht doppelt
+ * Security tests: email cron jobs don't send twice
  *
- * - Ein zweiter Start, während ein Lauf noch läuft → 409
- * - Wer heute schon eine Erinnerung/Übersicht bekommen hat, bekommt bei einem
- *   erneuten Lauf keine zweite
+ * - A second start while a run is still going → 409
+ * - Whoever already got a reminder/summary today doesn't get a second one on
+ *   another run
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
@@ -54,8 +54,8 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
 });
 
-describe("send-erinnerungen", () => {
-  it("überspringt Empfänger, die in den letzten 12 h schon erinnert wurden", async () => {
+describe("send-reminders", () => {
+  it("skips recipients who were already reminded in the last 12 h", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("schon@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([{ recipientEmail: "schon@test.de" }]);
 
@@ -68,7 +68,7 @@ describe("send-erinnerungen", () => {
     expect(where).toMatchObject({ type: "REMINDER", status: "GESENDET" });
   });
 
-  it("sendet an Empfänger ohne heutige Erinnerung", async () => {
+  it("sends to recipients without a reminder today", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("neu@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
@@ -78,7 +78,7 @@ describe("send-erinnerungen", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("zweiter Start während eines laufenden Laufs → 409", async () => {
+  it("second start while a run is going → 409", async () => {
     let release!: (v: []) => void;
     mockPrisma.signup.findMany.mockReturnValue(new Promise((r) => (release = r)));
 
@@ -90,14 +90,14 @@ describe("send-erinnerungen", () => {
     release([]);
     expect((await first).status).toBe(200);
 
-    // nach Ende des Laufs ist ein neuer Start wieder möglich
+    // after the run ends, a new start is possible again
     mockPrisma.signup.findMany.mockResolvedValue([]);
     expect((await POST(cronRequest("send-erinnerungen"))).status).toBe(200);
   });
 });
 
 describe("daily-summary", () => {
-  it("überspringt Ansprechpersonen, die heute schon eine Übersicht bekommen haben", async () => {
+  it("skips contacts who already got a summary today", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([
       { ...SIGNUP("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
     ]);

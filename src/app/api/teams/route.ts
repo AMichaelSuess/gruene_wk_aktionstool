@@ -8,9 +8,9 @@ import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError, validationError } from "@/lib/api-response";
 
-// Alle Teams. Fuer die Team-Auswahl bei Aktionen reichen ID und Name (Experts
-// duerfen Aktionen auch fremden Teams zuordnen, z. B. Themen-Team + Bezirks-Team);
-// Admins bekommen fuer die Verwaltung Wahlkreis und Anzahl Mitglieder/Aktionen.
+// All teams. For the team selection on actions, ID and name are enough (experts
+// may also assign actions to other teams, e.g. topic team + local team);
+// admins get the district and the number of members/actions for managing them.
 const NAME_SELECT = { id: true, name: true } satisfies Prisma.TeamSelect;
 const ADMIN_INCLUDE = {
   district: true,

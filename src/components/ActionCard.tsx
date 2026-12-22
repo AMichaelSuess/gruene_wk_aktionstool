@@ -85,7 +85,7 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
         </div>
 
         {action.description && (
-          // Reiner Text, Zeilenumbrüche bleiben erhalten (kein Markdown/HTML, siehe CSP D-04)
+          // Plain text, line breaks are kept (no Markdown/HTML, see CSP D-04)
           <p className="mb-3 text-base text-ink whitespace-pre-line break-words">
             {action.description}
           </p>

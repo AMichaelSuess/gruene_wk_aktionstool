@@ -1,10 +1,10 @@
 /**
- * Sicherheitstests: Login gegen Passwort-Raten und Konto-Erkennung
+ * Security tests: login against password guessing and account detection
  *
- * - Nach 5 Fehlversuchen pro E-Mail (bzw. 20 pro IP) innerhalb von 15 Minuten
- *   wird nicht mehr geprüft – auch das richtige Passwort hilft dann nicht.
- * - Jeder fehlgeschlagene Login kostet einen bcrypt-Vergleich, auch für
- *   unbekannte Konten, damit die Antwortzeit nichts verrät.
+ * - After 5 failed attempts per email (or 20 per IP) within 15 minutes,
+ *   nothing is checked any more – even the right password doesn't help then.
+ * - Every failed login costs one bcrypt comparison, also for unknown
+ *   accounts, so the response time reveals nothing.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
@@ -43,14 +43,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Login: Begrenzung von Fehlversuchen", () => {
-  it("richtiges Passwort → Nutzer mit Rolle und Teams", async () => {
+describe("login: limiting failed attempts", () => {
+  it("right password → user with role and teams", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     const user = await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.0.1"));
     expect(user).toEqual({ id: "u1", email: USER.email, name: "Expert", role: "EXPERT", teamIds: ["t1"] });
   });
 
-  it("nach 5 Fehlversuchen für eine E-Mail von einer IP wird von dort nicht mehr geprüft, auch nicht das richtige Passwort", async () => {
+  it("after 5 failed attempts for an email from one IP, nothing from there is checked any more, not even the right password", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
 
     for (let i = 0; i < 5; i++) {
@@ -63,7 +63,7 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
     expect(compare).not.toHaveBeenCalled();
   });
 
-  it("Fehlversuche von fremder IP sperren die Person nicht aus (Login von eigener IP geht)", async () => {
+  it("failed attempts from a foreign IP do not lock the person out (login from their own IP works)", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 5; i++) {
       await authorizeCredentials({ email: USER.email, password: "falsch" }, req("10.0.2.66"));
@@ -71,7 +71,7 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
     expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.2.1"))).not.toBeNull();
   });
 
-  it("nach 50 Fehlversuchen für eine E-Mail von vielen IPs wird das Konto überall gesperrt", async () => {
+  it("after 50 failed attempts for an email from many IPs, the account is locked everywhere", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 50; i++) {
       await authorizeCredentials({ email: USER.email, password: "falsch" }, req(`10.1.${Math.floor(i / 4)}.${i % 4}`));
@@ -81,7 +81,7 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
     expect(compare).not.toHaveBeenCalled();
   });
 
-  it("Sperre läuft nach 15 Minuten ab", async () => {
+  it("lock expires after 15 minutes", async () => {
     vi.useFakeTimers();
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 5; i++) {
@@ -91,7 +91,7 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
     expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.3.1"))).not.toBeNull();
   });
 
-  it("erfolgreicher Login setzt den Zähler der E-Mail zurück", async () => {
+  it("successful login resets the counter of the email", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 4; i++) {
       await authorizeCredentials({ email: USER.email, password: "falsch" }, req(`10.0.4.${i}`));
@@ -103,7 +103,7 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
     expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.5.9"))).not.toBeNull();
   });
 
-  it("nach 20 Fehlversuchen von einer IP werden auch andere Konten von dort gesperrt", async () => {
+  it("after 20 failed attempts from one IP, other accounts are locked from there too", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 20; i++) {
       await authorizeCredentials({ email: `person${i}@example.org`, password: "falsch" }, req("10.0.6.1"));
@@ -114,8 +114,8 @@ describe("Login: Begrenzung von Fehlversuchen", () => {
   });
 });
 
-describe("Login: Antwortzeit verrät keine Konten", () => {
-  it("Groß-/Kleinschreibung und Leerzeichen der E-Mail spielen keine Rolle", async () => {
+describe("login: response time reveals no accounts", () => {
+  it("case and whitespace of the email do not matter", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     const user = await authorizeCredentials({ email: " Expert@Example.ORG ", password: "richtig" }, req("10.0.5.1"));
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe("Login: Antwortzeit verrät keine Konten", () => {
     expect(user?.id).toBe("u1");
   });
 
-  it("unbekannte E-Mail → trotzdem genau ein bcrypt-Vergleich", async () => {
+  it("unknown email → still exactly one bcrypt comparison", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     mockPrisma.user.findUnique.mockResolvedValue(null);
 
@@ -133,7 +133,7 @@ describe("Login: Antwortzeit verrät keine Konten", () => {
     expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$12\$/);
   });
 
-  it("deaktiviertes Konto → bcrypt gegen Dummy-Hash, kein Login auch mit richtigem Passwort", async () => {
+  it("deactivated account → bcrypt against a dummy hash, no login even with the right password", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     mockPrisma.user.findUnique.mockResolvedValue({ ...USER, active: false });
 

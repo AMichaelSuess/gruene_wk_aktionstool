@@ -1,11 +1,11 @@
 /**
- * Statistik: Eine Aktion zaehlt genau einmal als Stand.
+ * Statistics: an action counts exactly once as an info stand.
  *
- * Nach der Bereinigung hat eine Aktion, die es noch gibt, zusaetzlich eine
- * AktionStatistik. Als Stand zaehlt sie dann nur ueber die Live-Daten; die
- * Statistik zaehlt nur noch, wenn die Aktion geloescht ist (aktionId null).
- * Die Anmeldungen beider Quellen werden addiert, weil die Bereinigung die
- * archivierten Anmeldungen aus der Live-Tabelle loescht.
+ * After the cleanup, an action that still exists also has an
+ * ActionStatistic. It then counts as an info stand only via the live data;
+ * the statistic only counts once the action is deleted (actionId null).
+ * The signups of both sources are added up, because the cleanup deletes the
+ * archived signups from the live table.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION } from "../security/helpers";
@@ -25,7 +25,7 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-const DATE = new Date("2026-11-10T00:00:00Z"); // KW 46
+const DATE = new Date("2026-11-10T00:00:00Z"); // calendar week 46
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -37,7 +37,7 @@ beforeEach(() => {
   mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 5 } });
   mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
 
-  // Team A: eine bestehende Aktion (bereinigt, 1 spaete Anmeldung) ...
+  // Team A: one existing action (cleaned up, 1 late signup) ...
   mockPrisma.team.findMany.mockResolvedValue([
     {
       id: "team-a",
@@ -47,7 +47,7 @@ beforeEach(() => {
     },
   ]);
   mockPrisma.action.findMany.mockResolvedValue([{ date: DATE, signups: [{ id: "x" }] }]);
-  // ... mit Statistik (3 archivierte Anmeldungen), plus eine geloeschte Aktion (2)
+  // ... with a statistic (3 archived signups), plus one deleted action (2)
   mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([
     { teamId: "team-a", statistic: { signupCount: 3, actionId: "aktion-1" } },
     { teamId: "team-a", statistic: { signupCount: 2, actionId: null } },
@@ -58,8 +58,8 @@ beforeEach(() => {
   ]);
 });
 
-describe("Staende in der Statistik (GET /api/statistics)", () => {
-  it("zaehlt eine bestehende Aktion mit Statistik nur einmal", async () => {
+describe("info stands in the statistics (GET /api/statistics)", () => {
+  it("counts an existing action with a statistic only once", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/statistics/route");
     const data = await jsonOf(await GET());

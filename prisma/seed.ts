@@ -5,7 +5,7 @@ import { districtConfig } from "../src/lib/district-config";
 const prisma = new PrismaClient();
 
 async function main() {
-  // Wahlkreise (aus district-config)
+  // Districts (from district-config)
   const districts = districtConfig.districts;
 
   const createdDistricts = [];
@@ -78,7 +78,7 @@ async function main() {
 
   console.log(`Created users: ${admin.email} (admin), ${expert.email} (expert)`);
 
-  // Test-Aktionen
+  // Test actions
   const actions = [
     {
       title: "Infostand Alexanderplatz",

@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Content-Security-Policy Header
+ * Security tests: Content-Security-Policy header
  *
- * Prüft, dass der CSP-Header alle erforderlichen Direktiven enthält
- * und keine gefährlichen Direktiven gesetzt sind.
+ * Checks that the CSP header contains all required directives
+ * and that no dangerous directives are set.
  */
 import { describe, it, expect } from "vitest";
 import nextConfig from "../../../next.config";
@@ -106,7 +106,7 @@ describe("CSP Header Configuration", () => {
 });
 
 describe("HSTS", () => {
-  it("setzt Strict-Transport-Security (1 Jahr) auf allen Routen, auch /embed", async () => {
+  it("sets Strict-Transport-Security (1 year) on all routes, including /embed", async () => {
     const headers = await nextConfig.headers!();
     for (const route of headers) {
       const hsts = route.headers.find((h) => h.key === "Strict-Transport-Security");
@@ -116,13 +116,13 @@ describe("HSTS", () => {
 });
 
 describe("X-Powered-By", () => {
-  it("verrät das Framework nicht (poweredByHeader: false)", () => {
+  it("does not reveal the framework (poweredByHeader: false)", () => {
     expect(nextConfig.poweredByHeader).toBe(false);
   });
 });
 
 describe("img-src", () => {
-  it("erlaubt Bilder nur von der eigenen Domain und dem Kachelserver der Karte", async () => {
+  it("allows images only from the own domain and the map tile server", async () => {
     const headersConfig = await nextConfig.headers!();
     for (const route of headersConfig) {
       const csp = route.headers.find((h) => h.key === "Content-Security-Policy")!.value;
@@ -133,7 +133,7 @@ describe("img-src", () => {
 });
 
 describe("tileSourceForCsp", () => {
-  it("übernimmt Schema und Host der Kachel-URL", () => {
+  it("takes the scheme and host of the tile URL", () => {
     expect(tileSourceForCsp("https://tile.openstreetmap.de/{z}/{x}/{y}.png")).toBe(
       "https://tile.openstreetmap.de"
     );
@@ -144,13 +144,13 @@ describe("tileSourceForCsp", () => {
     ).toBe("https://sgx.geodatenzentrum.de");
   });
 
-  it("macht aus dem Subdomain-Platzhalter {s} einen Wildcard-Host", () => {
+  it("turns the subdomain placeholder {s} into a wildcard host", () => {
     expect(tileSourceForCsp("https://{s}.tile.example.org/{z}/{x}/{y}.png")).toBe(
       "https://*.tile.example.org"
     );
   });
 
-  it("lehnt http und Hosts ab, die die CSP aufbrechen könnten", () => {
+  it("rejects http and hosts that could break the CSP", () => {
     expect(() => tileSourceForCsp("http://tile.example.org/{z}/{x}/{y}.png")).toThrow();
     expect(() => tileSourceForCsp("https://a.org;script-src */{z}.png")).toThrow();
     expect(() => tileSourceForCsp("https://a.org *.evil.com/{z}.png")).toThrow();

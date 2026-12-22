@@ -6,9 +6,9 @@ interface AddToCalendarProps {
 }
 
 /**
- * Links, um eine Aktion in den eigenen Kalender zu übernehmen: als .ics-Datei
- * (iPhone, Mac, Outlook, Thunderbird) oder in Google Kalender (Android, wo
- * die Kalender-App keine .ics-Dateien öffnet).
+ * Links to add an action to your own calendar: as an .ics file (iPhone,
+ * Mac, Outlook, Thunderbird) or in Google Calendar (Android, where the
+ * calendar app does not open .ics files).
  */
 export default function AddToCalendar({ actionId, className = "" }: AddToCalendarProps) {
   const id = encodeURIComponent(actionId);
@@ -17,7 +17,7 @@ export default function AddToCalendar({ actionId, className = "" }: AddToCalenda
       <a href={`/api/actions/${id}/calendar`} className={buttonClassName("primary", "sm")}>
         📆 In meinen Kalender eintragen
       </a>
-      {/* Neuer Tab: Google lässt sich nicht in einem iframe (Einbettung) öffnen */}
+      {/* New tab: Google cannot be opened in an iframe (embed) */}
       <a
         href={`/api/actions/${id}/calendar/google`}
         target="_blank"

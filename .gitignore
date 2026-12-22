@@ -46,7 +46,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# prisma - migrations müssen im Repo sein für `prisma migrate deploy`!
+# prisma - migrations must be in the repo for `prisma migrate deploy`!
 .planning/
 .claude
 /scripts

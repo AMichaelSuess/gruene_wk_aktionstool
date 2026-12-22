@@ -1,10 +1,10 @@
 /**
- * Jede Seite im internen Bereich setzt ihren Titel ueber <PageHeader>.
+ * Every page in the internal area sets its title via <PageHeader>.
  *
- * Handgeschriebene Titelzeilen (Titel und Knoepfe in einer Flex-Zeile ohne
- * Umbruch) waren auf dem Handy breiter als der Bildschirm und verschoben die
- * ganze Seite samt Kopfzeile. PageHeader bricht um; dieser Test verhindert,
- * dass eine neue Seite wieder ein eigenes <h1> baut.
+ * Hand-written title rows (title and buttons in one flex row without
+ * wrapping) were wider than the screen on phones and shifted the whole
+ * page including the header. PageHeader wraps; this test keeps a new page
+ * from building its own <h1> again.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -20,19 +20,19 @@ function pages(dir: string): string[] {
   });
 }
 
-describe("Interne Seiten nutzen PageHeader", () => {
+describe("internal pages use PageHeader", () => {
   const files = pages(MANAGE);
 
-  it("findet die Seiten", () => {
+  it("finds the pages", () => {
     expect(files.length).toBeGreaterThan(10);
   });
 
-  // Die Startseite /manage leitet nur weiter und hat keinen Titel
+  // The start page /manage only redirects and has no title
   const withContent = files.filter((f) => !readFileSync(f, "utf8").includes("redirect("));
 
   it.each(withContent.map((f) => [path.relative(MANAGE, f), f]))("%s", (_name, file) => {
     const src = readFileSync(file, "utf8");
-    expect(src, "eigenes <h1> statt <PageHeader>").not.toMatch(/<h1[\s>]/);
-    expect(src, "<PageHeader> fehlt").toMatch(/<PageHeader[\s/>]/);
+    expect(src, "own <h1> instead of <PageHeader>").not.toMatch(/<h1[\s>]/);
+    expect(src, "<PageHeader> is missing").toMatch(/<PageHeader[\s/>]/);
   });
 });

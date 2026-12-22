@@ -1,10 +1,10 @@
 /**
- * Datenschutzbeauftragte*r in der Datenschutzerklärung
+ * Data protection officer in the privacy policy
  *
- * Fehlende DSB-Angaben fallen auf die Berlin-Mitte-Defaults zurück. Ist ein
- * Kontaktformular (DPO_CONTACT_URL) angegeben, dürfen E-Mail und Telefon
- * fehlen – dann aber ohne Fallback, sonst stünden fremde Kontaktdaten in der
- * Datenschutzerklärung.
+ * Missing DPO details fall back to the Berlin-Mitte defaults. If a contact
+ * form (DPO_CONTACT_URL) is given, email and phone may be missing – but then
+ * without a fallback, otherwise someone else's contact details would appear
+ * in the privacy policy.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 
@@ -18,8 +18,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("DSB-Kontaktdaten", () => {
-  it("ohne Angaben → Berlin-Mitte-Defaults (bisheriges Verhalten)", async () => {
+describe("DPO contact details", () => {
+  it("without details → Berlin-Mitte defaults (previous behavior)", async () => {
     vi.stubEnv("DPO_EMAIL", "");
     vi.stubEnv("DPO_PHONE", "");
     vi.stubEnv("DPO_CONTACT_URL", "");
@@ -31,7 +31,7 @@ describe("DSB-Kontaktdaten", () => {
     expect(config.dpoContactUrl).toBe("");
   });
 
-  it("mit Kontaktformular → E-Mail und Telefon leer statt Berlin-Fallback", async () => {
+  it("with a contact form → email and phone empty instead of the Berlin fallback", async () => {
     vi.stubEnv("DPO_EMAIL", "");
     vi.stubEnv("DPO_PHONE", "");
     vi.stubEnv("DPO_CONTACT_URL", "https://example.org/datenschutz/kontakt/");
@@ -43,7 +43,7 @@ describe("DSB-Kontaktdaten", () => {
     expect(config.dpoContactUrl).toBe("https://example.org/datenschutz/kontakt/");
   });
 
-  it("mit Kontaktformular und E-Mail → beides wird übernommen", async () => {
+  it("with a contact form and email → both are used", async () => {
     vi.stubEnv("DPO_EMAIL", "dsb@example.org");
     vi.stubEnv("DPO_PHONE", "");
     vi.stubEnv("DPO_CONTACT_URL", "https://example.org/datenschutz/kontakt/");

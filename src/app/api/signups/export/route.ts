@@ -29,8 +29,8 @@ export async function GET(req: NextRequest) {
 
   let actionWhere: Prisma.ActionWhereInput | undefined;
   if (session.user.role === "EXPERT") {
-    // Team-Isolation: nur Anmeldungen von Aktionen der eigenen Teams oder
-    // selbst erstellter Aktionen
+    // Team isolation: only signups of actions of their own teams or of
+    // self-created actions
     actionWhere = expertActionWhere(session.user);
   } else if (teamId) {
     actionWhere = { teams: { some: { teamId } } };

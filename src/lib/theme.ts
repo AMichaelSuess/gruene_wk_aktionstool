@@ -1,14 +1,14 @@
 /**
- * Visuelles Theme der App.
+ * Visual theme of the app.
  *
- * NEXT_PUBLIC_THEME wählt das Theme beim Build:
- *   - "brutalist" (Default) – Soft Brutalism im Grünen-CI
- *   - "emerald"             – Design der Leipziger OBM-Kampagne 2027
+ * NEXT_PUBLIC_THEME selects the theme at build time:
+ *   - "brutalist" (default) – Soft Brutalism in the Green party CI
+ *   - "emerald"             – design of the Leipzig OBM campaign 2027
  *
- * Farben, Schriften, Rahmen, Radien und Schatten der Oberfläche stehen als
- * CSS-Variablen in src/app/globals.css (Selektor :root[data-theme="…"]).
- * Hier liegt nur, was CSS nicht abdecken kann: Logo, Deko-Grafik und die
- * Farben der E-Mail-Templates (E-Mail-Clients kennen keine CSS-Variablen).
+ * Colors, fonts, borders, radii and shadows of the UI are defined as
+ * CSS variables in src/app/globals.css (selector :root[data-theme="…"]).
+ * Only what CSS can't cover lives here: logo, decorative graphics and the
+ * colors of the email templates (email clients don't know CSS variables).
  */
 
 export const THEME_NAMES = ["brutalist", "emerald"] as const;
@@ -18,7 +18,7 @@ export interface EmailTheme {
   fontFamily: string;
   ink: string;
   canvas: string;
-  /** CSS-Werte für border: äußerer Rahmen, Header-Unterkante, Karten, Badges, Trennlinien */
+  /** CSS values for border: outer frame, header bottom edge, cards, badges, dividers */
   containerBorder: string;
   headerBorder: string;
   cardBorder: string;
@@ -33,31 +33,31 @@ export interface EmailTheme {
   warningText: string;
   danger: string;
   dangerText: string;
-  /** Dezente Fläche, z. B. hinter dem alten Wert in Änderungsmails */
+  /** Subtle surface, e.g. behind the old value in change emails */
   muted: string;
   footerBg: string;
   footerText: string;
   footerLink: string;
-  /** CSS-Wert für text-transform von Überschriften, Labels und Buttons */
+  /** CSS value for text-transform of headings, labels and buttons */
   textTransform: "uppercase" | "none";
   radius: string;
   buttonRadius: string;
-  /** box-shadow für Karten; "none" für keinen */
+  /** box-shadow for cards; "none" for none */
   cardShadow: string;
   buttonShadow: string;
 }
 
 /**
- * Kampagnen-Kopfbereich der Startseite (siehe CampaignHero). Alle Maße in
- * Pixeln des Fotos: Das Pfeil-Raster setzt die Pfeile im Foto fort und muss
- * deshalb zum Foto passen.
+ * Campaign hero of the home page (see CampaignHero). All measurements in
+ * pixels of the photo: the arrow grid continues the arrows in the photo and
+ * must therefore match the photo.
  */
 export interface HeroConfig {
-  /** Foto am rechten Rand (ab 1024 px Breite); null = nur Pfeile */
+  /** Photo at the right edge (from 1024 px width); null = arrows only */
   photo: string | null;
   width: number;
   height: number;
-  /** 45°-Pfeile: Abstand, horizontale Bandbreite, Spitze der Mittellinie */
+  /** 45° arrows: spacing, horizontal band width, tip of the center line */
   arrowPeriod: number;
   arrowBandWidth: number;
   arrowTipX: number;
@@ -67,13 +67,13 @@ export interface HeroConfig {
 export interface ThemeConfig {
   name: ThemeName;
   /**
-   * Logo-Bilder für dunkle (Header) und helle Flächen (Login). null = statt
-   * eines Bildes wird der Organisationsname als Wortmarke gesetzt.
+   * Logo images for dark (header) and light surfaces (login). null = instead
+   * of an image, the organization name is set as a wordmark.
    */
   logo: { onDark: string; onLight: string } | null;
-  /** Kampagnen-Kopfbereich, ersetzt auf der Startseite den Header; null = keiner */
+  /** Campaign hero, replaces the header on the home page; null = none */
   hero: HeroConfig | null;
-  /** Farben für eigene Karten-Marker; null = Standard-Marker von Leaflet */
+  /** Colors for custom map markers; null = Leaflet's default markers */
   mapMarker: { fill: string; stroke: string; dot: string } | null;
   email: EmailTheme;
 }
@@ -116,8 +116,8 @@ const brutalist: ThemeConfig = {
 const emerald: ThemeConfig = {
   name: "emerald",
   logo: null,
-  // Ausschnitt aus dem Website-Header der Kampagne (Personenkampagne-Manual),
-  // Raster aus den gelbgrünen Pfeilen im Foto ausgemessen
+  // Crop of the campaign's website header (candidate campaign manual),
+  // grid measured from the yellow-green arrows in the photo
   hero: {
     photo: "/themes/emerald/hero.jpg",
     width: 640,
@@ -165,5 +165,5 @@ export function parseThemeName(value: string | undefined): ThemeName {
   return THEME_NAMES.includes(name as ThemeName) ? (name as ThemeName) : "brutalist";
 }
 
-// NEXT_PUBLIC_*-Variablen müssen wörtlich referenziert werden, damit Next.js sie einbettet
+// NEXT_PUBLIC_* variables must be referenced literally so that Next.js embeds them
 export const theme: ThemeConfig = THEMES[parseThemeName(process.env.NEXT_PUBLIC_THEME)];

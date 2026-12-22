@@ -9,13 +9,13 @@ interface TeamSelectionProps {
   teams: Team[];
   value: string[];
   onChange: (teamIds: string[]) => void;
-  // Teams der angemeldeten Person; werden als "dein Team" markiert
+  // Teams of the logged-in person; marked as "dein Team"
   ownTeamIds?: string[];
   isAdmin?: boolean;
   hint?: string;
 }
 
-// Mehrfachauswahl der Teams einer Aktion (z. B. Themen-Team + Bezirks-Team)
+// Multiple selection of an action's teams (e.g. a topic team plus a local team)
 export default function TeamSelection({
   teams,
   value,

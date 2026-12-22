@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Eingabevalidierung
+ * Security tests: input validation
  *
- * Prüft, dass ungültige, bösartige oder manipulierte Eingaben
- * korrekt abgelehnt werden (Schutz gegen Injection-Angriffe).
+ * Checks that invalid, malicious or tampered input is rejected
+ * correctly (protection against injection attacks).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION } from "./helpers";
@@ -45,8 +45,8 @@ function createSignupBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
-  it("Ungültige E-Mail-Adresse → 400", async () => {
+describe("input validation: public signup", () => {
+  it("invalid email address → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
@@ -59,20 +59,20 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     expect(res.status).toBe(400);
   });
 
-  it("Fehlende Pflichtfelder → 400", async () => {
+  it("missing required fields → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.2" },
-      body: JSON.stringify({ actionIds: ["aktion-1"] }), // Nur aktionIds, Rest fehlt
+      body: JSON.stringify({ actionIds: ["aktion-1"] }), // Only actionIds, the rest is missing
     });
 
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
-  it("Leere aktionIds → 400", async () => {
+  it("empty actionIds → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
@@ -85,10 +85,10 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     expect(res.status).toBe(400);
   });
 
-  it("SQL-Injection-Versuch im Namen → wird durch Zod/Prisma abgefangen", async () => {
+  it("SQL injection attempt in the name → caught by Zod/Prisma", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    // Aktion existiert
+    // Action exists
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
       status: "ACTIVE",
@@ -108,19 +108,19 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
 
     const res = await POST(req);
 
-    // Prisma parametrisiert alle Queries – SQL-Injection ist nicht möglich.
-    // Der Request kann durchgehen (Zod akzeptiert den String), aber Prisma
-    // behandelt ihn als sicheren String-Parameter.
+    // Prisma parameterizes all queries – SQL injection is not possible.
+    // The request may go through (Zod accepts the string), but Prisma
+    // treats it as a safe string parameter.
     if (res.status === 200) {
       const createCall = mockPrisma.signup.create.mock.calls[0][0];
-      // Der Wert wird als String-Parameter übergeben, NICHT als SQL ausgeführt
+      // The value is passed as a string parameter, NOT executed as SQL
       expect(createCall.data.firstName).toBe("Robert'; DROP TABLE anmeldungen;--");
     }
-    // Alternativ: Zod könnte den Wert ablehnen – beides ist akzeptabel
+    // Alternatively: Zod could reject the value – both are acceptable
     expect([200, 400]).toContain(res.status);
   });
 
-  it("Datenschutz nicht akzeptiert → 400", async () => {
+  it("privacy policy not accepted → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
@@ -133,7 +133,7 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
     expect(res.status).toBe(400);
   });
 
-  it("Weder Telefon noch Signal angegeben → 400", async () => {
+  it("neither phone nor Signal given → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
@@ -155,8 +155,8 @@ describe("Eingabevalidierung: Öffentliche Anmeldung", () => {
   });
 });
 
-describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
-  it("PUT: eine ID im Body wird ignoriert, es zählt die ID aus dem Pfad", async () => {
+describe("input validation: PUT /api/users (userUpdateSchema)", () => {
+  it("PUT: an ID in the body is ignored, the ID from the path counts", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
     mockPrisma.user.update.mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
@@ -170,7 +170,7 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     );
   });
 
-  it("PUT mit ungueltigem E-Mail-Format wird abgelehnt (400)", async () => {
+  it("PUT with an invalid email format is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
@@ -181,7 +181,7 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("PUT mit zu kurzem Passwort wird abgelehnt (400)", async () => {
+  it("PUT with a too short password is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
@@ -192,7 +192,7 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("PUT mit ungueltiger Role wird abgelehnt (400)", async () => {
+  it("PUT with an invalid role is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
@@ -203,7 +203,7 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("PUT mit gueltigem partiellem Update funktioniert (200)", async () => {
+  it("PUT with a valid partial update works (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
@@ -228,7 +228,7 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
     );
   });
 
-  it("PUT mit active=false funktioniert (boolean-Validierung)", async () => {
+  it("PUT with active=false works (boolean validation)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
@@ -255,8 +255,8 @@ describe("Input-Validierung: PUT /api/users (userUpdateSchema)", () => {
   });
 });
 
-describe("Input-Validierung: PATCH /api/actions", () => {
-  it("Ungueltige Kategorie wird abgelehnt (400)", async () => {
+describe("input validation: PATCH /api/actions", () => {
+  it("invalid category is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
 
@@ -271,7 +271,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
     expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
-  it("Leeres ids-Array wird abgelehnt (400)", async () => {
+  it("empty ids array is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
 
@@ -283,11 +283,11 @@ describe("Input-Validierung: PATCH /api/actions", () => {
     const res = await PATCH(req);
 
     expect(res.status).toBe(400);
-    // Ohne diese Pruefung wuerde updateMany ohne id-Filter laufen
+    // Without this check updateMany would run without an id filter
     expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
-  it("Fehlende Kategorie wird abgelehnt (400)", async () => {
+  it("missing category is rejected (400)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
 
@@ -302,7 +302,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
     expect(mockPrisma.action.updateMany).not.toHaveBeenCalled();
   });
 
-  it("Gueltige Eingabe wird akzeptiert (200)", async () => {
+  it("valid input is accepted (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PATCH } = await import("@/app/api/actions/route");
     mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
@@ -320,7 +320,7 @@ describe("Input-Validierung: PATCH /api/actions", () => {
   });
 });
 
-describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
+describe("input validation: limits of the public signup", () => {
   function post(body: unknown, ip: string, headers: Record<string, string> = {}) {
     return new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
@@ -329,20 +329,20 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
     });
   }
 
-  it("101 Aktionen auf einmal → 400", async () => {
+  it("101 actions at once → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const ids = Array.from({ length: 101 }, (_, i) => `aktion-${i}`);
     const res = await POST(post(createSignupBody({ actionIds: ids }), "10.1.0.1"));
     expect(res.status).toBe(400);
   });
 
-  it("Vorname mit 101 Zeichen → 400", async () => {
+  it("first name with 101 characters → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const res = await POST(post(createSignupBody({ firstName: "a".repeat(101) }), "10.1.0.2"));
     expect(res.status).toBe(400);
   });
 
-  it("Anfrage über 32 KB → 413, ohne Datenbankzugriff", async () => {
+  it("request over 32 KB → 413, without database access", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const body = JSON.stringify(createSignupBody({ lastName: "x".repeat(40_000) }));
     const res = await POST(post(body, "10.1.0.3"));
@@ -350,19 +350,19 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
     expect(mockPrisma.action.findUnique).not.toHaveBeenCalled();
   });
 
-  it("Content-Length über dem Limit → 413 vor dem Lesen", async () => {
+  it("Content-Length over the limit → 413 before reading", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const res = await POST(post(createSignupBody(), "10.1.0.4", { "content-length": "999999" }));
     expect(res.status).toBe(413);
   });
 
-  it("Ungültiges JSON → 400", async () => {
+  it("invalid JSON → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const res = await POST(post("{kaputt", "10.1.0.5"));
     expect(res.status).toBe(400);
   });
 
-  it("doppelte Aktions-IDs → nur eine Anmeldung", async () => {
+  it("duplicate action IDs → only one signup", async () => {
     const { POST } = await import("@/app/api/signups/route");
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
@@ -388,15 +388,15 @@ describe("Eingabevalidierung: Grenzen der öffentlichen Anmeldung", () => {
   });
 });
 
-describe("Passwort-Regeln für verwaltete Accounts", () => {
-  it("weniger als 12 Zeichen, mehr als 72 Byte → abgelehnt; 12 Zeichen → ok", async () => {
+describe("password rules for managed accounts", () => {
+  it("fewer than 12 characters, more than 72 bytes → rejected; 12 characters → ok", async () => {
     const { userSchema, userUpdateSchema } = await import("@/lib/validators");
     const base = { name: "Test", email: "t@test.de", role: "EXPERT" as const };
 
     expect(userSchema.safeParse({ ...base, password: "a".repeat(11) }).success).toBe(false);
     expect(userSchema.safeParse({ ...base, password: "a".repeat(12) }).success).toBe(true);
     expect(userSchema.safeParse({ ...base, password: "a".repeat(73) }).success).toBe(false);
-    // 37 Umlaute = 74 Byte: bcrypt würde den Rest ignorieren
+    // 37 umlauts = 74 bytes: bcrypt would ignore the rest
     expect(userSchema.safeParse({ ...base, password: "ä".repeat(37) }).success).toBe(false);
 
     expect(userUpdateSchema.safeParse({ id: "u1", password: "kurz12345" }).success).toBe(false);

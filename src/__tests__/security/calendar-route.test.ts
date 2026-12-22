@@ -1,9 +1,9 @@
 /**
- * Kalendereinträge: öffentliche Routen und Anhang der Bestätigungs-E-Mail
+ * Calendar entries: public routes and the attachment of the confirmation email
  *
- * Die öffentliche .ics-Datei darf nicht mehr verraten als die Aktionsliste
- * (keine Kontaktdaten der Ansprechperson). Beide Routen sind wie die anderen
- * öffentlichen GET-Endpunkte begrenzt (SEC-05).
+ * The public .ics file must not reveal more than the action list (no contact
+ * details of the contact). Both routes are rate-limited like the other public
+ * GET endpoints (SEC-05).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Prisma } from "@prisma/client";
@@ -18,7 +18,7 @@ const mockPrisma = {
 
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-// after() läuft in Tests ohne Request-Kontext nicht: sofort ausführen
+// after() does not run in tests without a request context: run it immediately
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: (fn: () => unknown) => fn(),
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/actions/[id]/calendar", () => {
-  it("liefert eine .ics-Datei zum Herunterladen", async () => {
+  it("returns an .ics file for download", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
@@ -72,7 +72,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     expect(body).toContain("DTSTART:20991210T090000Z");
   });
 
-  it("fragt keine Kontaktdaten aus der Datenbank ab", async () => {
+  it("does not query contact details from the database", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
@@ -89,7 +89,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     }
   });
 
-  it("unbekannte Aktion: 404", async () => {
+  it("unknown action: 404", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(null);
 
@@ -97,7 +97,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     expect(res.status).toBe(404);
   });
 
-  it("begrenzt auf 30 Anfragen pro Minute und IP", async () => {
+  it("limits to 30 requests per minute and IP", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
@@ -111,7 +111,7 @@ describe("GET /api/actions/[id]/calendar", () => {
 });
 
 describe("GET /api/actions/[id]/calendar/google", () => {
-  it("leitet zu Google Kalender weiter", async () => {
+  it("redirects to Google Calendar", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
@@ -123,7 +123,7 @@ describe("GET /api/actions/[id]/calendar/google", () => {
     expect(target.searchParams.get("text")).toBe("Infostand am Markt");
   });
 
-  it("unbekannte Aktion: 404", async () => {
+  it("unknown action: 404", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
     mockPrisma.action.findUnique.mockResolvedValue(null);
 
@@ -131,7 +131,7 @@ describe("GET /api/actions/[id]/calendar/google", () => {
     expect(res.status).toBe(404);
   });
 
-  it("begrenzt auf 30 Anfragen pro Minute und IP", async () => {
+  it("limits to 30 requests per minute and IP", async () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
@@ -143,7 +143,7 @@ describe("GET /api/actions/[id]/calendar/google", () => {
   });
 });
 
-describe("Bestätigungs-E-Mail", () => {
+describe("Confirmation email", () => {
   function signup(actionIds: string[]) {
     return new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
@@ -159,7 +159,7 @@ describe("Bestätigungs-E-Mail", () => {
     });
   }
 
-  it("hängt je Aktion eine .ics-Datei an, mit Kontaktdaten der Ansprechperson", async () => {
+  it("attaches one .ics file per action, with the contact details of the contact", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
     mockPrisma.action.findUnique.mockImplementation(({ where }) =>
@@ -187,12 +187,12 @@ describe("Bestätigungs-E-Mail", () => {
     expect(attachments![0].contentType).toContain("text/calendar");
     expect(attachments![0].content).toContain("UID:a1@");
     expect(attachments![0].content.replace(/\r\n /g, "")).toContain("lara@test.de");
-    // Links in den Karten der E-Mail
+    // Links in the cards of the email
     expect(html).toContain("/api/actions/a1/calendar");
     expect(html).toContain("/api/actions/a2/calendar/google");
   });
 
-  it("Kalenderdatei kaputt: Anmeldung und E-Mail gehen trotzdem durch, ohne Anhang", async () => {
+  it("broken calendar file: signup and email still go through, without an attachment", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});

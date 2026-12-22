@@ -4,9 +4,9 @@ import { rule, type ValidationRule } from "@/lib/api-errors";
 import { DESCRIPTION_MAX } from "@/lib/description";
 import { todayInBerlin } from "@/lib/action-time";
 
-// E-Mail-Adressen werden immer getrimmt und kleingeschrieben gespeichert/verglichen,
-// damit z. B. "Max@Domain.de" und "max@domain.de" als dieselbe Adresse behandelt werden
-// (siehe: fehlende Anmeldungen in der "Meine Aktionen"-Übersichtsmail durch Groß-/Kleinschreibung).
+// Email addresses are always stored/compared trimmed and lowercased,
+// so that e.g. "Max@Domain.de" and "max@domain.de" are treated as the same address
+// (see: signups missing from the "Meine Aktionen" overview email because of letter case).
 const emailSchema = () =>
   z.string().trim().toLowerCase().max(254, rule("emailTooLong")).email(rule("invalidEmail"));
 
@@ -24,7 +24,7 @@ const passwordSchema = z
 // they end up line by line in the Signal text export experts paste into chats.
 const NO_CONTROL_CHARACTERS = /^[^\p{Cc}]*$/u;
 
-// Einzeiliger Freitext (Namen, Titel, Adressen) mit Laengengrenze
+// Single-line free text (names, titles, addresses) with a length limit
 const singleLine = (min: number, max: number, minRule: ValidationRule = "tooShort") =>
   z
     .string()
@@ -33,8 +33,8 @@ const singleLine = (min: number, max: number, minRule: ValidationRule = "tooShor
     .max(max, rule("tooLong"))
     .regex(NO_CONTROL_CHARACTERS, rule("lineBreaks"));
 
-// Optional multi-line text such as the description of an Aktion. Line breaks
-// (normalised to \n) and tabs are allowed, other control characters are not.
+// Optional multi-line text such as the description of an action. Line breaks
+// (normalized to \n) and tabs are allowed, other control characters are not.
 // An empty field is stored as null.
 const MULTI_LINE_WITHOUT_CONTROL_CHARACTERS = /^(?:[^\p{Cc}]|[\n\t])*$/u;
 const multiLineOptional = (max: number) =>
@@ -51,7 +51,7 @@ const multiLineOptional = (max: number) =>
     .optional()
     .nullable();
 
-// Team-IDs (cuids) in Formularen; bounded so a request cannot carry huge lists
+// Team IDs (cuids) in forms; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, rule("tooMany"));
 
 export const loginSchema = z.object({
@@ -79,12 +79,12 @@ export const userUpdateSchema = z.object({
 
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
 
-// Eigenen Namen aendern (alle eingeloggten Rollen)
+// Change your own name (all logged-in roles)
 export const accountSchema = z.object({
   name: singleLine(2, 100),
 });
 
-// Eigenes Passwort aendern (alle eingeloggten Rollen)
+// Change your own password (all logged-in roles)
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, rule("required")).max(200, rule("tooLong")),
@@ -100,10 +100,10 @@ export const teamSchema = z.object({
   districtId: z.string().optional().nullable(),
 });
 
-// Felder einer Aktion; die Datumsregel unterscheidet sich zwischen Anlegen und Bearbeiten
+// Fields of an action; the date rule differs between creating and editing
 const actionFields = z.object({
   title: singleLine(3, 200),
-  // Fehlt das Feld beim Bearbeiten, bleibt die Beschreibung unveraendert
+  // If the field is missing when editing, the description stays unchanged
   description: multiLineOptional(DESCRIPTION_MAX),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, rule("dateFormat")),
   startTime: z.string().regex(/^\d{2}:\d{2}$/, rule("timeFormat")),
@@ -111,7 +111,7 @@ const actionFields = z.object({
   address: singleLine(5, 300),
   latitude: z.number().optional().nullable(),
   longitude: z.number().optional().nullable(),
-  // null = alle Wahlkreise; muss bewusst gewählt werden, fehlt das Feld, ist es ein Fehler
+  // null = all districts; must be chosen deliberately, a missing field is an error
   districtId: z
     .string({ error: rule("required") })
     .min(1, rule("required"))
@@ -121,24 +121,24 @@ const actionFields = z.object({
   contactEmail: emailSchema(),
   contactPhone: singleLine(5, 50, rule("required")),
   maxParticipants: z.number().int(rule("notPositive")).positive(rule("notPositive")).optional().nullable(),
-  // Fehlt das Feld beim Bearbeiten, bleibt die Team-Zuordnung unveraendert
+  // If the field is missing when editing, the team assignment stays unchanged
   teamIds: teamIdsSchema.optional(),
 }).refine(
   (data) => data.startTime < data.endTime,
   { message: rule("endBeforeStart"), path: ["endTime"] }
 );
 
-// Aktionen fuer heute sind erlaubt: auch kurzfristige Aktionen sollen eingetragen werden koennen
+// Actions for today are allowed: short-notice actions should be possible to enter too
 export const actionSchema = actionFields.refine(
   (data) => data.date >= todayInBerlin(),
   { message: rule("dateInPast"), path: ["date"] }
 );
 
 /**
- * Beim Bearbeiten darf das bisherige Datum bleiben, auch wenn der Tag schon da
- * oder vorbei ist: am Aktionstag aendern sich Treffpunkt oder Ansprechperson am
- * ehesten, und nachtraegliche Korrekturen sollen moeglich sein. Nur ein neues
- * Datum darf nicht in der Vergangenheit liegen.
+ * When editing, the previous date may stay even if the day has come or
+ * passed: the meeting point or the contact are most likely to change on the
+ * day of the action, and later corrections should be possible. Only a new
+ * date must not be in the past.
  */
 export function actionUpdateSchema(previousDate: string) {
   return actionFields.refine(
@@ -197,15 +197,15 @@ export const excelRowSchema = z.object({
   startTime: z.string().regex(/^\d{2}:\d{2}$/, rule("timeFormat")),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, rule("timeFormat")),
   address: singleLine(1, 300, rule("missing")),
-  // Die Upload-Route ordnet Name oder Nummer aus der Datei vorher einem vorhandenen Eintrag zu
-  // null = "alle" in der Datei
+  // The upload route first matches the name or number from the file to an existing entry
+  // null = "alle" in the file
   district: z.number({ error: rule("unknownDistrict") }).int().positive().nullable(),
   category: z.enum(CATEGORY_VALUES, { error: rule("invalidCategory") }),
   contactName: singleLine(1, 100, rule("missing")),
   contactEmail: emailSchema(),
   contactPhone: singleLine(1, 50, rule("missing")),
   maxParticipants: z.number().int(rule("notPositive")).positive(rule("notPositive")).optional().nullable(),
-  // Team-Namen aus der optionalen Spalte "Teams"; leer = Auswahl beim Hochladen
+  // Team names from the optional "Teams" column; empty = selection when uploading
   teams: z.array(z.string().max(100, rule("tooLong"))).max(50, rule("tooMany")).optional(),
 }).refine(
   (data) => data.startTime < data.endTime,

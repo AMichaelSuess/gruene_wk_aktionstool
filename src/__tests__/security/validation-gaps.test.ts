@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: kleinere Validierungslücken
+ * Security tests: smaller validation gaps
  *
- * - Namen ohne Zeilenumbrüche, Signal-Export bleibt eine Zeile pro Anmeldung
- * - PUT /api/teams prüft den Body mit Zod
- * - ungültige Filterwerte in GET /api/actions führen nicht zu 500
+ * - names without line breaks, the Signal export stays one line per signup
+ * - PUT /api/teams checks the body with Zod
+ * - invalid filter values in GET /api/actions do not lead to 500
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, createJsonRequest } from "./helpers";
@@ -24,8 +24,8 @@ beforeEach(() => {
   vi.resetModules();
 });
 
-describe("Namen und Signal-Textexport", () => {
-  it("Vorname mit Zeilenumbruch wird abgelehnt", async () => {
+describe("names and Signal text export", () => {
+  it("first name with a line break is rejected", async () => {
     const { signupSchema } = await import("@/lib/validators");
     const result = signupSchema.safeParse({
       actionIds: ["a"],
@@ -38,7 +38,7 @@ describe("Namen und Signal-Textexport", () => {
     expect(result.success).toBe(false);
   });
 
-  it("Umlaute, Bindestriche und Akzente bleiben erlaubt", async () => {
+  it("umlauts, hyphens and accents stay allowed", async () => {
     const { signupSchema } = await import("@/lib/validators");
     const result = signupSchema.safeParse({
       actionIds: ["a"],
@@ -51,7 +51,7 @@ describe("Namen und Signal-Textexport", () => {
     expect(result.success).toBe(true);
   });
 
-  it("TXT-Export: Altdaten mit Zeilenumbruch ergeben trotzdem eine Zeile pro Anmeldung", async () => {
+  it("TXT export: old data with line breaks still gives one line per signup", async () => {
     const { createSignupsTxt } = await vi.importActual<typeof import("@/lib/excel")>("@/lib/excel");
     const action = {
       email: "x@test.de",
@@ -72,7 +72,7 @@ describe("Namen und Signal-Textexport", () => {
 });
 
 describe("PUT /api/teams", () => {
-  it("ungültiger Body (Name als Objekt) → 400, keine Änderung", async () => {
+  it("invalid body (name as an object) → 400, no change", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/teams/[id]/route");
     const res = await PUT(createJsonRequest("/api/teams/t1", { name: { set: "x" } }, "PUT"), { params: Promise.resolve({ id: "t1" }) });
@@ -80,7 +80,7 @@ describe("PUT /api/teams", () => {
     expect(mockPrisma.team.update).not.toHaveBeenCalled();
   });
 
-  it("gültiger Body → Update mit geprüften Werten", async () => {
+  it("valid body → update with the checked values", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.team.update.mockResolvedValue({ id: "t1", name: "Team Nord" });
     const { PUT } = await import("@/app/api/teams/[id]/route");
@@ -92,8 +92,8 @@ describe("PUT /api/teams", () => {
   });
 });
 
-describe("GET /api/actions: ungültige Filterwerte", () => {
-  it("wahlkreis=abc und datum=kaputt → 200, Filter werden ignoriert", async () => {
+describe("GET /api/actions: invalid filter values", () => {
+  it("district=abc and from=kaputt → 200, filters are ignored", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -108,7 +108,7 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     expect(date).not.toHaveProperty(field<Prisma.DateTimeFilter>("lte"));
   });
 
-  it("gültige Filter werden weiter angewendet", async () => {
+  it("valid filters are still applied", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -120,7 +120,7 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     expect(where).toMatchObject({ date: { lte: new Date("2099-01-31") } });
   });
 
-  it("geteilter Link: nur diese Aktionen, weiter nur aktive und künftige", async () => {
+  it("shared link: only these actions, still only active and upcoming ones", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -131,7 +131,7 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     expect((where?.date as Prisma.DateTimeFilter).gte).toBeInstanceOf(Date);
   });
 
-  it("geteilter Link: unpassende IDs fallen weg, höchstens 20", async () => {
+  it("shared link: invalid IDs are dropped, at most 20", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -143,7 +143,7 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
     expect(ids?.[0]).toBe("id0");
   });
 
-  it("geteilter Link ohne gültige ID filtert nicht", async () => {
+  it("shared link without a valid ID does not filter", async () => {
     await mockAuth(null);
     mockPrisma.action.findMany.mockResolvedValue([]);
     const { GET } = await import("@/app/api/actions/route");
@@ -153,8 +153,8 @@ describe("GET /api/actions: ungültige Filterwerte", () => {
   });
 });
 
-describe("Obergrenzen für ID-Listen", () => {
-  it("Sammel-Kategorie: höchstens 1000 Aktionen, IDs höchstens 40 Zeichen", async () => {
+describe("upper limits for ID lists", () => {
+  it("bulk category: at most 1000 actions, IDs at most 40 characters", async () => {
     const { bulkCategorySchema } = await import("@/lib/validators");
     const ids = (n: number) => Array.from({ length: n }, (_, i) => `aktion-${i}`);
     expect(bulkCategorySchema.safeParse({ ids: ids(1000), category: "FLYERING" }).success).toBe(true);
@@ -162,7 +162,7 @@ describe("Obergrenzen für ID-Listen", () => {
     expect(bulkCategorySchema.safeParse({ ids: ["x".repeat(41)], category: "FLYERING" }).success).toBe(false);
   });
 
-  it("Team-Listen bei Usern und Aktionen: höchstens 50 Einträge", async () => {
+  it("team lists of users and actions: at most 50 entries", async () => {
     const { userSchema, userUpdateSchema } = await import("@/lib/validators");
     const teamIds = (n: number) => Array.from({ length: n }, (_, i) => `team-${i}`);
     const user = { name: "Test", email: "t@example.org", password: "langes-passwort-123", role: "EXPERT" };

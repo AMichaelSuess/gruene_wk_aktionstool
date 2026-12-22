@@ -12,7 +12,7 @@ interface SelectionBarProps {
 
 export default function SelectionBar({ selectedIds, actionTitles }: SelectionBarProps) {
   const router = useRouter();
-  // Meldungen (z. B. "Link kopiert") erscheinen oberhalb der Leiste
+  // Messages (e.g. "Link kopiert") appear above the bar
   const barRef = useRef<HTMLDivElement>(null);
   useToastLift(barRef, selectedIds.length > 0);
 
@@ -47,7 +47,7 @@ export default function SelectionBar({ selectedIds, actionTitles }: SelectionBar
             </div>
           </div>
 
-          {/* Teilen und Anmelden: auf dem Handy untereinander, Anmelden oben */}
+          {/* Share and sign up: stacked on phones, sign up on top */}
           <div className="flex flex-col-reverse sm:flex-row gap-2 shrink-0">
             <ShareLinkButton
               actionIds={selectedIds}

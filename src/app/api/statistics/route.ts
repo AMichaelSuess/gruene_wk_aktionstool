@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { expertActionWhere } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
-// Admins sehen alles; Expert*innen nur ihre Teams und selbst angelegte Aktionen
+// Admins see everything; experts only their teams and actions they created
 export async function GET() {
   const session = await auth();
   if (!session) {
@@ -18,7 +18,7 @@ export async function GET() {
   const isAdmin = session.user.role === "ADMIN";
   const teamIds = session.user.teamIds ?? [];
   const actionWhere: Prisma.ActionWhereInput = isAdmin ? {} : expertActionWhere(session.user);
-  // Archivierte Aktionen kennen nur ihre Teams, nicht wer sie angelegt hat
+  // Archived actions only know their teams, not who created them
   const statisticWhere: Prisma.ActionStatisticWhereInput = isAdmin
     ? {}
     : { teams: { some: { teamId: { in: teamIds } } } };
@@ -80,7 +80,7 @@ export async function GET() {
       },
       orderBy: { name: "asc" },
     }),
-    // Eine archivierte Aktion zaehlt fuer jedes ihrer Teams
+    // An archived action counts for each of its teams
     prisma.actionStatisticTeam.findMany({
       where: isAdmin ? {} : { teamId: { in: teamIds } },
       select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
@@ -109,7 +109,7 @@ export async function GET() {
         dist.actions.reduce((sum, a) => sum + a._count.signups, 0) +
         (archivedMap.get(dist.id) ?? 0),
     }));
-  // Aktionen fuer alle Wahlkreise: eigene Zeile, nur wenn es dort Anmeldungen gibt
+  // Actions for all districts: own row, only if they have signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
     signupsByDistrict.push({ district: ALL_DISTRICTS_LABEL, number: null, count: allDistrictsCount });
@@ -118,7 +118,7 @@ export async function GET() {
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();
   for (const r of archivedByTeam) {
     const entry = archivedTeamMap.get(r.teamId) ?? { infoStands: 0, signups: 0 };
-    // Gibt es die Aktion noch, zaehlt sie schon als Stand ueber die Live-Daten
+    // If the action still exists, it already counts as an info stand via the live data
     if (r.statistic.actionId === null) entry.infoStands += 1;
     entry.signups += r.statistic.signupCount;
     archivedTeamMap.set(r.teamId, entry);

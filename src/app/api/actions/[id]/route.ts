@@ -99,7 +99,7 @@ export async function PUT(
     return apiError("actionNotFound", 404);
   }
 
-  // Experts: nur Aktionen eines ihrer Teams oder selbst angelegte
+  // Experts: only actions of one of their teams or ones they created
   if (!hasActionAccess(session.user, existing)) {
     audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id]" });
     return apiError("forbidden", 403);
@@ -107,13 +107,13 @@ export async function PUT(
 
   try {
     const body: unknown = await req.json();
-    // Gespeichert als Mitternacht UTC des Kalendertags
+    // Stored as midnight UTC of the calendar day
     const previousDate = existing.date.toISOString().slice(0, 10);
     const validated = actionUpdateSchema(previousDate).parse(body);
 
     let latitude = validated.latitude;
     let longitude = validated.longitude;
-    // Neue Adresse, oder noch kein Kartenpunkt (z. B. aus einem grossen Import)
+    // New address, or no map point yet (e.g. from a large import)
     const withoutCoordinates = existing.latitude == null || existing.longitude == null;
     if ((validated.address !== existing.address || withoutCoordinates) && (!latitude || !longitude)) {
       const geo = await geocodeAddress(validated.address);
@@ -142,7 +142,7 @@ export async function PUT(
       changes.push({ field: "Adresse", oldValue: existing.address, newValue: validated.address });
     }
 
-    // Team-Zuordnung ersetzen, falls mitgeschickt (leere Liste = kein Team)
+    // Replace the team assignment if sent (empty list = no team)
     const newTeamIds =
       validated.teamIds !== undefined ? normalizeTeamIds(validated.teamIds) : undefined;
     if (newTeamIds !== undefined) {
@@ -162,9 +162,9 @@ export async function PUT(
       where: { id },
       data: {
         title: validated.title,
-        // Wie die Kategorie bewusst nicht in `changes`: eine korrigierte
-        // Beschreibung soll keine Aenderungs-Mails an alle Angemeldeten
-        // ausloesen. Fehlt das Feld, bleibt sie unveraendert (undefined).
+        // Like the category, deliberately not in `changes`: a corrected
+        // description should not trigger change emails to everyone signed
+        // up. If the field is missing, it stays unchanged (undefined).
         description: validated.description,
         date: new Date(validated.date),
         startTime: validated.startTime,
@@ -173,9 +173,9 @@ export async function PUT(
         latitude,
         longitude,
         districtId: validated.districtId,
-        // Bewusst nicht in `changes`: eine Kategorie-Korrektur ist eine reine
-        // Verwaltungsangabe und darf weder Aenderungs-Mails ausloesen noch den
-        // Status auf CHANGED setzen.
+        // Deliberately not in `changes`: a category correction is purely
+        // administrative and must neither trigger change emails nor set the
+        // status to CHANGED.
         category: validated.category,
         contactName: validated.contactName,
         contactEmail: validated.contactEmail,
@@ -194,9 +194,9 @@ export async function PUT(
       include: { district: true },
     });
 
-    // Diese Adresse bekommt taeglich die Kontaktdaten aller Angemeldeten.
-    // Eine Aenderung ist damit ein Weg, auf dem Daten die App verlassen:
-    // protokollieren (nur die Aktion, nie die Adresse).
+    // This address receives the contact details of everyone signed up daily.
+    // A change is therefore a way for data to leave the app: log it (only
+    // the action, never the address).
     if (validated.contactEmail !== existing.contactEmail) {
       audit("CONTACT_CHANGED", session.user.id, { actionId: id });
     }
@@ -238,8 +238,8 @@ export async function PUT(
   }
 }
 
-// DELETE: Aktion endgueltig loeschen (nur Admins, keine E-Mails). Absagen mit
-// Benachrichtigung der Angemeldeten: POST /api/actions/[id]/cancel.
+// DELETE: delete the action permanently (admins only, no emails). Cancelling
+// with a notification to those signed up: POST /api/actions/[id]/cancel.
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }

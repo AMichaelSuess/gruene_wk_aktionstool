@@ -8,13 +8,13 @@ import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
 import { theme } from "@/lib/theme";
 
 /**
- * Header der öffentlichen Seiten. In Themes mit Kampagnen-Kopfbereich ersetzt
- * dieser auf der Startseite den Header.
+ * Header of the public pages. In themes with a campaign hero, the hero
+ * replaces the header on the home page.
  */
 export default function PublicHeader({ session }: { session: Session | null }) {
   const pathname = usePathname();
-  // Eingeloggte sehen nur den Wechsel in den internen Bereich, als Gegenstueck
-  // zu "Oeffentliche Seite ansehen" im internen Bereich
+  // Logged-in users only see the switch to the internal area, as the counterpart
+  // to "Oeffentliche Seite ansehen" in the internal area
   const link: HeaderLink | undefined = session
     ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
     : undefined;
@@ -24,7 +24,7 @@ export default function PublicHeader({ session }: { session: Session | null }) {
   }
 
   return (
-    // Gleiche feste Hoehe wie der Header im internen Bereich, damit beim Wechsel nichts springt
+    // Same fixed height as the header in the internal area, so nothing jumps when switching
     <header className="bg-chrome text-white focus-chrome sticky top-0 z-50 h-16 border-b-ui-thick border-line">
       <HeaderRow
         className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between gap-4"

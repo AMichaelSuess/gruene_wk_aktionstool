@@ -26,8 +26,8 @@ export default function Dialog({ open, onClose, title, children }: DialogProps) 
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      // m-auto zentriert den Dialog (Tailwinds Reset nimmt dem <dialog> sein margin: auto);
-      // die Breite laesst auf dem Handy 1rem Rand je Seite
+      // m-auto centers the dialog (Tailwind's reset takes the <dialog>'s margin: auto away);
+      // the width leaves a 1rem margin on each side on phones
       className="backdrop:bg-ink/60 bg-white rounded-card border-ui border-line shadow-ui-xl p-0 m-auto w-[calc(100%-2rem)] max-w-lg"
     >
       <div className="p-6">

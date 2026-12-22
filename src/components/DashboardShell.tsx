@@ -14,12 +14,12 @@ interface NavItem {
   href: string;
   label: string;
   icon: NavIconName;
-  // Weitere Pfade, bei denen der Eintrag als aktiv gilt (Unterseiten)
+  // Further paths for which the entry counts as active (subpages)
   activePrefix?: string;
 }
 
 interface NavSection {
-  // Ohne Titel, wenn der einzige Eintrag schon sagt, worum es geht
+  // Without a title when the only entry already says what it is about
   title?: string;
   items: NavItem[];
 }
@@ -28,7 +28,7 @@ const actions: NavItem = { href: "/manage/actions", label: "Aktionen", icon: "ac
 const statistics: NavItem = { href: "/manage/statistics", label: "Statistik", icon: "statistics" };
 const user: NavItem = { href: "/manage/users", label: "Benutzer*innen", icon: "users", activePrefix: "/manage/users/" };
 
-// Expert*innen: Statistik und Benutzer*innen zeigen nur die eigenen Teams
+// Experts: statistics and users show only their own teams
 const expertSections: NavSection[] = [{ items: [actions, statistics, user] }];
 
 const adminSections: NavSection[] = [
@@ -52,9 +52,9 @@ const itemClass =
 const idleItemClass = "text-ink border-transparent hover:border-line hover:shadow-ui-sm hover:bg-hover";
 
 /**
- * Gemeinsames Layout des internen Bereichs (Dashboard und Verwaltung).
- * Eine Seitenleiste fuer alle Rollen; der Abschnitt "Verwaltung" erscheint
- * nur fuer Admins. Name, Rolle, "Mein Konto" und Abmelden stehen unten.
+ * Shared layout of the internal area (dashboard and administration).
+ * One sidebar for all roles; the section "Verwaltung" appears only for
+ * admins. Name, role, "Mein Konto" and "Abmelden" are at the bottom.
  */
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -65,7 +65,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-canvas">
-      {/* Feste Hoehe h-16, damit die Seitenleiste darunter exakt andocken kann */}
+      {/* Fixed height h-16 so the sidebar below can dock exactly */}
       <header className="bg-chrome text-white focus-chrome sticky top-0 z-50 h-16 border-b-ui-thick border-line">
         <HeaderRow
           className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between gap-4"
@@ -97,7 +97,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="max-w-7xl mx-auto flex">
-        {/* Mobil: Seitenleiste liegt ueber dem Inhalt, Klick daneben schliesst sie */}
+        {/* Mobile: the sidebar lies over the content, a click beside it closes it */}
         {menuOpen && (
           <div
             className="md:hidden fixed inset-0 top-16 z-30 bg-ink/40"
@@ -165,8 +165,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        {/* Zu breiter Inhalt scrollt hier drin, statt die ganze Seite samt Kopfzeile
-            seitlich zu verschieben. Achtung: sticky gilt darin relativ zu main. */}
+        {/* Content that is too wide scrolls in here instead of shifting the whole page
+            including the header sideways. Note: sticky inside is relative to main. */}
         <main className="flex-1 min-w-0 overflow-x-auto p-4 md:p-8">{children}</main>
       </div>
       <Toaster />

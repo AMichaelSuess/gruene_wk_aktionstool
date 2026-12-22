@@ -79,7 +79,7 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            // Ohne sichtbare Nummern bestimmt sie nur die Reihenfolge in Filter und Listen
+            // Without visible numbers it only determines the order in filters and lists
             label={SHOW_DISTRICT_NUMBERS ? "Nummer" : "Position in der Reihenfolge"}
             type="number"
             value={form.number}

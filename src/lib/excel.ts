@@ -47,7 +47,7 @@ interface ExcelRow {
   startTime: string;
   endTime: string;
   address: string;
-  // Nummer oder Name, wird in der Upload-Route einem Wahlkreis zugeordnet
+  // Number or name, matched to a district in the upload route
   district: number | string;
   category: string;
   contactName: string;
@@ -57,7 +57,7 @@ interface ExcelRow {
   teams?: string[];
 }
 
-// Spalte "Teams": mehrere Team-Namen mit Komma oder Semikolon getrennt
+// Column "Teams": several team names separated by comma or semicolon
 export const TEAMS_COLUMN = "Teams";
 
 export function splitTeamNames(value: unknown): string[] {
@@ -74,7 +74,7 @@ const COLUMN_MAP: Record<string, keyof ExcelRow> = {
   "Startzeit": "startTime",
   "Endzeit": "endTime",
   "Adresse": "address",
-  // Bisheriger Spaltenname bleibt gültig, damit ältere Vorlagen importierbar sind
+  // The previous column name stays valid so older templates can be imported
   "Wahlkreis": "district",
   [DISTRICT_LABEL]: "district",
   "Kategorie": "category",
@@ -106,7 +106,7 @@ function formatTime(value: ExcelJS.CellValue): string {
 }
 
 export function convertDateToISO(date: string): string {
-  // TT.MM.JJJJ → YYYY-MM-DD
+  // DD.MM.YYYY → YYYY-MM-DD
   const match = date.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
   if (match) {
     return `${match[3]}-${match[2]}-${match[1]}`;
@@ -144,9 +144,9 @@ export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
         const text = String(value ?? "").trim();
         partial.district = typeof value === "number" ? value : /^\d+$/.test(text) ? Number(text) : text;
       } else if (key === "category") {
-        // Deutsche Labels ("Haustür", "Infostand") in Enum-Werte übersetzen.
-        // Bei unbekannten Werten den Rohwert durchreichen, damit Zod eine
-        // verständliche Fehlermeldung für die Vorschau erzeugt.
+        // Translate German labels ("Haustür", "Infostand") into enum values.
+        // Pass unknown values through as they are, so Zod produces an
+        // understandable error message for the preview.
         partial.category = parseCategory(value) ?? String(value ?? "").trim();
       } else if (key === "teams") {
         partial.teams = splitTeamNames(value);
@@ -161,13 +161,13 @@ export async function parseExcelFile(buffer: ArrayBuffer): Promise<ExcelRow[]> {
           "text" in value &&
           "hyperlink" in value
         ) {
-          // ExcelJS CellHyperlinkValue: Excel erstellt mailto-Links für E-Mail-Adressen
+          // ExcelJS CellHyperlinkValue: Excel creates mailto links for email addresses
           const hyperlink = String((value as { hyperlink: string }).hyperlink);
           strVal = hyperlink.startsWith("mailto:")
             ? hyperlink.slice("mailto:".length)
             : String((value as { text: string }).text);
         } else if (value !== null && typeof value === "object" && "richText" in value) {
-          // Teilweise formatierter Text (z. B. ein fettes Wort in der Beschreibung)
+          // Partly formatted text (e.g. a bold word in the description)
           strVal = (value as ExcelJS.CellRichTextValue).richText.map((r) => r.text).join("");
         } else {
           strVal = String(value ?? "");
@@ -328,7 +328,7 @@ export interface StatisticsExportData {
 export async function createStatisticsExcel(data: StatisticsExportData): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
 
-  // Sheet 1: Zusammenfassung
+  // Sheet 1: summary ("Zusammenfassung")
   const summary = workbook.addWorksheet("Zusammenfassung");
   summary.columns = [
     { header: "Kennzahl", key: "metric", width: 30 },
@@ -342,8 +342,8 @@ export async function createStatisticsExcel(data: StatisticsExportData): Promise
     { metric: "Abgesagte Veranstaltungen", value: data.cancelledActions },
   ]);
 
-  // Sheet 2: Anmeldungen nach Wahlkreis
-  // Excel erlaubt maximal 31 Zeichen pro Blattname
+  // Sheet 2: signups by district
+  // Excel allows at most 31 characters per sheet name
   const districtSheet = workbook.addWorksheet(`Anmeldungen nach ${DISTRICT_LABEL}`.slice(0, 31));
   districtSheet.columns = [
     ...(SHOW_DISTRICT_NUMBERS ? [{ header: "Nr.", key: "number", width: 6 }] : []),
@@ -354,7 +354,7 @@ export async function createStatisticsExcel(data: StatisticsExportData): Promise
     districtSheet.addRow({ number: dist.number, district: dist.district, signups: dist.count });
   }
 
-  // Sheet 3: Nach Team
+  // Sheet 3: by team
   const teamSheet = workbook.addWorksheet("Nach Team");
   teamSheet.columns = [
     { header: "Team", key: "team", width: 30 },
@@ -370,7 +370,7 @@ export async function createStatisticsExcel(data: StatisticsExportData): Promise
     });
   }
 
-  // Sheet 4: Nach Kalenderwoche
+  // Sheet 4: by calendar week
   const weekSheet = workbook.addWorksheet("Nach Kalenderwoche");
   weekSheet.columns = [
     { header: "KW", key: "week", width: 6 },

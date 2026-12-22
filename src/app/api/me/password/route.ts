@@ -7,10 +7,10 @@ import { createFailureCounter } from "@/lib/rate-limit";
 import { passwordChangeSchema } from "@/lib/validators";
 import { apiError, validationError } from "@/lib/api-response";
 
-// Begrenzt das Durchprobieren des aktuellen Passworts aus einer offenen Sitzung heraus
+// Limits guessing the current password from an open session
 const failures = createFailureCounter(5, 15 * 60 * 1000);
 
-// POST: eigenes Passwort aendern; erfordert das aktuelle Passwort
+// PUT: change own password; requires the current password
 export async function PUT(req: NextRequest) {
   const session = await auth();
   if (!session) {
@@ -48,8 +48,8 @@ export async function PUT(req: NextRequest) {
 
     failures.reset(userId);
     const hash = await bcrypt.hash(parsed.data.newPassword, 12);
-    // Neue Sitzungsversion: alle bestehenden Sitzungen enden, auch die aktuelle
-    // (die Konto-Seite meldet danach ab und schickt zum Login)
+    // New session version: all existing sessions end, including the current one
+    // (the account page then logs out and sends the user to the login)
     await prisma.user.update({
       where: { id: userId },
       data: { password: hash, sessionVersion: { increment: 1 } },

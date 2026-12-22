@@ -3,8 +3,8 @@
 import Button from "@/components/ui/Button";
 
 /**
- * Steht an der Stelle einer Liste, die nicht geladen werden konnte. Kein
- * Toast: die leere Liste darunter saehe sonst aus wie "keine Aktionen".
+ * Stands in place of a list that could not be loaded. Not a toast: the
+ * empty list below would otherwise look like "keine Aktionen".
  */
 export default function LoadError({ onRetry }: { onRetry: () => void }) {
   return (

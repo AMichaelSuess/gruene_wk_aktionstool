@@ -93,7 +93,7 @@ export default function TeamsPage() {
         title="Team löschen"
       >
         {deleteTarget && (deleteTarget._count.members > 0 || deleteTarget._count.actions > 0) ? (
-          // Die API lehnt das Loeschen dann ab; besser gleich erklaeren als einen Fehler zeigen
+          // The API then refuses the deletion; better to explain up front than to show an error
           <>
             <p className="mb-6 text-gray-700">
               &bdquo;{deleteTarget.name}&ldquo; kann noch nicht gelöscht werden, weil das Team noch{" "}

@@ -16,7 +16,7 @@ type ValidationResult = ImportPreview["results"][number];
 
 interface ExcelUploadProps {
   teams: { id: string; name: string }[];
-  // Teams fuer alle Zeilen ohne eigene Angabe in der Spalte "Teams"
+  // Teams for all rows without their own entry in the "Teams" column
   teamIds: string[];
   onTeamIdsChange: (teamIds: string[]) => void;
   ownTeamIds?: string[];
@@ -79,7 +79,7 @@ export default function ExcelUpload({
   }
 
   async function handleImport() {
-    // Zeilen ohne eigene "Teams"-Angabe brauchen bei Experts eine Auswahl
+    // For experts, rows without their own "Teams" entry need a selection
     const rowsWithoutTeams = results.some(
       (r) => r.valid && !(Array.isArray(r.row.teams) && r.row.teams.length > 0)
     );
@@ -109,14 +109,14 @@ export default function ExcelUpload({
     });
 
     if (res.ok) {
-      // Hinweis, wenn nicht alle Aktionen einen Kartenpunkt bekommen haben
+      // Notice when not all actions got a map point
       const data = await readJson<ImportDone>(res).catch(() => null);
       if (!data) toast.success("Der Import ist abgeschlossen.");
       else if (data.withoutCoordinates > 0) toast.warning(importedText(data));
       else toast.success(importedText(data));
       router.push("/manage/actions");
     } else {
-      // Begruendung vom Server anzeigen (z. B. unbekanntes Team), falls vorhanden
+      // Show the server's reason (e.g. unknown team), if any
       const data = await readJson<ErrorBody>(res).catch(() => null);
       toast.error("Der Import ist fehlgeschlagen.", { description: apiErrorText(data, "") || undefined });
     }

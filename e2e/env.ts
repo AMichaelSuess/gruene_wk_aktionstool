@@ -37,7 +37,7 @@ export const E2E_SMTP_PORT = 3325;
 
 function e2eDatabaseUrl(): string {
   if (process.env.E2E_DATABASE_URL) return process.env.E2E_DATABASE_URL;
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL fehlt in .env");
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is missing in .env");
   const url = new URL(process.env.DATABASE_URL);
   // Child processes of the E2E server already get the E2E URL as DATABASE_URL
   if (!url.pathname.endsWith("_e2e")) url.pathname = `${url.pathname.replace(/^\//, "")}_e2e`;
@@ -48,7 +48,7 @@ export const E2E_DATABASE_URL = e2eDatabaseUrl();
 
 // prepare-db.ts wipes this database: refuse anything that is not a test database
 if (!new URL(E2E_DATABASE_URL).pathname.endsWith("_e2e")) {
-  throw new Error(`E2E-Datenbank muss auf "_e2e" enden: ${new URL(E2E_DATABASE_URL).pathname}`);
+  throw new Error(`The E2E database name must end in "_e2e": ${new URL(E2E_DATABASE_URL).pathname}`);
 }
 
 export const e2eEnv: Record<string, string> = {

@@ -48,28 +48,28 @@ describe("escapeHtml", () => {
 });
 
 describe("email templates escape user input", () => {
-  it("anmeldebestaetigungEmail", () => {
+  it("signupConfirmationEmail", () => {
     expectNoInjection(signupConfirmationEmail(EVIL, "erika@example.org", [action], ["tok"]).html);
   });
 
-  it("aenderungsEmail", () => {
+  it("changeEmail", () => {
     const { html } = changeEmail(action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
     expectNoInjection(html);
   });
 
-  it("absageEmail", () => {
+  it("cancellationEmail", () => {
     expectNoInjection(cancellationEmail(action).html);
   });
 
-  it("meineAktionenEmail", () => {
+  it("mySignupsEmail", () => {
     expectNoInjection(mySignupsEmail([{ ...action, cancelToken: "tok" }]).html);
   });
 
-  it("erinnerungsEmail", () => {
+  it("reminderEmail", () => {
     expectNoInjection(reminderEmail(EVIL, [{ ...action, cancelToken: "tok" }]).html);
   });
 
-  it("tagesUebersichtEmail", () => {
+  it("dailySummaryEmail", () => {
     const { html } = dailySummaryEmail(
       EVIL,
       new Date("2026-11-13"),

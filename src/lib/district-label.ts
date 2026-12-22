@@ -1,16 +1,16 @@
 /**
- * Bezeichnung für die Gebietseinheit, nach der Aktionen gefiltert werden.
- * Default: "Wahlkreis" (Berlin-Mitte). Für andere Wahlen z. B. "Stadtbezirk".
+ * Label for the area unit that actions are filtered by.
+ * Default: "Wahlkreis" (Berlin-Mitte). For other elections e.g. "Stadtbezirk".
  *
- * NEXT_PUBLIC_WAHLKREIS_LABEL         – Einzahl, z. B. "Stadtbezirk"
- * NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL  – Mehrzahl (Default: Einzahl + "e")
- * NEXT_PUBLIC_WAHLKREIS_LABEL_SHORT   – Kurzform für enge Stellen
- *                                       (Default: "WK" bzw. die Einzahl, wenn eine eigene gesetzt ist)
- * NEXT_PUBLIC_WAHLKREIS_NUMMERN       – "false", wenn die Gebiete keine Nummern tragen
- *                                       (z. B. Leipziger Stadtbezirke). Die Oberfläche zeigt dann
- *                                       nur Namen; die Nummer bestimmt intern nur die Reihenfolge.
+ * NEXT_PUBLIC_DISTRICT_LABEL          – singular, e.g. "Stadtbezirk"
+ * NEXT_PUBLIC_DISTRICT_LABEL_PLURAL   – plural (default: singular + "e")
+ * NEXT_PUBLIC_DISTRICT_LABEL_SHORT    – short form for tight spots
+ *                                       (default: "WK", or the singular when a custom one is set)
+ * NEXT_PUBLIC_DISTRICT_NUMBERS        – "false" when the areas have no numbers
+ *                                       (e.g. the city districts of Leipzig). The UI then shows
+ *                                       only names; internally the number only sets the order.
  *
- * Eine Aktion ohne Wahlkreis gilt für alle Gebiete ("Alle Stadtbezirke").
+ * An action without a district applies to all areas ("Alle Stadtbezirke").
  */
 
 export const DEFAULT_DISTRICT_LABEL = "Wahlkreis";
@@ -41,7 +41,7 @@ export function parseDistrictLabels(
   };
 }
 
-// NEXT_PUBLIC_*-Variablen müssen wörtlich referenziert werden, damit Next.js sie einbettet
+// NEXT_PUBLIC_* variables must be referenced literally so that Next.js inlines them
 const labels = parseDistrictLabels(
   process.env.NEXT_PUBLIC_DISTRICT_LABEL || process.env.NEXT_PUBLIC_WAHLKREIS_LABEL,
   process.env.NEXT_PUBLIC_DISTRICT_LABEL_PLURAL || process.env.NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL,
@@ -51,7 +51,7 @@ const labels = parseDistrictLabels(
 export const DISTRICT_LABEL = labels.singular;
 export const DISTRICT_LABEL_PLURAL = labels.plural;
 export const DISTRICT_LABEL_SHORT = labels.short;
-/** Anzeige für Aktionen ohne Wahlkreis, z. B. "Alle Stadtbezirke" */
+/** Shown for actions without a district, e.g. "Alle Stadtbezirke" */
 export const ALL_DISTRICTS_LABEL = allDistrictsLabel(labels);
 export const SHOW_DISTRICT_NUMBERS = parseShowNumbers(process.env.NEXT_PUBLIC_DISTRICT_NUMBERS || process.env.NEXT_PUBLIC_WAHLKREIS_NUMMERN);
 
@@ -59,10 +59,10 @@ export function parseShowNumbers(value: string | undefined): boolean {
   return !["false", "0", "nein", "no", "off"].includes(value?.trim().toLowerCase() ?? "");
 }
 
-/** Wert der Option "Alle Stadtbezirke" in Auswahlfeldern; die API bekommt dafür null */
+/** Value of the option "Alle Stadtbezirke" in selects; the API gets null for it */
 export const ALL_DISTRICTS_VALUE = "all";
 
-/** Optionen für das Auswahlfeld einer Aktion: alle Wahlkreise einzeln, dann "Alle Stadtbezirke" */
+/** Options for the select of an action: every district on its own, then "Alle Stadtbezirke" */
 export function districtOptions(districts: (DistrictDisplay & { id: string })[]) {
   return [
     ...districts.map((dist) => ({ value: dist.id, label: formatDistrict(dist) })),
@@ -70,7 +70,7 @@ export function districtOptions(districts: (DistrictDisplay & { id: string })[])
   ];
 }
 
-/** Auswahlfeld → API: "all" wird null, "" (nichts gewählt) bleibt "" und scheitert an der Validierung */
+/** Select → API: "all" becomes null, "" (nothing selected) stays "" and fails validation */
 export function districtIdForApi(value: string): string | null {
   return value === ALL_DISTRICTS_VALUE ? null : value;
 }
@@ -84,13 +84,13 @@ interface DistrictDisplay {
   name: string;
 }
 
-/** "3: Ost" bzw. nur "Ost", wenn die Gebiete keine Nummern tragen; ohne Wahlkreis "Alle Stadtbezirke" */
+/** "3: Ost", or just "Ost" when the areas have no numbers; without a district "Alle Stadtbezirke" */
 export function formatDistrict(dist: DistrictDisplay | null, withNumber = SHOW_DISTRICT_NUMBERS): string {
   if (!dist) return ALL_DISTRICTS_LABEL;
   return withNumber ? `${dist.number}: ${dist.name}` : dist.name;
 }
 
-/** "WK 3: Charité, …" bzw. "Stadtbezirk Ost"; ohne Wahlkreis "Alle Stadtbezirke" */
+/** "WK 3: Charité, …" or "Stadtbezirk Ost"; without a district "Alle Stadtbezirke" */
 export function formatDistrictWithLabel(
   dist: DistrictDisplay | null,
   label = DISTRICT_LABEL_SHORT,
@@ -109,8 +109,8 @@ function regexEscape(text: string): string {
 }
 
 /**
- * Steht in einer Excel-Zelle "alle" bzw. "Alle Stadtbezirke"? Dann gilt die
- * Aktion für alle Wahlkreise.
+ * Does an Excel cell say "alle" or "Alle Stadtbezirke"? Then the action
+ * applies to all districts.
  */
 export function isAllDistricts(value: number | string | null | undefined): boolean {
   if (typeof value !== "string") return false;
@@ -123,9 +123,9 @@ export function isAllDistricts(value: number | string | null | undefined): boole
 }
 
 /**
- * Findet den Wahlkreis zu einer Excel-Zelle. Erlaubt sind die Nummer ("3"),
- * der Name ("Ost", Groß-/Kleinschreibung egal) und die Schreibweisen der
- * Oberfläche und Exporte ("Stadtbezirk Ost", "WK 3", "3: Charité, …").
+ * Finds the district for an Excel cell. Allowed are the number ("3"), the
+ * name ("Ost", case-insensitive) and the spellings of the UI and the
+ * exports ("Stadtbezirk Ost", "WK 3", "3: Charité, …").
  */
 export function findDistrict<T extends DistrictDisplay>(
   value: number | string | null | undefined,

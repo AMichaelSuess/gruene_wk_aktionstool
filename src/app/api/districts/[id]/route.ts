@@ -31,7 +31,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (error instanceof ZodError) {
       return validationError(error);
     }
-    // Prisma unique constraint violation (doppelte Nummer)
+    // Prisma unique constraint violation (duplicate number)
     if (
       error instanceof Error &&
       "code" in error &&

@@ -41,7 +41,7 @@ export default function NewActionPage() {
     contactPhone: "",
     maxParticipants: "",
   });
-  // null = noch nichts ausgewählt (dann gilt die Vorauswahl unten)
+  // null = nothing selected yet (then the preselection below applies)
   const [chosenTeamIds, setTeamIds] = useState<string[] | null>(null);
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export default function NewActionPage() {
       .then((data) => setTeams(data));
   }, []);
 
-  // Experts mit genau einem Team: eigenes Team ist vorausgewählt
+  // Experts with exactly one team: their own team is preselected
   const teamIds =
     chosenTeamIds ?? (!isAdmin && ownTeamIds?.length === 1 ? [ownTeamIds[0]] : []);
 

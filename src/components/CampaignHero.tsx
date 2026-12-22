@@ -3,15 +3,15 @@ import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
 import { districtConfig } from "@/lib/district-config";
 import type { HeroConfig } from "@/lib/theme";
 
-// Raster reicht weit genug nach links für sehr breite Bildschirme
+// Grid reaches far enough to the left for very wide screens
 const VIEW_LEFT = -4000;
 
 /**
- * Kampagnen-Kopfbereich der Startseite (Leipziger OBM-Kampagne): Emerald mit
- * Pfeilen in der helleren Emerald-Abstufung, Wortmarke und Menü obenauf,
- * rechts randabfallend das Foto mit gelbgrünen Pfeilen. Laut Kampagnen-Manual
- * ist Gelbgrün nur für Pfeile auf Fotos vorgesehen. Das Pfeil-Raster aus der
- * Theme-Konfiguration setzt die Pfeile im Foto nahtlos fort.
+ * Campaign header of the home page (Leipzig OBM campaign): emerald with
+ * arrows in the lighter emerald shade, wordmark and menu on top, the photo
+ * with yellow-green arrows bleeding off the right edge. According to the
+ * campaign manual, yellow-green is only meant for arrows on photos. The arrow
+ * grid from the theme configuration continues the arrows in the photo seamlessly.
  */
 export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: HeaderLink }) {
   const { heroTitle, heroText } = districtConfig;
@@ -23,7 +23,7 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
     (_, i) => arrowTipX + arrowPeriod * (i - arrowsLeftOfPhoto),
   );
 
-  // Breite des Fotos am rechten Rand: Kopfhoehe (h-64 = 16rem) im Seitenverhaeltnis des Fotos
+  // Width of the photo on the right edge: header height (h-64 = 16rem) at the photo's aspect ratio
   const photoWidth = photo ? `${((16 * width) / height).toFixed(3)}rem` : "0rem";
 
   return (
@@ -31,7 +31,7 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
       className="relative overflow-hidden bg-primary text-white focus-chrome"
       style={{ "--hero-photo-w": photoWidth } as CSSProperties}
     >
-      {/* Die Höhe des Kopfbereichs bestimmt den Maßstab; das Foto sitzt am rechten Rand */}
+      {/* The height of the header sets the scale; the photo sits on the right edge */}
       <svg
         aria-hidden="true"
         className="absolute inset-0 h-full w-full"
@@ -63,10 +63,10 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
       </svg>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:h-64 flex flex-col">
-        {/* Auf grossen Bildschirmen endet die Zeile 2rem vor dem Foto, das Menue steht also am
-            rechten Rand der gruenen Flaeche. Das Foto haengt am Fensterrand, der Container ist
-            zentriert: abgezogen wird nur der Teil des Fotos, der in den Container hineinragt.
-            Feste Hoehe h-16 wie die anderen Header, damit die Wortmarke beim Seitenwechsel nicht springt. */}
+        {/* On large screens the row ends 2rem before the photo, so the menu sits at the
+            right edge of the green area. The photo hangs on the window edge, the container is
+            centered: only the part of the photo that reaches into the container is subtracted.
+            Fixed height h-16 like the other headers, so the wordmark doesn't jump on page change. */}
         <HeaderRow
           className="h-16 shrink-0 flex items-center justify-between gap-8 lg:mr-[max(0px,calc(var(--hero-photo-w)_+_1rem_-_max(0px,(100vw_-_80rem)_/_2)))]"
           brandHref="/"

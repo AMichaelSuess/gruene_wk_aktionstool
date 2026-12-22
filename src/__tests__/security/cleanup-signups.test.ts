@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: 72-h-Löschung der Anmeldedaten (DSGVO)
+ * Security tests: 72-hour deletion of signup data (GDPR)
  *
- * - Anmeldungen werden 72 h nach Aktionsende gelöscht, eine Statistik bleibt.
- * - Auch Anmeldungen, die nach der ersten Bereinigung noch dazukamen, werden
- *   gelöscht; die vorhandene Statistik wird dann hochgezählt statt doppelt angelegt.
+ * - Signups are deleted 72 hours after the action ends, a statistic remains.
+ * - Signups added after the first cleanup are deleted too; the existing
+ *   statistic is then incremented instead of being created twice.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
@@ -58,15 +58,15 @@ beforeEach(() => {
   tx.signup.count.mockResolvedValue(1);
 });
 
-describe("cleanup-anmeldungen", () => {
-  it("bezieht auch bereits bereinigte Aktionen ein (kein Filter statistik: null)", async () => {
+describe("cleanup-signups", () => {
+  it("includes actions that were already cleaned up (no filter statistic: null)", async () => {
     mockPrisma.action.findMany.mockResolvedValue([]);
     await runCleanup();
     const { where } = mockPrisma.action.findMany.mock.calls[0][0];
     expect(where).not.toHaveProperty(field<Prisma.ActionWhereInput>("statistic"));
   });
 
-  it("erste Bereinigung: Statistik anlegen, Anmeldungen und Versandprotokolle der Aktion löschen", async () => {
+  it("first cleanup: create the statistic, delete the signups and email logs of the action", async () => {
     mockPrisma.action.findMany.mockResolvedValue([action()]);
     tx.signup.count.mockResolvedValue(3);
 
@@ -80,7 +80,7 @@ describe("cleanup-anmeldungen", () => {
     expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
   });
 
-  it("nachträgliche Anmeldung: vorhandene Statistik hochzählen und Anmeldung löschen", async () => {
+  it("late signup: increment the existing statistic and delete the signup", async () => {
     mockPrisma.action.findMany.mockResolvedValue([action({ statistic: { id: "stat-1" } })]);
 
     await runCleanup();
@@ -93,7 +93,7 @@ describe("cleanup-anmeldungen", () => {
     expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
   });
 
-  it("Aktion, die erst vor kurzem endete, wird noch nicht bereinigt", async () => {
+  it("an action that ended only recently is not cleaned up yet", async () => {
     mockPrisma.action.findMany.mockResolvedValue([action({ date: new Date(), endTime: "23:59" })]);
     await runCleanup();
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();

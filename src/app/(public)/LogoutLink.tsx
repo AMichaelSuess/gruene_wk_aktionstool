@@ -2,7 +2,7 @@
 
 import { signOut } from "next-auth/react";
 
-// Abmelden im Footer der oeffentlichen Seiten, an der Stelle des Login-Links
+// Logout in the footer of the public pages, in place of the login link
 export default function LogoutLink() {
   return (
     <button

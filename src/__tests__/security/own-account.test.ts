@@ -1,10 +1,10 @@
 /**
- * Sicherheitstests: eigenes Konto (Mein Konto)
+ * Security tests: own account ("Mein Konto")
  *
- * Passwort aendern (PUT /api/me/password): nur mit Sitzung und korrektem
- * aktuellem Passwort; das neue Passwort muss die Passwortregeln erfuellen;
- * Fehlversuche werden pro Nutzer begrenzt.
- * Name aendern (PATCH /api/me): nur der eigene Name, sonst nichts.
+ * Change password (PUT /api/me/password): only with a session and the correct
+ * current password; the new password must meet the password rules;
+ * failed attempts are limited per user.
+ * Change name (PATCH /api/me): only the own name, nothing else.
  */
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
@@ -39,15 +39,15 @@ async function post(body: unknown) {
   return PUT(createJsonRequest("/api/me/password", body, "PUT"));
 }
 
-describe("Passwort ändern", () => {
-  it("lehnt Anfragen ohne Sitzung ab", async () => {
+describe("change password", () => {
+  it("rejects requests without a session", async () => {
     await mockAuth(null);
     const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(401);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("ändert das Passwort bei korrektem aktuellem Passwort", async () => {
+  it("changes the password when the current password is correct", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(200);
@@ -57,28 +57,28 @@ describe("Passwort ändern", () => {
     expect(await bcrypt.compare(NEW, args.data.password as string)).toBe(true);
   });
 
-  it("beendet mit dem Passwortwechsel alle bestehenden Sitzungen (neue sessionVersion)", async () => {
+  it("ends all existing sessions with the password change (new sessionVersion)", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
   });
 
-  it("lehnt ein falsches aktuelles Passwort ab", async () => {
+  it("rejects a wrong current password", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("lehnt zu kurze neue Passwörter ab", async () => {
+  it("rejects new passwords that are too short", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await post({ currentPassword: CURRENT, newPassword: "kurz" });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("sperrt nach 5 falschen aktuellen Passwörtern", async () => {
+  it("locks after 5 wrong current passwords", async () => {
     await mockAuth(EXPERT_TEAM_B);
     for (let i = 0; i < 5; i++) {
       await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
@@ -89,15 +89,15 @@ describe("Passwort ändern", () => {
   });
 });
 
-describe("Eigenes Konto (PATCH /api/me)", () => {
-  it("401 ohne Sitzung", async () => {
+describe("own account (PATCH /api/me)", () => {
+  it("401 without a session", async () => {
     await mockAuth(null);
     const { PATCH } = await import("@/app/api/me/route");
     const res = await PATCH(createJsonRequest("/api/me", { name: "Neu" }, "PATCH"));
     expect(res.status).toBe(401);
   });
 
-  it("aendert nur den eigenen Namen, weitere Felder werden ignoriert", async () => {
+  it("changes only the own name, other fields are ignored", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.user.update.mockResolvedValue({});
     const { PATCH } = await import("@/app/api/me/route");
@@ -111,7 +111,7 @@ describe("Eigenes Konto (PATCH /api/me)", () => {
     });
   });
 
-  it("lehnt Namen mit Zeilenumbruch ab", async () => {
+  it("rejects names with a line break", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { PATCH } = await import("@/app/api/me/route");
     const res = await PATCH(createJsonRequest("/api/me", { name: "Max\nMuster" }, "PATCH"));

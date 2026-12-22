@@ -16,8 +16,8 @@ const isEmailRateLimited = createRateLimiter(2, 15 * 60 * 1000);
 
 const MAX_BODY_BYTES = 1024;
 
-// Trim + Kleinschreibung: E-Mail-Vergleich muss unabhängig von Groß-/Kleinschreibung
-// funktionieren, da Anmeldungen z. B. auch "Max@Domain.de" gespeichert haben können.
+// Trim + lowercase: the email comparison must ignore case, since signups
+// may also have stored e.g. "Max@Domain.de".
 const bodySchema = z.object({ email: z.string().trim().toLowerCase().max(254).email() });
 
 // POST, not GET: the address stays out of URLs, browser history and proxy logs
@@ -48,8 +48,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const signups = await prisma.signup.findMany({
-      // Zusätzliche Absicherung als case-insensitive Vergleich (mode: "insensitive"),
-      // falls in der DB noch nicht normalisierte Alt-Datensätze liegen.
+      // Additional safeguard as a case-insensitive comparison (mode: "insensitive"),
+      // in case the DB still holds old records that are not normalized.
       where: { email: { equals: email, mode: "insensitive" } },
       include: { action: true },
       orderBy: { action: { date: "asc" } },

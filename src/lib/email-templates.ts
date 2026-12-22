@@ -21,8 +21,8 @@ interface ActionInfo {
 const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
 
 /**
- * Maskiert Werte für HTML. Namen, Titel und Adressen stammen aus Formularen –
- * ohne Maskierung könnte z. B. ein Vorname Links oder Markup in Mails einschleusen.
+ * Escapes values for HTML. Names, titles and addresses come from forms –
+ * without escaping, e.g. a first name could inject links or markup into emails.
  */
 export function escapeHtml(value: string): string {
   return value
@@ -35,8 +35,8 @@ export function escapeHtml(value: string): string {
 const e = escapeHtml;
 
 /**
- * Telefonnummer als antippbarer Link. Die Nummern sind Freitext ("030/123 456",
- * "+49 (0)170 …"), für tel: zählen nur Ziffern und ein führendes "+".
+ * Phone number as a tappable link. The numbers are free text ("030/123 456",
+ * "+49 (0)170 …"); for tel: only digits and a leading "+" count.
  */
 export function phoneLink(phone: string): string {
   const dialable = phone
@@ -54,9 +54,9 @@ function cancelUrl(token: string): string {
   return `${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
 }
 
-// Farben und Formen kommen aus dem aktiven Theme (src/lib/theme.ts)
+// Colors and shapes come from the active theme (src/lib/theme.ts)
 const t = theme.email;
-/** Laufweite nur bei Versalien – ohne Uppercase sieht Sperrung falsch aus */
+/** Letter spacing only with capitals – without uppercase, spacing looks wrong */
 const ls = (em: string) => (t.textTransform === "uppercase" ? em : "0");
 const ctaStyle = `display:inline-block;background-color:${t.primary};color:${t.primaryText};font-weight:700;text-transform:${t.textTransform};letter-spacing:${ls("0.08em")};font-size:14px;padding:12px 24px;text-decoration:none;border:${t.cardBorder};border-radius:${t.buttonRadius};box-shadow:${t.buttonShadow};margin-top:8px;`;
 
@@ -151,7 +151,7 @@ function formatActionCard(action: ActionInfo, cancelLink?: string): string {
   return `<div class="aktion-card">
     <div class="aktion-card-title">${e(action.title)}</div>
     ${action.description
-      // Umbruch auch mitten im Wort: eingefügte Links sind sonst breiter als die Karte
+      // Break even mid-word: pasted links would otherwise be wider than the card
       ? `<p style="overflow-wrap:anywhere;word-break:break-word;">${e(action.description).replace(/\n/g, "<br>")}</p>`
       : ""}
     <p>📅 ${dateStr}</p>

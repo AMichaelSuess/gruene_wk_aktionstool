@@ -1,9 +1,9 @@
 /**
- * Sicherheitstests: Schreibende API-Anfragen nur von der eigenen Seite.
+ * Security tests: writing API requests only from our own site.
  *
- * SameSite=Lax schuetzt nicht gegen andere Subdomains derselben Domain. Eine
- * fremde Seite koennte sonst mit dem Cookie einer eingeloggten Admin-Person
- * z. B. per text/plain-POST ein Admin-Konto anlegen.
+ * SameSite=Lax does not protect against other subdomains of the same domain.
+ * A foreign site could otherwise use the cookie of a logged-in admin to
+ * e.g. create an admin account with a text/plain POST.
  */
 import { describe, it, expect } from "vitest";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
@@ -11,51 +11,51 @@ import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
 const APP = "https://aktionen.gruene-mitte.de";
 
 describe("isCrossOriginWrite", () => {
-  it("blockt POST von einer anderen Subdomain", () => {
+  it("blocks POST from another subdomain", () => {
     expect(isCrossOriginWrite("POST", "https://www.gruene-mitte.de", APP)).toBe(true);
   });
 
-  it("blockt PUT, PATCH und DELETE von fremder Herkunft", () => {
+  it("blocks PUT, PATCH and DELETE from a foreign origin", () => {
     for (const m of ["PUT", "PATCH", "DELETE"]) {
       expect(isCrossOriginWrite(m, "https://evil.example", APP)).toBe(true);
     }
   });
 
-  it("blockt Origin 'null' (z. B. aus einer Sandbox oder data:-URL)", () => {
+  it("blocks origin 'null' (e.g. from a sandbox or data: URL)", () => {
     expect(isCrossOriginWrite("POST", "null", APP)).toBe(true);
   });
 
-  it("blockt dieselbe Domain mit anderem Schema oder Port", () => {
+  it("blocks the same domain with another scheme or port", () => {
     expect(isCrossOriginWrite("POST", "http://aktionen.gruene-mitte.de", APP)).toBe(true);
     expect(isCrossOriginWrite("POST", "https://aktionen.gruene-mitte.de:8443", APP)).toBe(true);
   });
 
-  it("laesst Anfragen der eigenen Seite durch", () => {
+  it("lets requests from our own site through", () => {
     expect(isCrossOriginWrite("POST", APP, APP)).toBe(false);
   });
 
-  it("laesst Anfragen ohne Origin durch (curl, Cron)", () => {
+  it("lets requests without an origin through (curl, cron)", () => {
     expect(isCrossOriginWrite("POST", null, APP)).toBe(false);
   });
 
-  it("laesst lesende Anfragen durch", () => {
+  it("lets reading requests through", () => {
     expect(isCrossOriginWrite("GET", "https://evil.example", APP)).toBe(false);
     expect(isCrossOriginWrite("HEAD", "https://evil.example", APP)).toBe(false);
   });
 });
 
 describe("appOrigin", () => {
-  it("nimmt den Origin aus NEXTAUTH_URL, ohne Pfad", () => {
+  it("takes the origin from NEXTAUTH_URL, without the path", () => {
     expect(appOrigin("http://localhost:3000", "https://aktionen.gruene-mitte.de/")).toBe(APP);
   });
 
-  it("faellt ohne NEXTAUTH_URL auf den Origin der Anfrage zurueck", () => {
+  it("falls back to the origin of the request without NEXTAUTH_URL", () => {
     expect(appOrigin("http://localhost:3200", "")).toBe("http://localhost:3200");
   });
 });
 
 describe("proxy.ts", () => {
-  it("prueft alle API-Routen", async () => {
+  it("checks all API routes", async () => {
     const { readFileSync } = await import("fs");
     const source = readFileSync("src/proxy.ts", "utf8");
     expect(source).toMatch(/"\/api\/:path\*"/);

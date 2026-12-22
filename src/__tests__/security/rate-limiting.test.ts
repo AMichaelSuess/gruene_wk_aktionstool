@@ -1,8 +1,8 @@
 /**
- * Sicherheitstests: Rate-Limiting
+ * Security tests: rate limiting
  *
- * Prüft, dass die öffentliche Anmeldungs-API vor Brute-Force-
- * und Spam-Angriffen geschützt ist.
+ * Checks that the public signup API is protected against brute-force
+ * and spam attacks.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -25,7 +25,7 @@ vi.mock("@/lib/email-templates", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Rate-Limit-Map zurücksetzen, indem Modul neu geladen wird
+  // Reset the rate limit map by reloading the module
   vi.resetModules();
 });
 
@@ -47,11 +47,11 @@ function createSignupRequest(ip: string) {
   });
 }
 
-describe("Rate-Limiting für öffentliche Anmeldungen", () => {
-  it("Erlaubt 10 Anfragen pro IP, blockiert die 11.", async () => {
+describe("rate limiting for public signups", () => {
+  it("allows 10 requests per IP, blocks the 11th", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
-    // Mock: Aktion existiert und ist aktiv
+    // Mock: action exists and is active
     mockPrisma.action.findUnique.mockResolvedValue({
       id: "aktion-1",
       status: "ACTIVE",
@@ -62,14 +62,14 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
 
     const testIp = "192.168.1.100";
 
-    // 10 Anfragen sollten durchgehen
+    // 10 requests should go through
     for (let i = 0; i < 10; i++) {
       const req = createSignupRequest(testIp);
       const res = await POST(req);
       expect(res.status).not.toBe(429);
     }
 
-    // 11. Anfrage muss blockiert werden
+    // the 11th request must be blocked
     const req = createSignupRequest(testIp);
     const res = await POST(req);
     expect(res.status).toBe(429);
@@ -78,7 +78,7 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
     expect(body.code).toBe("rateLimited");
   });
 
-  it("Unterschiedliche IPs werden unabhängig limitiert", async () => {
+  it("different IPs are limited independently", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
@@ -89,21 +89,21 @@ describe("Rate-Limiting für öffentliche Anmeldungen", () => {
     });
     mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
 
-    // 10 Anfragen von IP A
+    // 10 requests from IP A
     for (let i = 0; i < 10; i++) {
       const req = createSignupRequest("10.0.0.1");
       await POST(req);
     }
 
-    // IP B sollte trotzdem funktionieren
+    // IP B should still work
     const req = createSignupRequest("10.0.0.2");
     const res = await POST(req);
     expect(res.status).not.toBe(429);
   });
 });
 
-describe("Honeypot-Schutz gegen Spam-Bots", () => {
-  it("Anfrage mit ausgefülltem Honeypot-Feld wird still akzeptiert aber nicht verarbeitet", async () => {
+describe("honeypot protection against spam bots", () => {
+  it("request with a filled-in honeypot field is silently accepted but not processed", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
@@ -119,14 +119,14 @@ describe("Honeypot-Schutz gegen Spam-Bots", () => {
         email: "bot@spam.de",
         phone: "00000000",
         privacy: true,
-        honeypot: "Ich bin ein Bot",  // Honeypot ausgefüllt!
+        honeypot: "Ich bin ein Bot",  // honeypot filled in!
       }),
     });
 
     const res = await POST(req);
-    expect(res.status).toBe(200); // Akzeptiert, aber...
+    expect(res.status).toBe(200); // accepted, but...
 
-    // ...es wurde NICHTS in die Datenbank geschrieben
+    // ...NOTHING was written to the database
     expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

@@ -9,9 +9,9 @@ import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError, validationError } from "@/lib/api-response";
 
-// Expert*innen sehen aktive Mitglieder ihrer eigenen Teams (bei jeder Person nur
-// die gemeinsamen Teams) und alle aktiven Admins als Ansprechpersonen.
-// Bearbeiten bleibt Admins vorbehalten.
+// Experts see active members of their own teams (for each person only the
+// shared teams) and all active admins as contacts.
+// Editing stays reserved for admins.
 async function teamMembers(teamIds: string[]) {
   const members = await prisma.user.findMany({
     where: {
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     }
 
     const hashedPassword = await bcrypt.hash(validated.password, 12);
-    // Admins haben ueber ihre Rolle Zugriff auf alle Teams, Mitgliedschaften waeren bedeutungslos
+    // Admins have access to all teams through their role, memberships would be meaningless
     const teamIds = validated.role === "ADMIN" ? [] : (validated.teamIds ?? []);
 
     const user = await prisma.user.create({

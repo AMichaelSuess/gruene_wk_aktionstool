@@ -24,13 +24,13 @@ function unsubscribeLinkFromEmail(cancelToken: string): string {
     [cancelToken]
   );
   const href = html.match(/href="([^"]*token=[^"]*)"/)?.[1];
-  if (!href) throw new Error("Kein Abmelde-Link in der Bestätigungsmail");
+  if (!href) throw new Error("No unsubscribe link in the confirmation email");
   const url = new URL(href.replaceAll("&amp;", "&"));
   return url.pathname + url.search;
 }
 
-test.describe("Öffentliche Seiten", () => {
-  test("Startseite, Datenschutz, Impressum und Login laden", async ({ page }) => {
+test.describe("Public pages", () => {
+  test("home page, privacy policy, imprint and login load", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Aktionen", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title })).toBeVisible();
@@ -45,14 +45,14 @@ test.describe("Öffentliche Seiten", () => {
     await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
   });
 
-  test("Interner Bereich leitet ohne Login zum Login", async ({ page }) => {
+  test("internal area redirects to login without a session", async ({ page }) => {
     for (const path of ["/manage", "/manage/actions", "/manage/teams", "/manage/account"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
   });
 
-  test("Login mit falschem Passwort zeigt einen Fehler", async ({ page }) => {
+  test("login with a wrong password shows an error", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("E-Mail").fill("admin@gruene-mitte.de");
     await page.getByLabel("Passwort").fill("falsches-passwort");
@@ -62,8 +62,8 @@ test.describe("Öffentliche Seiten", () => {
   });
 });
 
-test.describe("Anmeldung zu einer Aktion", () => {
-  test("Aktion auswählen, Formular ausfüllen, Anmeldung gespeichert", async ({ page }) => {
+test.describe("Signing up for an action", () => {
+  test("select an action, fill in the form, signup saved", async ({ page }) => {
     const { id, title: title, description: description } = ACTIONS.publicAction;
     await page.goto("/");
     await expect(page.getByText(description.split("\n")[0])).toBeVisible();
@@ -103,7 +103,7 @@ test.describe("Anmeldung zu einer Aktion", () => {
     await expect(google).toHaveAttribute("target", "_blank");
   });
 
-  test("Volle Aktion: die Erfolgsseite sagt, wofür die Anmeldung nicht geklappt hat", async ({ page }) => {
+  test("full action: the success page says which signup did not work", async ({ page }) => {
     const { publicAction, fullAction } = ACTIONS;
     await page.goto(`/signup?actions=${publicAction.id},${fullAction.id}`);
 
@@ -124,7 +124,7 @@ test.describe("Anmeldung zu einer Aktion", () => {
     expect(await db.signup.count({ where: { actionId: fullAction.id } })).toBe(1);
   });
 
-  test("Einbettung zeigt das Formular der Aktion", async ({ page }) => {
+  test("embed shows the form of the action", async ({ page }) => {
     const { id, title: title, description: description } = ACTIONS.publicAction;
     await page.goto(`/embed/actions/${id}`);
     await expect(page.getByText(title)).toBeVisible();
@@ -133,8 +133,8 @@ test.describe("Anmeldung zu einer Aktion", () => {
   });
 });
 
-test.describe("Geteilte Aktionen", () => {
-  test("Link teilen: der Link zeigt nur die Aktion und wählt sie vor", async ({ page, context }) => {
+test.describe("Shared actions", () => {
+  test('"Link teilen": the link shows only the action and preselects it', async ({ page, context }) => {
     const { id, title: title } = ACTIONS.publicAction;
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/");
@@ -144,7 +144,7 @@ test.describe("Geteilte Aktionen", () => {
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link.endsWith(`/?actions=${id}`)).toBe(true);
 
-    // Die empfangende Person öffnet den Link in einem neuen Fenster
+    // The recipient opens the link in a new window
     const inbox = await context.newPage();
     await inbox.goto(link);
     await expect(inbox.getByRole("button", { name: "Mit dir geteilt" })).toHaveAttribute("aria-pressed", "true");
@@ -152,14 +152,14 @@ test.describe("Geteilte Aktionen", () => {
     await expect(inbox.getByRole("heading", { name: ACTIONS.unsubscribeAction.title })).toBeHidden();
     await expect(inbox.getByText("1 Aktion ausgewählt")).toBeVisible();
 
-    // Zurücksetzen zeigt wieder alle Aktionen, die Auswahl bleibt
+    // Resetting shows all actions again, the selection stays
     await inbox.getByRole("button", { name: "Filter zurücksetzen" }).click();
     await expect(inbox.getByRole("heading", { name: ACTIONS.unsubscribeAction.title })).toBeVisible();
     await expect(inbox.getByRole("button", { name: "Mit dir geteilt" })).toBeHidden();
     await expect(inbox.getByText("1 Aktion ausgewählt")).toBeVisible();
   });
 
-  test("Link auf eine Aktion, die nicht mehr stattfindet, zeigt einen Hinweis", async ({ page }) => {
+  test("link to an action that no longer takes place shows a notice", async ({ page }) => {
     await page.goto("/?actions=gibt-es-nicht");
     await expect(page.getByText("Die mit dir geteilte Aktion findet nicht mehr statt.")).toBeVisible();
     await page.getByRole("button", { name: "Alle Aktionen anzeigen" }).click();
@@ -167,10 +167,10 @@ test.describe("Geteilte Aktionen", () => {
   });
 });
 
-test.describe("Aktionen lassen sich nicht laden", () => {
+test.describe("Actions cannot be loaded", () => {
   test.use({ allowedErrors: [/status of 429/] });
 
-  /** Die Aktionsliste antwortet mit 429 (zu viele Anfragen), bis `fehler` false ist. */
+  /** The action list answers with 429 (too many requests) until `errors` is false. */
   async function listFails(page: import("@playwright/test").Page) {
     const state = { errors: true };
     await page.route(/\/api\/actions\?/, (route) =>
@@ -181,7 +181,7 @@ test.describe("Aktionen lassen sich nicht laden", () => {
     return state;
   }
 
-  test("Startseite zeigt einen Hinweis statt \"keine Aktionen\", Nochmal versuchen lädt", async ({ page }) => {
+  test('home page shows a notice instead of "keine Aktionen", "Nochmal versuchen" reloads', async ({ page }) => {
     const state = await listFails(page);
     await page.goto("/");
     await expect(page.getByText("Die Aktionen konnten nicht geladen werden.")).toBeVisible();
@@ -192,7 +192,7 @@ test.describe("Aktionen lassen sich nicht laden", () => {
     await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title })).toBeVisible();
   });
 
-  test("Anmeldeseite zeigt einen Hinweis statt des Formulars, Nochmal versuchen lädt", async ({ page }) => {
+  test('signup page shows a notice instead of the form, "Nochmal versuchen" reloads', async ({ page }) => {
     const { id, title: title } = ACTIONS.publicAction;
     const state = await listFails(page);
     await page.goto(`/signup?actions=${id}`);
@@ -206,8 +206,8 @@ test.describe("Aktionen lassen sich nicht laden", () => {
   });
 });
 
-test.describe("Anmeldeseite mit Aktionen, die nicht mehr stattfinden", () => {
-  test("eine entfallene Aktion wird entfernt und erwähnt, keine rohe ID", async ({ page }) => {
+test.describe("Signup page with actions that no longer take place", () => {
+  test("an action that no longer takes place is removed and mentioned, no raw ID", async ({ page }) => {
     const { id, title: title } = ACTIONS.publicAction;
     await page.goto(`/signup?actions=${id},gibt-es-nicht`);
     await expect(page.getByText("Du hast 1 Aktion ausgewählt:")).toBeVisible();
@@ -219,7 +219,7 @@ test.describe("Anmeldeseite mit Aktionen, die nicht mehr stattfinden", () => {
     await expect(page.getByLabel("Vorname")).toBeVisible();
   });
 
-  test("findet keine ausgewählte Aktion mehr statt, gibt es kein Formular", async ({ page }) => {
+  test("if none of the selected actions takes place anymore, there is no form", async ({ page }) => {
     await page.goto("/signup?actions=gibt-es-nicht");
     await expect(page.getByText("Die ausgewählte Aktion findet nicht mehr statt.")).toBeVisible();
     await expect(page.getByLabel("Vorname")).toHaveCount(0);
@@ -228,8 +228,8 @@ test.describe("Anmeldeseite mit Aktionen, die nicht mehr stattfinden", () => {
   });
 });
 
-test.describe("Abmeldung und Übersicht", () => {
-  test("Link aus der E-Mail führt zur Bestätigung, Abmelden löscht die Anmeldung", async ({ page }) => {
+test.describe("Unsubscribe and overview", () => {
+  test("link from the email leads to the confirmation, unsubscribing deletes the signup", async ({ page }) => {
     const { title: title, signup: signup } = ACTIONS.unsubscribeAction;
     await page.goto(unsubscribeLinkFromEmail(signup.cancelToken));
 
@@ -245,18 +245,18 @@ test.describe("Abmeldung und Übersicht", () => {
     // The page asks the API about the token, which answers 404
     test.use({ allowedErrors: [/status of 404/] });
 
-    test("Unbekannter Abmelde-Link zeigt einen Hinweis", async ({ page }) => {
+    test("unknown unsubscribe link shows a notice", async ({ page }) => {
       await page.goto(unsubscribeLinkFromEmail("f".repeat(64)));
       await expect(page.getByText("Abmeldung nicht möglich")).toBeVisible();
     });
   });
 
-  test("Abmelde-Link ohne Token zeigt einen Hinweis", async ({ page }) => {
+  test("unsubscribe link without a token shows a notice", async ({ page }) => {
     await page.goto("/unsubscribe");
     await expect(page.getByText("Abmeldung nicht möglich")).toBeVisible();
   });
 
-  test("Übersicht der eigenen Anmeldungen anfordern", async ({ page }) => {
+  test("request an overview of your own signups", async ({ page }) => {
     await page.goto("/my-signups?email=uebersicht%40e2e.test");
     await expect(page.getByText("Übersicht anfordern")).toBeVisible();
     await page.getByRole("button", { name: "E-Mail senden" }).click();

@@ -1,7 +1,7 @@
 /**
- * Laedt eine Liste aus einer API-Route. Wirft bei einer Fehlerantwort
- * (z. B. 429 bei zu vielen Anfragen) statt deren Fehlerobjekt als Liste
- * zurueckzugeben, an dem die Seite sonst beim Rendern abstuerzt.
+ * Loads a list from an API route. Throws on an error response (e.g. 429
+ * for too many requests) instead of returning its error object as a list,
+ * which would otherwise crash the page while rendering.
  */
 export async function loadList<T>(url: string): Promise<T[]> {
   const res = await fetch(url);

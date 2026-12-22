@@ -1,13 +1,13 @@
 /**
- * Sicherheitstests: cancelToken-Generierung und Selbstabmeldung
+ * Security tests: cancelToken generation and self-service unsubscribe
  *
- * Prüft, dass:
- * - cancelToken korrekt generiert wird (64-char hex)
- * - cancelToken nicht in der API-Response erscheint
- * - der Abmelde-Link (GET) nichts löscht, sondern zur Bestätigungsseite führt
- * - erst die Bestätigung (POST) die Anmeldung löscht
- * - Abmeldung einen EmailLog-Eintrag mit typ ABMELDUNG erstellt
- * - Ungültige/fehlende Token zu einem Fehler führen
+ * Checks that:
+ * - cancelToken is generated correctly (64-char hex)
+ * - cancelToken does not appear in the API response
+ * - the unsubscribe link (GET) deletes nothing but leads to the confirmation page
+ * - only the confirmation (POST) deletes the signup
+ * - unsubscribing creates an EmailLog entry of type UNSUBSCRIBE
+ * - invalid/missing tokens lead to an error
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
@@ -71,8 +71,8 @@ function createSignupRequest() {
   });
 }
 
-describe("cancelToken-Generierung (POST /api/signups)", () => {
-  it("Erstellt Anmeldung mit 64-char Hex cancelToken", async () => {
+describe("cancelToken generation (POST /api/signups)", () => {
+  it("creates a signup with a 64-char hex cancelToken", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
@@ -86,7 +86,7 @@ describe("cancelToken-Generierung (POST /api/signups)", () => {
     expect(callArgs.data.cancelToken).toMatch(/^[a-f0-9]{64}$/);
   });
 
-  it("cancelToken erscheint nicht im Response-Body", async () => {
+  it("cancelToken does not appear in the response body", async () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
@@ -103,7 +103,7 @@ describe("cancelToken-Generierung (POST /api/signups)", () => {
   });
 });
 
-// ─── Selbstabmeldung ────────────────────────────────────────────────────────
+// ─── Self-service unsubscribe ───────────────────────────────────────────────
 
 function createUnsubscribePost(body: unknown, path = "/api/signups/unsubscribe") {
   return new NextRequest(`http://localhost:3000${path}`, {
@@ -113,11 +113,11 @@ function createUnsubscribePost(body: unknown, path = "/api/signups/unsubscribe")
   });
 }
 
-describe("Selbstabmeldung: Link aus der E-Mail ändert nichts", () => {
-  // Mail-Scanner (z. B. Outlook Safe Links) öffnen jeden Link einer E-Mail.
-  // Der Link führt deshalb auf die Bestätigungsseite; erst ihr Knopf meldet ab.
-  it("Link in der Bestätigungsmail zeigt auf die Seite, nicht auf die API", async () => {
-    // Die Datei mockt die Templates fuer die Handler-Tests; hier zaehlt das echte
+describe("self-service unsubscribe: the link from the email changes nothing", () => {
+  // Mail scanners (e.g. Outlook Safe Links) open every link in an email.
+  // The link therefore leads to the confirmation page; only its button unsubscribes.
+  it("the link in the confirmation email points to the page, not to the API", async () => {
+    // The file mocks the templates for the handler tests; here the real one counts
     const { signupConfirmationEmail } =
       await vi.importActual<typeof import("@/lib/email-templates")>("@/lib/email-templates");
     const { html } = signupConfirmationEmail(
@@ -142,13 +142,13 @@ describe("Selbstabmeldung: Link aus der E-Mail ändert nichts", () => {
     expect(html).not.toContain("/api/signups/unsubscribe");
   });
 
-  it("Die Abmelde-API nimmt keine GET-Anfragen an", async () => {
+  it("the unsubscribe API does not accept GET requests", async () => {
     const route = await import("@/app/api/signups/unsubscribe/route");
     expect(route).not.toHaveProperty("GET");
   });
 });
 
-describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
+describe("self-service unsubscribe: confirmation by button (POST)", () => {
   const MOCK_SIGNUP = {
     id: "anm-1",
     actionId: "aktion-1",
@@ -157,7 +157,7 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
     email: "max@test.de",
   } satisfies MockRow<"signup">;
 
-  it("Gültiger Token: löscht Anmeldung und legt EmailLog ABMELDUNG an", async () => {
+  it("valid token: deletes the signup and creates EmailLog UNSUBSCRIBE", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
 
     mockPrisma.signup.findUnique.mockResolvedValue(MOCK_SIGNUP);
@@ -174,7 +174,7 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
     expect(logArgs.data.actionId).toBe("aktion-1");
   });
 
-  it("Ungültiger Token → 404, nichts gelöscht", async () => {
+  it("invalid token → 404, nothing deleted", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
 
     mockPrisma.signup.findUnique.mockResolvedValue(null);
@@ -185,15 +185,15 @@ describe("Selbstabmeldung: Bestätigung per Knopf (POST)", () => {
     expect(mockPrisma.signup.delete).not.toHaveBeenCalled();
   });
 
-  it("Fehlender Token → 400", async () => {
+  it("missing token → 400", async () => {
     const { POST } = await import("@/app/api/signups/unsubscribe/route");
     const res = await POST(createUnsubscribePost({}));
     expect(res.status).toBe(400);
   });
 });
 
-describe("Selbstabmeldung: Aktions-Info für die Bestätigungsseite", () => {
-  it("liefert nur Titel, Datum und Startzeit – keine persönlichen Daten", async () => {
+describe("self-service unsubscribe: action info for the confirmation page", () => {
+  it("returns only title, date and start time – no personal data", async () => {
     const { POST } = await import("@/app/api/signups/lookup/route");
 
     mockPrisma.signup.findUnique.mockResolvedValue({
@@ -209,7 +209,7 @@ describe("Selbstabmeldung: Aktions-Info für die Bestätigungsseite", () => {
     expect(mockPrisma.signup.delete).not.toHaveBeenCalled();
   });
 
-  it("Ungültiger Token → 404", async () => {
+  it("invalid token → 404", async () => {
     const { POST } = await import("@/app/api/signups/lookup/route");
     mockPrisma.signup.findUnique.mockResolvedValue(null);
 

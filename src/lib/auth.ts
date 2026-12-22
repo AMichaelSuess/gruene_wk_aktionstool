@@ -3,8 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import { prisma } from "./db";
 import { authorizeCredentials } from "./credentials";
 
-// Hoechstdauer einer Sitzung ab dem Login. Auth.js verlaengert das Cookie bei
-// jeder Nutzung, ohne diese Grenze liefe eine Sitzung unbegrenzt.
+// Maximum duration of a session from login. Auth.js extends the cookie on
+// every use; without this limit a session would run forever.
 export const MAX_SESSION_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -35,16 +35,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.lastChecked = Date.now();
       }
 
-      // Feste Obergrenze, unabhaengig davon, wie oft die Sitzung genutzt wird
+      // Fixed upper limit, regardless of how often the session is used
       if (Date.now() - ((token.loginAt as number | undefined) ?? 0) > MAX_SESSION_AGE_MS) {
         return null;
       }
 
-      // Alle 5 Minuten User-Status, Rolle und Teams aus DB prüfen (SEC-04),
-      // damit Herabstufungen, Team-Entzug und Passwortwechsel auch laufende
-      // Sessions erreichen
-      // trigger "update": die Person hat ihr Konto geaendert (z. B. den Namen), sofort neu laden
-      const CHECK_INTERVAL = 5 * 60 * 1000; // 5 Minuten
+      // Check user status, role and teams in the DB every 5 minutes (SEC-04),
+      // so that demotions, team removals and password changes also reach
+      // running sessions
+      // trigger "update": the person changed their account (e.g. the name), reload right away
+      const CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
       if (trigger === "update" || Date.now() - ((token.lastChecked as number | undefined) ?? 0) > CHECK_INTERVAL) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.sub! },
@@ -56,8 +56,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             teams: { select: { teamId: true } },
           },
         });
-        // Session invalidiert: deaktivierter oder geloeschter Nutzer, oder das
-        // Passwort wurde seit dem Login geaendert
+        // Session invalidated: deactivated or deleted user, or the
+        // password was changed since login
         if (!dbUser || !dbUser.active || dbUser.sessionVersion !== token.sessionVersion) {
           return null;
         }
