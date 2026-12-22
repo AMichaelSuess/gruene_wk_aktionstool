@@ -9,14 +9,15 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test",
+    "check": "npm run typecheck && npm run lint && npm test && npm run db:check-migrations",
     "test:watch": "vitest",
     "test:scripts": "node --test \".github/scripts/*.test.mjs\"",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "postinstall": "prisma generate",
     "db:normalize-emails": "npx tsx prisma/normalize-anmeldung-emails.ts",
-    "db:bootstrap": "npx tsx --env-file=.env prisma/bootstrap.ts"
+    "db:bootstrap": "npx tsx --env-file=.env prisma/bootstrap.ts",
+    "db:check-migrations": "npx tsx --env-file=.env prisma/check-migrations.ts"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
