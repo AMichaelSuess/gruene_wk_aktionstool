@@ -9,11 +9,11 @@ import SignupForm, {
   ALREADY_SIGNED_UP_NOTICE,
   errorText,
   type SignupOutcome,
-} from "@/components/AnmeldeFormular";
-import AddToCalendar from "@/components/KalenderEintragen";
-import LoadError from "@/components/LadeFehler";
+} from "@/components/SignupForm";
+import AddToCalendar from "@/components/AddToCalendar";
+import LoadError from "@/components/LoadError";
 import Button from "@/components/ui/Button";
-import { loadList } from "@/lib/lade-liste";
+import { loadList } from "@/lib/load-list";
 import type { PublicActionListItem } from "@/lib/api";
 
 type Action = PublicActionListItem;

@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { initials } from "@/lib/initialen";
+import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
 import { actionSchema, bulkCategorySchema } from "@/lib/validators";
-import { isCategoryValue } from "@/lib/kategorien";
+import { isCategoryValue } from "@/lib/categories";
 import { geocodeAddress } from "@/lib/geocoding";
-import { hasStarted } from "@/lib/aktion-zeit";
+import { hasStarted } from "@/lib/action-time";
 import { parseActionIds } from "@/lib/filter-params";
 import { logServerError } from "@/lib/audit";
 import {
@@ -17,7 +17,7 @@ import {
   flattenTeams,
   normalizeTeamIds,
   teamsExist,
-} from "@/lib/aktion-teams";
+} from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError, validationError } from "@/lib/api-response";
 

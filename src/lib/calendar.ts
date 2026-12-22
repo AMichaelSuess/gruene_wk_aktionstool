@@ -73,7 +73,7 @@ export function berlinToUtc(tag: string, time: string): Date {
   return new Date(local - berlinOffset(approximate));
 }
 
-/** Kalendertag der Aktion, wie in hatBegonnen() (src/lib/aktion-zeit.ts). */
+/** Kalendertag der Aktion, wie in hatBegonnen() (src/lib/action-time.ts). */
 function calendarDay(date: Date | string): string {
   return new Date(date).toLocaleDateString("sv-SE", { timeZone: ZONE }); // YYYY-MM-DD
 }

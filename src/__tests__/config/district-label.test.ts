@@ -11,7 +11,7 @@ import {
   formatDistrictWithLabel,
   parseShowNumbers,
   parseDistrictLabels,
-} from "@/lib/wahlkreis-label";
+} from "@/lib/district-label";
 
 describe("parseWahlkreisLabels", () => {
   it("verwendet ohne Konfiguration 'Wahlkreis' / 'Wahlkreise' / 'WK'", () => {

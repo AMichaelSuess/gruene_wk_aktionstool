@@ -19,7 +19,7 @@ import {
   parseDistrictLabels,
   districtIdForApi,
   districtOptions,
-} from "@/lib/wahlkreis-label";
+} from "@/lib/district-label";
 import { actionSchema, excelRowSchema } from "@/lib/validators";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";

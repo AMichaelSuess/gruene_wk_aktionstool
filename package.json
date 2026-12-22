@@ -15,7 +15,7 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "postinstall": "prisma generate",
-    "db:normalize-emails": "npx tsx prisma/normalize-anmeldung-emails.ts",
+    "db:normalize-emails": "npx tsx prisma/normalize-signup-emails.ts",
     "db:bootstrap": "npx tsx --env-file=.env prisma/bootstrap.ts",
     "naming:baseline": "UPDATE_GERMAN_BASELINE=1 vitest run src/__tests__/naming",
     "db:check-migrations": "npx tsx --env-file=.env prisma/check-migrations.ts"

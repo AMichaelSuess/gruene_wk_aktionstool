@@ -19,7 +19,7 @@ vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
-// vi.hoisted, weil @/lib/aktion-teams oben statisch importiert wird und dabei
+// vi.hoisted, weil @/lib/action-teams oben statisch importiert wird und dabei
 // den gemockten Prisma-Client schon braucht
 const mockPrisma = await vi.hoisted(async () => {
   const { mockModel } = await import("../prisma-mock");

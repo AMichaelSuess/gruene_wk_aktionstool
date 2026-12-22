@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { initials } from "@/lib/initialen";
+import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
 import { actionUpdateSchema } from "@/lib/validators";
@@ -20,7 +20,7 @@ import {
   removesForeignTeam,
   normalizeTeamIds,
   teamsExist,
-} from "@/lib/aktion-teams";
+} from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError, validationError } from "@/lib/api-response";
 

@@ -330,7 +330,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Used by: API layer exclusively
 - Purpose: Reusable UI components
 - Location: `src/components/`
-- Contains: Domain components (`AktionCard`, `AktionMap`, `AnmeldeFormular`, `ExcelUpload`, `FilterBar`, `SelectionBar`) and primitives in `src/components/ui/`
+- Contains: Domain components (`ActionCard`, `ActionMap`, `SignupForm`, `ExcelUpload`, `FilterBar`, `SelectionBar`) and primitives in `src/components/ui/`
 - Depends on: Nothing from `src/lib/` directly — all data comes via props or internal fetch
 - Used by: Page components in all three UI layers
 ## Data Flow
@@ -341,7 +341,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## Key Abstractions
 - Purpose: Restrict EXPERTs to only their team's data
 - Implementation: `session.user.teamIds` (array of team IDs) embedded in JWT at login (`src/lib/auth.ts`)
-- Enforcement: list/export queries use `expertActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/aktion-teams.ts` (access = member of any assigned team, or creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
+- Enforcement: list/export queries use `expertActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/action-teams.ts` (access = member of any assigned team, or creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
 - Examples: `src/app/api/actions/route.ts`, `src/app/api/actions/[id]/route.ts`, `src/app/api/signups/export/route.ts`
 - Purpose: Single source of truth for all input shapes
 - Location: `src/lib/validators.ts`

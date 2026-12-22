@@ -3,8 +3,8 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import Badge from "@/components/ui/Badge";
-import { categoryLabel } from "@/lib/kategorien";
-import { formatDistrictWithLabel } from "@/lib/wahlkreis-label";
+import { categoryLabel } from "@/lib/categories";
+import { formatDistrictWithLabel } from "@/lib/district-label";
 import type { ActionStatus } from "@prisma/client";
 
 interface ActionCardProps {

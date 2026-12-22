@@ -1,6 +1,6 @@
 "use client";
 
-import { todayInBerlin } from "@/lib/aktion-zeit";
+import { todayInBerlin } from "@/lib/action-time";
 
 /**
  * Hinweis im Aktionsformular, wenn das Datum heute ist: Erinnerungen und die

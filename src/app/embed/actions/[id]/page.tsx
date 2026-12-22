@@ -6,8 +6,8 @@ import SignupForm, {
   ALREADY_SIGNED_UP_NOTICE,
   errorText,
   type SignupOutcome,
-} from "@/components/AnmeldeFormular";
-import AddToCalendar from "@/components/KalenderEintragen";
+} from "@/components/SignupForm";
+import AddToCalendar from "@/components/AddToCalendar";
 import { readJson, type ActionDetail, type PublicActionDetail } from "@/lib/api";
 
 export default function EmbedActionPage() {

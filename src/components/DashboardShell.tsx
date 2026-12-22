@@ -6,7 +6,7 @@ import HeaderRow from "@/components/HeaderRow";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
-import { DISTRICT_LABEL_PLURAL } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL_PLURAL } from "@/lib/district-label";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
 import Toaster from "@/components/ui/Toaster";
 

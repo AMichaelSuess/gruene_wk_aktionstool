@@ -3,7 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userSchema } from "@/lib/validators";
-import { ANONYMOUS_DOMAIN } from "@/lib/anonym";
+import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/district-label";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";

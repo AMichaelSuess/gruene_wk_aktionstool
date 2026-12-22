@@ -6,7 +6,7 @@ import { audit } from "@/lib/audit";
 import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
-import { expertActionWhere } from "@/lib/aktion-teams";
+import { expertActionWhere } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {

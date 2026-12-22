@@ -58,19 +58,19 @@ const TOKEN_B = "b".repeat(64);
 describe("Golden master: emails", () => {
   it("confirmation of a sign-up for two actions", async () => {
     await expectGoldenEmail(
-      "anmeldebestaetigung",
+      "signup-confirmation",
       t.signupConfirmationEmail("Mia", "mia@example.org", [infoStand, canvassing], [TOKEN_A, TOKEN_B]),
     );
   });
 
   it("confirmation without unsubscribe links", async () => {
     const { id: _, ...withoutId } = infoStand;
-    await expectGoldenEmail("anmeldebestaetigung-ohne-token", t.signupConfirmationEmail("Mia", "mia@example.org", [withoutId]));
+    await expectGoldenEmail("signup-confirmation-without-token", t.signupConfirmationEmail("Mia", "mia@example.org", [withoutId]));
   });
 
   it("change of an action", async () => {
     await expectGoldenEmail(
-      "aenderung",
+      "change",
       t.changeEmail(
         infoStand,
         [
@@ -83,12 +83,12 @@ describe("Golden master: emails", () => {
   });
 
   it("cancellation of an action", async () => {
-    await expectGoldenEmail("absage", t.cancellationEmail(canvassing));
+    await expectGoldenEmail("cancellation", t.cancellationEmail(canvassing));
   });
 
   it("overview of my sign-ups", async () => {
     await expectGoldenEmail(
-      "meine-aktionen",
+      "my-signups",
       t.mySignupsEmail([
         { ...infoStand, cancelToken: TOKEN_A },
         { ...canvassing, cancelToken: TOKEN_B },
@@ -97,12 +97,12 @@ describe("Golden master: emails", () => {
   });
 
   it("reminder the day before", async () => {
-    await expectGoldenEmail("erinnerung", t.reminderEmail("Mia", [{ ...infoStand, cancelToken: TOKEN_A }]));
+    await expectGoldenEmail("reminder", t.reminderEmail("Mia", [{ ...infoStand, cancelToken: TOKEN_A }]));
   });
 
   it("daily summary for a contact person", async () => {
     await expectGoldenEmail(
-      "tagesuebersicht",
+      "daily-summary",
       t.dailySummaryEmail(
         "Erna Kontakt",
         new Date("2027-03-01T00:00:00Z"),
@@ -133,6 +133,6 @@ describe("Golden master: emails", () => {
   });
 
   it("daily summary without anything new", async () => {
-    await expectGoldenEmail("tagesuebersicht-leer", t.dailySummaryEmail("Erna Kontakt", new Date("2027-03-01T00:00:00Z"), []));
+    await expectGoldenEmail("daily-summary-empty", t.dailySummaryEmail("Erna Kontakt", new Date("2027-03-01T00:00:00Z"), []));
   });
 });

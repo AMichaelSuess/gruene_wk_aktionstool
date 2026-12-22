@@ -8,7 +8,7 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { MAP_ATTRIBUTION, MAP_CENTER, MAP_TILE_URL, MAP_ZOOM } from "@/lib/map-config";
 import { theme } from "@/lib/theme";
-import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
+import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({

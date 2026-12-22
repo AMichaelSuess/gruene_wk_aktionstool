@@ -10,7 +10,7 @@
  * (u. a. damit der @@unique([aktionId, email])-Constraint zukünftig wirklich
  * Duplikate verhindert).
  *
- * Aufruf: npx tsx prisma/normalize-anmeldung-emails.ts
+ * Aufruf: npx tsx prisma/normalize-signup-emails.ts
  */
 import { PrismaClient } from "@prisma/client";
 

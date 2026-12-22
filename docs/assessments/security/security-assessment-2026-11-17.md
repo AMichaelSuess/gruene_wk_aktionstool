@@ -129,7 +129,7 @@ Rubric class is "cross-team write" (CRITICAL); rated HIGH because the attacker m
 
 ### F-4 [LOW] Experts read contact data of other teams' actions; experts can unassign co-teams
 
-- **Location**: `src/app/api/aktionen/[id]/route.ts:38-73` (GET returns the full Aktion to any session); `src/lib/aktion-teams.ts:134-143` (`keepsOwnTeam`).
+- **Location**: `src/app/api/aktionen/[id]/route.ts:38-73` (GET returns the full Aktion to any session); `src/lib/action-teams.ts:134-143` (`keepsOwnTeam`).
 - **Current state**: any EXPERT receives contact email/phone and team list of any Aktion by ID. `keepsOwnTeam()` only requires the editor to keep one of *their* teams, so an expert of team A can remove team B from a shared A+B Aktion, cutting B's members (other than the creator) off from its registrations.
 - **Fix**: accept as design or (a) return the stripped public shape to EXPERTs without `hasAktionAccess`; (b) only let the creator or an ADMIN remove a team the editor is not a member of. Document the decision in `CLAUDE.md`.
 
@@ -314,14 +314,14 @@ Nominatim is called with a constant host and URL-encoded parameters (`URLSearchP
 
 ### F-18 [HIGH] Public signup reveals whether an email address is registered for an action
 
-- **Location**: `src/app/api/anmeldungen/route.ts:84-107` (unique-violation branch at 102); consumers `src/components/AnmeldeFormular.tsx:113-116`, `src/app/(public)/anmelden/page.tsx:31,64,78-90`, `src/app/embed/aktion/[id]/page.tsx:14,67-91`.
+- **Location**: `src/app/api/anmeldungen/route.ts:84-107` (unique-violation branch at 102); consumers `src/components/SignupForm.tsx:113-116`, `src/app/(public)/anmelden/page.tsx:31,64,78-90`, `src/app/embed/aktion/[id]/page.tsx:14,67-91`.
 - **Current state**: a duplicate `(aktionId, email)` yields `results: [{ aktionId, error: "Bereits angemeldet" }]`; when every requested ID is a duplicate, **no email is sent**, so the probe is silent exactly when the answer is "yes".
 - **Attack path**: unauthenticated `POST /api/anmeldungen` with `{ aktionIds: ["<id>"], email: "target@example.org", vorname: "xx", nachname: "xx", telefon: "030123456", datenschutz: true }` for each public action ID (from `GET /api/aktionen`). "Bereits angemeldet" → the target is registered for that action, silently. "success" → the target is now registered and gets a confirmation mail (noisy, but the attacker already learned "no").
 - **Impact**: public disclosure of an individual's participation in party campaign actions (special-category personal data) to anyone who knows their email address — employers, neighbours, political opponents.
 - **Fix**: make the response independent of prior registrations.
   1. In the `catch` for the unique violation, load the existing registration (`findUnique({ where: { aktionId_email: { aktionId, email } }, select: { cancelToken: true } })`) and push `{ aktionId, success: true }` to `results`.
   2. Send the confirmation mail only if at least one **new** registration was created; include already-existing registrations (with their existing `cancelToken`) in that mail so the real owner sees the full picture. If all requested actions were duplicates, send nothing.
-  3. Remove the "bereits angemeldet" branches from `AnmeldeFormular.tsx`, `anmelden/page.tsx` and `embed/aktion/[id]/page.tsx`; on the success screen add the sentence "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen."
+  3. Remove the "bereits angemeldet" branches from `SignupForm.tsx`, `anmelden/page.tsx` and `embed/aktion/[id]/page.tsx`; on the success screen add the sentence "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen."
 - **Why this fix works**: the requester receives an identical response and the observable side effects (no mail when nothing new was created) no longer depend on whether the target was already registered; only the mailbox owner learns about existing registrations.
 - **Constraints**: this changes visible behaviour for volunteers (the on-screen "bereits angemeldet" hint disappears) — **needs the user's decision** before implementation; wording must stay simple for older users. "Aktion ist bereits voll" is checked before the duplicate check and leaks nothing; keep that order. German strings. Upstream candidate.
 - **Verification**: test — mock `anmeldung.create` to throw a unique error → response body equals the body for a fresh registration (`success: true`, same message); `sendEmail` not called when all IDs were duplicates. Manual: register twice with the same email; second response is indistinguishable.
@@ -353,7 +353,7 @@ Nominatim is called with a constant host and URL-encoded parameters (`URLSearchP
 - **Current state**: the API accepts signups for past actions (the UI hides them, the API does not). Once an Aktion has an `AktionStatistik` row, the cleanup query excludes it, so any later registration for it stays forever.
 - **Attack path**: any client posts `aktionIds: ["<id of an action that ended last week>"]`; or a stale browser tab submits after the action. The row is never cleaned up.
 - **Impact**: indefinite retention of volunteer PII, contrary to the 72 h promise; statistics undercount.
-- **Fix**: (1) in the signup loop, after the existence check, reject actions whose start (`datum` + `startzeit`, Europe/Berlin) has passed with `"Aktion nicht verfügbar"` — extract the comparison used in `GET /api/aktionen` (lines 106-134) into `src/lib/aktion-zeit.ts` (`hatBegonnen(aktion, now)`) and use it in both places. (2) In the cleanup, drop `statistik: null`, select `statistik: { select: { id: true } }`, and in the transaction `update` the existing statistic with `anmeldungenCount: { increment: count }` instead of `create` when it exists.
+- **Fix**: (1) in the signup loop, after the existence check, reject actions whose start (`datum` + `startzeit`, Europe/Berlin) has passed with `"Aktion nicht verfügbar"` — extract the comparison used in `GET /api/aktionen` (lines 106-134) into `src/lib/action-time.ts` (`hatBegonnen(aktion, now)`) and use it in both places. (2) In the cleanup, drop `statistik: null`, select `statistik: { select: { id: true } }`, and in the transaction `update` the existing statistic with `anmeldungenCount: { increment: count }` instead of `create` when it exists.
 - **Why this fix works**: no new registrations can attach to past actions, and any that exist are swept on the next hourly run without double-creating statistics.
 - **Constraints**: no schema change. German error text. Upstream candidate.
 - **Verification**: tests — signup for an Aktion dated yesterday → result error "Aktion nicht verfügbar", no `create`; cleanup with an Aktion that already has a statistic and 1 registration → `aktionStatistik.update` with increment, `anmeldung.deleteMany` called.
@@ -505,7 +505,7 @@ No ADRs exist in this repository. Documented design decisions found in `CLAUDE.m
 |---|---|---|
 | JWT session strategy with 5-minute DB re-check (SEC-04) | `src/lib/auth.ts`, `jwt-invalidation.test.ts` | **Assumption partly broken** — revocation works for `active` only; role/team changes never propagate (F-2). |
 | Fire-and-forget email; `sendEmail` never throws, logs to `EmailLog` | `CLAUDE.md` | Holds. Retention of the log is the gap (F-19). |
-| Experts may assign any team; must keep one own team when editing others' actions | `CLAUDE.md`, `src/lib/aktion-teams.ts` | Holds; side effect noted in F-4. |
+| Experts may assign any team; must keep one own team when editing others' actions | `CLAUDE.md`, `src/lib/action-teams.ts` | Holds; side effect noted in F-4. |
 | Contact-person email is public | comment in `data-sanitization.test.ts` | **Contradicted** by the detail endpoint and the public UI, which both hide it (F-3). |
 | CSP without nonces ("D-04") | `csp-header.test.ts` | Holds while no HTML sink exists; `unsafe-inline` scripts noted (F-15). |
 | Registration data deleted 72 h after the action, only counts kept | Datenschutzerklärung, `cleanup-anmeldungen` | **Broken** by `EmailLog` retention (F-19) and late signups (F-20). |

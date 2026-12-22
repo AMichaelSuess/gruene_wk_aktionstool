@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/db";
-import { hasStarted } from "@/lib/aktion-zeit";
+import { hasStarted } from "@/lib/action-time";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { signupSchema } from "@/lib/validators";
 import { sendEmail } from "@/lib/email";
 import { signupConfirmationEmail } from "@/lib/email-templates";
-import { icsFile, icsFileName } from "@/lib/kalender";
+import { icsFile, icsFileName } from "@/lib/calendar";
 import { logServerError } from "@/lib/audit";
 import type { ActionStatus } from "@prisma/client";
 import { ZodError } from "zod";

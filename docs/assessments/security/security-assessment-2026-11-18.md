@@ -219,7 +219,7 @@ The repository has no ADR directory; settled decisions are recorded in `CLAUDE.m
 | **Client IP = last `X-Forwarded-For` entry (exactly one trusted proxy)** | `src/lib/rate-limit.ts:8-26` | **Valid** for Traefik-only access. Revisit if a CDN or second proxy is put in front, or a host port mapping for 3000 is added. |
 | **D-04: no CSP nonces; production keeps `script-src 'self' 'unsafe-inline'`** | `src/__tests__/security/csp-header.test.ts:97-104` (the decision record itself is not in the repository) | **Valid, with one caveat.** Its premise still holds: there is no XSS sink in the codebase, and React escapes all rendered data. Revisit when (a) any `dangerouslySetInnerHTML`, `innerHTML`, user-controlled `href`/`src` or Markdown/HTML rendering of stored data is introduced, or (b) a nonce policy via `src/proxy.ts` becomes affordable (it forces dynamic rendering of every page). Until then, a single XSS bug on the dashboard would have the full export rights of the logged-in expert. Caveat: the rationale lives only in a test name. Record it in `CLAUDE.md` next to the double-opt-in decision so that a future reader finds the trade-off. |
 | **Stateless JWT with 5-minute re-check instead of server-side sessions** | `src/lib/auth.ts:17-46` | **Valid** (see F-3). |
-| **Container time zone stays UTC** | `Dockerfile:56-57` | **Valid**; date logic that depends on local time uses `Europe/Berlin` explicitly (`src/lib/aktion-zeit.ts`, `send-erinnerungen`). |
+| **Container time zone stays UTC** | `Dockerfile:56-57` | **Valid**; date logic that depends on local time uses `Europe/Berlin` explicitly (`src/lib/action-time.ts`, `send-erinnerungen`). |
 
 ## Prioritized Action List
 
@@ -333,7 +333,7 @@ Compared with `security-assessment-2026-11-17.md` (baseline at commit `7e793bb`,
 | 2026-11-17/F-15 [LOW] CSP inline scripts; no HSTS | HSTS added (`next.config.ts:26-28`). Inline scripts remain by decision D-04 (see ADR review) |
 | 2026-11-17/F-16 [MEDIUM] SMTP without required TLS | `requireTLS` + TLS ≥ 1.2, `src/lib/email.ts:8-21` |
 | 2026-11-17/F-17 [LOW] Nominatim without timeout/throttle | 5 s timeout, 1 req/s queue |
-| 2026-11-17/F-18 [HIGH] signup reveals existing registrations | uniform response, `anmeldung-enumeration.test.ts` |
+| 2026-11-17/F-18 [HIGH] signup reveals existing registrations | uniform response, `signup-enumeration.test.ts` |
 | 2026-11-17/F-19 [MEDIUM] `EmailLog` kept forever | deleted after 7 days by `cleanup-anmeldungen` |
 | 2026-11-17/F-20 [MEDIUM] late registrations never deleted | started Aktionen refuse signups; sweep includes already-cleaned Aktionen |
 | 2026-11-17/F-22 [LOW] registration list returns cancel tokens | explicit `select` without `cancelToken` |

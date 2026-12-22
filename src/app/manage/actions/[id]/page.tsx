@@ -8,17 +8,17 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { CATEGORIES } from "@/lib/kategorien";
-import { DESCRIPTION_MAX } from "@/lib/beschreibung";
+import { CATEGORIES } from "@/lib/categories";
+import { DESCRIPTION_MAX } from "@/lib/description";
 import {
   ALL_DISTRICTS_VALUE,
   DISTRICT_LABEL,
   districtIdForApi,
   districtOptions,
-} from "@/lib/wahlkreis-label";
-import TeamSelection from "@/components/TeamAuswahl";
+} from "@/lib/district-label";
+import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
-import TodayNotice from "@/components/HeuteHinweis";
+import TodayNotice from "@/components/TodayNotice";
 import {
   readJson,
   type ActionDetail,

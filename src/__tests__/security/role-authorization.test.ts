@@ -3,7 +3,7 @@
  *
  * Prüft, dass EXPERT-Benutzer keinen Zugriff auf Admin-Endpunkte haben.
  * Nur ADMIN-Benutzer dürfen Benutzer, Teams und Statistiken verwalten.
- * Lesend (auf eigene Teams beschraenkt) siehe expert-sichtbarkeit.test.ts.
+ * Lesend (auf eigene Teams beschraenkt) siehe expert-visibility.test.ts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
@@ -38,7 +38,7 @@ beforeEach(async () => {
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 // GET /api/users und GET /api/statistics sind fuer EXPERT erlaubt, aber auf
-// die eigenen Teams eingeschraenkt: siehe expert-sichtbarkeit.test.ts
+// die eigenen Teams eingeschraenkt: siehe expert-visibility.test.ts
 describe("EXPERT darf nicht auf Admin-Benutzerverwaltung zugreifen", () => {
   it("POST /api/users → 401 für EXPERT", async () => {
     const { POST } = await import("@/app/api/users/route");

@@ -2,7 +2,7 @@
  * Kalendereinträge: Berliner Ortszeit → UTC, .ics nach RFC 5545, Google-Link.
  */
 import { describe, it, expect } from "vitest";
-import { berlinToUtc, googleCalendarUrl, icsFile, icsFileName, period, type CalendarAction } from "@/lib/kalender";
+import { berlinToUtc, googleCalendarUrl, icsFile, icsFileName, period, type CalendarAction } from "@/lib/calendar";
 
 // So liefert Prisma ein @db.Date-Feld
 const ACTION = {

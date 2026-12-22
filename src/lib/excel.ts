@@ -1,8 +1,8 @@
 import ExcelJS from "exceljs";
-import { parseCategory } from "@/lib/kategorien";
+import { parseCategory } from "@/lib/categories";
 import { districtConfig } from "@/lib/district-config";
-import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
-import { DESCRIPTION_MAX } from "@/lib/beschreibung";
+import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import { DESCRIPTION_MAX } from "@/lib/description";
 import type { ActionStatus } from "@prisma/client";
 
 function categoryEmoji(category?: string): string {

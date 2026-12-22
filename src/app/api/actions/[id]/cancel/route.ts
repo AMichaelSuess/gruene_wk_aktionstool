@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { cancellationEmail } from "@/lib/email-templates";
-import { hasActionAccess } from "@/lib/aktion-teams";
+import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
 // POST: Aktion absagen. Sie bleibt erhalten (Status CANCELLED), alle

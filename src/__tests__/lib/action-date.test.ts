@@ -10,7 +10,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import { actionSchema, actionUpdateSchema } from "@/lib/validators";
-import { todayInBerlin } from "@/lib/aktion-zeit";
+import { todayInBerlin } from "@/lib/action-time";
 import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";

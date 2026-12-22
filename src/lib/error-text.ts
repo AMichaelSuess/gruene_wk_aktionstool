@@ -4,8 +4,8 @@
  * an entry here, so a new one cannot reach a page without German text.
  */
 import type { ApiErrorBody, ApiErrorCode, ValidationIssue, ValidationRule } from "@/lib/api-errors";
-import { CATEGORIES } from "@/lib/kategorien";
-import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL, formatDistrict } from "@/lib/wahlkreis-label";
+import { CATEGORIES } from "@/lib/categories";
+import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL, formatDistrict } from "@/lib/district-label";
 
 const RATE_LIMITED = "Zu viele Anfragen. Bitte versuche es später erneut.";
 

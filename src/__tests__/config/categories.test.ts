@@ -13,11 +13,11 @@ import {
   CATEGORY_VALUES,
   categoryLabel,
   parseCategory,
-} from "@/lib/kategorien";
+} from "@/lib/categories";
 import { excelRowSchema } from "@/lib/validators";
 import { createTemplateExcel, formatSignalInfo, parseExcelFile } from "@/lib/excel";
 import { districtConfig } from "@/lib/district-config";
-import { findDistrict } from "@/lib/wahlkreis-label";
+import { findDistrict } from "@/lib/district-label";
 import { toIssues } from "@/lib/api-response";
 import { issueText } from "@/lib/error-text";
 

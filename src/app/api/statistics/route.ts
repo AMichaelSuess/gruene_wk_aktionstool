@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { ALL_DISTRICTS_LABEL } from "@/lib/wahlkreis-label";
+import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
-import { expertActionWhere } from "@/lib/aktion-teams";
+import { expertActionWhere } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
 // Admins sehen alles; Expert*innen nur ihre Teams und selbst angelegte Aktionen

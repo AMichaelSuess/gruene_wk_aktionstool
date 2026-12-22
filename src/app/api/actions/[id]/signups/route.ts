@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { hasActionAccess } from "@/lib/aktion-teams";
+import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
 export async function GET(

@@ -5,7 +5,7 @@
  * (DSGVO-Speicherfrist). Die API muss sie ablehnen – nicht nur die Oberfläche.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { hasStarted } from "@/lib/aktion-zeit";
+import { hasStarted } from "@/lib/action-time";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { NextRequest } from "next/server";

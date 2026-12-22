@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CATEGORIES } from "@/lib/kategorien";
-import { DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
+import { CATEGORIES } from "@/lib/categories";
+import { DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
 import { theme } from "@/lib/theme";
 
 interface FilterState {

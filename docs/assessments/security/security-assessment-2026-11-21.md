@@ -11,7 +11,7 @@ The checklist set was written for a NestJS/TypeORM application. It was applied t
 | Checklist concept | Here |
 |---|---|
 | Guards / `@Roles()` | `auth()` + role check at the top of every route handler; `src/proxy.ts` redirects pages only (matcher `/dashboard/*`, `/admin/*`) |
-| Account isolation (`verifyVehicleAccess`) | Team isolation: `expertAktionWhere()` and `hasAktionAccess()` in `src/lib/aktion-teams.ts` |
+| Account isolation (`verifyVehicleAccess`) | Team isolation: `expertAktionWhere()` and `hasAktionAccess()` in `src/lib/action-teams.ts` |
 | Refresh token + session table | Stateless NextAuth JWT (24 h, re-signed on every session read) plus a 5-minute DB re-check in the `jwt` callback |
 | Encrypted credential column, HKDF | Not present. No secrets are stored in the database apart from bcrypt password hashes. Checklist 04 is not applicable |
 | Webfleet queue consumer | Not present. The only inbound untrusted bulk input is the Excel import |
@@ -219,7 +219,7 @@ Registrations hold name, email, phone and Signal handle. These are data about po
   ```
 - **Why this fix works**: The response no longer waits for SMTP in either case. The remaining difference is one indexed `findUnique` on the unique-constraint path versus a `create`, which is in the noise of the network round trip.
 - **Constraints**: `sendEmail` already catches every error and logs to `EmailLog`, so nothing escapes the `after` callback. Do not await it.
-- **Verification**: In `src/__tests__/security/anmeldung-enumeration.test.ts`, mock `after` from `next/server` and assert that the handler returns before the mocked `sendEmail` resolves, for example by giving `sendEmail` a promise that never resolves and expecting the response anyway. Manually, compare response times for a new and an existing registration against a slow SMTP server.
+- **Verification**: In `src/__tests__/security/signup-enumeration.test.ts`, mock `after` from `next/server` and assert that the handler returns before the mocked `sendEmail` resolves, for example by giving `sendEmail` a promise that never resolves and expecting the response anyway. Manually, compare response times for a new and an existing registration against a slow SMTP server.
 - **Scope guard**: Do not "equalise" by sending a mail in the existing-only case: that would spam victims. Do not add artificial delays.
 
 ### F-10 [LOW] The daily summary with all registrants' contact data goes to a free-text address, and changes to it are not logged
@@ -369,7 +369,7 @@ Compared with `security-assessment-2026-11-18.md` (commit `12fbad8`, 13 findings
 | 2026-11-18/F-4 [INFO] case-sensitive login lookup | `findUnique({ where: { email: emailKey } })`, `src/lib/credentials.ts:46` (`2d6fb93`) |
 | 2026-11-18/F-5 [MEDIUM] unsubscribe endpoints without body or rate limit | `readJsonLimited` 1 KB and 20/min in both handlers (`b1abe0c`), `public-body-limits.test.ts`. Proxy body limit documented (`732c432`) |
 | 2026-11-18/F-6 [LOW] unbounded ID arrays | `teamIdsSchema` ≤ 50, `bulkKategorieSchema.ids` ≤ 1000, IDs ≤ 40 characters (`7fc0355`) |
-| 2026-11-18/F-7 [LOW] capacity race | per-Aktion `pg_advisory_xact_lock` in a transaction (`0c1ef5a`), `anmeldung-kapazitaet.test.ts` |
+| 2026-11-18/F-7 [LOW] capacity race | per-Aktion `pg_advisory_xact_lock` in a transaction (`0c1ef5a`), `signup-capacity.test.ts` |
 | 2026-11-18/F-8 [LOW] broad `img-src` | `img-src 'self' data: https://*.tile.openstreetmap.org` (`5c301da`) |
 | 2026-11-18/F-9 [LOW] `X-Powered-By` | `poweredByHeader: false` (`5ca7d4c`) |
 | 2026-11-18/F-12 [LOW] failed logins, denials, errors, imports not logged | `LOGIN_FAILED`, `LOGIN_LOCKED`, `ACCESS_DENIED`, `ACTIONS_IMPORTED`, `logServerError()` (`43175ef`), `audit-events.test.ts` |
@@ -392,6 +392,6 @@ F-6 (same-site CSRF) and F-9 (signup timing) concern code that was already prese
 
 ### (c) Regressions
 
-No control was removed or weakened. The features added since `12fbad8` (self-service account page, expert view of `/admin` and `/admin/users`, user deletion with anonymisation, unified sidebar) all check authentication and team scope correctly, and come with tests (`eigenes-konto.test.ts`, `expert-sichtbarkeit.test.ts`, `benutzer-loeschen.test.ts`).
+No control was removed or weakened. The features added since `12fbad8` (self-service account page, expert view of `/admin` and `/admin/users`, user deletion with anonymisation, unified sidebar) all check authentication and team scope correctly, and come with tests (`own-account.test.ts`, `expert-visibility.test.ts`, `user-delete.test.ts`).
 
 One point needs attention for future features. The self-service password change made an existing gap (F-3) matter more, because the obvious remedy now appears to work and does not. To catch this class of gap next time, the fix for F-3 adds a test asserting that a password change invalidates older tokens. Any new credential-changing endpoint then has a failing example to follow.

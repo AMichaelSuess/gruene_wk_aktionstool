@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { ALL_DISTRICTS_LABEL } from "@/lib/wahlkreis-label";
+import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
 import { audit } from "@/lib/audit";
 import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";

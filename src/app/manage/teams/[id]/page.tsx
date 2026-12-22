@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, formatDistrictWithLabel } from "@/lib/district-label";
 import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
 import { apiErrorText, TEAM_LABELS } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";

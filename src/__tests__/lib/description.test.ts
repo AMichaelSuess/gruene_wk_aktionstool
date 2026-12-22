@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import ExcelJS from "exceljs";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import { actionSchema, excelRowSchema } from "@/lib/validators";
-import { DESCRIPTION_MAX } from "@/lib/beschreibung";
+import { DESCRIPTION_MAX } from "@/lib/description";
 import { signupConfirmationEmail } from "@/lib/email-templates";
 import { htmlToText } from "@/lib/plaintext";
 import type { MockRow, MockClient } from "../prisma-mock";

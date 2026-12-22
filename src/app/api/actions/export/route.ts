@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createActionsExcel, createActionsTxt } from "@/lib/excel";
-import { isCategoryValue, categoryLabel } from "@/lib/kategorien";
+import { isCategoryValue, categoryLabel } from "@/lib/categories";
 import { format } from "date-fns/format";
 import { startOfDay } from "date-fns/startOfDay";
 import { endOfDay } from "date-fns/endOfDay";
@@ -14,8 +14,8 @@ import { startOfWeek } from "date-fns/startOfWeek";
 import { endOfWeek } from "date-fns/endOfWeek";
 import { max } from "date-fns/max";
 import { de } from "date-fns/locale/de";
-import { TEAMS_INCLUDE, expertActionWhere } from "@/lib/aktion-teams";
-import { formatDistrict } from "@/lib/wahlkreis-label";
+import { TEAMS_INCLUDE, expertActionWhere } from "@/lib/action-teams";
+import { formatDistrict } from "@/lib/district-label";
 import { apiError } from "@/lib/api-response";
 
 export async function GET(req: NextRequest) {

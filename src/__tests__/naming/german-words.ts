@@ -35,7 +35,7 @@ export const GERMAN_WORDS = [
   "empfang*", "absender*", "anhang*", "anhaenge*", "steuerzeichen*", "zeichen", "woerter",
   "absaetze", "laenge", "grenze*", "stempel*", "zeitpunkt*", "zeitraum*", "beispiel*", "felder",
   "feld", "wert", "werte", "typ", "ziel*", "punkt*", "ende", "inaktiv*", "aktiv", "aktive*",
-  "oeffentlich*", "anonymisier*", "anonym", "initialen", "praefix*", "treffer*", "variablen",
+  "oeffentlich*", "sichtbar*", "anonymisier*", "anonym", "initialen", "praefix*", "treffer*", "variablen",
   "einstellung*", "berechtigung*", "verwaltung*", "gruppe*", "schaltflaeche*",
   // Verbs and participles
   "loesch*", "geloesch*", "speicher*", "gespeichert*", "bearbeit*", "aktualisier*", "erstell*",

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { CATEGORY_VALUES } from "@/lib/kategorien";
+import { CATEGORY_VALUES } from "@/lib/categories";
 import { rule, type ValidationRule } from "@/lib/api-errors";
-import { DESCRIPTION_MAX } from "@/lib/beschreibung";
-import { todayInBerlin } from "@/lib/aktion-zeit";
+import { DESCRIPTION_MAX } from "@/lib/description";
+import { todayInBerlin } from "@/lib/action-time";
 
 // E-Mail-Adressen werden immer getrimmt und kleingeschrieben gespeichert/verglichen,
 // damit z. B. "Max@Domain.de" und "max@domain.de" als dieselbe Adresse behandelt werden

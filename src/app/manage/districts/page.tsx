@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { DISTRICT_LABEL, DISTRICT_LABEL_PLURAL, SHOW_DISTRICT_NUMBERS } from "@/lib/wahlkreis-label";
+import { DISTRICT_LABEL, DISTRICT_LABEL_PLURAL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminDistrict } from "@/lib/api";
 

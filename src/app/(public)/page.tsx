@@ -4,15 +4,15 @@ import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import FilterBar, { EMPTY_FILTER, type FilterState } from "@/components/FilterBar";
-import ActionCard from "@/components/AktionCard";
+import ActionCard from "@/components/ActionCard";
 import SelectionBar from "@/components/SelectionBar";
 import Button from "@/components/ui/Button";
-import LoadError from "@/components/LadeFehler";
-import { loadList } from "@/lib/lade-liste";
+import LoadError from "@/components/LoadError";
+import { loadList } from "@/lib/load-list";
 import type { District, PublicActionListItem } from "@/lib/api";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
-const ActionMap = dynamic(() => import("@/components/AktionMap"), {
+const ActionMap = dynamic(() => import("@/components/ActionMap"), {
   ssr: false,
   loading: () => (
     <div className="h-[500px] md:h-[600px] bg-gray-100 rounded-card border-ui border-line flex items-center justify-center text-ink font-bold case-ui tracking-ui">

@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
-import { ANONYMOUS_DOMAIN, ANONYMOUS_NAME } from "@/lib/anonym";
+import { ANONYMOUS_DOMAIN, ANONYMOUS_NAME } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { ZodError } from "zod";

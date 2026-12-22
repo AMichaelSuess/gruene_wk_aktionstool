@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useToastLift } from "@/components/ui/Toaster";
-import ShareLinkButton from "@/components/LinkTeilenButton";
+import ShareLinkButton from "@/components/ShareLinkButton";
 
 interface SelectionBarProps {
   selectedIds: string[];

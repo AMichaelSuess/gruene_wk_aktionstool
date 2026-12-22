@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
-import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/kalender";
+import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/calendar";
 import { apiError } from "@/lib/api-response";
 
 // Public like GET /api/actions/[id] (SEC-05)

@@ -9,12 +9,12 @@ import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
-import { CATEGORIES } from "@/lib/kategorien";
-import { DESCRIPTION_MAX } from "@/lib/beschreibung";
-import { DISTRICT_LABEL, districtIdForApi, districtOptions } from "@/lib/wahlkreis-label";
-import TeamSelection from "@/components/TeamAuswahl";
+import { CATEGORIES } from "@/lib/categories";
+import { DESCRIPTION_MAX } from "@/lib/description";
+import { DISTRICT_LABEL, districtIdForApi, districtOptions } from "@/lib/district-label";
+import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
-import TodayNotice from "@/components/HeuteHinweis";
+import TodayNotice from "@/components/TodayNotice";
 import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 

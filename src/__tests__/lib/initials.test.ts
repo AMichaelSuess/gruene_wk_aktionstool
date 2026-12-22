@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initials } from "@/lib/initialen";
+import { initials } from "@/lib/initials";
 
 describe("initialen", () => {
   it("kürzt Vor- und Nachname", () => {
