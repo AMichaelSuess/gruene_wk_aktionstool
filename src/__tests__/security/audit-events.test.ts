@@ -43,7 +43,7 @@ function loginRequest(ip: string) {
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  process.env.NEXTAUTH_SECRET = "test-secret-mit-mindestens-32-zeichen!!";
+  process.env.NEXTAUTH_SECRET = "test-secret-with-at-least-32-characters!!";
   infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   mockPrisma.user.findUnique.mockResolvedValue(null);
@@ -58,7 +58,7 @@ afterEach(() => {
 describe("login log", () => {
   it("failed login → line with IP and pseudonym, without email address", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
-    await authorizeCredentials({ email: "Opfer@Example.org", password: "falsch" }, loginRequest("10.1.0.1"));
+    await authorizeCredentials({ email: "Victim@Example.org", password: "wrong" }, loginRequest("10.1.0.1"));
 
     const [line] = lines(infoSpy).filter((l) => l.event === "LOGIN_FAILED");
     expect(line).toMatchObject({ audit: true, actorId: null, ip: "10.1.0.1" });
@@ -68,14 +68,14 @@ describe("login log", () => {
 
   it("same address in a different spelling → same pseudonym", async () => {
     const { emailPseudonym } = await import("@/lib/audit");
-    expect(emailPseudonym(" Opfer@Example.org ")).toBe(emailPseudonym("opfer@example.org"));
+    expect(emailPseudonym(" Victim@Example.org ")).toBe(emailPseudonym("victim@example.org"));
     expect(emailPseudonym("a@example.org")).not.toBe(emailPseudonym("b@example.org"));
   });
 
   it("the 5th failed attempt for an address from one IP reports the lockout exactly once", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 7; i++) {
-      await authorizeCredentials({ email: "opfer@example.org", password: "falsch" }, loginRequest("10.2.0.1"));
+      await authorizeCredentials({ email: "victim@example.org", password: "wrong" }, loginRequest("10.2.0.1"));
     }
 
     const all = lines(infoSpy);
@@ -92,13 +92,13 @@ describe("denied access", () => {
     mockPrisma.action.findUnique.mockResolvedValue({ createdById: "someone", teams: [{ teamId: "team-a" }] });
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
 
-    const res = await GET(createRequest("/api/actions/akt-1/signups"), {
-      params: Promise.resolve({ id: "akt-1" }),
+    const res = await GET(createRequest("/api/actions/act-1/signups"), {
+      params: Promise.resolve({ id: "act-1" }),
     });
 
     expect(res.status).toBe(403);
     const [line] = lines(infoSpy).filter((l) => l.event === "ACCESS_DENIED");
-    expect(line).toMatchObject({ actorId: EXPERT_TEAM_B.user.id, actionId: "akt-1" });
+    expect(line).toMatchObject({ actorId: EXPERT_TEAM_B.user.id, actionId: "act-1" });
   });
 });
 
@@ -106,7 +106,7 @@ describe("server errors", () => {
   it("logs type, code and first line, not the arguments of the call", async () => {
     const { logServerError } = await import("@/lib/audit");
     const err = Object.assign(
-      new Error("\nInvalid `prisma.anmeldung.create()` invocation:\n\n{ data: { email: \"geheim@example.org\" } }"),
+      new Error("\nInvalid `prisma.signup.create()` invocation:\n\n{ data: { email: \"secret@example.org\" } }"),
       { name: "PrismaClientKnownRequestError", code: "P2002" }
     );
     logServerError("POST /api/signups", err);
@@ -117,21 +117,21 @@ describe("server errors", () => {
       route: "POST /api/signups",
       name: "PrismaClientKnownRequestError",
       code: "P2002",
-      message: "Invalid `prisma.anmeldung.create()` invocation:",
+      message: "Invalid `prisma.signup.create()` invocation:",
     });
-    expect(JSON.stringify(line)).not.toContain("geheim@example.org");
+    expect(JSON.stringify(line)).not.toContain("secret@example.org");
   });
 });
 
 describe("contact email address", () => {
   const EXISTING = {
-    id: "aktion-1",
+    id: "action-1",
     title: "Infostand",
     date: new Date("2099-06-01"),
     startTime: "10:00",
     endTime: "12:00",
     address: "Alexanderplatz 1",
-    districtId: "wk-1",
+    districtId: "district-1",
     category: "INFO_STAND",
     contactName: "Lara",
     contactEmail: "lara@example.org",
@@ -150,7 +150,7 @@ describe("contact email address", () => {
       startTime: "10:00",
       endTime: "12:00",
       address: EXISTING.address,
-      districtId: "wk-1",
+      districtId: "district-1",
       category: "INFO_STAND",
       contactName: "Lara",
       contactEmail,
@@ -163,17 +163,17 @@ describe("contact email address", () => {
     mockPrisma.action.findUnique.mockResolvedValue(EXISTING);
     mockPrisma.action.update.mockResolvedValue({ ...EXISTING, contactEmail: contactEmail });
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body(contactEmail), "PUT"), {
-      params: Promise.resolve({ id: "aktion-1" }),
+    return PUT(createJsonRequest("/api/actions/action-1", body(contactEmail), "PUT"), {
+      params: Promise.resolve({ id: "action-1" }),
     });
   }
 
   it("a change is logged, without the address", async () => {
-    const res = await put("neu@example.org");
+    const res = await put("new@example.org");
     expect(res.status).toBe(200);
     const rows = lines(infoSpy).filter((l) => l.event === "CONTACT_CHANGED");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ actorId: EXPERT_TEAM_A.user.id, actionId: "aktion-1" });
+    expect(rows[0]).toMatchObject({ actorId: EXPERT_TEAM_A.user.id, actionId: "action-1" });
     expect(JSON.stringify(rows[0])).not.toContain("example.org");
   });
 

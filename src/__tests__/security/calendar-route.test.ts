@@ -25,7 +25,7 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 
 const ACTION = {
-  id: "aktion-1",
+  id: "action-1",
   title: "Infostand am Markt",
   description: "Flyer liegen bereit.",
   date: new Date("2099-12-10T00:00:00.000Z"),
@@ -60,7 +60,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
-    const res = await GET(get("/api/actions/aktion-1/calendar"), params("aktion-1"));
+    const res = await GET(get("/api/actions/action-1/calendar"), params("action-1"));
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("text/calendar; charset=utf-8");
@@ -76,7 +76,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
-    await GET(get("/api/actions/aktion-1/calendar"), params("aktion-1"));
+    await GET(get("/api/actions/action-1/calendar"), params("action-1"));
 
     const { select } = mockPrisma.action.findUnique.mock.calls[0][0];
     for (const name of fields<Prisma.ActionSelect>(
@@ -93,7 +93,7 @@ describe("GET /api/actions/[id]/calendar", () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/route");
     mockPrisma.action.findUnique.mockResolvedValue(null);
 
-    const res = await GET(get("/api/actions/gibts-nicht/calendar"), params("gibts-nicht"));
+    const res = await GET(get("/api/actions/does-not-exist/calendar"), params("does-not-exist"));
     expect(res.status).toBe(404);
   });
 
@@ -102,10 +102,10 @@ describe("GET /api/actions/[id]/calendar", () => {
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     for (let i = 0; i < 30; i++) {
-      const res = await GET(get("/api/actions/aktion-1/calendar", "10.1.0.2"), params("aktion-1"));
+      const res = await GET(get("/api/actions/action-1/calendar", "10.1.0.2"), params("action-1"));
       expect(res.status).toBe(200);
     }
-    const res = await GET(get("/api/actions/aktion-1/calendar", "10.1.0.2"), params("aktion-1"));
+    const res = await GET(get("/api/actions/action-1/calendar", "10.1.0.2"), params("action-1"));
     expect(res.status).toBe(429);
   });
 });
@@ -115,7 +115,7 @@ describe("GET /api/actions/[id]/calendar/google", () => {
     const { GET } = await import("@/app/api/actions/[id]/calendar/google/route");
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
-    const res = await GET(get("/api/actions/aktion-1/calendar/google"), params("aktion-1"));
+    const res = await GET(get("/api/actions/action-1/calendar/google"), params("action-1"));
 
     expect(res.status).toBe(302);
     const target = new URL(res.headers.get("Location")!);
@@ -136,9 +136,9 @@ describe("GET /api/actions/[id]/calendar/google", () => {
     mockPrisma.action.findUnique.mockResolvedValue(ACTION);
 
     for (let i = 0; i < 30; i++) {
-      await GET(get("/api/actions/aktion-1/calendar/google", "10.1.0.3"), params("aktion-1"));
+      await GET(get("/api/actions/action-1/calendar/google", "10.1.0.3"), params("action-1"));
     }
-    const res = await GET(get("/api/actions/aktion-1/calendar/google", "10.1.0.3"), params("aktion-1"));
+    const res = await GET(get("/api/actions/action-1/calendar/google", "10.1.0.3"), params("action-1"));
     expect(res.status).toBe(429);
   });
 });

@@ -3,7 +3,7 @@
  *
  * `const data = await jsonOf(await GET(req))`: `data` has every field of
  * every body the route can send (the success variants and `{ error }`)
- * merged into one object, so a test can read `data.error` and `data.titel`
+ * merged into one object, so a test can read `data.error` and `data.title`
  * alike, but not a field no variant has. A field renamed in a route is then
  * a compile error in the tests that still read the old name. List routes
  * give an array of such merged items.

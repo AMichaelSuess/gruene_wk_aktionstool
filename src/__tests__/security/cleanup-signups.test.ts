@@ -30,10 +30,10 @@ const ONE_WEEK_AGO = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
 function action(overrides: MockRow<"action"> = {}) {
   return {
-    id: "aktion-1",
+    id: "action-1",
     date: ONE_WEEK_AGO,
     endTime: "12:00",
-    districtId: "wk-1",
+    districtId: "district-1",
     statistic: null,
     teams: [{ teamId: "team-a" }],
     _count: { signups: 1 },
@@ -74,10 +74,10 @@ describe("cleanup-signups", () => {
     expect(res.status).toBe(200);
 
     expect(tx.actionStatistic.create).toHaveBeenCalledTimes(1);
-    expect(tx.actionStatistic.create.mock.calls[0][0].data).toMatchObject({ actionId: "aktion-1", signupCount: 3 });
+    expect(tx.actionStatistic.create.mock.calls[0][0].data).toMatchObject({ actionId: "action-1", signupCount: 3 });
     expect(tx.actionStatistic.update).not.toHaveBeenCalled();
-    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
-    expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
+    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "action-1" } });
+    expect(tx.emailLog.deleteMany).toHaveBeenCalledWith({ where: { actionId: "action-1" } });
   });
 
   it("late signup: increment the existing statistic and delete the signup", async () => {
@@ -90,7 +90,7 @@ describe("cleanup-signups", () => {
       data: { signupCount: { increment: 1 } },
     });
     expect(tx.actionStatistic.create).not.toHaveBeenCalled();
-    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "aktion-1" } });
+    expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "action-1" } });
   });
 
   it("an action that ended only recently is not cleaned up yet", async () => {

@@ -112,11 +112,11 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       title: "Test Aktion",
       category: "OTHER",
       contactName: "Test Person",
-      district: { id: "wk-1", name: "Mitte", number: 1 },
+      district: { id: "district-1", name: "Mitte", number: 1 },
       teams: [],
       _count: { signups: 0 },
     });
@@ -125,8 +125,8 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
 
     // 30 requests should go through
     for (let i = 0; i < 30; i++) {
-      const req = createGetRequest("/api/actions/aktion-1", testIp);
-      const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+      const req = createGetRequest("/api/actions/action-1", testIp);
+      const res = await GET(req, { params: Promise.resolve({ id: "action-1" }) });
       expect(res.status).not.toBe(429);
     }
   });
@@ -135,11 +135,11 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       title: "Test Aktion",
       category: "OTHER",
       contactName: "Test Person",
-      district: { id: "wk-1", name: "Mitte", number: 1 },
+      district: { id: "district-1", name: "Mitte", number: 1 },
       teams: [],
       _count: { signups: 0 },
     });
@@ -148,13 +148,13 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
 
     // let 30 requests through
     for (let i = 0; i < 30; i++) {
-      const req = createGetRequest("/api/actions/aktion-1", testIp);
-      await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+      const req = createGetRequest("/api/actions/action-1", testIp);
+      await GET(req, { params: Promise.resolve({ id: "action-1" }) });
     }
 
     // 31st request must be blocked
-    const req = createGetRequest("/api/actions/aktion-1", testIp);
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createGetRequest("/api/actions/action-1", testIp);
+    const res = await GET(req, { params: Promise.resolve({ id: "action-1" }) });
     expect(res.status).toBe(429);
 
     const body = await jsonOf(res);
@@ -165,11 +165,11 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
     const { GET } = await import("@/app/api/actions/[id]/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       title: "Test Aktion",
       category: "OTHER",
       contactName: "Test Person",
-      district: { id: "wk-1", name: "Mitte", number: 1 },
+      district: { id: "district-1", name: "Mitte", number: 1 },
       teams: [],
       _count: { signups: 0 },
     });
@@ -184,22 +184,22 @@ describe("rate limiting: GET /api/actions/[id] (SEC-05)", () => {
 
       // let 30 requests through (limit reached)
       for (let i = 0; i < 30; i++) {
-        const req = createGetRequest("/api/actions/aktion-1", testIp);
-        await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+        const req = createGetRequest("/api/actions/action-1", testIp);
+        await GET(req, { params: Promise.resolve({ id: "action-1" }) });
       }
 
       // 31st blocked
-      const req31 = createGetRequest("/api/actions/aktion-1", testIp);
-      const res31 = await GET(req31, { params: Promise.resolve({ id: "aktion-1" }) });
+      const req31 = createGetRequest("/api/actions/action-1", testIp);
+      const res31 = await GET(req31, { params: Promise.resolve({ id: "action-1" }) });
       expect(res31.status).toBe(429);
 
       // Fast-forward time by 2 minutes (> RATE_WINDOW = 60 seconds)
       mockTime += 2 * 60 * 1000;
 
       // Now a request should be allowed again
-      const reqAfterReset = createGetRequest("/api/actions/aktion-1", testIp);
+      const reqAfterReset = createGetRequest("/api/actions/action-1", testIp);
       const resAfterReset = await GET(reqAfterReset, {
-        params: Promise.resolve({ id: "aktion-1" }),
+        params: Promise.resolve({ id: "action-1" }),
       });
       expect(resAfterReset.status).not.toBe(429);
     } finally {

@@ -1,9 +1,9 @@
 /**
  * Typed Prisma mocks for route handler tests.
  *
- * `mockModel("aktion", "findUnique", "update")` returns a `vi.fn()` per
+ * `mockModel("action", "findUnique", "update")` returns a `vi.fn()` per
  * operation, typed from Prisma's generated client: the arguments are the
- * operation's real argument type, so `mock.calls[0][0].data.titel` is
+ * operation's real argument type, so `mock.calls[0][0].data.title` is
  * checked, and a mocked result may leave out any field (tests return only
  * what the code under test reads) and may contain relations and `_count` at
  * any depth (whatever the route includes), but may not contain a field the
@@ -44,7 +44,7 @@ type Related<T> = T extends readonly (infer U)[] ? Row<U>[] : T extends null ? n
 type ModelRow<P extends ModelProp> = Row<Prisma.TypeMap["model"][Capitalize<P>]["payload"]>;
 
 /**
- * A fixture record of a model, for `const AKTION = { … } satisfies MockRow<"aktion">`:
+ * A fixture record of a model, for `const ACTION = { … } satisfies MockRow<"action">`:
  * `satisfies` keeps the literal types (`status: "ACTIVE"`), so the fixture
  * still fits the mocks after a spread.
  */

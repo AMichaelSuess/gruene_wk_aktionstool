@@ -33,7 +33,7 @@ const SIGNUP = {
   privacy: true,
 };
 
-const USER = { name: "Anna Beispiel", email: "anna@example.org", password: "ein-langes-passwort", role: "EXPERT" };
+const USER = { name: "Anna Beispiel", email: "anna@example.org", password: "a-long-password", role: "EXPERT" };
 
 const EXCEL_ROW = {
   title: "Infostand am Markt",
@@ -124,7 +124,7 @@ export const VALIDATION_CASES: ValidationCase[] = [
   ...cases("user", USER, {
     "name too short": { name: "A" },
     "email invalid": { email: "anna" },
-    "password too short": { password: "kurz" },
+    "password too short": { password: "short" },
     "password too long in bytes": { password: "ä".repeat(40) },
     "role unknown": { role: "OWNER" },
   }),
@@ -137,10 +137,10 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "name too long": { name: long(101) },
     "name with line break": { name: "An\nna" },
   }),
-  ...cases("passwordChange", { currentPassword: "altes-passwort-1", newPassword: "neues-passwort-1" }, {
+  ...cases("passwordChange", { currentPassword: "old-password-1", newPassword: "new-password-1" }, {
     "current password missing": { currentPassword: "" },
-    "new password too short": { newPassword: "kurz" },
-    "new password same as current": { newPassword: "altes-passwort-1" },
+    "new password too short": { newPassword: "short" },
+    "new password same as current": { newPassword: "old-password-1" },
   }),
   ...cases("team", { name: "Team Moabit" }, {
     "name too short": { name: "T" },

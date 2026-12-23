@@ -111,8 +111,8 @@ describe("EXPERT may not access other admin endpoints", () => {
 
   it("PUT /api/districts/[id] → 401 for EXPERT", async () => {
     const { PUT } = await import("@/app/api/districts/[id]/route");
-    const req = createJsonRequest("/api/districts/wk-1", { name: "Neu", number: 1 }, "PUT");
-    const res = await PUT(req, params("wk-1"));
+    const req = createJsonRequest("/api/districts/district-1", { name: "Neu", number: 1 }, "PUT");
+    const res = await PUT(req, params("district-1"));
     expect(res.status).toBe(401);
   });
 
@@ -124,8 +124,8 @@ describe("EXPERT may not access other admin endpoints", () => {
 
   it("DELETE /api/actions/[id] → 403 for EXPERT, nothing deleted", async () => {
     const { DELETE } = await import("@/app/api/actions/[id]/route");
-    const req = createRequest("/api/actions/aktion-1", { method: "DELETE" });
-    const res = await DELETE(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createRequest("/api/actions/action-1", { method: "DELETE" });
+    const res = await DELETE(req, { params: Promise.resolve({ id: "action-1" }) });
     expect(res.status).toBe(403);
     expect(mockPrisma.action.delete).not.toHaveBeenCalled();
   });

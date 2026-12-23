@@ -5,6 +5,6 @@ content-disposition: attachment; filename="anmeldungen.xlsx"
 
 ## Sheet "Anmeldungen"
 1: Vorname | Nachname | E-Mail | Telefon | Signal | Aktion | Datum | Ort | Signal-Info
-2: Volle | Liste | voll@e2e.test | 0170 4444444 |  | E2E Haustür ohne freie Plätze | <DATE> | Alexanderplatz 1 | 📆 <DATE> (So.): 10:00-12:00 Uhr ▶️ E2E Haustür ohne freie Plätze 📍Alexanderplatz 1 👋 mit Erna Kontakt
-3: Erika | Löschmich | loeschen@e2e.test | 0170 2222222 |  | E2E Plakatieren mit Anmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (Do.): 10:00-12:00 Uhr ▶️ E2E Plakatieren mit Anmeldung 📍Alexanderplatz 1 👋 mit Erna Kontakt
-4: Abmelde | Person | abmelden@e2e.test | 0170 1111111 |  | E2E Haustür Abmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (Di.): 10:00-12:00 Uhr ▶️ E2E Haustür Abmeldung 📍Alexanderplatz 1 👋 mit Erna Kontakt
+2: Volle | Liste | full@e2e.test | 0170 4444444 |  | E2E Haustür ohne freie Plätze | <DATE> | Alexanderplatz 1 | 📆 <DATE> (So.): 10:00-12:00 Uhr ▶️ E2E Haustür ohne freie Plätze 📍Alexanderplatz 1 👋 mit Erna Kontakt
+3: Erika | Löschmich | delete@e2e.test | 0170 2222222 |  | E2E Plakatieren mit Anmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (Do.): 10:00-12:00 Uhr ▶️ E2E Plakatieren mit Anmeldung 📍Alexanderplatz 1 👋 mit Erna Kontakt
+4: Abmelde | Person | unsubscribe@e2e.test | 0170 1111111 |  | E2E Haustür Abmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (Di.): 10:00-12:00 Uhr ▶️ E2E Haustür Abmeldung 📍Alexanderplatz 1 👋 mit Erna Kontakt

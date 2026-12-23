@@ -53,13 +53,13 @@ describe("createRateLimiter", () => {
 
     for (let i = 0; i < 100; i++) expect(isLimited(`k${i}`)).toBe(false);
     // map full, nothing expired → new keys are rejected
-    expect(isLimited("neu")).toBe(true);
+    expect(isLimited("new")).toBe(true);
     // known keys keep working
     expect(isLimited("k1")).toBe(false);
 
     // after expiry, old entries are removed and new ones accepted again
     vi.advanceTimersByTime(1_001);
-    expect(isLimited("neu")).toBe(false);
+    expect(isLimited("new")).toBe(false);
   });
 
   it("twice as many keys as there is room for don't blow up the memory", () => {
@@ -94,10 +94,10 @@ describe("createFailureCounter", () => {
 
   it("stays limited to maxKeys under a flood and evicts the oldest entries", () => {
     const counter = createFailureCounter(1, 60_000, 100);
-    counter.recordFailure("alt");
+    counter.recordFailure("old");
     for (let i = 0; i < 100; i++) counter.recordFailure(`flut-${i}`);
-    // "alt" was evicted as the oldest entry, the newest is still blocked
-    expect(counter.isBlocked("alt")).toBe(false);
+    // "old" was evicted as the oldest entry, the newest is still blocked
+    expect(counter.isBlocked("old")).toBe(false);
     expect(counter.isBlocked("flut-99")).toBe(true);
   });
 });

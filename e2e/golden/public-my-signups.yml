@@ -7,7 +7,7 @@
   - paragraph: Übersicht anfordern
   - paragraph:
     - text: Soll eine Übersicht aller deiner Anmeldungen an
-    - strong: abmelden@e2e.test
+    - strong: unsubscribe@e2e.test
     - text: gesendet werden?
   - button "E-Mail senden"
   - link "Abbrechen":

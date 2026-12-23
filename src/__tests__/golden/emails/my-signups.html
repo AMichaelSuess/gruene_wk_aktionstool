@@ -18,11 +18,11 @@
     .content ul { margin: 0 0 16px 0; padding-left: 20px; }
     .content li { font-size: 15px; line-height: 1.6; margin-bottom: 4px; }
     .content a { color: #005538; font-weight: 700; text-decoration: underline; }
-    .aktion-card { background: #FFFFFF; border: 2px solid #000000; border-radius: 0; padding: 20px; margin-bottom: 16px; box-shadow: 4px 4px 0 #000000; }
-    .aktion-card-title { font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 0; color: #000000; border-bottom: 2px solid #000000; padding-bottom: 8px; }
-    .aktion-card p { margin: 5px 0; font-size: 15px; color: #000000; line-height: 1.5; text-align: left; }
-    .aktion-card a { color: #005538; font-weight: 700; }
-    .aktion-card .cancel-link { display: inline-block; margin-top: 12px; font-size: 15px; color: #E6007E; text-decoration: underline; font-weight: 700; }
+    .action-card { background: #FFFFFF; border: 2px solid #000000; border-radius: 0; padding: 20px; margin-bottom: 16px; box-shadow: 4px 4px 0 #000000; }
+    .action-card-title { font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 12px 0; color: #000000; border-bottom: 2px solid #000000; padding-bottom: 8px; }
+    .action-card p { margin: 5px 0; font-size: 15px; color: #000000; line-height: 1.5; text-align: left; }
+    .action-card a { color: #005538; font-weight: 700; }
+    .action-card .cancel-link { display: inline-block; margin-top: 12px; font-size: 15px; color: #E6007E; text-decoration: underline; font-weight: 700; }
     .change-row { border: 2px solid #000000; border-radius: 0; padding: 12px 16px; margin-bottom: 8px; background: #FFFFFF; }
     .change-row strong { font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 0.08em; display: block; margin-bottom: 4px; }
     .change-old { background: #F5F1E9; color: #000000; padding: 2px 6px; font-size: 14px; text-decoration: line-through; border: 1px solid #000000; display: inline-block; }
@@ -31,8 +31,8 @@
     .cta-button { display:inline-block;background-color:#005538;color:#FFFFFF;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;font-size:14px;padding:12px 24px;text-decoration:none;border:2px solid #000000;border-radius:0;box-shadow:3px 3px 0 #000000;margin-top:8px; }
     .greeting { font-size: 24px; font-weight: 700; margin: 0 0 16px 0; text-align: left; }
     .section-divider { border: none; border-top: 3px solid #000000; margin: 24px 0; }
-    .badge-geaendert { background: #FFF17A; color: #000000; border: 1px solid #000000; border-radius: 0; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; display: inline-block; }
-    .badge-absage { background: #E6007E; color: #FFFFFF; border: 1px solid #000000; border-radius: 0; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; display: inline-block; }
+    .badge-changed { background: #FFF17A; color: #000000; border: 1px solid #000000; border-radius: 0; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; display: inline-block; }
+    .badge-cancelled { background: #E6007E; color: #FFFFFF; border: 1px solid #000000; border-radius: 0; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; display: inline-block; }
     .count-badge { background: #005538; color: #FFFFFF; border: 1px solid #000000; border-radius: 0; padding: 2px 8px; font-size: 12px; font-weight: 700; display: inline-block; }
     .footer { background-color: #000000; padding: 20px 32px; font-size: 12px; color: #FFFFFF; }
     .footer p { margin: 4px 0; line-height: 1.5; }
@@ -49,7 +49,7 @@
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
           <tr>
             <td width="64" valign="middle" style="padding-right: 16px;">
-              <img src="https://aktionen.example.org/logo_white.png" alt="Sonnenblume" width="48" height="48" style="display:block; border:0;" />
+              <img src="https://actions.example.org/logo_white.png" alt="Sonnenblume" width="48" height="48" style="display:block; border:0;" />
             </td>
             <td valign="middle">
               <p class="subtitle" style="color: #FFF17A; font-size: 16px; letter-spacing: 0.2em; text-transform: uppercase; margin: 0 0 4px 0; font-weight: 700;">Kreisvorstand</p>
@@ -64,24 +64,24 @@
     <p>Du hast eine Übersicht deiner Anmeldungen angefordert.</p>
     
       <p>Du bist aktuell für folgende Aktionen angemeldet:</p>
-      <div class="aktion-card">
-    <div class="aktion-card-title">Infostand am Leopoldplatz</div>
+      <div class="action-card">
+    <div class="action-card-title">Infostand am Leopoldplatz</div>
     <p style="overflow-wrap:anywhere;word-break:break-word;">Wir verteilen Flyer und sprechen mit Leuten.<br>Bitte bequeme Schuhe mitbringen.</p>
     <p>📅 Samstag, 6. März 2027</p>
     <p>🕐 10:00 – 13:00 Uhr</p>
     <p>📍 Leopoldplatz, 13353 Berlin</p>
     <p>👋 Ansprechperson: Erna Kontakt · <a href="mailto:erna@example.org">erna@example.org</a> · <a href="tel:0301234567">030 1234567</a></p>
-    <p>📆 <a href="https://aktionen.example.org/api/actions/aktion-infostand/calendar">In den Kalender eintragen</a> · <a href="https://aktionen.example.org/api/actions/aktion-infostand/calendar/google">Google Kalender</a></p>
-    <p><a href="https://aktionen.example.org/unsubscribe?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>
-  </div><div class="aktion-card">
-    <div class="aktion-card-title">Haustür &lt;Wedding&gt; &amp; Gesundbrunnen</div>
+    <p>📆 <a href="https://actions.example.org/api/actions/action-info-stand/calendar">In den Kalender eintragen</a> · <a href="https://actions.example.org/api/actions/action-info-stand/calendar/google">Google Kalender</a></p>
+    <p><a href="https://actions.example.org/unsubscribe?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>
+  </div><div class="action-card">
+    <div class="action-card-title">Haustür &lt;Wedding&gt; &amp; Gesundbrunnen</div>
     
     <p>📅 Sonntag, 7. März 2027</p>
     <p>🕐 17:30 – 19:00 Uhr</p>
     <p>📍 Badstraße 1 &quot;Hinterhof&quot;</p>
     <p>👋 Ansprechperson: Kai Kontakt · <a href="mailto:kai@example.org">kai@example.org</a> · <a href="tel:+491707654321">+49 170 7654321</a></p>
-    <p>📆 <a href="https://aktionen.example.org/api/actions/aktion-haustuer/calendar">In den Kalender eintragen</a> · <a href="https://aktionen.example.org/api/actions/aktion-haustuer/calendar/google">Google Kalender</a></p>
-    <p><a href="https://aktionen.example.org/unsubscribe?token=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>
+    <p>📆 <a href="https://actions.example.org/api/actions/action-canvassing/calendar">In den Kalender eintragen</a> · <a href="https://actions.example.org/api/actions/action-canvassing/calendar/google">Google Kalender</a></p>
+    <p><a href="https://actions.example.org/unsubscribe?token=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" class="cancel-link">❌ Von dieser Aktion abmelden →</a></p>
   </div>
     
     <hr class="section-divider" />
@@ -92,7 +92,7 @@
         <p>BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte</p>
         <p>Diese E-Mail wurde automatisch versendet. Bitte antworte nicht auf diese E-Mail.</p>
         <div class="footer-links">
-          <a href="https://aktionen.example.org/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="https://gruene-mitte.de/impressum">Impressum</a>
+          <a href="https://actions.example.org/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="https://gruene-mitte.de/impressum">Impressum</a>
         </div>
       </div>
     </div>

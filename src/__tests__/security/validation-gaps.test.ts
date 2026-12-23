@@ -156,7 +156,7 @@ describe("GET /api/actions: invalid filter values", () => {
 describe("upper limits for ID lists", () => {
   it("bulk category: at most 1000 actions, IDs at most 40 characters", async () => {
     const { bulkCategorySchema } = await import("@/lib/validators");
-    const ids = (n: number) => Array.from({ length: n }, (_, i) => `aktion-${i}`);
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => `action-${i}`);
     expect(bulkCategorySchema.safeParse({ ids: ids(1000), category: "FLYERING" }).success).toBe(true);
     expect(bulkCategorySchema.safeParse({ ids: ids(1001), category: "FLYERING" }).success).toBe(false);
     expect(bulkCategorySchema.safeParse({ ids: ["x".repeat(41)], category: "FLYERING" }).success).toBe(false);
@@ -165,7 +165,7 @@ describe("upper limits for ID lists", () => {
   it("team lists of users and actions: at most 50 entries", async () => {
     const { userSchema, userUpdateSchema } = await import("@/lib/validators");
     const teamIds = (n: number) => Array.from({ length: n }, (_, i) => `team-${i}`);
-    const user = { name: "Test", email: "t@example.org", password: "langes-passwort-123", role: "EXPERT" };
+    const user = { name: "Test", email: "t@example.org", password: "long-password-123", role: "EXPERT" };
     expect(userSchema.safeParse({ ...user, teamIds: teamIds(50) }).success).toBe(true);
     expect(userSchema.safeParse({ ...user, teamIds: teamIds(51) }).success).toBe(false);
     expect(userUpdateSchema.safeParse({ id: "u1", teamIds: teamIds(51) }).success).toBe(false);

@@ -8,7 +8,7 @@ import { signupConfirmationEmail } from "../src/lib/email-templates";
 function unsubscribeLinkFromEmail(cancelToken: string): string {
   const { html } = signupConfirmationEmail(
     "Abmelde",
-    "abmelden@e2e.test",
+    "unsubscribe@e2e.test",
     [
       {
         title: "Aktion",
@@ -17,7 +17,7 @@ function unsubscribeLinkFromEmail(cancelToken: string): string {
         endTime: "12:00",
         address: "Markt 1",
         contactName: "Erna Kontakt",
-        contactEmail: "kontakt@e2e.test",
+        contactEmail: "contact@e2e.test",
         contactPhone: "030 1234567",
       },
     ],
@@ -55,7 +55,7 @@ test.describe("Public pages", () => {
   test("login with a wrong password shows an error", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("E-Mail").fill("admin@gruene-mitte.de");
-    await page.getByLabel("Passwort").fill("falsches-passwort");
+    await page.getByLabel("Passwort").fill("wrong-password");
     await page.getByRole("button", { name: "Anmelden" }).click();
     await expect(page.getByText("E-Mail oder Passwort ist falsch.")).toBeVisible();
     await expect(page).toHaveURL("/login");
@@ -79,8 +79,8 @@ test.describe("Signing up for an action", () => {
     // The Signal field's hint also says "Telefonnummer"
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 3333333");
     // Styled checkbox: the input is visually hidden, the visible box is a label
-    await page.locator('label[for="datenschutz-page"]').first().click();
-    await expect(page.locator("#datenschutz-page")).toBeChecked();
+    await page.locator('label[for="privacy-consent"]').first().click();
+    await expect(page.locator("#privacy-consent")).toBeChecked();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
@@ -96,7 +96,7 @@ test.describe("Signing up for an action", () => {
     expect(ics).toContain("BEGIN:VEVENT");
     expect(ics).toContain(`UID:${id}@`);
     expect(ics).toContain(`SUMMARY:${title}`);
-    expect(ics).not.toContain("kontakt@e2e.test");
+    expect(ics).not.toContain("contact@e2e.test");
 
     const google = page.getByRole("link", { name: "Google Kalender" });
     await expect(google).toHaveAttribute("href", `/api/actions/${id}/calendar/google`);
@@ -111,7 +111,7 @@ test.describe("Signing up for an action", () => {
     await page.getByLabel("Nachname").fill("Teilweise");
     await page.getByLabel("E-Mail").fill("bernd@e2e.test");
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 5555555");
-    await page.locator('label[for="datenschutz-page"]').first().click();
+    await page.locator('label[for="privacy-consent"]').first().click();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
@@ -160,7 +160,7 @@ test.describe("Shared actions", () => {
   });
 
   test("link to an action that no longer takes place shows a notice", async ({ page }) => {
-    await page.goto("/?actions=gibt-es-nicht");
+    await page.goto("/?actions=does-not-exist");
     await expect(page.getByText("Die mit dir geteilte Aktion findet nicht mehr statt.")).toBeVisible();
     await page.getByRole("button", { name: "Alle Aktionen anzeigen" }).click();
     await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title })).toBeVisible();
@@ -209,18 +209,18 @@ test.describe("Actions cannot be loaded", () => {
 test.describe("Signup page with actions that no longer take place", () => {
   test("an action that no longer takes place is removed and mentioned, no raw ID", async ({ page }) => {
     const { id, title: title } = ACTIONS.publicAction;
-    await page.goto(`/signup?actions=${id},gibt-es-nicht`);
+    await page.goto(`/signup?actions=${id},does-not-exist`);
     await expect(page.getByText("Du hast 1 Aktion ausgewählt:")).toBeVisible();
     await expect(page.getByText(title)).toBeVisible();
     await expect(
       page.getByText("Eine weitere ausgewählte Aktion findet nicht mehr statt und wurde entfernt.")
     ).toBeVisible();
-    await expect(page.getByText("gibt-es-nicht")).toHaveCount(0);
+    await expect(page.getByText("does-not-exist")).toHaveCount(0);
     await expect(page.getByLabel("Vorname")).toBeVisible();
   });
 
   test("if none of the selected actions takes place anymore, there is no form", async ({ page }) => {
-    await page.goto("/signup?actions=gibt-es-nicht");
+    await page.goto("/signup?actions=does-not-exist");
     await expect(page.getByText("Die ausgewählte Aktion findet nicht mehr statt.")).toBeVisible();
     await expect(page.getByLabel("Vorname")).toHaveCount(0);
     await page.getByRole("button", { name: "Zur Aktionsübersicht" }).click();
@@ -257,12 +257,12 @@ test.describe("Unsubscribe and overview", () => {
   });
 
   test("request an overview of your own signups", async ({ page }) => {
-    await page.goto("/my-signups?email=uebersicht%40e2e.test");
+    await page.goto("/my-signups?email=overview%40e2e.test");
     await expect(page.getByText("Übersicht anfordern")).toBeVisible();
     await page.getByRole("button", { name: "E-Mail senden" }).click();
     await expect(page.getByText("E-Mail wird gesendet")).toBeVisible();
     // The mail was attempted (and, by design of the E2E setup, not delivered)
-    const log = await db.emailLog.findFirst({ where: { recipientEmail: "uebersicht@e2e.test" } });
+    const log = await db.emailLog.findFirst({ where: { recipientEmail: "overview@e2e.test" } });
     expect(log?.status).toMatch(/^FAILED: /);
   });
 });

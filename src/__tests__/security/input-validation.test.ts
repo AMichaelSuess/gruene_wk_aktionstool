@@ -35,7 +35,7 @@ beforeEach(() => {
 
 function createSignupBody(overrides: Record<string, unknown> = {}) {
   return {
-    actionIds: ["aktion-1"],
+    actionIds: ["action-1"],
     firstName: "Max",
     lastName: "Muster",
     email: "max@test.de",
@@ -52,7 +52,7 @@ describe("input validation: public signup", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.1" },
-      body: JSON.stringify(createSignupBody({ email: "keine-email" })),
+      body: JSON.stringify(createSignupBody({ email: "not-an-email" })),
     });
 
     const res = await POST(req);
@@ -65,7 +65,7 @@ describe("input validation: public signup", () => {
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.2" },
-      body: JSON.stringify({ actionIds: ["aktion-1"] }), // Only actionIds, the rest is missing
+      body: JSON.stringify({ actionIds: ["action-1"] }), // Only actionIds, the rest is missing
     });
 
     const res = await POST(req);
@@ -90,18 +90,18 @@ describe("input validation: public signup", () => {
 
     // Action exists
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       status: "ACTIVE",
       maxParticipants: null,
       _count: { signups: 0 },
     });
-    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "signup-1" });
 
     const req = new NextRequest("http://localhost:3000/api/signups", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.4" },
       body: JSON.stringify(createSignupBody({
-        firstName: "Robert'; DROP TABLE anmeldungen;--",
+        firstName: "Robert'; DROP TABLE signups;--",
         lastName: "Muster",
       })),
     });
@@ -114,7 +114,7 @@ describe("input validation: public signup", () => {
     if (res.status === 200) {
       const createCall = mockPrisma.signup.create.mock.calls[0][0];
       // The value is passed as a string parameter, NOT executed as SQL
-      expect(createCall.data.firstName).toBe("Robert'; DROP TABLE anmeldungen;--");
+      expect(createCall.data.firstName).toBe("Robert'; DROP TABLE signups;--");
     }
     // Alternatively: Zod could reject the value – both are acceptable
     expect([200, 400]).toContain(res.status);
@@ -140,7 +140,7 @@ describe("input validation: public signup", () => {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.6" },
       body: JSON.stringify({
-        actionIds: ["aktion-1"],
+        actionIds: ["action-1"],
         firstName: "Max",
         lastName: "Muster",
         email: "max@test.de",
@@ -161,7 +161,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     mockPrisma.user.update.mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
 
-    const req = createJsonRequest("/api/users/user-1", { id: "anderer-user", name: "Test User" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { id: "other-user", name: "Test User" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
@@ -262,7 +262,7 @@ describe("input validation: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], category: "DROP TABLE aktionen" },
+      { ids: ["action-1"], category: "DROP TABLE actions" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -293,7 +293,7 @@ describe("input validation: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"] },
+      { ids: ["action-1"] },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -309,7 +309,7 @@ describe("input validation: PATCH /api/actions", () => {
 
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], category: "INFO_STAND" },
+      { ids: ["action-1"], category: "INFO_STAND" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -331,7 +331,7 @@ describe("input validation: limits of the public signup", () => {
 
   it("101 actions at once → 400", async () => {
     const { POST } = await import("@/app/api/signups/route");
-    const ids = Array.from({ length: 101 }, (_, i) => `aktion-${i}`);
+    const ids = Array.from({ length: 101 }, (_, i) => `action-${i}`);
     const res = await POST(post(createSignupBody({ actionIds: ids }), "10.1.0.1"));
     expect(res.status).toBe(400);
   });
@@ -365,7 +365,7 @@ describe("input validation: limits of the public signup", () => {
   it("duplicate action IDs → only one signup", async () => {
     const { POST } = await import("@/app/api/signups/route");
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       title: "T",
       date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       startTime: "10:00",
@@ -381,7 +381,7 @@ describe("input validation: limits of the public signup", () => {
     mockPrisma.signup.create.mockResolvedValue({});
 
     const res = await POST(
-      post(createSignupBody({ actionIds: ["aktion-1", "aktion-1", "aktion-1"] }), "10.1.0.6")
+      post(createSignupBody({ actionIds: ["action-1", "action-1", "action-1"] }), "10.1.0.6")
     );
     expect(res.status).toBe(200);
     expect(mockPrisma.signup.create).toHaveBeenCalledTimes(1);
@@ -399,7 +399,7 @@ describe("password rules for managed accounts", () => {
     // 37 umlauts = 74 bytes: bcrypt would ignore the rest
     expect(userSchema.safeParse({ ...base, password: "ä".repeat(37) }).success).toBe(false);
 
-    expect(userUpdateSchema.safeParse({ id: "u1", password: "kurz12345" }).success).toBe(false);
+    expect(userUpdateSchema.safeParse({ id: "u1", password: "short1234" }).success).toBe(false);
     expect(userUpdateSchema.safeParse({ id: "u1" }).success).toBe(true);
   });
 });

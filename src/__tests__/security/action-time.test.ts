@@ -58,7 +58,7 @@ describe("hasStarted (Berlin time)", () => {
 describe("POST /api/signups: past actions", () => {
   it("signup for an action from yesterday → actionUnavailable, no signup created", async () => {
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "alt",
+      id: "old",
       title: "Vorbei",
       date: new Date(Date.now() - 24 * 60 * 60 * 1000),
       startTime: "10:00",
@@ -78,7 +78,7 @@ describe("POST /api/signups: past actions", () => {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-forwarded-for": "10.2.0.1" },
         body: JSON.stringify({
-          actionIds: ["alt"],
+          actionIds: ["old"],
           firstName: "Max",
           lastName: "Muster",
           email: "max@test.de",
@@ -89,7 +89,7 @@ describe("POST /api/signups: past actions", () => {
     );
 
     const body = await jsonOf(res);
-    expect(body.results).toEqual([{ actionId: "alt", error: API_ERRORS.actionUnavailable, code: "actionUnavailable" }]);
+    expect(body.results).toEqual([{ actionId: "old", error: API_ERRORS.actionUnavailable, code: "actionUnavailable" }]);
     expect(mockPrisma.signup.create).not.toHaveBeenCalled();
   });
 });

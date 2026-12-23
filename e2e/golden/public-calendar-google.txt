@@ -1,4 +1,4 @@
-GET /api/actions/e2e-aktion-oeffentlich/calendar/google
+GET /api/actions/e2e-action-public/calendar/google
 status: 302
 content-type: 
 content-disposition: 

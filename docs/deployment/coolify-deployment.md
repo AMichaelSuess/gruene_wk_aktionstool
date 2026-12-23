@@ -251,8 +251,8 @@ image's metadata; secrets don't belong there.
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
 | `EMAIL_FROM` | `aktionen@<DOMAIN>` | must match the SMTP account |
 | `EMAIL_FROM_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | |
-| `BOOTSTRAP_ADMIN_EMAIL` | `vorname.nachname@example.org` | only for the initial setup |
-| `BOOTSTRAP_ADMIN_NAME` | `Vorname Nachname` | optional, default `Admin` |
+| `BOOTSTRAP_ADMIN_EMAIL` | `first.last@example.org` | only for the initial setup |
+| `BOOTSTRAP_ADMIN_NAME` | `First Last` | optional, default `Admin` |
 
 ### 5.3 Build variables: Buildtime **and** Runtime
 

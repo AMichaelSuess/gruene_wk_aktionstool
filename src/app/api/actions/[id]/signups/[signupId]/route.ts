@@ -30,8 +30,8 @@ export async function DELETE(
     return apiError("forbidden", 403);
   }
 
-  // Scope the delete to the Aktion whose access was just checked, so a
-  // registration of another Aktion cannot be deleted through this one.
+  // Scope the delete to the action whose access was just checked, so a
+  // signup of another action cannot be deleted through this one.
   const result = await prisma.signup.deleteMany({
     where: { id: signupId, actionId: id },
   });

@@ -18,16 +18,16 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const TIMEOUT_MS = 5000;
 
 // Nominatim's usage policy asks for an identifying User-Agent with a way to
-// reach the operator, e.g. "B90GRUeNELeipzig-Wahlkampf-App/1.0 (+https://www.gruene-leipzig.de)".
+// reach the operator, e.g. "B90GRUeNELeipzig-CampaignActions/1.0 (+https://www.gruene-leipzig.de)".
 export function userAgent(): string {
   const name =
     districtConfig.orgShortName
       .replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue")
       .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-      .replace(/[^a-zA-Z0-9]/g, "") || "GrueneAktionen";
+      .replace(/[^a-zA-Z0-9]/g, "") || "GrueneActions";
   const site = districtConfig.websiteUrl.trim();
   const contact = site ? ` (+${/^https?:\/\//.test(site) ? site : `https://${site}`})` : "";
-  return `${name}-Wahlkampf-App/1.0${contact}`;
+  return `${name}-CampaignActions/1.0${contact}`;
 }
 
 // Nominatim's usage policy allows at most one request per second. All calls

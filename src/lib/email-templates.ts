@@ -80,11 +80,11 @@ function baseLayout(content: string): string {
     .content ul { margin: 0 0 16px 0; padding-left: 20px; }
     .content li { font-size: 15px; line-height: 1.6; margin-bottom: 4px; }
     .content a { color: ${t.primary}; font-weight: 700; text-decoration: underline; }
-    .aktion-card { background: ${t.canvas}; border: ${t.cardBorder}; border-radius: ${t.radius}; padding: 20px; margin-bottom: 16px; box-shadow: ${t.cardShadow}; }
-    .aktion-card-title { font-size: 17px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.04em")}; margin: 0 0 12px 0; color: ${t.ink}; border-bottom: ${t.cardBorder}; padding-bottom: 8px; }
-    .aktion-card p { margin: 5px 0; font-size: 15px; color: ${t.ink}; line-height: 1.5; text-align: left; }
-    .aktion-card a { color: ${t.primary}; font-weight: 700; }
-    .aktion-card .cancel-link { display: inline-block; margin-top: 12px; font-size: 15px; color: ${t.danger}; text-decoration: underline; font-weight: 700; }
+    .action-card { background: ${t.canvas}; border: ${t.cardBorder}; border-radius: ${t.radius}; padding: 20px; margin-bottom: 16px; box-shadow: ${t.cardShadow}; }
+    .action-card-title { font-size: 17px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.04em")}; margin: 0 0 12px 0; color: ${t.ink}; border-bottom: ${t.cardBorder}; padding-bottom: 8px; }
+    .action-card p { margin: 5px 0; font-size: 15px; color: ${t.ink}; line-height: 1.5; text-align: left; }
+    .action-card a { color: ${t.primary}; font-weight: 700; }
+    .action-card .cancel-link { display: inline-block; margin-top: 12px; font-size: 15px; color: ${t.danger}; text-decoration: underline; font-weight: 700; }
     .change-row { border: ${t.cardBorder}; border-radius: ${t.radius}; padding: 12px 16px; margin-bottom: 8px; background: ${t.canvas}; }
     .change-row strong { font-weight: 700; text-transform: ${t.textTransform}; font-size: 12px; letter-spacing: ${ls("0.08em")}; display: block; margin-bottom: 4px; }
     .change-old { background: ${t.muted}; color: ${t.ink}; padding: 2px 6px; font-size: 14px; text-decoration: line-through; border: ${t.badgeBorder}; display: inline-block; }
@@ -93,8 +93,8 @@ function baseLayout(content: string): string {
     .cta-button { ${ctaStyle} }
     .greeting { font-size: 24px; font-weight: 700; margin: 0 0 16px 0; text-align: left; }
     .section-divider { border: none; border-top: ${t.dividerBorder}; margin: 24px 0; }
-    .badge-geaendert { background: ${t.warning}; color: ${t.warningText}; border: ${t.badgeBorder}; border-radius: ${t.buttonRadius}; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.06em")}; display: inline-block; }
-    .badge-absage { background: ${t.danger}; color: ${t.dangerText}; border: ${t.badgeBorder}; border-radius: ${t.buttonRadius}; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.06em")}; display: inline-block; }
+    .badge-changed { background: ${t.warning}; color: ${t.warningText}; border: ${t.badgeBorder}; border-radius: ${t.buttonRadius}; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.06em")}; display: inline-block; }
+    .badge-cancelled { background: ${t.danger}; color: ${t.dangerText}; border: ${t.badgeBorder}; border-radius: ${t.buttonRadius}; padding: 2px 6px; font-size: 12px; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.06em")}; display: inline-block; }
     .count-badge { background: ${t.primary}; color: ${t.primaryText}; border: ${t.badgeBorder}; border-radius: ${t.buttonRadius}; padding: 2px 8px; font-size: 12px; font-weight: 700; display: inline-block; }
     .footer { background-color: ${t.footerBg}; padding: 20px 32px; font-size: 12px; color: ${t.footerText}; }
     .footer p { margin: 4px 0; line-height: 1.5; }
@@ -148,8 +148,8 @@ function calendarLinks(actionId: string): string {
 
 function formatActionCard(action: ActionInfo, cancelLink?: string): string {
   const dateStr = format(action.date, "EEEE, d. MMMM yyyy", { locale: de });
-  return `<div class="aktion-card">
-    <div class="aktion-card-title">${e(action.title)}</div>
+  return `<div class="action-card">
+    <div class="action-card-title">${e(action.title)}</div>
     ${action.description
       // Break even mid-word: pasted links would otherwise be wider than the card
       ? `<p style="overflow-wrap:anywhere;word-break:break-word;">${e(action.description).replace(/\n/g, "<br>")}</p>`
@@ -217,7 +217,7 @@ export function changeEmail(
     .join("");
 
   const content = `
-    <span class="badge-geaendert">Geändert</span>
+    <span class="badge-changed">Geändert</span>
     <h2 style="margin-top: 12px;">Änderung an deiner Aktion</h2>
     <p>Eine Aktion, für die du dich angemeldet hast, wurde geändert:</p>
     ${changesList}
@@ -235,7 +235,7 @@ export function cancellationEmail(action: ActionInfo): { subject: string; html: 
   const subject = `Absage: ${action.title} am ${dateStr}`;
 
   const content = `
-    <span class="badge-absage">Abgesagt</span>
+    <span class="badge-cancelled">Abgesagt</span>
     <h2 style="margin-top: 12px;">Aktion abgesagt</h2>
     <p>Leider wurde die folgende Aktion abgesagt:</p>
     ${formatActionCard(action)}
@@ -358,8 +358,8 @@ export function dailySummaryEmail(
         }).join("")}</ul>`
         : `<p><em>Noch keine Anmeldungen.</em></p>`;
       return `
-          <div class="aktion-card">
-            <div class="aktion-card-title">${e(a.title)}</div>
+          <div class="action-card">
+            <div class="action-card-title">${e(a.title)}</div>
             <p>📅 ${actionDate}, ${e(a.startTime)}–${e(a.endTime)} Uhr</p>
             <p>📍 ${e(a.address)}</p>
             <p><span class="count-badge">${a.signups.length} Anmeldung${a.signups.length !== 1 ? "en" : ""}</span></p>
@@ -384,8 +384,8 @@ export function dailySummaryEmail(
         .join("");
       const actionDate = format(a.date, "d. MMMM", { locale: de });
       return `
-          <div class="aktion-card">
-            <div class="aktion-card-title">${e(a.title)}</div>
+          <div class="action-card">
+            <div class="action-card-title">${e(a.title)}</div>
             <p>📅 ${actionDate}, ${e(a.startTime)} Uhr</p>
             <p><span class="count-badge">${a.signups.length} neu</span></p>
             <ul>${signupsList}</ul>

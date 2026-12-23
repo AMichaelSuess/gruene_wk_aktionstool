@@ -18,8 +18,8 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-const CURRENT = "altes-passwort-123";
-const NEW = "neues-passwort-456";
+const CURRENT = "old-password-123";
+const NEW = "new-password-456";
 let hash: string;
 
 beforeAll(async () => {
@@ -66,14 +66,14 @@ describe("change password", () => {
 
   it("rejects a wrong current password", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
+    const res = await post({ currentPassword: "wrong-wrong-wrong", newPassword: NEW });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("rejects new passwords that are too short", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const res = await post({ currentPassword: CURRENT, newPassword: "kurz" });
+    const res = await post({ currentPassword: CURRENT, newPassword: "short" });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
@@ -81,7 +81,7 @@ describe("change password", () => {
   it("locks after 5 wrong current passwords", async () => {
     await mockAuth(EXPERT_TEAM_B);
     for (let i = 0; i < 5; i++) {
-      await post({ currentPassword: "falsch-falsch-falsch", newPassword: NEW });
+      await post({ currentPassword: "wrong-wrong-wrong", newPassword: NEW });
     }
     const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(429);

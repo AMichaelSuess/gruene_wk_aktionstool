@@ -43,7 +43,7 @@ function signup(actionIds: string[], ip: string) {
       actionIds,
       firstName: "Max",
       lastName: "Muster",
-      email: "ziel@example.org",
+      email: "target@example.org",
       phone: "030123456",
       privacy: true,
     }),
@@ -65,11 +65,11 @@ describe("public signup: no information about existing signups", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.signup.create.mockResolvedValueOnce({});
-    const fresh = await POST(signup(["aktion-1"], "10.0.0.1"));
+    const fresh = await POST(signup(["action-1"], "10.0.0.1"));
 
     mockPrisma.signup.create.mockRejectedValueOnce(uniqueError());
-    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
-    const duplicate = await POST(signup(["aktion-1"], "10.0.0.2"));
+    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "old" });
+    const duplicate = await POST(signup(["action-1"], "10.0.0.2"));
 
     expect(duplicate.status).toBe(fresh.status);
     expect(await jsonOf(duplicate)).toEqual(await jsonOf(fresh));
@@ -80,8 +80,8 @@ describe("public signup: no information about existing signups", () => {
     const { sendEmail } = await import("@/lib/email");
 
     mockPrisma.signup.create.mockRejectedValueOnce(uniqueError());
-    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
-    await POST(signup(["aktion-1"], "10.0.0.3"));
+    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "old" });
+    await POST(signup(["action-1"], "10.0.0.3"));
 
     expect(sendEmail).not.toHaveBeenCalled();
   });
@@ -94,19 +94,19 @@ describe("public signup: no information about existing signups", () => {
     mockPrisma.signup.create
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(uniqueError());
-    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "alt" });
+    mockPrisma.signup.findUnique.mockResolvedValueOnce({ cancelToken: "old" });
 
-    const res = await POST(signup(["aktion-neu", "aktion-alt"], "10.0.0.4"));
+    const res = await POST(signup(["action-new", "action-old"], "10.0.0.4"));
     const body = await jsonOf(res);
 
     expect(body.results).toEqual([
-      { actionId: "aktion-neu", success: true },
-      { actionId: "aktion-alt", success: true },
+      { actionId: "action-new", success: true },
+      { actionId: "action-old", success: true },
     ]);
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const [, , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
     expect(actions).toHaveLength(2);
-    expect(tokens?.[1]).toBe("alt");
+    expect(tokens?.[1]).toBe("old");
   });
 
   it("the response does not wait for the email to be sent (response time reveals nothing)", async () => {
@@ -118,7 +118,7 @@ describe("public signup: no information about existing signups", () => {
     vi.mocked(sendEmail).mockReturnValueOnce(new Promise(() => {}));
     mockPrisma.signup.create.mockResolvedValueOnce({});
 
-    const res = await POST(signup(["aktion-1"], "10.0.0.5"));
+    const res = await POST(signup(["action-1"], "10.0.0.5"));
 
     expect(res.status).toBe(200);
     expect(after).toHaveBeenCalledTimes(1);

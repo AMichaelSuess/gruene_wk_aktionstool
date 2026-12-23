@@ -26,7 +26,7 @@ async function expectGoldenEmail(name: string, email: { subject: string; html: s
 }
 
 const infoStand = {
-  id: "aktion-infostand",
+  id: "action-info-stand",
   title: "Infostand am Leopoldplatz",
   description: "Wir verteilen Flyer und sprechen mit Leuten.\nBitte bequeme Schuhe mitbringen.",
   date: new Date("2027-03-06T00:00:00Z"),
@@ -40,7 +40,7 @@ const infoStand = {
 
 // Form input with characters that must be escaped
 const canvassing = {
-  id: "aktion-haustuer",
+  id: "action-canvassing",
   title: "Haustür <Wedding> & Gesundbrunnen",
   description: null,
   date: new Date("2027-03-07T00:00:00Z"),

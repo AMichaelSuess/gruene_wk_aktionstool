@@ -21,7 +21,7 @@ const USER = {
   name: "Expert",
   role: "EXPERT",
   active: true,
-  password: "$2b$12$echterhash",
+  password: "$2b$12$realhash",
   teams: [{ teamId: "t1" }],
 } satisfies MockRow<"user">;
 
@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   mockPrisma.user.findUnique.mockResolvedValue(USER);
-  compare.mockImplementation(async (pw: string, hash: string) => pw === "richtig" && hash === USER.password);
+  compare.mockImplementation(async (pw: string, hash: string) => pw === "correct" && hash === USER.password);
 });
 
 afterEach(() => {
@@ -46,7 +46,7 @@ afterEach(() => {
 describe("login: limiting failed attempts", () => {
   it("right password → user with role and teams", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
-    const user = await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.0.1"));
+    const user = await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.0.1"));
     expect(user).toEqual({ id: "u1", email: USER.email, name: "Expert", role: "EXPERT", teamIds: ["t1"] });
   });
 
@@ -54,11 +54,11 @@ describe("login: limiting failed attempts", () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
 
     for (let i = 0; i < 5; i++) {
-      expect(await authorizeCredentials({ email: USER.email, password: "falsch" }, req("10.0.1.1"))).toBeNull();
+      expect(await authorizeCredentials({ email: USER.email, password: "wrong" }, req("10.0.1.1"))).toBeNull();
     }
     compare.mockClear();
 
-    const result = await authorizeCredentials({ email: "Expert@Example.org ", password: "richtig" }, req("10.0.1.1"));
+    const result = await authorizeCredentials({ email: "Expert@Example.org ", password: "correct" }, req("10.0.1.1"));
     expect(result).toBeNull();
     expect(compare).not.toHaveBeenCalled();
   });
@@ -66,18 +66,18 @@ describe("login: limiting failed attempts", () => {
   it("failed attempts from a foreign IP do not lock the person out (login from their own IP works)", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 5; i++) {
-      await authorizeCredentials({ email: USER.email, password: "falsch" }, req("10.0.2.66"));
+      await authorizeCredentials({ email: USER.email, password: "wrong" }, req("10.0.2.66"));
     }
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.2.1"))).not.toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.2.1"))).not.toBeNull();
   });
 
   it("after 50 failed attempts for an email from many IPs, the account is locked everywhere", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 50; i++) {
-      await authorizeCredentials({ email: USER.email, password: "falsch" }, req(`10.1.${Math.floor(i / 4)}.${i % 4}`));
+      await authorizeCredentials({ email: USER.email, password: "wrong" }, req(`10.1.${Math.floor(i / 4)}.${i % 4}`));
     }
     compare.mockClear();
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.2.0.1"))).toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.2.0.1"))).toBeNull();
     expect(compare).not.toHaveBeenCalled();
   });
 
@@ -85,31 +85,31 @@ describe("login: limiting failed attempts", () => {
     vi.useFakeTimers();
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 5; i++) {
-      await authorizeCredentials({ email: USER.email, password: "falsch" }, req("10.0.3.1"));
+      await authorizeCredentials({ email: USER.email, password: "wrong" }, req("10.0.3.1"));
     }
     vi.advanceTimersByTime(15 * 60 * 1000 + 1);
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.3.1"))).not.toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.3.1"))).not.toBeNull();
   });
 
   it("successful login resets the counter of the email", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 4; i++) {
-      await authorizeCredentials({ email: USER.email, password: "falsch" }, req(`10.0.4.${i}`));
+      await authorizeCredentials({ email: USER.email, password: "wrong" }, req(`10.0.4.${i}`));
     }
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.4.9"))).not.toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.4.9"))).not.toBeNull();
     for (let i = 0; i < 4; i++) {
-      await authorizeCredentials({ email: USER.email, password: "falsch" }, req(`10.0.5.${i}`));
+      await authorizeCredentials({ email: USER.email, password: "wrong" }, req(`10.0.5.${i}`));
     }
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.5.9"))).not.toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.5.9"))).not.toBeNull();
   });
 
   it("after 20 failed attempts from one IP, other accounts are locked from there too", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     for (let i = 0; i < 20; i++) {
-      await authorizeCredentials({ email: `person${i}@example.org`, password: "falsch" }, req("10.0.6.1"));
+      await authorizeCredentials({ email: `person${i}@example.org`, password: "wrong" }, req("10.0.6.1"));
     }
     compare.mockClear();
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.6.1"))).toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.6.1"))).toBeNull();
     expect(compare).not.toHaveBeenCalled();
   });
 });
@@ -117,7 +117,7 @@ describe("login: limiting failed attempts", () => {
 describe("login: response time reveals no accounts", () => {
   it("case and whitespace of the email do not matter", async () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
-    const user = await authorizeCredentials({ email: " Expert@Example.ORG ", password: "richtig" }, req("10.0.5.1"));
+    const user = await authorizeCredentials({ email: " Expert@Example.ORG ", password: "correct" }, req("10.0.5.1"));
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: "expert@example.org" } })
     );
@@ -128,7 +128,7 @@ describe("login: response time reveals no accounts", () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     mockPrisma.user.findUnique.mockResolvedValue(null);
 
-    expect(await authorizeCredentials({ email: "niemand@example.org", password: "x" }, req("10.0.7.1"))).toBeNull();
+    expect(await authorizeCredentials({ email: "nobody@example.org", password: "x" }, req("10.0.7.1"))).toBeNull();
     expect(compare).toHaveBeenCalledTimes(1);
     expect(compare.mock.calls[0][1]).toMatch(/^\$2[aby]\$12\$/);
   });
@@ -137,7 +137,7 @@ describe("login: response time reveals no accounts", () => {
     const { authorizeCredentials } = await import("@/lib/credentials");
     mockPrisma.user.findUnique.mockResolvedValue({ ...USER, active: false });
 
-    expect(await authorizeCredentials({ email: USER.email, password: "richtig" }, req("10.0.8.1"))).toBeNull();
+    expect(await authorizeCredentials({ email: USER.email, password: "correct" }, req("10.0.8.1"))).toBeNull();
     expect(compare).toHaveBeenCalledTimes(1);
     expect(compare.mock.calls[0][1]).not.toBe(USER.password);
   });

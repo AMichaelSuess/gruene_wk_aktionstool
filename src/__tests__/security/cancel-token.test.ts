@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 const VALID_ACTION = {
-  id: "aktion-1",
+  id: "action-1",
   title: "Infotisch Mitte",
   date: new Date("2099-04-01"),
   startTime: "10:00",
@@ -52,7 +52,7 @@ const VALID_ACTION = {
 } satisfies MockRow<"action">;
 
 const VALID_SIGNUP_BODY = {
-  actionIds: ["aktion-1"],
+  actionIds: ["action-1"],
   firstName: "Max",
   lastName: "Muster",
   email: "max@test.de",
@@ -76,7 +76,7 @@ describe("cancelToken generation (POST /api/signups)", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
-    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "signup-1" });
 
     const req = createSignupRequest();
     await POST(req);
@@ -90,7 +90,7 @@ describe("cancelToken generation (POST /api/signups)", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue(VALID_ACTION);
-    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "signup-1" });
 
     const req = createSignupRequest();
     const res = await POST(req);
@@ -150,8 +150,8 @@ describe("self-service unsubscribe: the link from the email changes nothing", ()
 
 describe("self-service unsubscribe: confirmation by button (POST)", () => {
   const MOCK_SIGNUP = {
-    id: "anm-1",
-    actionId: "aktion-1",
+    id: "signup-1",
+    actionId: "action-1",
     firstName: "Max",
     lastName: "Muster",
     email: "max@test.de",
@@ -171,7 +171,7 @@ describe("self-service unsubscribe: confirmation by button (POST)", () => {
     const logArgs = mockPrisma.emailLog.create.mock.calls[0][0];
     expect(logArgs.data.type).toBe("UNSUBSCRIBE");
     expect(logArgs.data.recipientEmail).toBe("max@test.de");
-    expect(logArgs.data.actionId).toBe("aktion-1");
+    expect(logArgs.data.actionId).toBe("action-1");
     expect(logArgs.data.status).toBe("UNSUBSCRIBED: Max Muster");
   });
 

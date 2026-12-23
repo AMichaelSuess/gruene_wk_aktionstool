@@ -87,7 +87,7 @@ const actionBody = {
   startTime: "10:00",
   endTime: "12:00",
   address: "Alexanderplatz 1, 10178 Berlin",
-  districtId: "wk-1",
+  districtId: "district-1",
   category: "INFO_STAND" as const,
   contactName: "Max Muster",
   contactEmail: "max@test.de",
@@ -96,7 +96,7 @@ const actionBody = {
 
 function importRequest(teamIds: string[] = []): NextRequest {
   const formData = new FormData();
-  formData.append("file", new File(["x"], "aktionen.xlsx"));
+  formData.append("file", new File(["x"], "actions.xlsx"));
   formData.append("import", "true");
   for (const teamId of teamIds) formData.append("teamIds", teamId);
   return createRequest("/api/actions/import", { method: "POST", body: formData });
@@ -104,7 +104,7 @@ function importRequest(teamIds: string[] = []): NextRequest {
 
 function previewRequest(): NextRequest {
   const formData = new FormData();
-  formData.append("file", new File(["x"], "aktionen.xlsx"));
+  formData.append("file", new File(["x"], "actions.xlsx"));
   return createRequest("/api/actions/import", { method: "POST", body: formData });
 }
 
@@ -116,9 +116,9 @@ function createdTeamIds(callIndex = 0): string[] {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.action.create.mockResolvedValue({ id: "neu" });
+  mockPrisma.action.create.mockResolvedValue({ id: "new" });
   mockPrisma.action.findFirst.mockResolvedValue(null);
-  mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1 }]);
+  mockPrisma.district.findMany.mockResolvedValue([{ id: "district-1", number: 1 }]);
   mockPrisma.team.findMany.mockResolvedValue(KNOWN_TEAMS);
   mockPrisma.team.count.mockImplementation(
     async ({ where }) =>
@@ -199,7 +199,7 @@ describe("team assignment: create an action", () => {
 
     const { POST } = await import("@/app/api/actions/route");
     const res = await POST(
-      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-a", "gibt-es-nicht"] })
+      createJsonRequest("/api/actions", { ...actionBody, teamIds: ["team-a", "does-not-exist"] })
     );
 
     expect(res.status).toBe(400);
@@ -211,7 +211,7 @@ describe("team assignment: create an action", () => {
 describe("team assignment: edit an action", () => {
   // Action by someone else, assigned to Team A
   const existing = {
-    id: "aktion-1",
+    id: "action-1",
     ...actionRow(actionBody),
     date: new Date("2099-06-01"),
     teams: [{ teamId: "team-a" }],
@@ -224,8 +224,8 @@ describe("team assignment: edit an action", () => {
     mockPrisma.action.findUnique.mockResolvedValue(action);
     mockPrisma.action.update.mockResolvedValue(action);
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    const req = createJsonRequest("/api/actions/aktion-1", body, "PUT");
-    return PUT(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createJsonRequest("/api/actions/action-1", body, "PUT");
+    return PUT(req, { params: Promise.resolve({ id: "action-1" }) });
   }
 
   it("ADMIN can remove all team assignments", async () => {
@@ -283,7 +283,7 @@ describe("team assignment: edit an action", () => {
   it("unknown team ID → 400, no change", async () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
-    const res = await put({ ...actionBody, teamIds: ["gibt-es-nicht"] });
+    const res = await put({ ...actionBody, teamIds: ["does-not-exist"] });
 
     expect(res.status).toBe(400);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
@@ -332,7 +332,7 @@ describe("team assignment: edit an action", () => {
 
 describe("view an action: contact details only with access", () => {
   const foreign = {
-    id: "aktion-9",
+    id: "action-9",
     title: actionBody.title,
     date: new Date("2099-06-01"),
     startTime: actionBody.startTime,
@@ -352,8 +352,8 @@ describe("view an action: contact details only with access", () => {
   async function get(action: MockRow<"action">) {
     mockPrisma.action.findUnique.mockResolvedValue(action);
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const req = createRequest("/api/actions/aktion-9");
-    return jsonOf(await GET(req, { params: Promise.resolve({ id: "aktion-9" }) }));
+    const req = createRequest("/api/actions/action-9");
+    return jsonOf(await GET(req, { params: Promise.resolve({ id: "action-9" }) }));
   }
 
   it("EXPERT of another team sees no email/phone of the contact", async () => {
@@ -455,7 +455,7 @@ describe("team assignment in the Excel import", () => {
     await mockAuth(ADMIN_IN_TEAM_A);
 
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(importRequest(["gibt-es-nicht"]));
+    const res = await POST(importRequest(["does-not-exist"]));
 
     expect(res.status).toBe(400);
     expect(mockPrisma.action.create).not.toHaveBeenCalled();

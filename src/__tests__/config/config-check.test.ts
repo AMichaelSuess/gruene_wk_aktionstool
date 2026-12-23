@@ -6,11 +6,11 @@ import { checkConfig } from "@/lib/config-check";
 
 const VALID = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
-  NEXTAUTH_URL: "https://aktionen.example.org",
+  NEXTAUTH_URL: "https://actions.example.org",
   NEXTAUTH_SECRET: "x".repeat(32),
   CRON_SECRET: "y".repeat(32),
   SMTP_HOST: "smtp.example.org",
-  EMAIL_FROM: "aktionen@example.org",
+  EMAIL_FROM: "actions@example.org",
 };
 
 describe("checkConfig", () => {
@@ -21,8 +21,8 @@ describe("checkConfig", () => {
   it.each([
     ["DATABASE_URL", undefined],
     ["NEXTAUTH_URL", undefined],
-    ["NEXTAUTH_URL", "kein-url"],
-    ["NEXTAUTH_SECRET", "zu-kurz"],
+    ["NEXTAUTH_URL", "not-a-url"],
+    ["NEXTAUTH_SECRET", "too-short"],
     ["CRON_SECRET", undefined],
     ["CRON_SECRET", "z".repeat(31)],
   ])("%s = %s → error", (key, value) => {

@@ -54,7 +54,7 @@ describe("categoryLabel", () => {
   });
 
   it("returns unknown values unchanged", () => {
-    expect(categoryLabel("UNBEKANNT")).toBe("UNBEKANNT");
+    expect(categoryLabel("UNKNOWN")).toBe("UNKNOWN");
   });
 
   it("returns an empty string for a missing value", () => {
@@ -154,7 +154,7 @@ describe("formatSignalInfo: emoji per category", () => {
   });
 
   it('uses the "Sonstiges" emoji for unknown or missing categories', () => {
-    expect(signal("Unbekannt")).toContain("Uhr ▶️ Test");
+    expect(signal("Unknown")).toContain("Uhr ▶️ Test");
     expect(signal(undefined)).toContain("Uhr ▶️ Test");
   });
 });

@@ -45,7 +45,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
 
-  // Check if team has users or aktionen
+  // Check if team has users or actions
   const team = await prisma.team.findUnique({
     where: { id },
     include: { _count: { select: { members: true, actions: true } } },

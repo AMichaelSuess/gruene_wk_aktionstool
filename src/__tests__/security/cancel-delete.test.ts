@@ -28,7 +28,7 @@ vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
 
 const OWN_ACTION = {
-  id: "eigene",
+  id: "own",
   title: "Infostand",
   date: new Date("2099-01-01"),
   startTime: "10:00",
@@ -39,10 +39,10 @@ const OWN_ACTION = {
   contactPhone: "0170 1234567",
   createdById: "expert-a",
   teams: [{ teamId: "team-a" }],
-  signups: [{ email: "eins@test.de" }, { email: "zwei@test.de" }],
+  signups: [{ email: "one@test.de" }, { email: "two@test.de" }],
 } satisfies MockRow<"action">;
 
-const FOREIGN_ACTION = { ...OWN_ACTION, id: "fremde", createdById: "expert-b", teams: [{ teamId: "team-b" }] } satisfies MockRow<"action">;
+const FOREIGN_ACTION = { ...OWN_ACTION, id: "foreign", createdById: "expert-b", teams: [{ teamId: "team-b" }] } satisfies MockRow<"action">;
 
 async function cancelAction(id: string) {
   const { POST } = await import("@/app/api/actions/[id]/cancel/route");
@@ -61,7 +61,7 @@ beforeEach(() => {
 describe("POST /api/actions/[id]/cancel", () => {
   it("without login → 401, nothing changed", async () => {
     await mockAuth(null);
-    expect((await cancelAction("eigene")).status).toBe(401);
+    expect((await cancelAction("own")).status).toBe(401);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
@@ -69,18 +69,18 @@ describe("POST /api/actions/[id]/cancel", () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.findUnique.mockResolvedValue(OWN_ACTION);
 
-    expect((await cancelAction("eigene")).status).toBe(200);
-    expect(mockPrisma.action.update).toHaveBeenCalledWith({ where: { id: "eigene" }, data: { status: "CANCELLED" } });
+    expect((await cancelAction("own")).status).toBe(200);
+    expect(mockPrisma.action.update).toHaveBeenCalledWith({ where: { id: "own" }, data: { status: "CANCELLED" } });
     expect(mockPrisma.action.delete).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(2);
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "eins@test.de", type: "CANCELLATION" }));
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "one@test.de", type: "CANCELLATION" }));
   });
 
   it("expert of another team → 403, nothing changed, no email", async () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.findUnique.mockResolvedValue(FOREIGN_ACTION);
 
-    expect((await cancelAction("fremde")).status).toBe(403);
+    expect((await cancelAction("foreign")).status).toBe(403);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe("POST /api/actions/[id]/cancel", () => {
   it("unknown action → 404", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.action.findUnique.mockResolvedValue(null);
-    expect((await cancelAction("gibt-es-nicht")).status).toBe(404);
+    expect((await cancelAction("does-not-exist")).status).toBe(404);
   });
 });
 
@@ -97,8 +97,8 @@ describe("DELETE /api/actions/[id]", () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.action.findUnique.mockResolvedValue(OWN_ACTION);
 
-    expect((await deleteAction("eigene")).status).toBe(200);
-    expect(mockPrisma.action.delete).toHaveBeenCalledWith({ where: { id: "eigene" } });
+    expect((await deleteAction("own")).status).toBe(200);
+    expect(mockPrisma.action.delete).toHaveBeenCalledWith({ where: { id: "own" } });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -106,20 +106,20 @@ describe("DELETE /api/actions/[id]", () => {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.action.findUnique.mockResolvedValue(OWN_ACTION);
 
-    expect((await deleteAction("eigene")).status).toBe(403);
+    expect((await deleteAction("own")).status).toBe(403);
     expect(mockPrisma.action.delete).not.toHaveBeenCalled();
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
   });
 
   it("without login → 401", async () => {
     await mockAuth(null);
-    expect((await deleteAction("eigene")).status).toBe(401);
+    expect((await deleteAction("own")).status).toBe(401);
     expect(mockPrisma.action.delete).not.toHaveBeenCalled();
   });
 
   it("unknown action → 404", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.action.findUnique.mockResolvedValue(null);
-    expect((await deleteAction("gibt-es-nicht")).status).toBe(404);
+    expect((await deleteAction("does-not-exist")).status).toBe(404);
   });
 });

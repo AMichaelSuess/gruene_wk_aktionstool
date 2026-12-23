@@ -230,13 +230,13 @@ export default function SignupForm({
           <div className="relative mt-1 shrink-0">
             <input
               type="checkbox"
-              id="datenschutz-page"
+              id="privacy-consent"
               checked={form.privacy}
               onChange={(e) => updateForm("privacy", e.target.checked)}
               className="sr-only"
             />
             <label
-              htmlFor="datenschutz-page"
+              htmlFor="privacy-consent"
               className={`w-5 h-5 border-ui border-line-strong flex items-center justify-center cursor-pointer transition-colors ${
                 form.privacy ? "bg-primary" : "bg-white"
               }`}
@@ -249,7 +249,7 @@ export default function SignupForm({
             </label>
           </div>
           <div>
-            <label htmlFor="datenschutz-page" className="text-sm text-gray-700 cursor-pointer">
+            <label htmlFor="privacy-consent" className="text-sm text-gray-700 cursor-pointer">
               Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination
               von Wahlkampfaktionen zu.{" "}
               <Link

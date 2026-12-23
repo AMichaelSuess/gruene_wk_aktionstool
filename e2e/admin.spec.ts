@@ -30,7 +30,7 @@ test.describe("Admin: administration", () => {
 
     await page.getByLabel("Name").fill("Erik E2E");
     await page.getByLabel("E-Mail").fill("erik@e2e.test");
-    await page.getByLabel("Initiales Passwort").fill("E2e-Passwort-1234");
+    await page.getByLabel("Initiales Passwort").fill("E2e-Password-1234");
     await page.getByLabel("Rolle").selectOption("EXPERT");
     await page.getByRole("checkbox", { name: "Team Mitte" }).check();
     await page.getByRole("button", { name: "Erstellen" }).click();

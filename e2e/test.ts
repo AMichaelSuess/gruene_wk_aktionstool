@@ -5,7 +5,7 @@
  * mismatch or a failed fetch to a renamed API route. Those don't break the
  * visible page right away, so the assertions alone would miss them.
  * A test that expects an error (a 404 for an unknown token) names it in
- * `erlaubteFehler`.
+ * `allowedErrors`.
  */
 import { test as base, expect } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";

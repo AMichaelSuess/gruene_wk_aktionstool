@@ -34,33 +34,33 @@ describe("DPO contact details", () => {
   it("with a contact form → email and phone empty instead of the Berlin fallback", async () => {
     vi.stubEnv("DPO_EMAIL", "");
     vi.stubEnv("DPO_PHONE", "");
-    vi.stubEnv("DPO_CONTACT_URL", "https://example.org/datenschutz/kontakt/");
+    vi.stubEnv("DPO_CONTACT_URL", "https://example.org/privacy/contact/");
 
     const config = await loadConfig();
 
     expect(config.dpoEmail).toBe("");
     expect(config.dpoPhone).toBe("");
-    expect(config.dpoContactUrl).toBe("https://example.org/datenschutz/kontakt/");
+    expect(config.dpoContactUrl).toBe("https://example.org/privacy/contact/");
   });
 
   it("with a contact form and email → both are used", async () => {
-    vi.stubEnv("DPO_EMAIL", "dsb@example.org");
+    vi.stubEnv("DPO_EMAIL", "dpo@example.org");
     vi.stubEnv("DPO_PHONE", "");
-    vi.stubEnv("DPO_CONTACT_URL", "https://example.org/datenschutz/kontakt/");
+    vi.stubEnv("DPO_CONTACT_URL", "https://example.org/privacy/contact/");
 
     const config = await loadConfig();
 
-    expect(config.dpoEmail).toBe("dsb@example.org");
+    expect(config.dpoEmail).toBe("dpo@example.org");
     expect(config.dpoPhone).toBe("");
   });
 
   it("reads the former German name while the new one is missing", async () => {
     vi.stubEnv("DPO_EMAIL", "");
-    vi.stubEnv("DSB_EMAIL", "alt@example.org");
+    vi.stubEnv("DSB_EMAIL", "old@example.org");
     vi.stubEnv("DPO_CONTACT_URL", "");
 
     const config = await loadConfig();
 
-    expect(config.dpoEmail).toBe("alt@example.org");
+    expect(config.dpoEmail).toBe("old@example.org");
   });
 });

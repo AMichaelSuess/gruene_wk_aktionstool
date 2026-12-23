@@ -29,7 +29,7 @@ function envNamesReadBy(dir: string): string[] {
  */
 export async function importPinned<T>(load: () => Promise<T>): Promise<T> {
   for (const name of envNamesReadBy(LIB)) vi.stubEnv(name, "");
-  vi.stubEnv("NEXTAUTH_URL", "https://aktionen.example.org");
+  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   vi.stubEnv("TZ", "Europe/Berlin");
   vi.resetModules();
   const loaded = await load();

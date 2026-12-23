@@ -35,27 +35,27 @@ interface PublicRoute {
 const PUBLIC_ROUTES: PublicRoute[] = [
   {
     name: "POST /api/signups",
-    file: "anmeldungen/route.ts",
+    file: "signups/route.ts",
     load: () => import("@/app/api/signups/route"),
     limitBytes: 32 * 1024,
   },
   {
     name: "POST /api/signups/unsubscribe",
-    file: "anmeldungen/abmelden/route.ts",
+    file: "signups/unsubscribe/route.ts",
     load: () => import("@/app/api/signups/unsubscribe/route"),
     limitBytes: 1024,
     rateLimitPerMinute: 20,
   },
   {
     name: "POST /api/signups/lookup",
-    file: "anmeldungen/abmelden/info/route.ts",
+    file: "signups/lookup/route.ts",
     load: () => import("@/app/api/signups/lookup/route"),
     limitBytes: 1024,
     rateLimitPerMinute: 20,
   },
   {
     name: "POST /api/signups/send-overview",
-    file: "anmeldungen/meine-aktionen/route.ts",
+    file: "signups/send-overview/route.ts",
     load: () => import("@/app/api/signups/send-overview/route"),
     limitBytes: 1024,
     rateLimitPerMinute: 5,

@@ -51,7 +51,7 @@ test.describe("Expert: actions", () => {
     await page.getByRole("combobox").nth(0).selectOption({ index: 1 });
     await page.getByLabel("Art der Aktion").selectOption({ index: 1 });
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
-    await page.getByLabel("E-Mail", { exact: true }).fill("kontakt@e2e.test");
+    await page.getByLabel("E-Mail", { exact: true }).fill("contact@e2e.test");
     await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
     await page.getByRole("button", { name: "Aktion erstellen" }).click();
 
@@ -72,7 +72,7 @@ test.describe("Expert: actions", () => {
     await page.getByRole("combobox").nth(0).selectOption("all");
     await page.getByLabel("Art der Aktion").selectOption("OTHER");
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");
-    await page.getByLabel("E-Mail", { exact: true }).fill("kontakt@e2e.test");
+    await page.getByLabel("E-Mail", { exact: true }).fill("contact@e2e.test");
     await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
     await page.getByRole("button", { name: "Aktion erstellen" }).click();
 

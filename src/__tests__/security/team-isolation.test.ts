@@ -55,7 +55,7 @@ describe("team isolation: signups (personal data)", () => {
 
     // Action belongs to team A
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       createdById: "expert-x",
       teams: [{ teamId: "team-a" }],
     });
@@ -64,8 +64,8 @@ describe("team isolation: signups (personal data)", () => {
     ]);
 
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
-    const req = createRequest("/api/actions/aktion-1/signups");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createRequest("/api/actions/action-1/signups");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-1" }) });
 
     expect(res.status).toBe(200);
     const data = await jsonOf(res);
@@ -83,14 +83,14 @@ describe("team isolation: signups (personal data)", () => {
 
     // Action belongs to team B – NOT team A
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-2",
+      id: "action-2",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }],
     });
 
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
-    const req = createRequest("/api/actions/aktion-2/signups");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-2" }) });
+    const req = createRequest("/api/actions/action-2/signups");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-2" }) });
 
     expect(res.status).toBe(403);
     const body = await jsonOf(res);
@@ -104,7 +104,7 @@ describe("team isolation: signups (personal data)", () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-2",
+      id: "action-2",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }],
     });
@@ -113,8 +113,8 @@ describe("team isolation: signups (personal data)", () => {
     ]);
 
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
-    const req = createRequest("/api/actions/aktion-2/signups");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-2" }) });
+    const req = createRequest("/api/actions/action-2/signups");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-2" }) });
 
     expect(res.status).toBe(200);
   });
@@ -124,15 +124,15 @@ describe("team isolation: signups (personal data)", () => {
 
     // Action created by team B and also assigned to team A
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-3",
+      id: "action-3",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }, { teamId: "team-a" }],
     });
     mockPrisma.signup.findMany.mockResolvedValue([]);
 
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
-    const req = createRequest("/api/actions/aktion-3/signups");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-3" }) });
+    const req = createRequest("/api/actions/action-3/signups");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-3" }) });
 
     expect(res.status).toBe(200);
   });
@@ -141,15 +141,15 @@ describe("team isolation: signups (personal data)", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-4",
+      id: "action-4",
       createdById: "expert-a",
       teams: [{ teamId: "team-b" }],
     });
     mockPrisma.signup.findMany.mockResolvedValue([]);
 
     const { GET } = await import("@/app/api/actions/[id]/signups/route");
-    const req = createRequest("/api/actions/aktion-4/signups");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-4" }) });
+    const req = createRequest("/api/actions/action-4/signups");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-4" }) });
 
     expect(res.status).toBe(200);
   });
@@ -161,19 +161,19 @@ describe("team isolation: delete signup", () => {
 
     // Own action in the path, but signupId belongs to a foreign action
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "eigene",
+      id: "own",
       createdById: "expert-x",
       teams: [{ teamId: "team-a" }],
     });
     mockPrisma.signup.deleteMany.mockResolvedValue({ count: 0 });
 
     const { DELETE } = await import("@/app/api/actions/[id]/signups/[signupId]/route");
-    const req = createRequest("/api/actions/eigene/signups/fremd", { method: "DELETE" });
-    const res = await DELETE(req, { params: Promise.resolve({ id: "eigene", signupId: "fremd" }) });
+    const req = createRequest("/api/actions/own/signups/foreign", { method: "DELETE" });
+    const res = await DELETE(req, { params: Promise.resolve({ id: "own", signupId: "foreign" }) });
 
     expect(res.status).toBe(404);
     expect(mockPrisma.signup.deleteMany).toHaveBeenCalledWith({
-      where: { id: "fremd", actionId: "eigene" },
+      where: { id: "foreign", actionId: "own" },
     });
   });
 
@@ -181,15 +181,15 @@ describe("team isolation: delete signup", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "eigene",
+      id: "own",
       createdById: "expert-x",
       teams: [{ teamId: "team-a" }],
     });
     mockPrisma.signup.deleteMany.mockResolvedValue({ count: 1 });
 
     const { DELETE } = await import("@/app/api/actions/[id]/signups/[signupId]/route");
-    const req = createRequest("/api/actions/eigene/signups/a1", { method: "DELETE" });
-    const res = await DELETE(req, { params: Promise.resolve({ id: "eigene", signupId: "a1" }) });
+    const req = createRequest("/api/actions/own/signups/a1", { method: "DELETE" });
+    const res = await DELETE(req, { params: Promise.resolve({ id: "own", signupId: "a1" }) });
 
     expect(res.status).toBe(200);
   });
@@ -198,14 +198,14 @@ describe("team isolation: delete signup", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-2",
+      id: "action-2",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }],
     });
 
     const { DELETE } = await import("@/app/api/actions/[id]/signups/[signupId]/route");
-    const req = createRequest("/api/actions/aktion-2/signups/a1", { method: "DELETE" });
-    const res = await DELETE(req, { params: Promise.resolve({ id: "aktion-2", signupId: "a1" }) });
+    const req = createRequest("/api/actions/action-2/signups/a1", { method: "DELETE" });
+    const res = await DELETE(req, { params: Promise.resolve({ id: "action-2", signupId: "a1" }) });
 
     expect(res.status).toBe(403);
     expect(mockPrisma.signup.deleteMany).not.toHaveBeenCalled();
@@ -217,7 +217,7 @@ describe("team isolation: edit actions", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-2",
+      id: "action-2",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }],
       signups: [],
@@ -228,19 +228,19 @@ describe("team isolation: edit actions", () => {
     });
 
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    const req = createJsonRequest("/api/actions/aktion-2", {
+    const req = createJsonRequest("/api/actions/action-2", {
       title: "Gehackt",
       date: "2025-06-01",
       startTime: "10:00",
       endTime: "12:00",
       address: "Neue Straße 1",
-      districtId: "wk-1",
+      districtId: "district-1",
       contactName: "Test",
       contactEmail: "test@test.de",
       contactPhone: "0170000",
     }, "PUT");
 
-    const res = await PUT(req, { params: Promise.resolve({ id: "aktion-2" }) });
+    const res = await PUT(req, { params: Promise.resolve({ id: "action-2" }) });
 
     expect(res.status).toBe(403);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
@@ -250,15 +250,15 @@ describe("team isolation: edit actions", () => {
     await mockAuth(EXPERT_TEAM_A);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-2",
+      id: "action-2",
       createdById: "expert-b",
       teams: [{ teamId: "team-b" }],
       signups: [],
     });
 
     const { DELETE } = await import("@/app/api/actions/[id]/route");
-    const req = createRequest("/api/actions/aktion-2", { method: "DELETE" });
-    const res = await DELETE(req, { params: Promise.resolve({ id: "aktion-2" }) });
+    const req = createRequest("/api/actions/action-2", { method: "DELETE" });
+    const res = await DELETE(req, { params: Promise.resolve({ id: "action-2" }) });
 
     expect(res.status).toBe(403);
     expect(mockPrisma.action.update).not.toHaveBeenCalled();
@@ -311,7 +311,7 @@ describe("team isolation: data export", () => {
     expect(res.status).toBe(200);
 
     const callArgs = mockPrisma.signup.findMany.mock.calls[0][0];
-    expect(callArgs.where?.action).toEqual({ OR: [{ createdById: "expert-ohne-team" }] });
+    expect(callArgs.where?.action).toEqual({ OR: [{ createdById: "expert-without-team" }] });
   });
 
   it("EXPERT without a team can NOT export foreign signups via the teamId parameter", async () => {
@@ -326,7 +326,7 @@ describe("team isolation: data export", () => {
     expect(res.status).toBe(200);
 
     const callArgs = mockPrisma.signup.findMany.mock.calls[0][0];
-    expect(callArgs.where?.action).toEqual({ OR: [{ createdById: "expert-ohne-team" }] });
+    expect(callArgs.where?.action).toEqual({ OR: [{ createdById: "expert-without-team" }] });
   });
 });
 
@@ -376,7 +376,7 @@ describe("team isolation: action export (actions/export)", () => {
 
     const callArgs = mockPrisma.action.findMany.mock.calls[0][0];
     expect(callArgs.where).not.toHaveProperty(field<Prisma.ActionWhereInput>("teams"));
-    expect(callArgs.where?.OR).toEqual([{ createdById: "expert-ohne-team" }]);
+    expect(callArgs.where?.OR).toEqual([{ createdById: "expert-without-team" }]);
   });
 
   it("ADMIN sees all actions without a filter", async () => {
@@ -462,12 +462,12 @@ describe("team isolation: action export (actions/export)", () => {
 
 describe("PII protection: public action access", () => {
   const actionWithPII = {
-    id: "aktion-1",
+    id: "action-1",
     createdById: "expert-a",
     contactName: "Max Muster",
     contactEmail: "max@test.de",
     contactPhone: "0171234",
-    district: { id: "wk-1", name: "WK1", number: 1 },
+    district: { id: "district-1", name: "WK1", number: 1 },
     teams: [{ team: { id: "team-a", name: "Team A" } }],
     _count: { signups: 3 },
   } satisfies MockRow<"action">;
@@ -478,8 +478,8 @@ describe("PII protection: public action access", () => {
     mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
 
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const req = createRequest("/api/actions/aktion-1");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createRequest("/api/actions/action-1");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-1" }) });
 
     expect(res.status).toBe(200);
     const data = await jsonOf(res);
@@ -495,8 +495,8 @@ describe("PII protection: public action access", () => {
     mockPrisma.action.findUnique.mockResolvedValue(actionWithPII);
 
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const req = createRequest("/api/actions/aktion-1");
-    const res = await GET(req, { params: Promise.resolve({ id: "aktion-1" }) });
+    const req = createRequest("/api/actions/action-1");
+    const res = await GET(req, { params: Promise.resolve({ id: "action-1" }) });
 
     expect(res.status).toBe(200);
     const data = await jsonOf(res);
@@ -515,7 +515,7 @@ describe("team isolation: bulk recategorization", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1", "fremde-aktion"], category: "CANVASSING" },
+      { ids: ["action-1", "foreign-action"], category: "CANVASSING" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -525,7 +525,7 @@ describe("team isolation: bulk recategorization", () => {
     const where = mockPrisma.action.updateMany.mock.calls[0][0].where;
     // Without this filter an EXPERT could recategorize foreign actions
     expect(where?.OR).toEqual({ OR: [{ teams: { some: { teamId: { in: ["team-a"] } } } }, { createdById: "expert-a" }] }.OR);
-    expect(where?.id).toEqual({ in: ["aktion-1", "fremde-aktion"] });
+    expect(where?.id).toEqual({ in: ["action-1", "foreign-action"] });
   });
 
   it("foreign action IDs stay unchanged (count 0)", async () => {
@@ -536,7 +536,7 @@ describe("team isolation: bulk recategorization", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["team-b-aktion"], category: "INFO_STAND" },
+      { ids: ["team-b-action"], category: "INFO_STAND" },
       "PATCH"
     );
     const res = await PATCH(req);
@@ -571,7 +571,7 @@ describe("team isolation: bulk recategorization", () => {
     const { PATCH } = await import("@/app/api/actions/route");
     const req = createJsonRequest(
       "/api/actions",
-      { ids: ["aktion-1"], category: "CANVASSING" },
+      { ids: ["action-1"], category: "CANVASSING" },
       "PATCH"
     );
     await PATCH(req);

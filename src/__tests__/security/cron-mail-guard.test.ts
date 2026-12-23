@@ -56,11 +56,11 @@ beforeEach(() => {
 
 describe("send-reminders", () => {
   it("skips recipients who were already reminded in the last 12 h", async () => {
-    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("schon@test.de")]);
-    mockPrisma.emailLog.findMany.mockResolvedValue([{ recipientEmail: "schon@test.de" }]);
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("already@test.de")]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([{ recipientEmail: "already@test.de" }]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    const res = await POST(cronRequest("send-erinnerungen"));
+    const res = await POST(cronRequest("send-reminders"));
 
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
@@ -69,11 +69,11 @@ describe("send-reminders", () => {
   });
 
   it("sends to recipients without a reminder today", async () => {
-    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("neu@test.de")]);
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("new@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    await POST(cronRequest("send-erinnerungen"));
+    await POST(cronRequest("send-reminders"));
 
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
@@ -83,8 +83,8 @@ describe("send-reminders", () => {
     mockPrisma.signup.findMany.mockReturnValue(new Promise((r) => (release = r)));
 
     const { POST } = await import("@/app/api/cron/send-reminders/route");
-    const first = POST(cronRequest("send-erinnerungen"));
-    const second = await POST(cronRequest("send-erinnerungen"));
+    const first = POST(cronRequest("send-reminders"));
+    const second = await POST(cronRequest("send-reminders"));
     expect(second.status).toBe(409);
 
     release([]);
@@ -92,7 +92,7 @@ describe("send-reminders", () => {
 
     // after the run ends, a new start is possible again
     mockPrisma.signup.findMany.mockResolvedValue([]);
-    expect((await POST(cronRequest("send-erinnerungen"))).status).toBe(200);
+    expect((await POST(cronRequest("send-reminders"))).status).toBe(200);
   });
 });
 

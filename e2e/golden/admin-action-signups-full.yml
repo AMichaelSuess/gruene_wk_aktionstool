@@ -39,9 +39,9 @@
         - columnheader "Signal"
         - columnheader "Aktionen"
     - rowgroup:
-      - row "Volle Liste voll@e2e.test 0170 4444444 – Löschen":
+      - row "Volle Liste full@e2e.test 0170 4444444 – Löschen":
         - cell "Volle Liste"
-        - cell "voll@e2e.test"
+        - cell "full@e2e.test"
         - cell "0170 4444444"
         - cell "–"
         - cell "Löschen":

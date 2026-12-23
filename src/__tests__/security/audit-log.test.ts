@@ -63,7 +63,7 @@ describe("audit log", () => {
     ]);
 
     const { GET } = await import("@/app/api/signups/export/route");
-    await GET(new NextRequest("http://localhost:3000/api/signups/export?format=xlsx&actionId=aktion-1"));
+    await GET(new NextRequest("http://localhost:3000/api/signups/export?format=xlsx&actionId=action-1"));
 
     const lines = auditLines();
     expect(lines).toHaveLength(1);
@@ -71,7 +71,7 @@ describe("audit log", () => {
       event: "EXPORT_SIGNUPS",
       actorId: EXPERT_TEAM_A.user.id,
       format: "xlsx",
-      actionId: "aktion-1",
+      actionId: "action-1",
       count: 1,
     });
     const raw = JSON.stringify(lines[0]);
@@ -84,7 +84,7 @@ describe("audit log", () => {
     mockPrisma.user.update.mockResolvedValue({
       id: "user-9",
       name: "Neuer Name",
-      email: "neu@test.de",
+      email: "new@test.de",
       password: "$2a$12$hash",
       role: "ADMIN",
       teams: [],
@@ -94,8 +94,8 @@ describe("audit log", () => {
     await PUT(
       createJsonRequest("/api/users/user-9", {
         name: "Neuer Name",
-        email: "neu@test.de",
-        password: "GeheimesPasswort123",
+        email: "new@test.de",
+        password: "SecretPassword123",
         role: "ADMIN",
       }, "PUT"),
       { params: Promise.resolve({ id: "user-9" }) }
@@ -106,9 +106,9 @@ describe("audit log", () => {
     expect(lines[0]).toMatchObject({ event: "USER_UPDATED", userId: "user-9", role: "ADMIN" });
     expect(lines[0].fields).toEqual(expect.arrayContaining(["name", "email", "password", "role"]));
     const raw = JSON.stringify(lines[0]);
-    expect(raw).not.toContain("GeheimesPasswort123");
+    expect(raw).not.toContain("SecretPassword123");
     expect(raw).not.toContain("$2a$12$hash");
-    expect(raw).not.toContain("neu@test.de");
+    expect(raw).not.toContain("new@test.de");
     expect(raw).not.toContain("Neuer Name");
   });
 

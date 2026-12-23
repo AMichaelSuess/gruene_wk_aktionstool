@@ -67,7 +67,7 @@ async function send() {
     return NextResponse.json({ message: "No new signups and no actions tomorrow" });
   }
 
-  // Group by ansprechpersonEmail
+  // Group by contactEmail
   const byContact = new Map<
     string,
     {
@@ -147,7 +147,7 @@ async function send() {
       setTimeout(resolve, 25_000 + Math.random() * 20_000)
     );
 
-  // Send one email per Ansprechperson, skipping anyone who already got
+  // Send one email per contact, skipping anyone who already got
   // today's summary from an earlier run
   const already = await alreadyNotified("DAILY_SUMMARY");
   let emailsSent = 0;

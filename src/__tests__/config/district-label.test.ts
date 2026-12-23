@@ -74,25 +74,25 @@ describe("formatDistrict", () => {
 
 describe("findDistrict (Excel import)", () => {
   const districts = [
-    { id: "wk-1", number: 1, name: "Mitte" },
-    { id: "wk-2", number: 2, name: "Nordost" },
-    { id: "wk-8", number: 8, name: "Alt-West" },
+    { id: "district-1", number: 1, name: "Mitte" },
+    { id: "district-2", number: 2, name: "Nordost" },
+    { id: "district-8", number: 8, name: "Alt-West" },
   ];
 
   it("finds by number", () => {
-    expect(findDistrict(2, districts)?.id).toBe("wk-2");
-    expect(findDistrict("8", districts)?.id).toBe("wk-8");
+    expect(findDistrict(2, districts)?.id).toBe("district-2");
+    expect(findDistrict("8", districts)?.id).toBe("district-8");
   });
 
   it("finds by name, ignoring case and whitespace", () => {
-    expect(findDistrict("Nordost", districts)?.id).toBe("wk-2");
-    expect(findDistrict("  alt-west ", districts)?.id).toBe("wk-8");
+    expect(findDistrict("Nordost", districts)?.id).toBe("district-2");
+    expect(findDistrict("  alt-west ", districts)?.id).toBe("district-8");
   });
 
   it("understands the spellings from the UI and the export", () => {
-    expect(findDistrict("Wahlkreis Mitte", districts)?.id).toBe("wk-1");
-    expect(findDistrict("WK 2", districts)?.id).toBe("wk-2");
-    expect(findDistrict("8: Alt-West", districts)?.id).toBe("wk-8");
+    expect(findDistrict("Wahlkreis Mitte", districts)?.id).toBe("district-1");
+    expect(findDistrict("WK 2", districts)?.id).toBe("district-2");
+    expect(findDistrict("8: Alt-West", districts)?.id).toBe("district-8");
   });
 
   it("returns nothing for unknown values or empty cells", () => {

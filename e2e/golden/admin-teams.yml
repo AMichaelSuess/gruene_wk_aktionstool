@@ -32,7 +32,7 @@
   - heading "Bezirksteam BVV" [level=3]
   - paragraph: Bezirksweit
   - link "Bearbeiten":
-    - /url: /manage/teams/seed-team-bezirk
+    - /url: /manage/teams/seed-team-district
     - button "Bearbeiten"
   - button "Löschen"
   - text: 👤 0 Mitglieder 📋 0 Aktionen

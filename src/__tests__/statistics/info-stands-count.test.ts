@@ -49,11 +49,11 @@ beforeEach(() => {
   mockPrisma.action.findMany.mockResolvedValue([{ date: DATE, signups: [{ id: "x" }] }]);
   // ... with a statistic (3 archived signups), plus one deleted action (2)
   mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([
-    { teamId: "team-a", statistic: { signupCount: 3, actionId: "aktion-1" } },
+    { teamId: "team-a", statistic: { signupCount: 3, actionId: "action-1" } },
     { teamId: "team-a", statistic: { signupCount: 2, actionId: null } },
   ]);
   mockPrisma.actionStatistic.findMany.mockResolvedValue([
-    { actionDate: DATE, signupCount: 3, actionId: "aktion-1" },
+    { actionDate: DATE, signupCount: 3, actionId: "action-1" },
     { actionDate: DATE, signupCount: 2, actionId: null },
   ]);
 });

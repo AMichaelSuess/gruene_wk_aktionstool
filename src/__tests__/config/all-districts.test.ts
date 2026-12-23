@@ -64,14 +64,14 @@ describe("label", () => {
 
 describe("select in the form", () => {
   it("offers the districts and, as the last option, all districts", () => {
-    const optionen = districtOptions([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    const optionen = districtOptions([{ id: "district-1", number: 1, name: "Mitte" }]);
     expect(optionen.at(-1)).toEqual({ value: ALL_DISTRICTS_VALUE, label: ALL_DISTRICTS_LABEL });
-    expect(optionen[0].value).toBe("wk-1");
+    expect(optionen[0].value).toBe("district-1");
   });
 
   it("sends null to the API for all districts, otherwise the ID", () => {
     expect(districtIdForApi(ALL_DISTRICTS_VALUE)).toBeNull();
-    expect(districtIdForApi("wk-1")).toBe("wk-1");
+    expect(districtIdForApi("district-1")).toBe("district-1");
     expect(districtIdForApi("")).toBe("");
   });
 });
@@ -91,7 +91,7 @@ describe("actionSchema: district", () => {
 
   it("accepts null (all districts) and an ID", () => {
     expect(actionSchema.safeParse({ ...action, districtId: null }).success).toBe(true);
-    expect(actionSchema.safeParse({ ...action, districtId: "wk-1" }).success).toBe(true);
+    expect(actionSchema.safeParse({ ...action, districtId: "district-1" }).success).toBe(true);
   });
 
   it("requires a deliberate choice: missing or empty is an error", () => {
@@ -150,7 +150,7 @@ describe("Excel import: district column", () => {
 
   it("creates a row with 'alle' without a district", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "district-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
     mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.action.findFirst.mockResolvedValue(null);
@@ -180,7 +180,7 @@ describe("Excel import: district column", () => {
     expect(res.status).toBe(200);
     expect((await jsonOf(res)).created).toBe(2);
     const created = mockPrisma.action.create.mock.calls.map((c) => c[0].data.districtId);
-    expect(created).toEqual([null, "wk-1"]);
+    expect(created).toEqual([null, "district-1"]);
   });
 });
 
@@ -195,7 +195,7 @@ describe("statistics: signups by district", () => {
     mockPrisma.actionStatistic.findMany.mockResolvedValue([]);
     mockPrisma.actionStatisticTeam.findMany.mockResolvedValue([]);
     mockPrisma.district.findMany.mockResolvedValue([
-      { id: "wk-1", number: 1, name: "Mitte", actions: [{ _count: { signups: 3 } }] },
+      { id: "district-1", number: 1, name: "Mitte", actions: [{ _count: { signups: 3 } }] },
     ]);
   });
 

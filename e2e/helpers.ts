@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 /**
- * The card with the heading `titel` that contains a button `button`
+ * The card with the heading `title` that contains a button `button`
  * (action list, teams, districts). Outer containers also contain heading and
  * button, so the innermost match (the last one in document order) is the card.
  */

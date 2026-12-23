@@ -13,7 +13,7 @@ The campaign look is calm and confident: deep emerald surfaces, a fresh yellow-g
 | Emerald backgrounds, dark emerald website menu | Campaign hero on the start page, dark emerald header on all other pages and footer (`chrome`), emerald buttons (`primary`) |
 | Website header: arrows in the lighter emerald on emerald, photo with yellow-green arrows | Campaign hero on the start page, with optional photo |
 | Yellow-green on emerald | Lime wordmark, lime active nav link |
-| Pink pill button, Gelbgrün on hover | Pink pill "Jetzt anmelden" on the dark selection bar (`cta`), Gelbgrün on hover |
+| Pink pill button, yellow-green on hover | Pink pill "Jetzt anmelden" on the dark selection bar (`cta`), yellow-green on hover |
 | Wide grotesque "Obviously" (website: Archivo) | Archivo as on the campaign website: 115 % width and weight 900 for headings, 112 % for body text |
 | Sentence case, no hard frames | No uppercase, 1 px light borders, rounded corners, soft shadows |
 
@@ -25,12 +25,12 @@ Values are the official hex codes from the campaign manual (page "Farbwerte").
 
 | Brief name | Value | Brief usage | Tokens |
 |---|---|---|---|
-| Weiß | `#FFFFFF` | Text on photos and dark backgrounds, background | `white`, card surfaces |
-| "Gelbgrün" | `#C8DA20` | Arrow element, backgrounds | `accent`, `warning`, `highlight`, `cta-hover`, `focus-chrome`, `focus-bar` |
+| "Weiß" (white) | `#FFFFFF` | Text on photos and dark backgrounds, background | `white`, card surfaces |
+| "Gelbgrün" (yellow-green) | `#C8DA20` | Arrow element, backgrounds | `accent`, `warning`, `highlight`, `cta-hover`, `focus-chrome`, `focus-bar` |
 | Emerald | `#003C40` | Backgrounds | `primary`, `focus` |
 | Emerald, lighter | `#004C50` | Arrow element on emerald | `primary-hover`, `success` |
 | Emerald, darker | `#002D2D` | Text, website menu | `chrome`, `ink`, `bar`, `cta-ink`, `highlight-ink` |
-| Rosa | `#FFD2E8` | Text, backgrounds | `cta` (hover Gelbgrün `#C8DA20`, as on the website) |
+| "Rosa" (pink) | `#FFD2E8` | Text, backgrounds | `cta` (hover yellow-green `#C8DA20`, as on the website) |
 
 Additions that are not in the brief:
 
@@ -45,8 +45,8 @@ Additions that are not in the brief:
 
 ### Contrast rules
 
-- Gelbgrün and Rosa are **never text on white** (about 1.5:1). Use them as fills or as text on emerald.
-- Text on Gelbgrün and Rosa is dark emerald (`#002D2D`).
+- Yellow-green and pink are **never text on white** (about 1.5:1). Use them as fills or as text on emerald.
+- Text on yellow-green and pink is dark emerald (`#002D2D`).
 - Emerald and dark emerald on white, and white on either, are well above 7:1.
 
 ---
@@ -71,13 +71,13 @@ To switch to Obviously later, add its `@font-face` rules and put `"Obviously"` f
 
 - **Borders:** `border-ui` = 1 px in `line` (light) or `line-strong` (controls). No thick rules (`*-ui-thick` = 0). Badges have no border.
 - **Radius:** cards 1rem, inputs 0.5rem, buttons and badges fully rounded (pill).
-- **Focus:** 3 px emerald outline with a 2 px offset. On the dark header, footer, campaign hero and selection bar the outline is Gelbgrün (`focus-chrome`, `focus-bar`), as on the website; emerald would be invisible there.
+- **Focus:** 3 px emerald outline with a 2 px offset. On the dark header, footer, campaign hero and selection bar the outline is yellow-green (`focus-chrome`, `focus-bar`), as on the website; emerald would be invisible there.
 
 ---
 
 ## 5. Elevation and interaction
 
-Soft, emerald-tinted shadows (`rgb(0 45 45 / …)`) replace the hard offsets. Elements do not move on hover (`press*` = 0), so hover has to be visible in color: buttons and sidebar items fill Gelbgrün with dark emerald text, as on the campaign website (`hover`, `hover-primary`), danger buttons turn a darker raspberry (`#8A003C`), clickable cards get the stronger `line-strong` border. Filter chips keep their dark emerald hover fill.
+Soft, emerald-tinted shadows (`rgb(0 45 45 / …)`) replace the hard offsets. Elements do not move on hover (`press*` = 0), so hover has to be visible in color: buttons and sidebar items fill yellow-green with dark emerald text, as on the campaign website (`hover`, `hover-primary`), danger buttons turn a darker raspberry (`#8A003C`), clickable cards get the stronger `line-strong` border. Filter chips keep their dark emerald hover fill.
 
 A selected action card gets a 2 px emerald ring on top of its 1 px border (`shadow-ui-selected`), so the selection is as obvious as in the brutalist theme.
 
@@ -85,12 +85,12 @@ A selected action card gets a 2 px emerald ring on top of its 1 px border (`shad
 
 ## 6. Signature elements
 
-- **Wordmark instead of logo:** the theme has no logo image. The organisation name is set in the headline font in Gelbgrün on the dark header and on the campaign hero. Add image paths to `logo` in `src/lib/theme.ts` to use a logo instead.
-- **Campaign hero:** on the start page a 16rem high emerald area replaces the header ([`CampaignHero.tsx`](../../src/components/CampaignHero.tsx), switched in [`PublicHeader.tsx`](../../src/app/(public)/PublicHeader.tsx)). Wordmark, "Wahlkampfaktionen" and the menu sit on top, the headline and a short text below. Behind them runs a lattice of 45° arrows in the lighter emerald, bleeding off the top and bottom edge as the manual asks. From 1024 px width the campaign photo ([`public/themes/emerald/hero.jpg`](../../public/themes/emerald/hero.jpg), a crop of the website header from the campaign manual; usage rights cleared) sits flush with the right screen edge; the manual reserves Gelbgrün arrows for photos. The hero is not sticky, so on the start page only the filter bar sticks to the top (`top-0` instead of `top-[52px]`). Headline and text come from `NEXT_PUBLIC_HERO_TITLE` and `NEXT_PUBLIC_HERO_TEXT`. All other public pages, the dashboard and the admin area keep the plain dark emerald header.
-- **Photo and arrow lattice:** photo and lattice are configured together in `hero` of the theme in `src/lib/theme.ts`. The lattice is measured from the photo (640 × 328 px; period 262 px, horizontal band width 124 px, centre-line tip at x = 124.5, y = 143.5), so the emerald arrows continue the photo's Gelbgrün arrows seamlessly. A different photo needs newly measured values. The photo is only 640 px wide and looks slightly soft on high-density screens. With a cut-out photo the Gelbgrün arrows could be drawn in the same lattice instead, which would work for any photo.
+- **Wordmark instead of logo:** the theme has no logo image. The organisation name is set in the headline font in yellow-green on the dark header and on the campaign hero. Add image paths to `logo` in `src/lib/theme.ts` to use a logo instead.
+- **Campaign hero:** on the start page a 16rem high emerald area replaces the header ([`CampaignHero.tsx`](../../src/components/CampaignHero.tsx), switched in [`PublicHeader.tsx`](../../src/app/(public)/PublicHeader.tsx)). Wordmark, "Wahlkampfaktionen" and the menu sit on top, the headline and a short text below. Behind them runs a lattice of 45° arrows in the lighter emerald, bleeding off the top and bottom edge as the manual asks. From 1024 px width the campaign photo ([`public/themes/emerald/hero.jpg`](../../public/themes/emerald/hero.jpg), a crop of the website header from the campaign manual; usage rights cleared) sits flush with the right screen edge; the manual reserves yellow-green arrows for photos. The hero is not sticky, so on the start page only the filter bar sticks to the top (`top-0` instead of `top-[52px]`). Headline and text come from `NEXT_PUBLIC_HERO_TITLE` and `NEXT_PUBLIC_HERO_TEXT`. All other public pages, the dashboard and the admin area keep the plain dark emerald header.
+- **Photo and arrow lattice:** photo and lattice are configured together in `hero` of the theme in `src/lib/theme.ts`. The lattice is measured from the photo (640 × 328 px; period 262 px, horizontal band width 124 px, centre-line tip at x = 124.5, y = 143.5), so the emerald arrows continue the photo's yellow-green arrows seamlessly. A different photo needs newly measured values. The photo is only 640 px wide and looks slightly soft on high-density screens. With a cut-out photo the yellow-green arrows could be drawn in the same lattice instead, which would work for any photo.
 - **Dark selection bar:** the sticky "N Aktionen ausgewählt" bar is dark emerald, so the pink pill button reads like the campaign website's call to action.
-- **Map markers:** emerald pins with a Gelbgrün dot.
-- **Emails:** dark emerald header without logo, Gelbgrün subtitle, rounded cards without shadows, emerald footer with pink links.
+- **Map markers:** emerald pins with a yellow-green dot.
+- **Emails:** dark emerald header without logo, yellow-green subtitle, rounded cards without shadows, emerald footer with pink links.
 
 ---
 
@@ -98,7 +98,7 @@ A selected action card gets a 2 px emerald ring on top of its 1 px border (`shad
 
 - Obviously web font: low priority, because the campaign website uses Archivo as well. The manual names it as an Adobe Font; Adobe Fonts serves web fonts from its own CDN, which conflicts with self-hosting fonts for DSGVO reasons, so a separate web license would be needed.
 - Whether the KV Leipzig logo should appear in the header instead of the wordmark.
-- Campaign photo in full resolution, ideally cut out (agency: zitronengrau): sharper on high-density screens, and with a cut-out the Gelbgrün arrows could be drawn in the lattice, which would work for any photo.
+- Campaign photo in full resolution, ideally cut out (agency: zitronengrau): sharper on high-density screens, and with a cut-out the yellow-green arrows could be drawn in the lattice, which would work for any photo.
 - Native browser checkboxes and the date picker are only partly themed (color via `accent-primary`).
 
 ---

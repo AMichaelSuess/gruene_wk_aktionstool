@@ -52,7 +52,7 @@ Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub
 - `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users`, `/manage/account` for experts and admins; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
-API routes (English, resource-style; response fields follow the Prisma model, request bodies still use German keys from `src/lib/validators.ts`):
+API routes (English, resource-style; response fields follow the Prisma model, request bodies the schemas in `src/lib/validators.ts`):
 - `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets CANCELLED and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
 - `/api/actions/[id]/signups` — signups of one action, `DELETE …/signups/[signupId]` (EXPERT+)
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
@@ -100,7 +100,7 @@ Role checks happen at the API route level. Experts can only access their own tea
 
 Pages never declare the shape of a response themselves. `src/lib/api.ts` derives it from the route handler (`ApiData<typeof GET>`: the body `NextResponse.json()` was given, with `Date` as `string`) and names it (`ActionDetail`, `AdminTeam`, …); pages read the response with `readJson<ActionDetail>(res)`. A field renamed or removed in a route is then a compile error in every page that reads it.
 
-A route that sends different shapes (public vs. full action, admin vs. expert list) must declare its return type as a union of named variants, derived from the Prisma query (`Prisma.AktionGetPayload<{ include: typeof INCLUDE }>`) or from the function that builds the variant. Otherwise TypeScript drops every inferred variant that has all fields of another one, and the full variant vanishes. `src/lib/api.ts` splits the variants with `Extract`/`Exclude` on a field only the richer one has.
+A route that sends different shapes (public vs. full action, admin vs. expert list) must declare its return type as a union of named variants, derived from the Prisma query (`Prisma.ActionGetPayload<{ include: typeof INCLUDE }>`) or from the function that builds the variant. Otherwise TypeScript drops every inferred variant that has all fields of another one, and the full variant vanishes. `src/lib/api.ts` splits the variants with `Extract`/`Exclude` on a field only the richer one has.
 
 ### Cron Jobs
 
@@ -112,7 +112,7 @@ Two layers:
 
 - **Vitest** (`src/__tests__/`, `npm test`, runs in the Docker build): unit tests and route handler tests with mocked `auth()` and Prisma — auth protection, role authorization, data sanitization, input validation, team isolation, rate limiting, cron auth. Environment `node` (no jsdom), see `vitest.config.ts`. `src/__tests__/routing/route-links.test.ts` checks that every path in the code (`fetch`, `href`, `router.push`, email links) resolves to a page, API route or file in `public/`.
   Tests are typed like the app code (same lint rules, no `any`), so a field renamed in `schema.prisma` or in a route is a compile error in every test that still uses the old name:
-  - Prisma mocks: `const mockPrisma = { action: mockModel("action", "findUnique", "update") } satisfies MockClient` (`src/__tests__/prisma-mock.ts`; `satisfies MockClient` rejects a model key that is not on the client). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const AKTION = { … } satisfies MockRow<"action">`: without `satisfies`, a fixture in a variable is not checked for unknown keys, and neither are keys spread in with `...`. A row built from a request body uses `...actionRow(body)` (`src/__tests__/action-row.ts`), never `...body`.
+  - Prisma mocks: `const mockPrisma = { action: mockModel("action", "findUnique", "update") } satisfies MockClient` (`src/__tests__/prisma-mock.ts`; `satisfies MockClient` rejects a model key that is not on the client). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const ACTION = { … } satisfies MockRow<"action">`: without `satisfies`, a fixture in a variable is not checked for unknown keys, and neither are keys spread in with `...`. A row built from a request body uses `...actionRow(body)` (`src/__tests__/action-row.ts`), never `...body`.
   - Requests are `NextRequest` (`createRequest`/`createJsonRequest` in `security/helpers.ts`, or `new NextRequest(…)`), never cast.
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
   - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
@@ -377,7 +377,7 @@ This repository is a fork of `maassfm/gruene_wk_aktionstool` (remote `upstream`,
 
 - **Commit messages:** Conventional Commits in English (`feat:`, `fix:`, `docs:`, `chore:`, `build:`, `test:`, `refactor:` …), imperative subject, body explains why.
 - **Workflow:** trunk-based on `main`, no PRs. Pull upstream changes with `git fetch upstream && git merge upstream/main` (merge, never rebase).
-- **Upstream candidates:** keep general fixes (bugs, tests, features useful to other Kreisverbände) in separate commits from fork-specific changes, so they can be cherry-picked onto a branch from `upstream/main` for a PR.
-- **Keep the diff small:** configure the Kreisverband via environment variables (`.env` locally, Coolify in production), never by changing code. Avoid repo-wide reformatting.
+- **Upstream candidates:** keep general fixes (bugs, tests, features useful to other chapters) in separate commits from fork-specific changes, so they can be cherry-picked onto a branch from `upstream/main` for a PR.
+- **Keep the diff small:** configure the chapter via environment variables (`.env` locally, Coolify in production), never by changing code. Avoid repo-wide reformatting.
 - **Tests gate the Docker build:** `npm test` runs inside the image build, so a failing test blocks every deployment.
 - **Build-time variables:** `NEXT_PUBLIC_*` and `ALLOWED_EMBED_DOMAIN` are baked in at build time and must be declared as `ARG` in the `Dockerfile`; a new variable of that kind needs an `ARG` there too.

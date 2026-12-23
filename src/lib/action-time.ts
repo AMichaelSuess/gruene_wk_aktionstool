@@ -7,9 +7,9 @@ export function todayInBerlin(now: Date = new Date()): string {
 }
 
 /**
- * Whether an Aktion has already started, compared in Berlin local time.
+ * Whether an action has already started, compared in Berlin local time.
  *
- * `datum` holds the calendar day of the Aktion; `startzeit` is "HH:MM" local
+ * `date` holds the calendar day of the action; `startTime` is "HH:MM" local
  * time. Used to hide started actions from the public list and to refuse
  * signups for them.
  */

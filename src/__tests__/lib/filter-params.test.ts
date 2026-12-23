@@ -14,12 +14,12 @@ const empty: FilterState = {
 describe("filters in the URL (shareable links)", () => {
   it("restores a shared link: parse(build(x)) === x", () => {
     const filters: FilterState = {
-      sharedIds: ["clx1abc", "e2e-aktion-oeffentlich"],
+      sharedIds: ["clx1abc", "e2e-action-public"],
       date: "2026-12-01",
       dateTo: "2026-12-24",
       timeOfDay: ["morning", "evening"],
       districts: [1, 3],
-      categories: ["WAHLKAMPFSTAND"],
+      categories: ["NOT_A_CATEGORY"],
     };
     const url = new URL(`http://localhost/?${buildFilterParams(filters)}`);
     expect(parseFilterParams(url.searchParams)).toEqual(filters);

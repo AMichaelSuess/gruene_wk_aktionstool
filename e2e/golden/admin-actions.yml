@@ -75,10 +75,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-oeffentlich/signups
+    - /url: /manage/actions/e2e-action-public/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-oeffentlich
+    - /url: /manage/actions/e2e-action-public
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -91,10 +91,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-abmelden/signups
+    - /url: /manage/actions/e2e-action-unsubscribe/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-abmelden
+    - /url: /manage/actions/e2e-action-unsubscribe
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -107,10 +107,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-bearbeiten/signups
+    - /url: /manage/actions/e2e-action-edit/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-bearbeiten
+    - /url: /manage/actions/e2e-action-edit
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -123,10 +123,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-anmeldung-loeschen/signups
+    - /url: /manage/actions/e2e-action-signup-delete/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-anmeldung-loeschen
+    - /url: /manage/actions/e2e-action-signup-delete
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -139,10 +139,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-absagen/signups
+    - /url: /manage/actions/e2e-action-cancel/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-absagen
+    - /url: /manage/actions/e2e-action-cancel
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -155,10 +155,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-loeschen/signups
+    - /url: /manage/actions/e2e-action-delete/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-loeschen
+    - /url: /manage/actions/e2e-action-delete
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -171,10 +171,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 1 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-aktion-voll/signups
+    - /url: /manage/actions/e2e-action-full/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-aktion-voll
+    - /url: /manage/actions/e2e-action-full
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"

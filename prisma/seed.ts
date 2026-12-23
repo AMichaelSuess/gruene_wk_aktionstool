@@ -32,10 +32,10 @@ async function main() {
   });
 
   const localTeam = await prisma.team.upsert({
-    where: { id: "seed-team-bezirk" },
+    where: { id: "seed-team-district" },
     update: {},
     create: {
-      id: "seed-team-bezirk",
+      id: "seed-team-district",
       name: "Bezirksteam BVV",
       districtId: null,
     },

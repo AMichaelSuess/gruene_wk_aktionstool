@@ -6,7 +6,7 @@ import { berlinToUtc, googleCalendarUrl, icsFile, icsFileName, period, type Cale
 
 // This is how Prisma returns a @db.Date field
 const ACTION = {
-  id: "aktion-1",
+  id: "action-1",
   title: "Infostand am Markt",
   description: null,
   date: new Date("2026-12-10T00:00:00.000Z"),
@@ -55,7 +55,7 @@ describe("icsFile", () => {
     expect(z).toContain("DTSTART:20261210T090000Z");
     expect(z).toContain("DTEND:20261210T113000Z");
     expect(z).toContain("DTSTAMP:20261201T080000Z");
-    expect(z.some((l) => /^UID:aktion-1@[^@\s]+$/.test(l))).toBe(true);
+    expect(z.some((l) => /^UID:action-1@[^@\s]+$/.test(l))).toBe(true);
     expect(z).toContain("SUMMARY:Infostand am Markt");
     expect(z).toContain("STATUS:CONFIRMED");
     expect(z).toContain("TRIGGER:-P1D");

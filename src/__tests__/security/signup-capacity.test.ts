@@ -27,7 +27,7 @@ vi.mock("@/lib/email-templates", () => ({
 }));
 
 const ACTION = {
-  id: "akt-1",
+  id: "act-1",
   title: "Infostand",
   date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   startTime: "10:00",
@@ -49,7 +49,7 @@ function signup(body: Record<string, unknown> = {}) {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-forwarded-for": `192.0.2.${ipCounter}` },
     body: JSON.stringify({
-      actionIds: ["akt-1"],
+      actionIds: ["act-1"],
       firstName: "Max",
       lastName: "Muster",
       email: "max@example.org",
@@ -74,7 +74,7 @@ describe("POST /api/signups: participant limit", () => {
 
     const data = await jsonOf(await POST(signup()));
 
-    expect(data.results).toEqual([{ actionId: "akt-1", success: true }]);
+    expect(data.results).toEqual([{ actionId: "act-1", success: true }]);
     expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
     expect(tx.$executeRaw.mock.calls[0][0].join("?")).toContain("pg_advisory_xact_lock");
     expect(tx.signup.create).toHaveBeenCalledTimes(1);
@@ -89,7 +89,7 @@ describe("POST /api/signups: participant limit", () => {
 
     const data = await jsonOf(await POST(signup()));
 
-    expect(data.results).toEqual([{ actionId: "akt-1", error: API_ERRORS.actionFull, code: "actionFull" }]);
+    expect(data.results).toEqual([{ actionId: "act-1", error: API_ERRORS.actionFull, code: "actionFull" }]);
     expect(tx.signup.create).not.toHaveBeenCalled();
     expect(sendEmail).not.toHaveBeenCalled();
   });

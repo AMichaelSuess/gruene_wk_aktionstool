@@ -37,7 +37,7 @@ function createSignupRequest(ip: string) {
       "x-forwarded-for": ip,
     },
     body: JSON.stringify({
-      actionIds: ["aktion-1"],
+      actionIds: ["action-1"],
       firstName: "Max",
       lastName: "Muster",
       email: "max@test.de",
@@ -53,12 +53,12 @@ describe("rate limiting for public signups", () => {
 
     // Mock: action exists and is active
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       status: "ACTIVE",
       maxParticipants: null,
       _count: { signups: 0 },
     });
-    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "signup-1" });
 
     const testIp = "192.168.1.100";
 
@@ -82,12 +82,12 @@ describe("rate limiting for public signups", () => {
     const { POST } = await import("@/app/api/signups/route");
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       status: "ACTIVE",
       maxParticipants: null,
       _count: { signups: 0 },
     });
-    mockPrisma.signup.create.mockResolvedValue({ id: "anm-1" });
+    mockPrisma.signup.create.mockResolvedValue({ id: "signup-1" });
 
     // 10 requests from IP A
     for (let i = 0; i < 10; i++) {
@@ -113,7 +113,7 @@ describe("honeypot protection against spam bots", () => {
         "x-forwarded-for": "10.0.0.50",
       },
       body: JSON.stringify({
-        actionIds: ["aktion-1"],
+        actionIds: ["action-1"],
         firstName: "Bot",
         lastName: "Spam",
         email: "bot@spam.de",

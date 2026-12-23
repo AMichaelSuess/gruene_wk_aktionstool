@@ -71,7 +71,7 @@
   - text: Name
   - textbox "Name": Erna Kontakt
   - text: E-Mail
-  - textbox "E-Mail": kontakt@e2e.test
+  - textbox "E-Mail": contact@e2e.test
   - text: Telefon
   - textbox "Telefon": 030 1234567
   - paragraph: An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten aller Angemeldeten. Bitte prüfe sie genau.

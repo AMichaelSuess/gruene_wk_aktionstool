@@ -14,32 +14,32 @@ const token = (digit: string) => digit.repeat(64);
 export const ACTIONS = {
   // Public sign-up through the list and the form
   publicAction: {
-    id: "e2e-aktion-oeffentlich",
+    id: "e2e-action-public",
     title: "E2E Infostand am Markt",
     description: "Wir sprechen Leute am Stand an.\nFlyer liegen bereit.",
   },
   // Volunteer with a known unsubscribe token
   unsubscribeAction: {
-    id: "e2e-aktion-abmelden",
+    id: "e2e-action-unsubscribe",
     title: "E2E Haustür Abmeldung",
-    signup: { email: "abmelden@e2e.test", cancelToken: token("a") },
+    signup: { email: "unsubscribe@e2e.test", cancelToken: token("a") },
   },
   // Expert edits it
-  editAction: { id: "e2e-aktion-bearbeiten", title: "E2E Flyern zum Bearbeiten" },
+  editAction: { id: "e2e-action-edit", title: "E2E Flyern zum Bearbeiten" },
   // Expert deletes a sign-up on the signups page
   deleteSignup: {
-    id: "e2e-aktion-anmeldung-loeschen",
+    id: "e2e-action-signup-delete",
     title: "E2E Plakatieren mit Anmeldung",
-    signup: { firstName: "Erika", lastName: "Löschmich", email: "loeschen@e2e.test", cancelToken: token("b") },
+    signup: { firstName: "Erika", lastName: "Löschmich", email: "delete@e2e.test", cancelToken: token("b") },
   },
   // Expert cancels it
-  cancelAction: { id: "e2e-aktion-absagen", title: "E2E Infostand zum Absagen" },
+  cancelAction: { id: "e2e-action-cancel", title: "E2E Infostand zum Absagen" },
   // Admin deletes it for good
-  deleteAction: { id: "e2e-aktion-loeschen", title: "E2E Aktion zum Löschen" },
+  deleteAction: { id: "e2e-action-delete", title: "E2E Aktion zum Löschen" },
   // Its only place is taken: a sign-up fails
   fullAction: {
-    id: "e2e-aktion-voll",
+    id: "e2e-action-full",
     title: "E2E Haustür ohne freie Plätze",
-    signup: { firstName: "Volle", lastName: "Liste", email: "voll@e2e.test", cancelToken: token("c") },
+    signup: { firstName: "Volle", lastName: "Liste", email: "full@e2e.test", cancelToken: token("c") },
   },
 } as const;

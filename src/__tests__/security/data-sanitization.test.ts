@@ -54,7 +54,7 @@ describe("Passwords are never exposed in responses", () => {
         id: "user-1",
         name: "Max Muster",
         email: "max@test.de",
-        password: "$2a$12$geheimerHash",
+        password: "$2a$12$secretHash",
         role: "ADMIN",
         active: true,
         teams: [{ team: { id: "team-1", name: "Team 1" } }],
@@ -70,7 +70,7 @@ describe("Passwords are never exposed in responses", () => {
     expect(res.status).toBe(200);
     expect(data).toHaveLength(1);
     expect(data[0]).not.toHaveProperty(field<MockRow<"user">>("password"));
-    expect(JSON.stringify(data)).not.toContain("geheimerHash");
+    expect(JSON.stringify(data)).not.toContain("secretHash");
   });
 
   it("POST /api/users → password not in the response", async () => {
@@ -80,8 +80,8 @@ describe("Passwords are never exposed in responses", () => {
     mockPrisma.user.create.mockResolvedValue({
       id: "new-user",
       name: "Neue Person",
-      email: "neu@test.de",
-      password: "$2a$12$neuerHash",
+      email: "new@test.de",
+      password: "$2a$12$newHash",
       role: "EXPERT",
       active: true,
       teams: [{ team: { id: "team-1", name: "Team 1" } }],
@@ -92,8 +92,8 @@ describe("Passwords are never exposed in responses", () => {
     const { POST } = await import("@/app/api/users/route");
     const req = createJsonRequest("/api/users", {
       name: "Neue Person",
-      email: "neu@test.de",
-      password: "sicheres-passwort",
+      email: "new@test.de",
+      password: "secure-password",
       role: "EXPERT",
       teamIds: ["team-1"],
     });
@@ -103,7 +103,7 @@ describe("Passwords are never exposed in responses", () => {
 
     expect(res.status).toBe(201);
     expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
-    expect(JSON.stringify(data)).not.toContain("neuerHash");
+    expect(JSON.stringify(data)).not.toContain("newHash");
   });
 
   it("PUT /api/users → password not in the response", async () => {
@@ -113,7 +113,7 @@ describe("Passwords are never exposed in responses", () => {
       id: "user-1",
       name: "Geändert",
       email: "max@test.de",
-      password: "$2a$12$aktualisierterHash",
+      password: "$2a$12$updatedHash",
       role: "ADMIN",
       active: true,
       teams: [{ team: { id: "team-1", name: "Team 1" } }],
@@ -128,7 +128,7 @@ describe("Passwords are never exposed in responses", () => {
 
     expect(res.status).toBe(200);
     expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
-    expect(JSON.stringify(data)).not.toContain("aktualisierterHash");
+    expect(JSON.stringify(data)).not.toContain("updatedHash");
   });
 });
 
@@ -138,7 +138,7 @@ describe("Public endpoints do not leak personal data", () => {
 
     const mockActions = [
       {
-        id: "aktion-1",
+        id: "action-1",
         title: "Haustürwahlkampf",
         description: "Test",
         // Future date, because past actions are hidden from the public
@@ -147,12 +147,12 @@ describe("Public endpoints do not leak personal data", () => {
         endTime: "12:00",
         address: "Musterstr. 1",
         status: "ACTIVE",
-        district: { id: "wk-1", name: "Wahlkreis 1", number: 1 },
+        district: { id: "district-1", name: "Wahlkreis 1", number: 1 },
         teams: [{ team: { id: "team-1", name: "Team 1" } }],
         _count: { signups: 5 },
         // Personal data that should NOT be exposed:
         contactName: "Kontakt Person",
-        contactEmail: "kontakt@gruene.de",
+        contactEmail: "contact@gruene.de",
         contactPhone: "030123456",
       },
     ] satisfies MockRow<"action">[];
@@ -185,7 +185,7 @@ describe("Public endpoints do not leak personal data", () => {
 
     mockPrisma.action.findMany.mockResolvedValue([
       {
-        id: "aktion-1",
+        id: "action-1",
         title: "Haustürwahlkampf",
         date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         startTime: "10:00",
@@ -194,7 +194,7 @@ describe("Public endpoints do not leak personal data", () => {
         _count: { signups: 0 },
         createdById: "user-1",
         contactName: "Kontakt Person",
-        contactEmail: "kontakt@gruene.de",
+        contactEmail: "contact@gruene.de",
         contactPhone: "030123456",
       },
     ]);
@@ -212,19 +212,19 @@ describe("Public endpoints do not leak personal data", () => {
     await mockAuth(null);
 
     mockPrisma.action.findUnique.mockResolvedValue({
-      id: "aktion-1",
+      id: "action-1",
       title: "Haustürwahlkampf",
       teams: [],
       _count: { signups: 0 },
       createdById: "user-1",
       contactName: "Kontakt Person",
-      contactEmail: "kontakt@gruene.de",
+      contactEmail: "contact@gruene.de",
       contactPhone: "030123456",
     });
 
     const { GET } = await import("@/app/api/actions/[id]/route");
-    const res = await GET(new NextRequest("http://localhost:3000/api/actions/aktion-1"), {
-      params: Promise.resolve({ id: "aktion-1" }),
+    const res = await GET(new NextRequest("http://localhost:3000/api/actions/action-1"), {
+      params: Promise.resolve({ id: "action-1" }),
     });
     const data = await jsonOf(res);
 

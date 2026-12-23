@@ -36,7 +36,7 @@ async function xlsxBuffer(): Promise<ArrayBuffer> {
   return new Uint8Array(buf as ArrayBuffer).slice().buffer;
 }
 
-function upload(content: BlobPart, name = "aktionen.xlsx") {
+function upload(content: BlobPart, name = "actions.xlsx") {
   const form = new FormData();
   form.append("file", new File([content], name));
   return new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form });
@@ -72,7 +72,7 @@ describe("POST /api/actions/import: limits", () => {
 
   it("not an .xlsx file → 400", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
-    const res = await POST(upload(await xlsxBuffer(), "aktionen.xls"));
+    const res = await POST(upload(await xlsxBuffer(), "actions.xls"));
     expect(res.status).toBe(400);
     expect(parseSpy).not.toHaveBeenCalled();
   });
@@ -131,7 +131,7 @@ describe("POST /api/actions/import: limits", () => {
   it("import looks up at most 100 different addresses (geocoding queue stays free)", async () => {
     const { POST } = await import("@/app/api/actions/import/route");
     const { geocodeAddress } = await import("@/lib/geocoding");
-    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "district-1", number: 1, name: "Mitte" }]);
     mockPrisma.action.findFirst.mockResolvedValue(null);
     mockPrisma.action.create.mockResolvedValue({});
     vi.mocked(geocodeAddress).mockResolvedValue({ latitude: 52.5, longitude: 13.4, displayName: "" });
@@ -219,7 +219,7 @@ describe("Geocoding: timeout and User-Agent", () => {
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect((init.headers as Record<string, string>)["User-Agent"]).toMatch(
-      /^[A-Za-z0-9]+-Wahlkampf-App\/1\.0 \(\+https:\/\/\S+\)$/
+      /^[A-Za-z0-9]+-CampaignActions\/1\.0 \(\+https:\/\/\S+\)$/
     );
   });
 

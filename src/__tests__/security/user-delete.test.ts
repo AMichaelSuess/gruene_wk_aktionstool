@@ -51,7 +51,7 @@ describe("Deleting a user", () => {
   it("404 for an unknown person", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue(null);
-    expect((await del("gibt-es-nicht")).status).toBe(404);
+    expect((await del("does-not-exist")).status).toBe(404);
   });
 
   it("without created actions the account is deleted", async () => {
@@ -107,8 +107,8 @@ describe("Admins have no team memberships", () => {
     const res = await POST(
       createJsonRequest("/api/users", {
         name: "Neue Admin",
-        email: "neu@test.de",
-        password: "langes-passwort-123",
+        email: "new@test.de",
+        password: "long-password-123",
         role: "ADMIN",
         teamIds: ["team-a"],
       })
@@ -176,7 +176,7 @@ describe("Password reset by an admin", () => {
   it("ends all sessions of the person", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValueOnce({ id: "user-x", password: "x", teams: [] });
-    const res = await put({ id: "user-x", password: "ganz-neues-passwort" });
+    const res = await put({ id: "user-x", password: "brand-new-password" });
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
   });

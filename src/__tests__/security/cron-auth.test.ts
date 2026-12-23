@@ -49,7 +49,7 @@ describe("cron endpoint protection", () => {
     const req = new NextRequest("http://localhost:3000/api/cron/daily-summary", {
       method: "POST",
       headers: {
-        Authorization: "Bearer falscher-token",
+        Authorization: "Bearer wrong-token",
       },
     });
 
@@ -92,8 +92,8 @@ describe("cron endpoint protection", () => {
 
 const CRON_ROUTES = [
   ["daily-summary", () => import("@/app/api/cron/daily-summary/route")],
-  ["cleanup-anmeldungen", () => import("@/app/api/cron/cleanup-signups/route")],
-  ["send-erinnerungen", () => import("@/app/api/cron/send-reminders/route")],
+  ["cleanup-signups", () => import("@/app/api/cron/cleanup-signups/route")],
+  ["send-reminders", () => import("@/app/api/cron/send-reminders/route")],
 ] as const;
 
 describe("cron endpoints are locked when CRON_SECRET is missing or too short", () => {

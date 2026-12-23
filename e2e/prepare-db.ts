@@ -53,7 +53,7 @@ async function main() {
     longitude: 13.4132,
     districtId: district.id,
     contactName: "Erna Kontakt",
-    contactEmail: "kontakt@e2e.test",
+    contactEmail: "contact@e2e.test",
     contactPhone: "030 1234567",
     maxParticipants: 10,
     createdById: expert.id,

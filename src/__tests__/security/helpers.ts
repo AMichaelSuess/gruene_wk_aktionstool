@@ -40,9 +40,9 @@ export const EXPERT_TEAM_B: MockSession = {
 
 export const EXPERT_WITHOUT_TEAM: MockSession = {
   user: {
-    id: "expert-ohne-team",
+    id: "expert-without-team",
     name: "Expert ohne Team",
-    email: "expert-ohne-team@test.de",
+    email: "expert-without-team@test.de",
     role: "EXPERT",
     teamIds: [],
   },

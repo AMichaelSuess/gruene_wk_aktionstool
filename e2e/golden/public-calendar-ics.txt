@@ -1,4 +1,4 @@
-GET /api/actions/e2e-aktion-oeffentlich/calendar
+GET /api/actions/e2e-action-public/calendar
 status: 200
 content-type: text/calendar; charset=utf-8
 content-disposition: attachment; filename="<DATE>-e2e-infostand-am-markt.ics"
@@ -9,7 +9,7 @@ PRODID:-//Aktionskoordination//DE<CR>
 CALSCALE:GREGORIAN<CR>
 METHOD:PUBLISH<CR>
 BEGIN:VEVENT<CR>
-UID:e2e-aktion-oeffentlich@localhost<CR>
+UID:e2e-action-public@localhost<CR>
 DTSTAMP:<DATETIME><CR>
 LAST-MODIFIED:<DATETIME><CR>
 DTSTART:<DATETIME><CR>

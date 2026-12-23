@@ -97,7 +97,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
             type="button"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
-            aria-controls="filter-inhalt"
+            aria-controls="filter-content"
             className="flex-1 py-3 flex items-center justify-between text-sm font-bold case-ui tracking-ui text-ink cursor-pointer focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
           >
             <span>Filter {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}</span>
@@ -110,7 +110,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
         {sharedRow && <div className="lg:hidden pb-3">{sharedRow}</div>}
 
         <div
-          id="filter-inhalt"
+          id="filter-content"
           className={`${expanded ? "flex" : "hidden"} lg:flex items-start gap-4 pb-3 lg:pt-3`}
         >
           <div className="flex-1 min-w-0 space-y-3 lg:space-y-2">

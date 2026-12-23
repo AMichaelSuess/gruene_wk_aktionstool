@@ -39,9 +39,9 @@
         - columnheader "Signal"
         - columnheader "Aktionen"
     - rowgroup:
-      - row "Erika Löschmich loeschen@e2e.test 0170 2222222 – Löschen":
+      - row "Erika Löschmich delete@e2e.test 0170 2222222 – Löschen":
         - cell "Erika Löschmich"
-        - cell "loeschen@e2e.test"
+        - cell "delete@e2e.test"
         - cell "0170 2222222"
         - cell "–"
         - cell "Löschen":

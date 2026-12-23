@@ -25,7 +25,7 @@ function parseDistricts(): DistrictConfig[] {
       const parsed = JSON.parse(json) as { number?: number; "nummer"?: number; name: string }[];
       return parsed.map(({ number, "nummer": legacyNumber, name }) => ({ number: (number ?? legacyNumber) as number, name }));
     } catch {
-      console.error("DISTRICTS_JSON ist kein gültiges JSON, verwende Defaults");
+      console.error("DISTRICTS_JSON is not valid JSON, using the defaults");
     }
   }
   return [

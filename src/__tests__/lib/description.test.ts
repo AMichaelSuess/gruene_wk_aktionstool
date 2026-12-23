@@ -50,7 +50,7 @@ const actionBody = {
   startTime: "10:00",
   endTime: "12:00",
   address: "Alexanderplatz 1, 10178 Berlin",
-  districtId: "wk-1",
+  districtId: "district-1",
   category: "OTHER" as const,
   contactName: "Max Muster",
   contactEmail: "max@test.de",
@@ -103,7 +103,7 @@ describe("actionSchema: description", () => {
 describe("POST /api/actions: description", () => {
   beforeEach(() => {
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.action.create.mockResolvedValue({ id: "neu" });
+    mockPrisma.action.create.mockResolvedValue({ id: "new" });
   });
 
   async function post(body: Record<string, unknown>) {
@@ -135,7 +135,7 @@ describe("POST /api/actions: description", () => {
 
 describe("PUT /api/actions/[id]: description", () => {
   const existing = {
-    id: "aktion-1",
+    id: "action-1",
     ...actionRow(actionBody),
     description: "Alte Beschreibung",
     date: new Date("2099-06-01"),
@@ -150,8 +150,8 @@ describe("PUT /api/actions/[id]: description", () => {
     mockPrisma.action.findUnique.mockResolvedValue(existing);
     mockPrisma.action.update.mockResolvedValue(existing);
     const { PUT } = await import("@/app/api/actions/[id]/route");
-    return PUT(createJsonRequest("/api/actions/aktion-1", body, "PUT"), {
-      params: Promise.resolve({ id: "aktion-1" }),
+    return PUT(createJsonRequest("/api/actions/action-1", body, "PUT"), {
+      params: Promise.resolve({ id: "action-1" }),
     });
   }
 
@@ -212,7 +212,7 @@ describe('Excel: column "Beschreibung"', () => {
 
   it("the import stores the cleaned-up description", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.district.findMany.mockResolvedValue([{ id: "wk-1", number: 1, name: "Mitte" }]);
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "district-1", number: 1, name: "Mitte" }]);
     mockPrisma.team.findMany.mockResolvedValue([]);
     mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.action.findFirst.mockResolvedValue(null);
