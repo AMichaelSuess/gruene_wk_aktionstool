@@ -9,8 +9,9 @@ FROM node:24-alpine AS base
 # Apply OS security fixes released since Docker Hub last rebuilt the base
 # image, so a redeploy clears scanner findings that already have a fix. The
 # layer is cached: use a deploy without build cache to pick up new fixes.
-# openssl: Prisma engines; curl: health check and scheduled tasks of Coolify
-RUN apk upgrade --no-cache && apk add --no-cache openssl ca-certificates curl
+# openssl: Prisma engines. No curl: the health check and the scheduled tasks
+# of Coolify use the wget of BusyBox, which is part of Alpine.
+RUN apk upgrade --no-cache && apk add --no-cache openssl ca-certificates
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 

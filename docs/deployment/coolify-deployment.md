@@ -484,16 +484,18 @@ The script can be run again safely:
 ## 8. Scheduled Tasks (cron jobs)
 
 The three cron endpoints are set up as **Scheduled Tasks** of the application. Coolify runs
-the command inside the running container; `curl` is included in the image, and `CRON_SECRET` is
-available there as an environment variable.
+the command inside the running container; `CRON_SECRET` is available there as an environment
+variable. The image has no `curl`: the commands use the `wget` of BusyBox (part of Alpine).
+`--post-data=` sends an empty POST, and `wget` exits with an error on any HTTP error status, so
+a failed run shows up in the task log.
 
 In the application: **Scheduled Tasks** → **Add**
 
 | Name | Command | Frequency (UTC) |
 |---|---|---|
-| `daily-summary` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily-summary` | `0 19 * * *` |
-| `cleanup-signups` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup-signups` | `0 * * * *` |
-| `send-reminders` | `curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/send-reminders` | `0 17 * * *` |
+| `daily-summary` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily-summary` | `0 19 * * *` |
+| `cleanup-signups` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup-signups` | `0 * * * *` |
+| `send-reminders` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/send-reminders` | `0 17 * * *` |
 
 Under **Container**, enter the application's container each time (with a single application
 it is usually preselected).
