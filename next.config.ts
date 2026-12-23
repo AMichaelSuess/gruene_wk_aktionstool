@@ -38,6 +38,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Don't let `next dev` write AGENTS.md when an AI agent starts it
   agentRules: false,
+  // Load unzipper (through exceljs) from node_modules instead of bundling it:
+  // its S3 helper requires the optional @aws-sdk/client-s3, which the bundler
+  // cannot resolve. The app never calls that helper.
+  serverExternalPackages: ["unzipper"],
   headers: async () => [
     {
       // All non-embed routes: full iframe lockdown
