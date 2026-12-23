@@ -48,11 +48,14 @@ are assumed here: they are part of the Coolify instance, not of this app.
 
 1. **Build stage:** `npm ci`, `npm test` (a failing test aborts the build),
    `npm run build`, bundling of the bootstrap script into `dist/bootstrap.js`.
-2. **Runtime stage:** production dependencies only, runs as user `node`. OS packages
+2. **Runtime stage:** the standalone output of Next.js (`output: "standalone"`): the server
+   with only the files of `node_modules` it loads, plus the Prisma CLI for migrations in
+   `/opt/prisma-cli`. Runs as user `node`; only `.next/cache` is writable. OS packages
    are updated during the build; npm, npx, corepack and Yarn are removed
    ([image maintenance](image-maintenance.md)).
-3. **Start:** `prisma migrate deploy`, then `next start` on port 3000. If a migration
-   fails, the app does not start; Coolify then keeps the previous container running.
+3. **Start:** `prisma migrate deploy`, then `node server.js` on port 3000 (IPv4 and IPv6,
+   so `localhost` works for the wget of BusyBox). If a migration fails, the app does not
+   start; Coolify then keeps the previous container running.
 
 The container deliberately runs in the **UTC** time zone (the Node default). Action dates are
 stored as UTC midnight in the database, and several routes calculate with the server's local time.

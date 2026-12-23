@@ -34,6 +34,9 @@ const sharedHeaders = [
 const nextConfig: NextConfig = {
   // E2E tests build into their own folder, so they don't disturb a running dev server
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The build also writes .next/standalone: the server with only the files it
+  // loads, which the Docker image ships instead of the full node_modules
+  output: "standalone",
   // No "X-Powered-By: Next.js": it only helps attackers pick exploits
   poweredByHeader: false,
   // Don't let `next dev` write AGENTS.md when an AI agent starts it

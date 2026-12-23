@@ -98,7 +98,7 @@ Procedure when the scan reports OS packages with "Fix available":
 2. After the deployment, **Scan now** again. The findings should be gone.
 
 The runtime image has no `npm` and no `npx`. Whoever needs Prisma in the container terminal calls
-it directly: `node_modules/.bin/prisma migrate status`.
+it directly: `node /opt/prisma-cli/node_modules/prisma/build/index.js migrate status`.
 
 ## 5. Monthly end-of-life check
 

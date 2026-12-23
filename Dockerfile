@@ -56,35 +56,50 @@ RUN npm test
 RUN npm run build && rm -rf .next/cache
 
 # Bundle the bootstrap script into a JS file so it runs in the runtime image
-# without tsx (devDependency)
+# without tsx (devDependency). Everything but the Prisma client goes into the
+# bundle: the standalone node_modules only has what the server loads, and the
+# server bundles bcryptjs instead of loading it.
 RUN npx esbuild prisma/bootstrap.ts --bundle --platform=node --format=cjs \
-    --packages=external --outfile=dist/bootstrap.js
+    --external:@prisma/client --outfile=dist/bootstrap.js
+
+# The Prisma CLI for "migrate deploy" at startup, with exactly the packages it
+# needs from the lockfile (overrides included). TypeScript is only an optional
+# peer of Prisma, for a prisma.config.ts this project does not have.
+RUN npm query '#prisma, #prisma *' > /tmp/prisma-cli.json \
+  && node -e 'const fs = require("fs"); \
+    for (const { location } of JSON.parse(fs.readFileSync("/tmp/prisma-cli.json"))) \
+      if (!/(^|\/)typescript$/.test(location)) \
+        fs.cpSync(location, "/prisma-cli/" + location, { recursive: true });'
 
 # ── Stage 2: Runtime ────────────────────────────────────────────────
 FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000
+# server.js listens on HOSTNAME, which Docker sets to the container ID. "::"
+# listens on IPv4 and IPv6 like next start: BusyBox wget (health check,
+# scheduled tasks) tries localhost as ::1 first and does not fall back to IPv4.
+ENV HOSTNAME=::
 # Deliberately leave the time zone at UTC (Node default): action dates are
 # stored as UTC midnight in the DB, several routes compute with local time.
 
-COPY package.json package-lock.json ./
-COPY prisma ./prisma
-# postinstall runs "prisma generate" (prisma is a dependency).
-# Then remove npm, npx, corepack and Yarn: nothing needs them at runtime,
-# and their bundled packages (tar, glob, minimatch, undici …) would
-# otherwise show up as vulnerabilities in the image scan.
-RUN npm ci --omit=dev && npm cache clean --force \
-  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+# Remove npm, npx, corepack and Yarn: nothing needs them at runtime, and
+# their bundled packages (tar, glob, minimatch, undici …) would otherwise
+# show up as vulnerabilities in the image scan.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* /root/.npm
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
-COPY --from=builder /app/next.config.ts ./
-# next start reloads next.config.ts at runtime, along with the modules it imports
-COPY --from=builder /app/src/lib/map-config.ts ./src/lib/map-config.ts
+# Standalone output (output: "standalone" in next.config.ts): server.js, the
+# built server and only the files of node_modules it loads. next.config.ts
+# is already applied in it and not needed at runtime.
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
-# .next must be writable for the runtime cache, everything else read-only
-COPY --from=builder --chown=node:node /app/.next ./.next
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /prisma-cli/node_modules /opt/prisma-cli/node_modules
 COPY --from=builder /app/dist ./dist
+# Only the runtime cache must be writable, everything else stays read-only
+RUN mkdir -p .next/cache && chown node:node .next/cache
 
 USER node
 
@@ -93,4 +108,4 @@ EXPOSE 3000
 # No HEALTHCHECK: the health check is configured in Coolify (/api/health).
 
 # Run migrations before starting; if one fails, the app does not start
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node_modules/.bin/next start"]
+CMD ["sh", "-c", "node /opt/prisma-cli/node_modules/prisma/build/index.js migrate deploy && exec node server.js"]
