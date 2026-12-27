@@ -97,11 +97,17 @@ export async function POST(req: NextRequest) {
     where: { sentAt: { lt: emailLogCutoff } },
   });
 
+  // Unused login links hold an email address and are worthless once expired
+  const { count: loginTokensDeleted } = await prisma.loginToken.deleteMany({
+    where: { expiresAt: { lt: now } },
+  });
+
   return NextResponse.json({
-    message: `Cleaned up ${processed} actions, deleted ${deleted} signups and ${emailLogsDeleted} email log entries`,
+    message: `Cleaned up ${processed} actions, deleted ${deleted} signups, ${emailLogsDeleted} email log entries and ${loginTokensDeleted} login links`,
     processed,
     deleted,
     emailLogsDeleted,
+    loginTokensDeleted,
     errors,
   });
 }

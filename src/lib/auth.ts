@@ -5,8 +5,9 @@ import { prisma } from "./db";
 import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
 
-// Maximum duration of a session from login. Auth.js extends the cookie on
-// every use; without this limit a session would run forever.
+// Duration of a session from login, without an inactivity limit. Auth.js
+// extends the cookie on every use, so `maxAge` alone would let a session run
+// forever: the jwt callback ends it this long after the login.
 export const MAX_SESSION_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -14,15 +15,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: "credentials",
       credentials: {
-        email: { label: "E-Mail", type: "email" },
-        password: { label: "Passwort", type: "password" },
+        // Token from the login email, or the address in a trusted browser
+        token: { type: "text" },
+        email: { type: "email" },
+        password: { type: "password" },
+        trustBrowser: { type: "text" },
       },
       authorize: (credentials, request) => authorizeCredentials(credentials, request),
     }),
   ],
   session: {
     strategy: "jwt",
-    maxAge: 24 * 60 * 60, // 24 hours
+    maxAge: MAX_SESSION_AGE_MS / 1000,
   },
   logger: { error: logAuthError },
   pages: {
@@ -34,6 +38,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.role = user.role;
         token.teamIds = user.teamIds;
         token.sessionVersion = user.sessionVersion;
+        token.mustChangePassword = user.mustChangePassword;
         token.loginAt = Date.now();
         token.lastChecked = Date.now();
       }
@@ -56,16 +61,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             role: true,
             name: true,
             sessionVersion: true,
+            mustChangePassword: true,
             teams: { select: { teamId: true } },
           },
         });
-        // Session invalidated: deactivated or deleted user, or the
-        // password was changed since login
+        // Session invalidated: deactivated or deleted user, or password or
+        // email address were changed since login
         if (!dbUser || !dbUser.active || dbUser.sessionVersion !== token.sessionVersion) {
           return null;
         }
         token.role = dbUser.role;
         token.name = dbUser.name;
+        token.mustChangePassword = dbUser.mustChangePassword;
         token.teamIds = dbUser.teams.map((t) => t.teamId);
         token.lastChecked = Date.now();
       }
@@ -77,6 +84,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = token.sub!;
         session.user.role = token.role as Role;
         session.user.teamIds = (token.teamIds as string[]) ?? [];
+        session.user.mustChangePassword = token.mustChangePassword === true;
       }
       return session;
     },

@@ -15,6 +15,7 @@ const mockPrisma = {
   signup: mockModel("signup", "findMany"),
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "findMany", "deleteMany"),
+  loginToken: mockModel("loginToken", "deleteMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -29,6 +30,7 @@ const CRON_SECRET = "test-cron-secret-0123456789abcdef"; // ≥ 32 characters
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
+  mockPrisma.loginToken.deleteMany.mockResolvedValue({ count: 0 });
 });
 
 describe("cron endpoint protection", () => {

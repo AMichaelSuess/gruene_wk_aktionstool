@@ -1,6 +1,7 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { districtConfig } from "@/lib/district-config";
+import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
 import { theme } from "@/lib/theme";
 
 interface ActionInfo {
@@ -298,6 +299,56 @@ export function reminderEmail(
     <p>Viele Grüße<br>
     <strong>${districtConfig.orgTeamNames}</strong><br>
     ${districtConfig.orgResponsible}</p>
+  `;
+
+  return { subject, html: baseLayout(content) };
+}
+
+/** The link opens a page that asks for the password; it logs nobody in by itself. */
+export function loginLinkEmail(link: string): { subject: string; html: string } {
+  const subject = `Dein Link zum Anmelden – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <h2>Anmelden im internen Bereich</h2>
+    <p>Du möchtest dich anmelden? Dann öffne diesen Link:</p>
+    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Weiter zur Anmeldung →</a></p>
+    <p>Danach gibst du noch dein Passwort ein. Der Link gilt ${LOGIN_LINK_MINUTES} Minuten und nur für eine Anmeldung.</p>
+    <hr class="section-divider" />
+    <p><strong>Du wolltest dich nicht anmelden?</strong> Dann kannst du diese E-Mail ignorieren.</p>
+    <p>Bitte leite diese E-Mail nicht weiter.</p>
+  `;
+
+  return { subject, html: baseLayout(content) };
+}
+
+const unexpectedNotice = () =>
+  `<p><strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <a href="mailto:${e(districtConfig.contactEmail)}">${e(districtConfig.contactEmail)}</a></p>`;
+
+/** After an admin set a new password. Never contains the password. */
+export function passwordResetEmail(name: string): { subject: string; html: string } {
+  const subject = `Dein Passwort wurde neu gesetzt – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <p class="greeting">Hallo ${e(name)},</p>
+    <p>ein Admin hat für dein Konto ein neues Passwort gesetzt. Dein altes Passwort gilt nicht mehr, und du wurdest überall abgemeldet.</p>
+    <p>Das neue Passwort bekommst du direkt vom Admin, zum Beispiel über Signal. Es steht aus Sicherheitsgründen nicht in dieser E-Mail.</p>
+    <hr class="section-divider" />
+    ${unexpectedNotice()}
+  `;
+
+  return { subject, html: baseLayout(content) };
+}
+
+/** To the old address, after an admin changed the email address of an account. */
+export function emailChangedEmail(name: string): { subject: string; html: string } {
+  const subject = `Die E-Mail-Adresse deines Kontos wurde geändert – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <p class="greeting">Hallo ${e(name)},</p>
+    <p>ein Admin hat die E-Mail-Adresse deines Kontos geändert. Mit dieser Adresse kannst du dich nicht mehr anmelden, und du wurdest überall abgemeldet.</p>
+    <p>Bitte melde dich ab jetzt mit deiner neuen Adresse an. Dein Passwort hat sich dadurch nicht geändert.</p>
+    <hr class="section-divider" />
+    ${unexpectedNotice()}
   `;
 
   return { subject, html: baseLayout(content) };

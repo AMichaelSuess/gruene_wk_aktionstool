@@ -54,9 +54,9 @@ const multiLineOptional = (max: number) =>
 // Team IDs (cuids) in forms; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, rule("tooMany"));
 
-export const loginSchema = z.object({
+// First step of the login: the address the login link is sent to
+export const loginLinkSchema = z.object({
   email: emailSchema(),
-  password: z.string().min(1, rule("required")),
 });
 
 export const userSchema = z.object({
@@ -226,7 +226,6 @@ export const districtUpdateSchema = z.object({
   number: z.number().int(rule("notPositive")).positive(rule("notPositive")),
 });
 
-export type LoginInput = z.infer<typeof loginSchema>;
 export type UserInput = z.infer<typeof userSchema>;
 export type TeamInput = z.infer<typeof teamSchema>;
 export type ActionInput = z.infer<typeof actionSchema>;

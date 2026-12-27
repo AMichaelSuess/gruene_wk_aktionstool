@@ -14,6 +14,8 @@ import type { GET as getAction } from "@/app/api/actions/[id]/route";
 import type { GET as getActionSignups } from "@/app/api/actions/[id]/signups/route";
 import type { POST as postImport } from "@/app/api/actions/import/route";
 import type { GET as getDistricts } from "@/app/api/districts/route";
+import type { POST as postLoginLinks } from "@/app/api/login-links/route";
+import type { POST as postLoginLinkLookup } from "@/app/api/login-links/lookup/route";
 import type { GET as getMe } from "@/app/api/me/route";
 import type { GET as getMyTeams } from "@/app/api/me/teams/route";
 import type { POST as postSignups } from "@/app/api/signups/route";
@@ -76,6 +78,10 @@ export type AdminDistrict = Extract<DistrictBody, { _count: unknown }>;
 type TeamBody = ApiData<typeof getTeams>[number];
 export type Team = Exclude<TeamBody, { _count: unknown }>;
 export type AdminTeam = Extract<TeamBody, { _count: unknown }>;
+
+// Login
+export type LoginStep = ApiData<typeof postLoginLinks>;
+export type LoginLinkInfo = ApiData<typeof postLoginLinkLookup>;
 
 // Users and own account
 export type MyTeam = ApiData<typeof getMyTeams>[number];

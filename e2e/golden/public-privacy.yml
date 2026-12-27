@@ -57,6 +57,9 @@
     - text: "Wenn du auf „Google Kalender“ tippst, öffnet dein Browser die Seite von Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) und übergibt ihr Titel, Beschreibung, Zeit und Ort der Aktion. Name und E-Mail-Adresse geben wir nicht weiter. Google erhält dabei aber deine IP-Adresse und kann den Termin deinem Google-Konto zuordnen; Daten können dabei auch in die USA übermittelt werden. Das geschieht nur, wenn du diesen Knopf selbst nutzt. Für die Verarbeitung bei Google ist Google verantwortlich:"
     - link "https://policies.google.com/privacy":
       - /url: https://policies.google.com/privacy
+  - heading "Login von Expert*innen und Administrator*innen" [level=2]
+  - paragraph: Wer Aktionen verwaltet, hat ein Konto mit Name, E-Mail-Adresse, Rolle, Team-Zuordnung und einem verschlüsselt gespeicherten Passwort. Für den Login schicken wir eine E-Mail mit einem Link an diese Adresse; danach wird das Passwort abgefragt. Der Link gilt 15 Minuten. Die dafür gespeicherten Angaben (E-Mail-Adresse und eine Prüfsumme des Links) löschen wir beim Login, sonst automatisch nach Ablauf des Links. Auch wenn ein Admin das Passwort oder die E-Mail-Adresse eines Kontos ändert, informieren wir die Person per E-Mail.
+  - paragraph: Zum Schutz vor Missbrauch protokolliert unser Server Logins und fehlgeschlagene Login-Versuche mit Zeitpunkt und IP-Adresse. Rechtsgrundlage ist unser berechtigtes Interesse, die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
   - heading "Übermittlung in Drittländer" [level=2]
   - paragraph: Eine Übermittlung deiner Daten in Länder außerhalb der Europäischen Union oder des Europäischen Wirtschaftsraums findet durch uns nicht statt. Nur wenn du selbst den Knopf „Google Kalender“ nutzt, kann Google Daten in die USA übermitteln (siehe „Kalendereintrag“).
   - heading "Speicherdauer und Löschung" [level=2]
@@ -73,7 +76,9 @@
   - paragraph: Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO statt.
   - heading "Cookies" [level=2]
   - paragraph: Diese Website verwendet keine Tracking-Cookies. Wenn du dich nur für Aktionen anmeldest, setzen wir überhaupt keine Cookies.
-  - paragraph: "Nur beim Login von Expert*innen und Administrator*innen setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Es gilt 24 Stunden ab der letzten Nutzung, eine Sitzung endet spätestens 7 Tage nach dem Login. Beim Abmelden wird es gelöscht. Im internen Bereich merkt sich dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese Angaben werden nicht an uns übertragen."
+  - paragraph: "Nur beim Login von Expert*innen und Administrator*innen setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Eine Sitzung endet 7 Tage nach dem Login. Beim Abmelden wird das Cookie gelöscht."
+  - paragraph: Wer beim Login „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ ankreuzt, bekommt ein weiteres Cookie. Es enthält die Nummer des Kontos und ein Ablaufdatum und ist gegen Fälschung geschützt. Damit entfällt auf diesem Gerät 30 Tage lang die E-Mail beim Login. Es bleibt auch nach dem Abmelden erhalten und gilt nicht mehr, sobald das Passwort oder die E-Mail-Adresse des Kontos geändert wird.
+  - paragraph: Im internen Bereich merkt sich dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese Angaben werden nicht an uns übertragen.
   - heading "Deine Rechte" [level=2]
   - paragraph: "Dir stehen gegenüber der verantwortlichen Stelle folgende Rechte zu:"
   - list:

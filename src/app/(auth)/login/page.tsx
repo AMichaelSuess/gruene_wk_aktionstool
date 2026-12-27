@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import BrandLogo from "@/components/BrandLogo";
-import Link from "next/link";
+import { Suspense, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { readJson, type ErrorBody, type LoginStep } from "@/lib/api";
+import { apiErrorText } from "@/lib/error-text";
+import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
+import LoginCard, { LoginError } from "./LoginCard";
+import PasswordForm from "./PasswordForm";
 
 // After a password change you land here logged out (all sessions end)
 function PasswordChangedNotice() {
@@ -14,103 +16,101 @@ function PasswordChangedNotice() {
   if (!searchParams.has("passwordChanged")) return null;
   return (
     <p className="mb-4 text-sm font-bold text-success">
-      Dein Passwort wurde geändert. Bitte melde dich mit dem neuen Passwort an.
+      Dein Passwort wurde geändert. Bitte melde dich jetzt mit dem neuen Passwort an. Dafür schicken wir dir
+      noch einmal eine E-Mail.
     </p>
   );
 }
 
 export default function LoginPage() {
-  const router = useRouter();
+  const [step, setStep] = useState<"email" | LoginStep["step"]>("email");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
+      const res = await fetch("/api/login-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
       });
-
-      if (result?.error) {
-        setError("E-Mail oder Passwort ist falsch.");
+      if (res.ok) {
+        setStep((await readJson<LoginStep>(res)).step);
       } else {
-        router.push("/manage/actions");
-        router.refresh();
+        const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
+        setError(apiErrorText(data, "Ein Fehler ist aufgetreten. Bitte versuche es erneut."));
       }
     } catch {
       setError("Ein Fehler ist aufgetreten. Bitte versuche es erneut.");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
+  }
+
+  const otherAddress = (
+    <Button variant="secondary" className="mt-6 w-full" onClick={() => setStep("email")}>
+      Andere Adresse eingeben
+    </Button>
+  );
+
+  if (step === "checkEmail") {
+    return (
+      <LoginCard title="Schau in dein Postfach">
+        <div role="status" className="space-y-4 text-ink">
+          <p>
+            Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine E-Mail geschickt. Bitte öffne den Link
+            darin.
+          </p>
+          <p className="font-bold break-words">{email.trim()}</p>
+          <p>Der Link gilt {LOGIN_LINK_MINUTES} Minuten. Diese Seite kannst du schließen.</p>
+        </div>
+        <div className="mt-6 border-t-ui border-line pt-4 text-sm text-gray-600">
+          <p className="font-bold">Keine E-Mail bekommen?</p>
+          <ul className="mt-1 list-disc pl-5 space-y-1">
+            <li>Warte ein paar Minuten und schau auch im Spam-Ordner nach.</li>
+            <li>Prüfe, ob die Adresse oben richtig geschrieben ist.</li>
+            <li>Nutze die Adresse, die bei uns für dein Konto hinterlegt ist.</li>
+          </ul>
+        </div>
+        {otherAddress}
+      </LoginCard>
+    );
+  }
+
+  if (step === "password") {
+    return (
+      <LoginCard title="Passwort eingeben">
+        <PasswordForm email={email.trim()} />
+        {otherAddress}
+      </LoginCard>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="mb-4 flex justify-center"><BrandLogo variant="onLight" size={64} /></div>
-          <h1 className="font-headline text-3xl font-bold text-primary case-ui tracking-ui">
-            {process.env.NEXT_PUBLIC_ORG_SHORT_NAME || "B90/GRÜNE Berlin-Mitte"}
-          </h1>
-          <p className="text-gray-600 mt-2">Wahlkampf-Aktionsportal</p>
-        </div>
-
-        <div className="bg-white rounded-card border-ui border-line p-8 shadow-ui-lg">
-          <h2 className="font-headline text-xl font-bold text-primary case-ui mb-6">
-            Anmelden
-          </h2>
-
-          <Suspense fallback={null}>
-            <PasswordChangedNotice />
-          </Suspense>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="E-Mail"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-
-            <Input
-              label="Passwort"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-            />
-
-            {error && (
-              <div className="bg-white rounded-control border-ui border-danger text-ink p-3 text-sm font-bold">
-                {error}
-              </div>
-            )}
-
-            <Button type="submit" loading={loading} className="w-full">
-              Anmelden
-            </Button>
-          </form>
-        </div>
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Nur für Wahlkampfexpert*innen und Administrator*innen.
+    <LoginCard title="Anmelden">
+      <Suspense fallback={null}>
+        <PasswordChangedNotice />
+      </Suspense>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          label="E-Mail"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="username"
+        />
+        <p className="text-sm text-gray-600">
+          Wir schicken dir eine E-Mail mit einem Link. Danach gibst du dein Passwort ein.
         </p>
-        <div className="text-center mt-3">
-          <Link href="/" className="text-sm text-gray-500 hover:text-primary transition-colors">
-            ← Zurück zur Übersicht
-          </Link>
-        </div>
-      </div>
-    </div>
+        {error && <LoginError>{error}</LoginError>}
+        <Button type="submit" loading={loading} className="w-full">
+          Weiter
+        </Button>
+      </form>
+    </LoginCard>
   );
 }

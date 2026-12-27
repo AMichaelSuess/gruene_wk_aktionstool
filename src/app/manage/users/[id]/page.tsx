@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, use } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Button from "@/components/ui/Button";
@@ -9,6 +10,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
+import PasswordGenerator from "@/components/PasswordGenerator";
 import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 
@@ -22,6 +24,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedEmail, setSavedEmail] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -39,6 +42,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     ]).then(([users, teams]) => {
       const user = users.find((u) => u.id === id);
       if (user) {
+        setSavedEmail(user.email);
         setForm({
           name: user.name,
           email: user.email,
@@ -122,6 +126,15 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
+          {form.email.trim().toLowerCase() !== savedEmail && (
+            <p className="text-sm text-gray-600">
+              {isSelf
+                ? "Nach dem Speichern wirst du abgemeldet und meldest dich mit der neuen Adresse wieder an."
+                : "Nach dem Speichern wird die Person abgemeldet und meldet sich mit der neuen Adresse wieder an."}{" "}
+              An die alte Adresse schicken wir einen Hinweis. Prüfe die neue Adresse genau: An sie geht künftig
+              der Link zum Anmelden.
+            </p>
+          )}
           <Select
             label="Rolle"
             value={form.role}
@@ -173,14 +186,27 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             )}
           </div>
 
-          <Input
-            label="Neues Passwort (leer lassen = unverändert)"
-            type="password"
-            value={form.newPassword}
-            onChange={(e) => setForm({ ...form, newPassword: e.target.value })}
-            minLength={12}
-            maxLength={72}
-          />
+          <div>
+            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">Passwort</p>
+            {isSelf ? (
+              <p className="text-sm text-gray-600">
+                Dein eigenes Passwort änderst du unter{" "}
+                <Link href="/manage/account" className="text-primary underline font-bold">Mein Konto</Link>.
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-gray-600 mb-3">
+                  Hat die Person ihr Passwort vergessen? Dann gib ihr ein neues. Prüfe vorher, ob die Bitte
+                  wirklich von ihr kommt, zum Beispiel mit einem Anruf.
+                </p>
+                <PasswordGenerator
+                  value={form.newPassword}
+                  onChange={(newPassword) => setForm({ ...form, newPassword })}
+                  saveLabel="Speichern"
+                />
+              </>
+            )}
+          </div>
 
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-3 text-sm">

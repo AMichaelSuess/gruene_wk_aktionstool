@@ -156,6 +156,10 @@ describe("input validation: public signup", () => {
 });
 
 describe("input validation: PUT /api/users (userUpdateSchema)", () => {
+  beforeEach(() => {
+    mockPrisma.user.findUnique.mockResolvedValue({ email: "test@test.de", role: "EXPERT", active: true });
+  });
+
   it("PUT: an ID in the body is ignored, the ID from the path counts", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");

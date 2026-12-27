@@ -55,12 +55,12 @@ COPY . .
 RUN npm test
 RUN npm run build && rm -rf .next/cache
 
-# Bundle the bootstrap script into a JS file so it runs in the runtime image
-# without tsx (devDependency). Everything but the Prisma client goes into the
+# Bundle the scripts for initial setup and emergency login into JS files so
+# they run in the runtime image without tsx (devDependency). Everything but the Prisma client goes into the
 # bundle: the standalone node_modules only has what the server loads, and the
 # server bundles bcryptjs instead of loading it.
-RUN npx esbuild prisma/bootstrap.ts --bundle --platform=node --format=cjs \
-    --external:@prisma/client --outfile=dist/bootstrap.js
+RUN npx esbuild prisma/bootstrap.ts prisma/login-link.ts --bundle --platform=node --format=cjs \
+    --external:@prisma/client --outdir=dist
 
 # The Prisma CLI for "migrate deploy" at startup, with exactly the packages it
 # needs from the lockfile (overrides included). TypeScript is only an optional

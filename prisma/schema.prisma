@@ -34,23 +34,42 @@ enum EmailType {
   DAILY_SUMMARY
   UNSUBSCRIBE
   REMINDER
+  LOGIN_LINK
+  ACCOUNT_NOTICE
 }
 
 model User {
-  id             String     @id @default(cuid())
-  email          String     @unique
-  password       String
-  name           String
-  role           Role       @default(EXPERT)
-  active         Boolean    @default(true)
-  // Incremented on every password change; sessions with an older version end
-  sessionVersion Int        @default(0)
-  teams          UserTeam[]
-  actions        Action[]
-  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  password           String
+  name               String
+  role               Role       @default(EXPERT)
+  active             Boolean    @default(true)
+  // Incremented on every change of password or email address; sessions and
+  // trusted browsers with an older version end
+  sessionVersion     Int        @default(0)
+  // Set when an admin sets the password, cleared when the person changes it
+  mustChangePassword Boolean    @default(false)
+  teams              UserTeam[]
+  actions            Action[]
+  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @db.Timestamptz(3)
 
   @@map("users")
+}
+
+// Link in a login email (src/lib/login-link.ts). Holds the address instead of a
+// user ID, so it can also belong to someone without an account.
+model LoginToken {
+  id             String   @id @default(cuid())
+  // SHA-256 of the token; the token itself is only in the email
+  tokenHash      String   @unique
+  email          String
+  failedAttempts Int      @default(0)
+  expiresAt      DateTime @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("login_tokens")
 }
 
 model Team {

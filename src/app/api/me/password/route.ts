@@ -46,11 +46,11 @@ export async function PUT(req: NextRequest) {
 
     failures.reset(userId);
     const hash = await bcrypt.hash(parsed.data.newPassword, 12);
-    // New session version: all existing sessions end, including the current one
+    // New session version: all existing sessions and trusted browsers end, including the current one
     // (the account page then logs out and sends the user to the login)
     await prisma.user.update({
       where: { id: userId },
-      data: { password: hash, sessionVersion: { increment: 1 } },
+      data: { password: hash, sessionVersion: { increment: 1 }, mustChangePassword: false },
     });
     audit("PASSWORD_CHANGED", userId, {});
 

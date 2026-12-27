@@ -42,8 +42,12 @@
   - paragraph: Deine eigene Rolle und deinen Status kann nur eine andere Admin-Person ändern.
   - text: Teams
   - paragraph: Admins haben automatisch Zugriff auf alle Teams und Aktionen. Eine Team-Zuordnung ist nicht nötig.
-  - text: Neues Passwort (leer lassen = unverändert)
-  - textbox "Neues Passwort (leer lassen = unverändert)"
+  - paragraph: Passwort
+  - paragraph:
+    - text: Dein eigenes Passwort änderst du unter
+    - link "Mein Konto":
+      - /url: /manage/account
+    - text: .
   - button "Speichern"
   - button "Abbrechen"
 - region "Benachrichtigungen alt+T"

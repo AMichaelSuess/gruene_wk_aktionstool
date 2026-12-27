@@ -8,15 +8,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
+import { fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
+const tokens = fakeLoginTokens();
 const mockPrisma = {
+  loginToken: tokens.model,
   user: mockModel("user", "findUnique"),
   action: mockModel("action", "findUnique", "update"),
   team: mockModel("team", "count"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
+const browser = fakeCookies();
+vi.mock("next/headers", () => ({ cookies: () => browser.cookies() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 
@@ -33,11 +38,20 @@ function lines(spy: MockInstance<typeof console.info>): Record<string, unknown>[
     .map((l: string) => JSON.parse(l) as Record<string, unknown>);
 }
 
-function loginRequest(ip: string) {
-  return new Request("http://localhost:3000/api/auth/callback/credentials", {
-    method: "POST",
-    headers: { "x-forwarded-for": ip },
-  });
+const VICTIM = {
+  id: "user-1",
+  email: "victim@example.org",
+  name: "Victim",
+  role: "EXPERT",
+  active: true,
+  password: "$2b$12$hash",
+  sessionVersion: 0,
+  teams: [],
+} satisfies MockRow<"user">;
+
+async function login(password: string, ip: string) {
+  const { authorizeCredentials } = await import("@/lib/credentials");
+  return authorizeCredentials({ token: await newToken(VICTIM.email), password }, loginRequest(ip));
 }
 
 beforeEach(() => {
@@ -46,7 +60,8 @@ beforeEach(() => {
   process.env.NEXTAUTH_SECRET = "test-secret-with-at-least-32-characters!!";
   infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-  mockPrisma.user.findUnique.mockResolvedValue(null);
+  tokens.reset();
+  mockPrisma.user.findUnique.mockResolvedValue(VICTIM);
   compare.mockResolvedValue(false);
 });
 
@@ -56,14 +71,31 @@ afterEach(() => {
 });
 
 describe("login log", () => {
-  it("failed login → line with IP and pseudonym, without email address", async () => {
-    const { authorizeCredentials } = await import("@/lib/credentials");
-    await authorizeCredentials({ email: "Victim@Example.org", password: "wrong" }, loginRequest("10.1.0.1"));
+  it("wrong password → line with IP and pseudonym, without address or password", async () => {
+    await login("wrong-password", "10.1.0.1");
 
     const [line] = lines(infoSpy).filter((l) => l.event === "LOGIN_FAILED");
-    expect(line).toMatchObject({ audit: true, actorId: null, ip: "10.1.0.1" });
+    expect(line).toMatchObject({ audit: true, actorId: null, ip: "10.1.0.1", method: "link", reason: "password" });
     expect(line.emailHash).toMatch(/^[0-9a-f]{16}$/);
-    expect(JSON.stringify(line).toLowerCase()).not.toContain("opfer");
+    expect(JSON.stringify(line).toLowerCase()).not.toMatch(/victim|wrong-password/);
+  });
+
+  it("login without a link or trusted browser → line with the reason, without address", async () => {
+    const { authorizeCredentials } = await import("@/lib/credentials");
+    await authorizeCredentials({ email: "Victim@Example.org", password: "x" }, loginRequest("10.1.0.2"));
+
+    const [line] = lines(infoSpy).filter((l) => l.event === "LOGIN_FAILED");
+    expect(line).toMatchObject({ actorId: null, ip: "10.1.0.2", method: "trustedBrowser", reason: "noProof" });
+    expect(line.emailHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(JSON.stringify(line).toLowerCase()).not.toContain("victim");
+  });
+
+  it("successful login → line with the account and how", async () => {
+    compare.mockResolvedValue(true);
+    await login("correct", "10.1.0.3");
+    expect(lines(infoSpy)).toContainEqual(
+      expect.objectContaining({ event: "LOGIN_SUCCEEDED", actorId: "user-1", ip: "10.1.0.3", method: "link", trustBrowser: false })
+    );
   });
 
   it("same address in a different spelling → same pseudonym", async () => {
@@ -72,14 +104,12 @@ describe("login log", () => {
     expect(emailPseudonym("a@example.org")).not.toBe(emailPseudonym("b@example.org"));
   });
 
-  it("the 5th failed attempt for an address from one IP reports the lockout exactly once", async () => {
-    const { authorizeCredentials } = await import("@/lib/credentials");
-    for (let i = 0; i < 7; i++) {
-      await authorizeCredentials({ email: "victim@example.org", password: "wrong" }, loginRequest("10.2.0.1"));
-    }
+  it("the 5th failed attempt reports the lockout once; attempts during it leave one line a minute", async () => {
+    for (let i = 0; i < 9; i++) await login("wrong", "10.2.0.1");
 
     const all = lines(infoSpy);
-    expect(all.filter((l) => l.event === "LOGIN_FAILED")).toHaveLength(5);
+    expect(all.filter((l) => l.event === "LOGIN_FAILED" && l.reason === "password")).toHaveLength(5);
+    expect(all.filter((l) => l.event === "LOGIN_FAILED" && l.reason === "locked")).toHaveLength(1);
     const lockouts = all.filter((l) => l.event === "LOGIN_LOCKED");
     expect(lockouts).toHaveLength(1);
     expect(lockouts[0].locked).toEqual(["email+ip"]);

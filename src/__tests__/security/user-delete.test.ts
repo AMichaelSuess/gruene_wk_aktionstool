@@ -18,6 +18,7 @@ const mockPrisma = {
   user: mockModel("user", "findUnique", "findMany", "delete", "update", "create"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
+vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -118,6 +119,7 @@ describe("Admins have no team memberships", () => {
   });
 
   it("whoever becomes admin loses all team memberships", async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({ role: "EXPERT" });
     const { PUT } = await import("@/app/api/users/[id]/route");
     const res = await PUT(
       createJsonRequest("/api/users/user-x", { role: "ADMIN", teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) }

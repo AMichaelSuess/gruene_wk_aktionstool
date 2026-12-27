@@ -27,6 +27,7 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) 
   signupNotFound: () => "Anmeldung nicht gefunden",
   invalidUnsubscribeLink: () => "Ungültiger Abmelde-Link",
   invalidEmail: () => "Ungültige E-Mail-Adresse",
+  invalidLoginLink: () => "Dieser Anmelde-Link funktioniert nicht mehr.",
   userNotFound: () => "Benutzer*in nicht gefunden",
   emailTaken: () => "Ein Benutzer mit dieser E-Mail existiert bereits",
   cannotChangeOwnRole: () => "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",

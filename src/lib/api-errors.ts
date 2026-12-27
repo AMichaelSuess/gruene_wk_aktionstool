@@ -26,6 +26,7 @@ export const API_ERRORS = {
   signupNotFound: "Signup not found",
   invalidUnsubscribeLink: "Invalid unsubscribe link",
   invalidEmail: "Invalid email address",
+  invalidLoginLink: "Invalid or expired login link",
   userNotFound: "User not found",
   emailTaken: "A user with this email address already exists",
   cannotChangeOwnRole: "You cannot remove your own admin role or deactivate yourself",

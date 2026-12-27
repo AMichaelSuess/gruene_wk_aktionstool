@@ -10,6 +10,7 @@
 import { test, db } from "./test";
 import { ACTIONS, ADMIN, EXPERT, TEAM_MITTE_ID } from "./fixtures";
 import { expectGoldenDownload, expectGoldenPage } from "./golden";
+import { loginLink } from "./login";
 
 const { publicAction, unsubscribeAction, deleteSignup, fullAction } = ACTIONS;
 
@@ -40,6 +41,8 @@ test.describe("public", () => {
     ["public-privacy", "/privacy"],
     ["public-imprint", "/imprint"],
     ["public-login", "/login"],
+    ["public-login-confirm", () => loginLink(EXPERT.email)],
+    ["public-login-confirm-invalid", "/login/confirm"],
     ["embed-action", `/embed/actions/${publicAction.id}`],
   ]);
   recordDownloads([

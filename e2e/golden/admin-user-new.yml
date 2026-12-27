@@ -31,8 +31,8 @@
   - textbox "Name"
   - text: E-Mail
   - textbox "E-Mail"
-  - text: Initiales Passwort
-  - textbox "Initiales Passwort"
+  - paragraph: Passwort
+  - button "Neues Passwort erzeugen"
   - text: Rolle
   - combobox "Rolle":
     - option "Expert*in" [selected]

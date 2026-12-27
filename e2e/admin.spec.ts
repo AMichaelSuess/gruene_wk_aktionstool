@@ -1,4 +1,5 @@
 /** Internal area as an admin. */
+import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
@@ -30,14 +31,42 @@ test.describe("Admin: administration", () => {
 
     await page.getByLabel("Name").fill("Erik E2E");
     await page.getByLabel("E-Mail").fill("erik@e2e.test");
-    await page.getByLabel("Initiales Passwort").fill("E2e-Password-1234");
     await page.getByLabel("Rolle").selectOption("EXPERT");
     await page.getByRole("checkbox", { name: "Team Mitte" }).check();
+    await page.getByRole("button", { name: "Erstellen" }).click();
+    await expect(page.getByText("Bitte klicke zuerst auf „Neues Passwort erzeugen“.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Neues Passwort erzeugen" }).click();
+    const password = await page.getByTestId("generated-password").innerText();
     await page.getByRole("button", { name: "Erstellen" }).click();
 
     await expect(page).toHaveURL("/manage/users");
     await expect(page.getByRole("cell", { name: "Erik E2E" })).toBeVisible();
-    expect((await db.user.findUnique({ where: { email: "erik@e2e.test" } }))?.role).toBe("EXPERT");
+    const user = await db.user.findUniqueOrThrow({ where: { email: "erik@e2e.test" } });
+    expect(user).toMatchObject({ role: "EXPERT", mustChangePassword: true });
+    expect(await bcrypt.compare(password, user.password)).toBe(true);
+  });
+
+  test("give someone a new password and change their address", async ({ page }) => {
+    const before = await db.user.create({
+      data: { email: "reset@e2e.test", name: "Rita Reset", password: "unused", role: "EXPERT" },
+    });
+    await page.goto(`/manage/users/${before.id}`);
+    await page.getByLabel("E-Mail").fill("reset-new@e2e.test");
+    await expect(page.getByText("An die alte Adresse schicken wir einen Hinweis.")).toBeVisible();
+    await page.getByRole("button", { name: "Neues Passwort erzeugen" }).click();
+    const password = await page.getByTestId("generated-password").innerText();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page).toHaveURL("/manage/users");
+
+    const user = await db.user.findUniqueOrThrow({ where: { id: before.id } });
+    expect(user).toMatchObject({ email: "reset-new@e2e.test", mustChangePassword: true, sessionVersion: 1 });
+    expect(await bcrypt.compare(password, user.password)).toBe(true);
+    await expect
+      .poll(async () =>
+        (await db.emailLog.findMany({ where: { type: "ACCOUNT_NOTICE" }, orderBy: { sentAt: "asc" } })).map((l) => l.recipientEmail)
+      )
+      .toEqual(["reset@e2e.test", "reset-new@e2e.test"]);
   });
 
   test("create a team and delete it again", async ({ page }) => {

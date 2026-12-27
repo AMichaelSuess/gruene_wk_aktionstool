@@ -1,0 +1,12 @@
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Dieser Link funktioniert nicht mehr" [level=2]
+- paragraph: Ein Link gilt 15 Minuten und nur für eine Anmeldung. Du kannst dir einfach einen neuen schicken lassen.
+- paragraph: Hast du dein Passwort fünfmal falsch eingegeben? Dann warte bitte 15 Minuten, bevor du es mit einem neuen Link versuchst.
+- link "Neuen Link anfordern":
+  - /url: /login
+- paragraph: Nur für Wahlkampfexpert*innen und Administrator*innen.
+- link "← Zurück zur Übersicht":
+  - /url: /
+- alert

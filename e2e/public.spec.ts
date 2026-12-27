@@ -42,7 +42,7 @@ test.describe("Public pages", () => {
     await expect(page.getByRole("heading", { name: "Impressum", level: 1 })).toBeVisible();
 
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: "Anmelden" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Weiter" })).toBeVisible();
   });
 
   test("internal area redirects to login without a session", async ({ page }) => {
@@ -50,15 +50,6 @@ test.describe("Public pages", () => {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
-  });
-
-  test("login with a wrong password shows an error", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByLabel("E-Mail").fill("admin@gruene-mitte.de");
-    await page.getByLabel("Passwort").fill("wrong-password");
-    await page.getByRole("button", { name: "Anmelden" }).click();
-    await expect(page.getByText("E-Mail oder Passwort ist falsch.")).toBeVisible();
-    await expect(page).toHaveURL("/login");
   });
 });
 

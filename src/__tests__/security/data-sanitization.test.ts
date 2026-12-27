@@ -108,6 +108,7 @@ describe("Passwords are never exposed in responses", () => {
 
   it("PUT /api/users → password not in the response", async () => {
     await mockAuth(ADMIN_SESSION);
+    mockPrisma.user.findUnique.mockResolvedValue({ email: "max@test.de", role: "ADMIN", active: true });
 
     mockPrisma.user.update.mockResolvedValue({
       id: "user-1",

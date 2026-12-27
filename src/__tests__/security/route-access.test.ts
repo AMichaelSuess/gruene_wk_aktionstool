@@ -53,6 +53,8 @@ const ACCESS: Record<string, Access> = {
   "GET /api/districts": "public",
   "PUT /api/districts/[id]": "admin",
   "GET /api/health": "public",
+  "POST /api/login-links": "public",
+  "POST /api/login-links/lookup": "public",
   "GET /api/me": "user",
   "PATCH /api/me": "user",
   "PUT /api/me/password": "user",

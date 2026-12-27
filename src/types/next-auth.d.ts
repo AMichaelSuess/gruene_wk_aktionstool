@@ -6,6 +6,7 @@ declare module "next-auth" {
     role?: Role;
     teamIds?: string[];
     sessionVersion?: number;
+    mustChangePassword?: boolean;
   }
 
   interface Session {
@@ -15,12 +16,15 @@ declare module "next-auth" {
       name: string;
       role: Role;
       teamIds: string[];
+      /** An admin set the password: only the account page is open until it is changed */
+      mustChangePassword?: boolean;
     };
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
+    mustChangePassword?: boolean;
     role?: Role;
     teamIds?: string[];
     sessionVersion?: number;

@@ -106,6 +106,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
         role: true,
         name: true,
         sessionVersion: true,
+        mustChangePassword: true,
         teams: { select: { teamId: true } },
       },
     });
@@ -238,6 +239,22 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
     expect(result.sessionVersion).toBe(3);
     expect(typeof result.loginAt).toBe("number");
+  });
+
+  it("the forced password change reaches the token at login and with every re-check", async () => {
+    const jwt = await getJwtCallback();
+    const user = { id: "user-1", role: "EXPERT", teamIds: [], sessionVersion: 3, mustChangePassword: true };
+    expect(await jwt({ token: { sub: "user-1" }, user })).toMatchObject({ mustChangePassword: true });
+
+    mockPrisma.user.findUnique.mockResolvedValue({
+      active: true,
+      role: "EXPERT",
+      sessionVersion: 0,
+      mustChangePassword: true,
+      teams: [],
+    });
+    const token = { sub: "user-1", loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD };
+    expect(await jwt({ token })).toMatchObject({ mustChangePassword: true });
   });
 
   it("password changed since login (different sessionVersion) → session ends", async () => {

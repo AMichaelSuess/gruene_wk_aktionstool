@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { field } from "../fields";
+import { jsonOf } from "../response";
 import type { Prisma } from "@prisma/client";
 
 const tx = {
@@ -20,6 +21,7 @@ const tx = {
 const mockPrisma = {
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "deleteMany"),
+  loginToken: mockModel("loginToken", "deleteMany"),
   $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -55,6 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
   mockPrisma.emailLog.deleteMany.mockResolvedValue({ count: 0 });
+  mockPrisma.loginToken.deleteMany.mockResolvedValue({ count: 0 });
   tx.signup.count.mockResolvedValue(1);
 });
 
@@ -91,6 +94,18 @@ describe("cleanup-signups", () => {
     });
     expect(tx.actionStatistic.create).not.toHaveBeenCalled();
     expect(tx.signup.deleteMany).toHaveBeenCalledWith({ where: { actionId: "action-1" } });
+  });
+
+  it("deletes expired login links, but no valid ones", async () => {
+    mockPrisma.action.findMany.mockResolvedValue([]);
+    mockPrisma.loginToken.deleteMany.mockResolvedValue({ count: 2 });
+    const before = Date.now();
+    const res = await runCleanup();
+
+    const { lt } = mockPrisma.loginToken.deleteMany.mock.calls[0][0]!.where!.expiresAt as { lt: Date };
+    expect(lt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(lt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect((await jsonOf(res)).loginTokensDeleted).toBe(2);
   });
 
   it("an action that ended only recently is not cleaned up yet", async () => {

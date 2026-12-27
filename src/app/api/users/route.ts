@@ -91,6 +91,8 @@ export async function POST(req: NextRequest) {
         name: validated.name,
         email: validated.email,
         password: hashedPassword,
+        // The admin knows this password, so the person chooses their own first
+        mustChangePassword: true,
         role: validated.role,
         teams: {
           create: teamIds.map((teamId) => ({ teamId })),

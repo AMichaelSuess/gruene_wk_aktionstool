@@ -100,6 +100,18 @@ describe("Golden master: emails", () => {
     await expectGoldenEmail("reminder", t.reminderEmail("Mia", [{ ...infoStand, cancelToken: TOKEN_A }]));
   });
 
+  it("login link", async () => {
+    await expectGoldenEmail("login-link", t.loginLinkEmail(`https://actions.example.org/login/confirm#token=${TOKEN_A}`));
+  });
+
+  it("notice about a password set by an admin", async () => {
+    await expectGoldenEmail("password-reset", t.passwordResetEmail("Erna <Kontakt>"));
+  });
+
+  it("notice about a changed email address", async () => {
+    await expectGoldenEmail("email-changed", t.emailChangedEmail("Erna <Kontakt>"));
+  });
+
   it("daily summary for a contact person", async () => {
     await expectGoldenEmail(
       "daily-summary",

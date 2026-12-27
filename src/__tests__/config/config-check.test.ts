@@ -25,6 +25,8 @@ describe("checkConfig", () => {
     ["NEXTAUTH_SECRET", "too-short"],
     ["CRON_SECRET", undefined],
     ["CRON_SECRET", "z".repeat(31)],
+    // Every login starts with an email
+    ["SMTP_HOST", ""],
   ])("%s = %s → error", (key, value) => {
     const { errors } = checkConfig({ ...VALID, [key]: value });
     expect(errors).toHaveLength(1);
@@ -36,9 +38,9 @@ describe("checkConfig", () => {
     expect(errors).toEqual([]);
   });
 
-  it("empty SMTP_HOST is allowed but produces a warning", () => {
-    const { errors, warnings } = checkConfig({ ...VALID, SMTP_HOST: "" });
+  it("missing EMAIL_FROM is allowed but produces a warning", () => {
+    const { errors, warnings } = checkConfig({ ...VALID, EMAIL_FROM: "" });
     expect(errors).toEqual([]);
-    expect(warnings[0]).toContain("SMTP_HOST");
+    expect(warnings[0]).toContain("EMAIL_FROM");
   });
 });

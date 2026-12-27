@@ -16,6 +16,8 @@ interface WithRole {
   role: Role;
 }
 
+const ACCOUNT_PAGE = "/manage/account";
+
 export function isAdmin(user: WithRole): boolean {
   return user.role === "ADMIN";
 }
@@ -33,7 +35,7 @@ const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
 
 // The only pages of the internal area for logged-in people who are not staff.
 // A new page is closed to them until it is added here.
-const PAGES_FOR_EVERYONE = ["/manage/account"];
+const PAGES_FOR_EVERYONE = [ACCOUNT_PAGE];
 
 function isAdminOnlyPage(pathname: string): boolean {
   return (
@@ -47,8 +49,10 @@ function isAdminOnlyPage(pathname: string): boolean {
  * Where to send a logged-in person who may not open this page of the internal
  * area; null if they may. Only for navigation: the APIs protect the data.
  */
-export function pageRedirect(user: WithRole, pathname: string): string | null {
+export function pageRedirect(user: WithRole & { mustChangePassword?: boolean }, pathname: string): string | null {
+  // An admin set the password: first the person chooses their own
+  if (user.mustChangePassword && pathname !== ACCOUNT_PAGE) return ACCOUNT_PAGE;
   if (isAdmin(user)) return null;
   if (isStaff(user)) return isAdminOnlyPage(pathname) ? "/manage/actions" : null;
-  return PAGES_FOR_EVERYONE.includes(pathname) ? null : "/manage/account";
+  return PAGES_FOR_EVERYONE.includes(pathname) ? null : ACCOUNT_PAGE;
 }

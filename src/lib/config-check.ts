@@ -5,7 +5,7 @@
  * and warnings that are only logged. Missing values would otherwise fail
  * silently or dangerously: without NEXTAUTH_URL, unsubscribe links (with
  * valid tokens) would point to another server; without CRON_SECRET the cron
- * endpoints are locked.
+ * endpoints are locked; without SMTP_HOST nobody gets a login link.
  */
 export function checkConfig(env: Record<string, string | undefined> = process.env) {
   const errors: string[] = [];
@@ -33,8 +33,9 @@ export function checkConfig(env: Record<string, string | undefined> = process.en
     errors.push("CRON_SECRET is missing or shorter than 32 characters");
   }
 
-  // Allowed to be empty (no emails are sent), but worth a visible hint
-  if (!env.SMTP_HOST) warnings.push("SMTP_HOST is empty, no emails are sent");
+  // Every login starts with an email, so without a mail server nobody gets in
+  if (!env.SMTP_HOST) errors.push("SMTP_HOST is missing (nobody could log in without the login email)");
+
   if (!env.EMAIL_FROM) warnings.push("EMAIL_FROM is missing, the default sender is used");
 
   return { errors, warnings };

@@ -1,8 +1,9 @@
 import { districtConfig } from "@/lib/district-config";
+import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
 
 export default function PrivacyPage() {
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-2">
         Datenschutzerklärung
       </h1>
@@ -203,6 +204,27 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
+            Login von Expert*innen und Administrator*innen
+          </h2>
+          <p className="mb-3">
+            Wer Aktionen verwaltet, hat ein Konto mit Name, E-Mail-Adresse, Rolle, Team-Zuordnung und
+            einem verschlüsselt gespeicherten Passwort. Für den Login schicken wir eine E-Mail mit
+            einem Link an diese Adresse; danach wird das Passwort abgefragt. Der Link
+            gilt {LOGIN_LINK_MINUTES} Minuten. Die dafür gespeicherten Angaben (E-Mail-Adresse und eine
+            Prüfsumme des Links) löschen wir beim Login, sonst automatisch nach Ablauf des Links.
+            Auch wenn ein Admin das Passwort oder die E-Mail-Adresse eines Kontos ändert, informieren
+            wir die Person per E-Mail.
+          </p>
+          <p>
+            Zum Schutz vor Missbrauch protokolliert unser Server Logins und fehlgeschlagene
+            Login-Versuche mit Zeitpunkt und IP-Adresse. Rechtsgrundlage ist unser berechtigtes
+            Interesse, die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1
+            lit. f DSGVO).
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
             Übermittlung in Drittländer
           </h2>
           <p>
@@ -258,8 +280,18 @@ export default function PrivacyPage() {
             notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während
             des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur
             Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers
-            erhalten: Es gilt 24 Stunden ab der letzten Nutzung, eine Sitzung endet spätestens
-            7 Tage nach dem Login. Beim Abmelden wird es gelöscht. Im internen Bereich merkt sich
+            erhalten: Eine Sitzung endet 7 Tage nach dem Login. Beim Abmelden wird das Cookie
+            gelöscht.
+          </p>
+          <p className="mt-3">
+            Wer beim Login „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ ankreuzt,
+            bekommt ein weiteres Cookie. Es enthält die Nummer des Kontos und ein Ablaufdatum und
+            ist gegen Fälschung geschützt. Damit entfällt auf diesem Gerät 30 Tage lang die E-Mail
+            beim Login. Es bleibt auch nach dem Abmelden erhalten und gilt nicht mehr, sobald das
+            Passwort oder die E-Mail-Adresse des Kontos geändert wird.
+          </p>
+          <p className="mt-3">
+            Im internen Bereich merkt sich
             dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese
             Angaben werden nicht an uns übertragen.
           </p>

@@ -43,8 +43,10 @@
   - checkbox "Bezirksteam BVV"
   - text: Bezirksteam BVV
   - checkbox "Team Mitte" [checked]
-  - text: Team Mitte Neues Passwort (leer lassen = unverändert)
-  - textbox "Neues Passwort (leer lassen = unverändert)"
+  - text: Team Mitte
+  - paragraph: Passwort
+  - paragraph: Hat die Person ihr Passwort vergessen? Dann gib ihr ein neues. Prüfe vorher, ob die Bitte wirklich von ihr kommt, zum Beispiel mit einem Anruf.
+  - button "Neues Passwort erzeugen"
   - button "Speichern"
   - button "Abbrechen"
 - region "Benachrichtigungen alt+T"

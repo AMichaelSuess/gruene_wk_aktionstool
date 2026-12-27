@@ -5,14 +5,14 @@ import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
 import { apiError, validationError } from "@/lib/api-response";
 
-// GET: own account data (name, email)
+// GET: own account data (name, email, whether the password must be changed)
 export async function GET() {
   const session = await requireUser();
   if (session instanceof NextResponse) return session;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, email: true },
+    select: { name: true, email: true, mustChangePassword: true },
   });
   if (!user) {
     return apiError("unauthorized", 401);

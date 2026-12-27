@@ -17,6 +17,8 @@ export default function AccountPage() {
   // Name
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  // An admin set the password: no other page opens until it is changed (src/lib/roles.ts)
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [nameError, setNameError] = useState("");
   const [nameSuccess, setNameSuccess] = useState(false);
@@ -34,6 +36,7 @@ export default function AccountPage() {
       .then((data) => {
         setName(data.name ?? "");
         setEmail(data.email ?? "");
+        setMustChangePassword(data.mustChangePassword === true);
         setLoading(false);
       });
   }, []);
@@ -110,7 +113,16 @@ export default function AccountPage() {
     <div className="max-w-lg space-y-6">
       <PageHeader title="Mein Konto" />
 
-      <Card>
+      {mustChangePassword && (
+        <div role="status" className="rounded-card border-ui border-primary bg-white text-ink p-4 space-y-1">
+          <p className="font-bold">Bitte wähle zuerst ein eigenes Passwort.</p>
+          <p className="text-sm">
+            Dein jetziges Passwort hast du von einem Admin bekommen. Danach kannst du alle Seiten nutzen.
+          </p>
+        </div>
+      )}
+
+      {!mustChangePassword && <Card>
         <CardHeader>
           <CardTitle>Name</CardTitle>
         </CardHeader>
@@ -139,7 +151,7 @@ export default function AccountPage() {
             {nameSaving ? "Wird gespeichert..." : "Name speichern"}
           </Button>
         </form>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader>
@@ -148,6 +160,7 @@ export default function AccountPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="Aktuelles Passwort"
+            hint={mustChangePassword ? "das Passwort vom Admin" : undefined}
             type="password"
             autoComplete="current-password"
             value={form.currentPassword}

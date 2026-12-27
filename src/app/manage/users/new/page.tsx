@@ -8,6 +8,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
+import PasswordGenerator from "@/components/PasswordGenerator";
 import { readJson, type ErrorBody, type Team } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 
@@ -42,6 +43,10 @@ export default function NewUserPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!form.password) {
+      setError("Bitte klicke zuerst auf „Neues Passwort erzeugen“.");
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -85,15 +90,17 @@ export default function NewUserPage() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
-          <Input
-            label="Initiales Passwort"
-            type="password"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            required
-            minLength={12}
-            maxLength={72}
-          />
+          <div>
+            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">Passwort</p>
+            <PasswordGenerator
+              value={form.password}
+              onChange={(password) => {
+                setForm({ ...form, password });
+                setError("");
+              }}
+              saveLabel="Erstellen"
+            />
+          </div>
           <Select
             label="Rolle"
             value={form.role}

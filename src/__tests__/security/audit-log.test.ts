@@ -17,6 +17,7 @@ const mockPrisma = {
   user: mockModel("user", "update", "delete", "findUnique"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
+vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/excel", () => ({
   createSignupsExcel: vi.fn(async () => new ArrayBuffer(0)),
   createSignupsTxt: vi.fn(() => ""),
@@ -81,6 +82,7 @@ describe("audit log", () => {
 
   it("account change → field names and new role, but never password, name or email", async () => {
     await mockAuth(ADMIN_SESSION);
+    mockPrisma.user.findUnique.mockResolvedValue({ email: "old@test.de", role: "EXPERT", active: true });
     mockPrisma.user.update.mockResolvedValue({
       id: "user-9",
       name: "Neuer Name",
