@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
@@ -7,10 +7,8 @@ import { apiError, validationError } from "@/lib/api-response";
 
 // GET: own account data (name, email)
 export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireUser();
+  if (session instanceof NextResponse) return session;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
@@ -24,10 +22,8 @@ export async function GET() {
 
 // PATCH: change own name. Only admins change email (login) and role.
 export async function PATCH(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireUser();
+  if (session instanceof NextResponse) return session;
 
   let body: unknown;
   try {

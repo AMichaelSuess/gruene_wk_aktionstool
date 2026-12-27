@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireStaff, staffSession } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -13,12 +13,13 @@ import { parseActionIds } from "@/lib/filter-params";
 import { logServerError } from "@/lib/audit";
 import {
   TEAMS_INCLUDE,
-  expertActionWhere,
   flattenTeams,
+  manageableActionWhere,
   normalizeTeamIds,
   teamsExist,
 } from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
+import { isAdmin } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
@@ -54,7 +55,8 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     return apiError("rateLimited", 429);
   }
 
-  const session = await auth();
+  // Logged-in people who are not staff get the public view
+  const session = await staffSession();
   const { searchParams } = new URL(req.url);
 
   const district = searchParams.get("district");
@@ -74,8 +76,8 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   if (!session || isPublic) {
     where.status = { in: ["ACTIVE", "CHANGED"] };
     dateFilter.gte = new Date(new Date().toISOString().split("T")[0]);
-  } else if (session.user.role === "EXPERT") {
-    where = expertActionWhere(session.user);
+  } else {
+    where = manageableActionWhere(session.user);
   }
 
   // Filters
@@ -83,7 +85,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     where.id = { in: sharedIds };
   }
 
-  if (teamId && session?.user.role === "ADMIN") {
+  if (teamId && session && isAdmin(session.user)) {
     where.teams = { some: { teamId } };
   }
 
@@ -161,10 +163,8 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
 
 // POST: Create new action (authenticated)
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   try {
     const body: unknown = await req.json();
@@ -185,7 +185,7 @@ export async function POST(req: NextRequest) {
     // local team). Admins may deliberately choose none; for experts, their
     // own team is set if nothing is selected.
     let teamIds = normalizeTeamIds(validated.teamIds);
-    if (teamIds.length === 0 && session.user.role === "EXPERT" && session.user.teamIds?.length > 0) {
+    if (teamIds.length === 0 && !isAdmin(session.user) && session.user.teamIds?.length > 0) {
       teamIds = [session.user.teamIds[0]];
     }
     if (!(await teamsExist(teamIds))) {
@@ -233,22 +233,19 @@ export async function POST(req: NextRequest) {
  * stays unchanged.
  */
 export async function PATCH(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   try {
     const body: unknown = await req.json();
     const validated = bulkCategorySchema.parse(body);
 
-    const where: Prisma.ActionWhereInput = { id: { in: validated.ids } };
-
-    // Team isolation: EXPERT may only recategorize actions of their teams or
+    // Team isolation: experts may only recategorize actions of their teams or
     // ones they created
-    if (session.user.role === "EXPERT") {
-      Object.assign(where, expertActionWhere(session.user));
-    }
+    const where: Prisma.ActionWhereInput = {
+      ...manageableActionWhere(session.user),
+      id: { in: validated.ids },
+    };
 
     const result = await prisma.action.updateMany({
       where,

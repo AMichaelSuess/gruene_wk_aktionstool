@@ -78,6 +78,8 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 ### Key Lib Modules
 
 - `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session
+- `src/lib/roles.ts` — what a role may do: `isStaff()`, `isAdmin()`, which internal pages it may open
+- `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
 - `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`)
@@ -94,7 +96,16 @@ The UI is themed. `NEXT_PUBLIC_THEME` (build time) selects `brutalist` (default,
 
 ### Authorization Pattern
 
-Role checks happen at the API route level. Experts can only access their own team's data (team isolation). The middleware at `src/proxy.ts` (exported as `middleware`) handles route protection — it proxies auth checks rather than directly importing NextAuth (due to Edge runtime constraints).
+Role checks happen at the API route level and fail closed: a check names who is allowed, never who is restricted (no `if (role === "EXPERT") restrict`), so an unknown role gets nothing. Routes never call `auth()` themselves but one of the functions in `src/lib/require-role.ts`:
+
+- `requireUser()` — any logged-in person, only for their own data
+- `requireStaff()` — experts and admins (401 without login, 403 for other roles)
+- `requireAdmin()` — admins (401 for everyone else)
+- `staffSession()` — public routes that show staff more; `null` for everyone else, who get the public view
+
+The first three return the session or the error response: `if (session instanceof NextResponse) return session;`. `src/__tests__/security/route-access.test.ts` lists the access level of every handler and calls it as each role; a new handler missing from the list fails the test. `pageRedirect()` in `src/lib/roles.ts` decides which internal pages a role may open; a new page is closed to everyone but staff.
+
+Experts can only access their own team's data (team isolation). The middleware at `src/proxy.ts` (exported as `middleware`) handles route protection — it proxies auth checks rather than directly importing NextAuth (due to Edge runtime constraints).
 
 ### API Response Types
 
@@ -341,7 +352,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## Key Abstractions
 - Purpose: Restrict EXPERTs to only their team's data
 - Implementation: `session.user.teamIds` (array of team IDs) embedded in JWT at login (`src/lib/auth.ts`)
-- Enforcement: list/export queries use `expertActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/action-teams.ts` (access = member of any assigned team, or creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
+- Enforcement: list/export queries use `manageableActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/action-teams.ts` (admins: all; experts: member of any assigned team, or creator; any other role: none, not even as creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
 - Examples: `src/app/api/actions/route.ts`, `src/app/api/actions/[id]/route.ts`, `src/app/api/signups/export/route.ts`
 - Purpose: Single source of truth for all input shapes
 - Location: `src/lib/validators.ts`

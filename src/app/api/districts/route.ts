@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { staffSession } from "@/lib/require-role";
+import { isAdmin } from "@/lib/roles";
 import { prisma } from "@/lib/db";
 
 // Public (filters, forms). For the administration, admins also get the
@@ -14,8 +15,8 @@ type GetResponse = NextResponse<
 >;
 
 export async function GET(): Promise<GetResponse> {
-  const session = await auth();
-  if (session?.user.role === "ADMIN") {
+  const session = await staffSession();
+  if (session && isAdmin(session.user)) {
     return NextResponse.json(
       await prisma.district.findMany({ include: ADMIN_INCLUDE, orderBy: { number: "asc" } }),
     );

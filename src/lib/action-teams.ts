@@ -1,10 +1,14 @@
+import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/db";
+import { isAdmin, isStaff } from "@/lib/roles";
 
 /**
  * Team assignment of actions. An action can belong to several teams
- * (e.g. topic team "Flyern" + local team "Ost"). Every member of an
- * assigned team has access, as does the person who created the action.
+ * (e.g. topic team "Flyern" + local team "Ost"). Every expert in an assigned
+ * team has access, as does the expert who created the action. Admins have
+ * access to all actions, any other role to none, not even to actions they
+ * created (e.g. as a former expert).
  */
 
 // Prisma include that loads the teams of an action as { team: { id, name } }[]
@@ -24,24 +28,37 @@ export function flattenTeams<T extends WithTeamRelation>(
 }
 
 /**
- * Prisma where for actions an EXPERT may see and edit: actions of one of
- * their teams or ones they created.
+ * Prisma where for the actions a person may see and edit: admins all, experts
+ * those of their teams and ones they created, anyone else none.
  */
-export function expertActionWhere(user: Session["user"]) {
-  const teamIds = user.teamIds ?? [];
-  return {
-    OR: [
-      ...(teamIds.length > 0 ? [{ teams: { some: { teamId: { in: teamIds } } } }] : []),
-      { createdById: user.id },
-    ],
-  };
+export function manageableActionWhere(user: Session["user"]): Prisma.ActionWhereInput {
+  switch (user.role) {
+    case "ADMIN":
+      return {};
+    case "EXPERT": {
+      const teamIds = user.teamIds ?? [];
+      return {
+        OR: [
+          ...(teamIds.length > 0 ? [{ teams: { some: { teamId: { in: teamIds } } } }] : []),
+          { createdById: user.id },
+        ],
+      };
+    }
+    default:
+      // A new role in schema.prisma is a compile error here until it is decided
+      user.role satisfies never;
+      // An empty OR matches nothing. Unlike a condition on `id`, callers don't
+      // overwrite it with their own filters.
+      return { OR: [] };
+  }
 }
 
 export function hasActionAccess(
   user: Session["user"],
   action: { createdById: string; teams: { teamId: string }[] }
 ): boolean {
-  if (user.role === "ADMIN") return true;
+  if (isAdmin(user)) return true;
+  if (!isStaff(user)) return false;
   if (action.createdById === user.id) return true;
   const teamIds = user.teamIds ?? [];
   return action.teams.some((t) => teamIds.includes(t.teamId));
@@ -56,7 +73,8 @@ export function keepsOwnTeam(
   action: { createdById: string },
   newTeamIds: string[]
 ): boolean {
-  if (user.role === "ADMIN") return true;
+  if (isAdmin(user)) return true;
+  if (!isStaff(user)) return false;
   if (action.createdById === user.id) return true;
   const teamIds = user.teamIds ?? [];
   return newTeamIds.some((id) => teamIds.includes(id));
@@ -72,7 +90,8 @@ export function removesForeignTeam(
   action: { createdById: string; teams: { teamId: string }[] },
   newTeamIds: string[]
 ): boolean {
-  if (user.role === "ADMIN") return false;
+  if (isAdmin(user)) return false;
+  if (!isStaff(user)) return true;
   if (action.createdById === user.id) return false;
   const teamIds = user.teamIds ?? [];
   return action.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));

@@ -1,18 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
 import { audit } from "@/lib/audit";
 import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
-import { apiError } from "@/lib/api-response";
 
 export async function GET() {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

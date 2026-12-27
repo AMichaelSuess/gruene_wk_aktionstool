@@ -1,5 +1,6 @@
 import type { Mock } from "vitest";
 import { NextRequest } from "next/server";
+import type { Role } from "@prisma/client";
 import type { Session } from "next-auth";
 
 // The session the app puts into the JWT (src/lib/auth.ts), without the expiry
@@ -45,6 +46,18 @@ export const EXPERT_WITHOUT_TEAM: MockSession = {
     email: "expert-without-team@test.de",
     role: "EXPERT",
     teamIds: [],
+  },
+};
+
+// A role the app doesn't know, e.g. from a newer version. It must never get
+// staff or admin data. The team is left over from an earlier time as expert.
+export const UNKNOWN_ROLE: MockSession = {
+  user: {
+    id: "unknown-role",
+    name: "Unknown Role",
+    email: "unknown-role@test.de",
+    role: "UNKNOWN" as string as Role,
+    teamIds: ["team-a"],
   },
 };
 

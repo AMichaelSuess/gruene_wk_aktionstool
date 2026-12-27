@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireStaff, staffSession } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -22,6 +22,7 @@ import {
   teamsExist,
 } from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
+import { isAdmin } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
@@ -65,7 +66,7 @@ export async function GET(
 
   // Contact details only for people who may work on this action; everyone
   // else (anonymous visitors, experts of other teams) gets the public view
-  const session = await auth();
+  const session = await staffSession();
   const canEdit =
     !!session &&
     hasActionAccess(session.user, {
@@ -83,10 +84,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   const { id } = await params;
 
@@ -244,12 +243,10 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
-  if (session.user.role !== "ADMIN") {
+  if (!isAdmin(session.user)) {
     audit("ACCESS_DENIED", session.user.id, { route: "DELETE /api/actions/[id]" });
     return apiError("forbidden", 403);
   }

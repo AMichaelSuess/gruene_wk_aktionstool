@@ -1,28 +1,26 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
-import { expertActionWhere } from "@/lib/action-teams";
-import { apiError } from "@/lib/api-response";
+import { manageableActionWhere } from "@/lib/action-teams";
+import { isAdmin } from "@/lib/roles";
 
 // Admins see everything; experts only their teams and actions they created
 export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
-  const isAdmin = session.user.role === "ADMIN";
+  const admin = isAdmin(session.user);
   const teamIds = session.user.teamIds ?? [];
-  const actionWhere: Prisma.ActionWhereInput = isAdmin ? {} : expertActionWhere(session.user);
+  const actionWhere = manageableActionWhere(session.user);
   // Archived actions only know their teams, not who created them
-  const statisticWhere: Prisma.ActionStatisticWhereInput = isAdmin
+  const statisticWhere: Prisma.ActionStatisticWhereInput = admin
     ? {}
     : { teams: { some: { teamId: { in: teamIds } } } };
-  const teamWhere: Prisma.TeamWhereInput = isAdmin ? {} : { id: { in: teamIds } };
+  const teamWhere: Prisma.TeamWhereInput = admin ? {} : { id: { in: teamIds } };
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -50,7 +48,7 @@ export async function GET() {
     prisma.action.count({ where: { ...actionWhere, status: "CANCELLED" } }),
     prisma.signup.count({ where: { action: actionWhere } }),
     prisma.team.count({ where: teamWhere }),
-    prisma.user.count({ where: isAdmin ? {} : { teams: { some: { teamId: { in: teamIds } } } } }),
+    prisma.user.count({ where: admin ? {} : { teams: { some: { teamId: { in: teamIds } } } } }),
     prisma.district.findMany({
       include: {
         actions: {
@@ -82,7 +80,7 @@ export async function GET() {
     }),
     // An archived action counts for each of its teams
     prisma.actionStatisticTeam.findMany({
-      where: isAdmin ? {} : { teamId: { in: teamIds } },
+      where: admin ? {} : { teamId: { in: teamIds } },
       select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
     }),
     prisma.action.findMany({

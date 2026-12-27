@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { auth } from "@/lib/auth";
+import { requireUser } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { createFailureCounter } from "@/lib/rate-limit";
@@ -12,10 +12,8 @@ const failures = createFailureCounter(5, 15 * 60 * 1000);
 
 // PUT: change own password; requires the current password
 export async function PUT(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireUser();
+  if (session instanceof NextResponse) return session;
 
   const userId = session.user.id;
   if (failures.isBlocked(userId)) {

@@ -2,29 +2,16 @@ import { auth } from "@/lib/auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
-
-// Pages of the internal area that only admins may open. All others
-// (actions, statistics, user list, account) are open to experts too;
-// the data there is limited to their own teams, the APIs check that themselves.
-const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
-
-function isAdminOnlyPage(pathname: string) {
-  return (
-    ADMIN_ONLY_SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`)) ||
-    // Create and edit users (/manage/users/new, /manage/users/[id])
-    pathname.startsWith("/manage/users/")
-  );
-}
+import { pageRedirect } from "@/lib/roles";
 
 const pageGuard = auth((req) => {
-  const { pathname } = req.nextUrl;
-
-  // The internal area requires a session (EXPERT or ADMIN)
+  // The internal area requires a session; which pages depends on the role
   if (!req.auth) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
-  if (req.auth.user.role !== "ADMIN" && isAdminOnlyPage(pathname)) {
-    return NextResponse.redirect(new URL("/manage/actions", req.url));
+  const target = pageRedirect(req.auth.user, req.nextUrl.pathname);
+  if (target) {
+    return NextResponse.redirect(new URL(target, req.url));
   }
 
   return NextResponse.next();

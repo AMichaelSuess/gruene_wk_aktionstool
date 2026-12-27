@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
-import { expertActionWhere } from "@/lib/action-teams";
-import { apiError } from "@/lib/api-response";
+import { manageableActionWhere } from "@/lib/action-teams";
+import { isAdmin } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   const { searchParams } = new URL(req.url);
   const exportFormat = searchParams.get("format") || "xlsx";
@@ -27,21 +25,16 @@ export async function GET(req: NextRequest) {
     where.actionId = actionId;
   }
 
-  let actionWhere: Prisma.ActionWhereInput | undefined;
-  if (session.user.role === "EXPERT") {
-    // Team isolation: only signups of actions of their own teams or of
-    // self-created actions
-    actionWhere = expertActionWhere(session.user);
-  } else if (teamId) {
-    actionWhere = { teams: { some: { teamId } } };
+  // Team isolation: experts get only signups of actions of their own teams or
+  // of self-created actions
+  const actionWhere = manageableActionWhere(session.user);
+  if (teamId && isAdmin(session.user)) {
+    actionWhere.teams = { some: { teamId } };
   }
-
   if (districtId) {
-    actionWhere = { ...actionWhere, districtId: districtId };
+    actionWhere.districtId = districtId;
   }
-  if (actionWhere) {
-    where.action = actionWhere;
-  }
+  where.action = actionWhere;
 
   const signups = await prisma.signup.findMany({
     where,

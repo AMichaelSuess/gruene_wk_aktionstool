@@ -1,3 +1,4 @@
+import type { Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter } from "./rate-limit";
@@ -21,7 +22,7 @@ export interface AuthorizedUser {
   id: string;
   email: string;
   name: string;
-  role: string;
+  role: Role;
   teamIds: string[];
   sessionVersion: number;
 }

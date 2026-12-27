@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userSchema } from "@/lib/validators";
@@ -7,6 +7,7 @@ import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
+import { isAdmin } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // Experts see active members of their own teams (for each person only the
@@ -55,12 +56,10 @@ type GetResponse = NextResponse<
 >;
 
 export async function GET(): Promise<GetResponse> {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
-  if (session.user.role !== "ADMIN") {
+  if (!isAdmin(session.user)) {
     return NextResponse.json(await teamMembers(session.user.teamIds ?? []));
   }
 
@@ -68,10 +67,8 @@ export async function GET(): Promise<GetResponse> {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   try {
     const body: unknown = await req.json();

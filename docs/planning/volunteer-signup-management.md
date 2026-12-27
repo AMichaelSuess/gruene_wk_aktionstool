@@ -1,6 +1,6 @@
 # Plan: volunteer accounts and "Meine Anmeldungen"
 
-Status: proposed, 2026-12-26. Builds on [staff-login-2fa.md](staff-login-2fa.md).
+Status: step 1 implemented 2026-12-27, the rest proposed (2026-12-26). Builds on [staff-login-2fa.md](staff-login-2fa.md).
 
 ## Decisions
 
@@ -17,9 +17,11 @@ Status: proposed, 2026-12-26. Builds on [staff-login-2fa.md](staff-login-2fa.md)
 
 ## Step 1: make authorization fail closed
 
-**This must be finished before the role exists.** Today "logged in" means "expert or admin", and many
-checks have the form "if `EXPERT`, restrict to own teams". A third role would skip the restriction
-and be treated like an admin:
+Implemented 2026-12-27; differences from the plan are listed at the end of this step.
+
+**This must be finished before the role exists.** Before this step, "logged in" meant "expert or admin", and many
+checks had the form "if `EXPERT`, restrict to own teams". A third role would have skipped the restriction
+and been treated like an admin:
 
 | Route | What a volunteer could do without this step |
 |---|---|
@@ -48,6 +50,20 @@ Changes:
   cron) and calls it as each role. **A route missing from the list fails the test.**
 
 This step changes nothing visible and can be deployed on its own.
+
+As built:
+
+- Role checks without a session are in `src/lib/roles.ts`, because the proxy and pages need them too.
+  Public routes with more data for staff use a fourth function, `staffSession()`.
+- `expertActionWhere()` is now called `manageableActionWhere()`.
+- `requireStaff()` answers 403 to other roles. `requireAdmin()` keeps the 401 that experts got before.
+- `/manage/my-signups` is not on the page allowlist yet, because the page doesn't exist. **Step 3 must
+  add it** to `PAGES_FOR_EVERYONE` in `src/lib/roles.ts`. Until then, volunteers are sent to
+  `/manage/account`.
+- `GET /api/me/teams` is for staff only: it fills the team selection of the action form.
+- `GET /api/actions/import-template` had no login check and is now for staff only.
+- `PUT /api/users/[id]` only stopped admins from making themselves an expert. It now stops any change
+  away from admin, so an admin can't make themselves a volunteer either.
 
 ## Step 2: volunteer login
 

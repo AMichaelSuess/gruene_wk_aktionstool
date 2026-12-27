@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
-import { apiError } from "@/lib/api-response";
 
 export async function GET() {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   const userTeams = await prisma.userTeam.findMany({
     where: { userId: session.user.id },

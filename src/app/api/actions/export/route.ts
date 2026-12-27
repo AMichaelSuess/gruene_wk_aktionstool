@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createActionsExcel, createActionsTxt } from "@/lib/excel";
@@ -14,15 +13,13 @@ import { startOfWeek } from "date-fns/startOfWeek";
 import { endOfWeek } from "date-fns/endOfWeek";
 import { max } from "date-fns/max";
 import { de } from "date-fns/locale/de";
-import { TEAMS_INCLUDE, expertActionWhere } from "@/lib/action-teams";
+import { TEAMS_INCLUDE, manageableActionWhere } from "@/lib/action-teams";
 import { formatDistrict } from "@/lib/district-label";
-import { apiError } from "@/lib/api-response";
+import { isAdmin } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   const { searchParams } = new URL(req.url);
   const exportFormat = searchParams.get("format") || "xlsx";
@@ -33,16 +30,11 @@ export async function GET(req: NextRequest) {
   const hidePast = searchParams.get("hidePast") === "true";
   const onlyOwn = searchParams.get("mine") === "true";
 
-  const where: Prisma.ActionWhereInput = {};
+  // Team isolation: experts get only actions of their own teams or self-created ones
+  const where = manageableActionWhere(session.user);
 
-  if (session.user.role === "EXPERT") {
-    // Team isolation: only actions of their own teams or self-created ones
-    Object.assign(where, expertActionWhere(session.user));
-    // Team filter only for their own teams; foreign teamIds are ignored
-    if (teamId && session.user.teamIds?.includes(teamId)) {
-      where.teams = { some: { teamId } };
-    }
-  } else if (teamId) {
+  // Experts may filter only by their own teams; foreign teamIds are ignored
+  if (teamId && (isAdmin(session.user) || session.user.teamIds?.includes(teamId))) {
     where.teams = { some: { teamId } };
   }
 

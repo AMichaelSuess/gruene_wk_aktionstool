@@ -128,7 +128,7 @@ describe("My signups by email", () => {
 });
 
 describe("Public API routes read bodies only up to a limit", () => {
-  it("no route without auth() uses req.json() or req.formData()", () => {
+  it("no route without a login check uses req.json() or req.formData()", () => {
     const apiDir = path.join(process.cwd(), "src/app/api");
     const files: string[] = [];
     const walk = (dir: string) => {
@@ -143,7 +143,7 @@ describe("Public API routes read bodies only up to a limit", () => {
     const offenders = files.filter((file) => {
       const source = readFileSync(file, "utf8");
       const readsBody = /\b(req|request)\.(json|formData|text|arrayBuffer)\(\)/.test(source);
-      const requiresLogin = /\bawait auth\(\)/.test(source) || /isCronAuthorized\(/.test(source);
+      const requiresLogin = /\bawait require(User|Staff|Admin)\(\)/.test(source) || /isCronAuthorized\(/.test(source);
       // The login requirement comes before reading the body; without it, readJsonLimited is needed
       return readsBody && !requiresLogin;
     });

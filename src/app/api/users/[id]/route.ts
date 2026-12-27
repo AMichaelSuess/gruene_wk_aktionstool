@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
@@ -11,10 +11,8 @@ import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   try {
     const { id } = await params;
@@ -25,7 +23,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // Removing one's own admin role or deactivating oneself could lock out the
     // last admin. Since the acting person is an active admin themselves, at
     // least one admin always remains this way.
-    if (validated.id === session.user.id && (validated.role === "EXPERT" || validated.active === false)) {
+    const losesAdminRole = validated.role !== undefined && validated.role !== "ADMIN";
+    if (validated.id === session.user.id && (losesAdminRole || validated.active === false)) {
       return apiError("cannotChangeOwnRole", 400);
     }
 
@@ -89,10 +88,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
  * deactivated (GDPR: personal data gone, actions stay).
  */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   const { id } = await params;
 

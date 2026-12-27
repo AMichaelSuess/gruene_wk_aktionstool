@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { parseExcelFile, convertDateToISO, xlsxUncompressedSize } from "@/lib/excel";
 import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
@@ -9,6 +9,7 @@ import { normalizeTeamIds, teamsExist } from "@/lib/action-teams";
 import { findDistrict, isAllDistricts } from "@/lib/district-label";
 import type { ValidationIssue } from "@/lib/api-errors";
 import { audit, logServerError } from "@/lib/audit";
+import { isAdmin } from "@/lib/roles";
 import { apiError, toIssues } from "@/lib/api-response";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -20,10 +21,8 @@ const MAX_ROWS = 2000;
 const MAX_GEOCODED_ADDRESSES = 100;
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
   // Reject oversized requests before the form data is buffered
   if (Number(req.headers.get("content-length") ?? 0) > MAX_FILE_BYTES + 64 * 1024) {
@@ -150,7 +149,7 @@ export async function POST(req: NextRequest) {
       // their own team is set if nothing is selected.
       let defaultTeamIds = normalizeTeamIds(formData.getAll("teamIds"));
       const ownTeamIds = session.user.teamIds ?? [];
-      if (defaultTeamIds.length === 0 && session.user.role === "EXPERT" && ownTeamIds.length > 0) {
+      if (defaultTeamIds.length === 0 && !isAdmin(session.user) && ownTeamIds.length > 0) {
         defaultTeamIds = [ownTeamIds[0]];
       }
       if (!(await teamsExist(defaultTeamIds))) {

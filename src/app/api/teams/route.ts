@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { auth } from "@/lib/auth";
+import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { teamSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
+import { isAdmin } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // All teams. For the team selection on actions, ID and name are enough (experts
@@ -26,12 +27,10 @@ type GetResponse = NextResponse<
 >;
 
 export async function GET(): Promise<GetResponse> {
-  const session = await auth();
-  if (!session) {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireStaff();
+  if (session instanceof NextResponse) return session;
 
-  if (session.user.role !== "ADMIN") {
+  if (!isAdmin(session.user)) {
     const teams = await prisma.team.findMany({
       select: NAME_SELECT,
       orderBy: { name: "asc" },
@@ -48,10 +47,8 @@ export async function GET(): Promise<GetResponse> {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   try {
     const body: unknown = await req.json();

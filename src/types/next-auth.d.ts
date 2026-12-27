@@ -1,8 +1,9 @@
 import "next-auth";
+import type { Role } from "@prisma/client";
 
 declare module "next-auth" {
   interface User {
-    role?: string;
+    role?: Role;
     teamIds?: string[];
     sessionVersion?: number;
   }
@@ -12,7 +13,7 @@ declare module "next-auth" {
       id: string;
       email: string;
       name: string;
-      role: string;
+      role: Role;
       teamIds: string[];
     };
   }
@@ -20,7 +21,7 @@ declare module "next-auth" {
 
 declare module "next-auth/jwt" {
   interface JWT {
-    role?: string;
+    role?: Role;
     teamIds?: string[];
     sessionVersion?: number;
   }

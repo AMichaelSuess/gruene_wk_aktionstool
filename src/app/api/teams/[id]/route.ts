@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { teamSchema } from "@/lib/validators";
@@ -7,10 +7,8 @@ import { logServerError } from "@/lib/audit";
 import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   try {
     const { id: pathId } = await params;
@@ -38,10 +36,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session || session.user.role !== "ADMIN") {
-    return apiError("unauthorized", 401);
-  }
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
 
   const { id } = await params;
 
