@@ -3,13 +3,13 @@ import { requireUser } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
-import { fullNameFields, splitName } from "@/lib/person-name";
+import { fullName } from "@/lib/person-name";
 import { deleteAccount } from "@/lib/delete-account";
 import { apiError, validationError } from "@/lib/api-response";
 
 /**
  * GET: own account data. Also fills in the signup form, so it includes the
- * contact details. Accounts from the setup scripts have only the full name.
+ * contact details.
  */
 export async function GET() {
   const session = await requireUser();
@@ -18,7 +18,6 @@ export async function GET() {
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
-      name: true,
       firstName: true,
       lastName: true,
       phone: true,
@@ -31,7 +30,7 @@ export async function GET() {
   if (!user) {
     return apiError("unauthorized", 401);
   }
-  return NextResponse.json({ ...user, ...(user.firstName ? {} : splitName(user.name)) });
+  return NextResponse.json({ ...user, name: fullName(user) });
 }
 
 // PATCH: change own name and contact details. Only admins change email (login) and role.
@@ -52,7 +51,8 @@ export async function PATCH(req: NextRequest) {
   }
 
   const data = {
-    ...fullNameFields(parsed.data),
+    firstName: parsed.data.firstName,
+    lastName: parsed.data.lastName || null,
     phone: parsed.data.phone || null,
     signalName: parsed.data.signalName || null,
   };

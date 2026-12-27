@@ -1,26 +1,25 @@
 /**
- * `User.name` is what the app shows, first and last name fill in the signup
- * form. Whoever writes one of them writes all three, with one of the helpers
- * here, so they never say different things.
+ * An account stores first and last name separately, like a signup. The full
+ * name is only ever built from them, with fullName().
  */
 interface NameParts {
   firstName: string;
+  /** null: some people have only one name */
   lastName: string | null;
 }
 
-/** Splits at the last space: "Anna Maria Beispiel" → "Anna Maria", "Beispiel" */
+/** What the app shows and the emails greet with */
+export function fullName({ firstName, lastName }: NameParts): string {
+  return lastName ? `${firstName} ${lastName}` : firstName;
+}
+
+/**
+ * Splits at the last space: "Anna Maria Beispiel" → "Anna Maria", "Beispiel".
+ * Only a guess ("von der Leyen"), so forms ask for both names instead. For
+ * BOOTSTRAP_ADMIN_NAME, which is a single value.
+ */
 export function splitName(name: string): NameParts {
   const trimmed = name.trim();
   const match = /^(.*\S)\s+(\S+)$/.exec(trimmed);
   return match ? { firstName: match[1], lastName: match[2] } : { firstName: trimmed, lastName: null };
-}
-
-/** From one field: "Konto anlegen" and the user administration */
-export function nameFields(name: string) {
-  return { name: name.trim(), ...splitName(name) };
-}
-
-/** From two fields: "Mein Konto" */
-export function fullNameFields({ firstName, lastName }: { firstName: string; lastName?: string | null }) {
-  return { name: [firstName, lastName].filter(Boolean).join(" "), firstName, lastName: lastName || null };
 }

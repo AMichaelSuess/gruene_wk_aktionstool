@@ -15,6 +15,7 @@ import { prisma } from "@/lib/db";
 import { deleteAccount } from "@/lib/delete-account";
 import { sendEmail } from "@/lib/email";
 import { accountDeletionEmail } from "@/lib/email-templates";
+import { fullName } from "@/lib/person-name";
 
 const runExclusive = createRunGuard();
 
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   return run.result;
 }
 
-type Account = Pick<User, "id" | "email" | "name" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
+type Account = Pick<User, "id" | "email" | "firstName" | "lastName" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
 
 /**
  * The account exactly as this run has read it. Any activity since then changes
@@ -64,7 +65,8 @@ async function cleanUp() {
     select: {
       id: true,
       email: true,
-      name: true,
+      firstName: true,
+      lastName: true,
       lastActiveAt: true,
       deletionNoticeSentAt: true,
       deletionReminderSentAt: true,
@@ -122,7 +124,7 @@ async function notify(account: Account, kind: "notices" | "reminders"): Promise<
   const sentAt = new Date();
   const notice = account.deletionNoticeSentAt ?? sentAt;
   const mail = accountDeletionEmail({
-    name: account.name,
+    name: fullName(account),
     day: deletionDay(notice, kind === "reminders" ? sentAt : undefined),
     link: keepAccountLink(account.id, notice),
     reminder: kind === "reminders",

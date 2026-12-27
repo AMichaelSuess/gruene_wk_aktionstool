@@ -153,14 +153,14 @@ beforeEach(() => {
   mockPrisma.user.findMany.mockResolvedValue([]);
   mockPrisma.user.findUnique.mockResolvedValue({
     id: "id-1",
-    name: "Person",
+    firstName: "Person",
     email: "p@test.de",
     role: "EXPERT",
     active: true,
     teams: [],
     _count: { actions: 0 },
   });
-  mockPrisma.user.update.mockResolvedValue({ id: "id-1", name: "Person", teams: [] });
+  mockPrisma.user.update.mockResolvedValue({ id: "id-1", firstName: "Person", teams: [] });
   mockPrisma.user.count.mockResolvedValue(0);
   mockPrisma.team.findMany.mockResolvedValue([]);
   mockPrisma.team.findUnique.mockResolvedValue(null);

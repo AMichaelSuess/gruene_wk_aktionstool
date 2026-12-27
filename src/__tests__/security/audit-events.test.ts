@@ -42,7 +42,7 @@ function lines(spy: MockInstance<typeof console.info>): Record<string, unknown>[
 const VICTIM = {
   id: "user-1",
   email: "victim@example.org",
-  name: "Victim",
+  firstName: "Victim",
   role: "EXPERT",
   active: true,
   password: "$2b$12$hash",

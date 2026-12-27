@@ -52,7 +52,8 @@ describe("Passwords are never exposed in responses", () => {
     mockPrisma.user.findMany.mockResolvedValue([
       {
         id: "user-1",
-        name: "Max Muster",
+        firstName: "Max",
+        lastName: "Muster",
         email: "max@test.de",
         password: "$2a$12$secretHash",
         role: "ADMIN",
@@ -69,6 +70,7 @@ describe("Passwords are never exposed in responses", () => {
 
     expect(res.status).toBe(200);
     expect(data).toHaveLength(1);
+    expect(data[0]).toMatchObject({ name: "Max Muster", firstName: "Max", lastName: "Muster" });
     expect(data[0]).not.toHaveProperty(field<MockRow<"user">>("password"));
     expect(JSON.stringify(data)).not.toContain("secretHash");
   });
@@ -79,7 +81,8 @@ describe("Passwords are never exposed in responses", () => {
     mockPrisma.user.findUnique.mockResolvedValue(null); // No existing user
     mockPrisma.user.create.mockResolvedValue({
       id: "new-user",
-      name: "Neue Person",
+      firstName: "Neue",
+      lastName: "Person",
       email: "new@test.de",
       password: "$2a$12$newHash",
       role: "EXPERT",
@@ -91,7 +94,8 @@ describe("Passwords are never exposed in responses", () => {
 
     const { POST } = await import("@/app/api/users/route");
     const req = createJsonRequest("/api/users", {
-      name: "Neue Person",
+      firstName: "Neue",
+      lastName: "Person",
       email: "new@test.de",
       role: "EXPERT",
       teamIds: ["team-1"],
@@ -111,7 +115,7 @@ describe("Passwords are never exposed in responses", () => {
 
     mockPrisma.user.update.mockResolvedValue({
       id: "user-1",
-      name: "Geändert",
+      firstName: "Geändert",
       email: "max@test.de",
       password: "$2a$12$updatedHash",
       role: "ADMIN",
@@ -122,7 +126,7 @@ describe("Passwords are never exposed in responses", () => {
     });
 
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const req = createJsonRequest("/api/users/user-1", { name: "Geändert" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { firstName: "Geändert" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
     const data = await jsonOf(res);
 

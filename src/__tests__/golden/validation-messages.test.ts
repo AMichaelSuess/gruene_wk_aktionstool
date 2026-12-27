@@ -43,7 +43,6 @@ function schemaFor(name: SchemaName): ZodType {
     case "account": return validators.accountSchema;
     case "mySignup": return validators.mySignupSchema;
     case "newAccount": return validators.newAccountSchema;
-    case "newAccountDetails": return validators.newAccountDetailsSchema;
     case "passwordLink": return validators.passwordLinkSchema;
     case "passwordChange": return validators.passwordChangeSchema;
     case "team": return validators.teamSchema;

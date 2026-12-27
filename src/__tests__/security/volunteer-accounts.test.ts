@@ -59,7 +59,7 @@ const auditLines = () =>
 
 describe("creating an account (POST /api/accounts)", () => {
   const EMAIL = "new@example.org";
-  const BODY = { name: "Vera Volunteer", consent: "2026-12" };
+  const BODY = { firstName: "Vera", lastName: "von der Volunteer", consent: "2026-12" };
   let addresses: Set<string>;
 
   // Like the unique index on users.email
@@ -81,12 +81,13 @@ describe("creating an account (POST /api/accounts)", () => {
 
   it("with a working link, a name and consent: a volunteer without a password", async () => {
     const token = await newToken(EMAIL);
-    expect((await create({ ...BODY, token, name: "  Vera Volunteer " })).status).toBe(201);
+    expect((await create({ ...BODY, token, firstName: "  Vera " })).status).toBe(201);
     expect(mockPrisma.user.create.mock.calls[0][0].data).toEqual({
       email: EMAIL,
-      name: "Vera Volunteer",
       firstName: "Vera",
-      lastName: "Volunteer",
+      lastName: "von der Volunteer",
+      phone: null,
+      signalName: null,
       role: "VOLUNTEER",
       password: null,
       lastActiveAt: expect.any(Date) as Date,
@@ -116,7 +117,7 @@ describe("creating an account (POST /api/accounts)", () => {
 
   it("not without a name or consent", async () => {
     const token = await newToken(EMAIL);
-    for (const change of [{ name: "" }, { consent: undefined }, { consent: "" }, { consent: true }, { consent: "2020-01" }]) {
+    for (const change of [{ firstName: "" }, { consent: undefined }, { consent: "" }, { consent: true }, { consent: "2020-01" }]) {
       expect((await create({ ...BODY, token, ...change })).status).toBe(400);
     }
     expect(mockPrisma.user.create).not.toHaveBeenCalled();
@@ -144,7 +145,8 @@ describe("creating an account (POST /api/accounts)", () => {
 describe("changing the role (PUT /api/users/[id])", () => {
   const VOLUNTEER = {
     id: "user-1",
-    name: "Vera Volunteer",
+    firstName: "Vera",
+    lastName: "Volunteer",
     email: "vera@example.org",
     role: "VOLUNTEER",
     active: true,
@@ -212,7 +214,7 @@ describe("changing the role (PUT /api/users/[id])", () => {
 
   it.each([
     ["expert ↔ admin", EXPERT, { role: "ADMIN" }],
-    ["same role", VOLUNTEER, { role: "VOLUNTEER", name: "Vera Neu" }],
+    ["same role", VOLUNTEER, { role: "VOLUNTEER", lastName: "Neu" }],
   ])("%s: password and sessions stay as they are", async (_, current, change) => {
     const { data, body } = await put(current, change);
     for (const key of ["password", "sessionVersion", "mustChangePassword"] as const) {
@@ -221,10 +223,10 @@ describe("changing the role (PUT /api/users/[id])", () => {
     expect(body).toMatchObject({ passwordLink: "notNeeded" });
   });
 
-  it("a new name is split, an unchanged one keeps the split the person has corrected", async () => {
-    expect((await put(VOLUNTEER, { name: "Vera Neu" })).data).toMatchObject({ name: "Vera Neu", firstName: "Vera", lastName: "Neu" });
+  it("first and last name are stored as entered; the last name may be removed", async () => {
+    expect((await put(VOLUNTEER, { firstName: "Vera", lastName: "von der Neu" })).data).toEqual({ firstName: "Vera", lastName: "von der Neu" });
     mockPrisma.user.update.mockClear();
-    expect((await put(VOLUNTEER, { name: VOLUNTEER.name })).data).toEqual({});
+    expect((await put(VOLUNTEER, { lastName: "" })).data).toEqual({ lastName: null });
   });
 
   it("the answers never contain password, contact details, consent or last login", async () => {

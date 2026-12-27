@@ -64,17 +64,16 @@ export const loginLinkSchema = z.object({
   email: emailSchema(),
 });
 
-// "Konto anlegen" without a signup: only the name is asked for
-export const newAccountSchema = z.object({
-  token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
-  name: singleLine(2, 100),
-  consent: consentSchema,
-});
+// Name of an account. Some people have only one, so the last name may be empty
+const nameFields = {
+  firstName: singleLine(2, 100),
+  lastName: singleLine(0, 100),
+};
 
 // Admins create only staff. Volunteers create their account themselves,
 // because it needs their consent
 export const userSchema = z.object({
-  name: singleLine(2, 100),
+  ...nameFields,
   email: emailSchema(),
   role: z.enum(["ADMIN", "EXPERT"]),
   teamIds: teamIdsSchema.optional().default([]),
@@ -82,7 +81,8 @@ export const userSchema = z.object({
 
 export const userUpdateSchema = z.object({
   id: z.string().min(1, rule("missing")),
-  name: singleLine(2, 100).optional(),
+  firstName: nameFields.firstName.optional(),
+  lastName: nameFields.lastName.optional(),
   email: emailSchema().optional(),
   role: z.enum(["ADMIN", "EXPERT", "VOLUNTEER"]).optional(),
   active: z.boolean().optional(),
@@ -208,17 +208,16 @@ export const mySignupSchema = z.object({
 }).refine(hasPhoneOrSignal, PHONE_OR_SIGNAL);
 
 // Own name and contact details in "Mein Konto" (all logged-in roles). Phone and
-// Signal name are voluntary here; some people have only one name
+// Signal name are voluntary here
 export const accountSchema = z.object({
-  firstName: singleLine(2, 100),
-  lastName: singleLine(0, 100),
+  ...nameFields,
   phone: phoneSchema,
   signalName: signalNameSchema,
 });
 
-// "Konto anlegen" after a signup, whose details are filled in
-export const newAccountDetailsSchema = accountSchema.extend({
-  token: newAccountSchema.shape.token,
+// "Konto anlegen"
+export const newAccountSchema = accountSchema.extend({
+  token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
   consent: consentSchema,
 });
 

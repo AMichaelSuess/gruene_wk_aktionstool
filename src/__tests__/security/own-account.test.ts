@@ -35,7 +35,8 @@ beforeEach(() => {
   mockPrisma.user.findUnique.mockImplementation(({ where }) =>
     Promise.resolve({
       id: where.id,
-      name: "Erna Beispiel",
+      firstName: "Erna",
+      lastName: "Beispiel",
       email: "erna@example.org",
       role: "EXPERT",
       sessionVersion: 2,
@@ -148,7 +149,7 @@ describe("own account (PATCH /api/me)", () => {
     return PATCH(createJsonRequest("/api/me", body, "PATCH"));
   }
 
-  it("changes only name and contact details; the full name follows, other fields are ignored", async () => {
+  it("changes only name and contact details, other fields are ignored", async () => {
     const res = await patch({
       firstName: "  Anna Maria ",
       lastName: "Beispiel",
@@ -162,7 +163,6 @@ describe("own account (PATCH /api/me)", () => {
     expect(mockPrisma.user.update).toHaveBeenCalledWith({
       where: { id: "expert-a" },
       data: {
-        name: "Anna Maria Beispiel",
         firstName: "Anna Maria",
         lastName: "Beispiel",
         phone: "0170 1234567",
@@ -174,7 +174,6 @@ describe("own account (PATCH /api/me)", () => {
   it("last name, phone and Signal name may be empty", async () => {
     expect((await patch({ firstName: "Anna", lastName: "", phone: "", signalName: "" })).status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
-      name: "Anna",
       firstName: "Anna",
       lastName: null,
       phone: null,
@@ -190,10 +189,21 @@ describe("own account (PATCH /api/me)", () => {
     }
   );
 
-  it("accounts with only a full name get it split at the last space", async () => {
+  it("the answer has both names and the full name", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/me/route");
     expect(await jsonOf(await GET())).toMatchObject({ name: "Erna Beispiel", firstName: "Erna", lastName: "Beispiel" });
+  });
+});
+
+describe("the full name", () => {
+  it.each([
+    ["Ursula", "von der Leyen", "Ursula von der Leyen"],
+    ["Admin", null, "Admin"],
+    ["Admin", "", "Admin"],
+  ])("%j, %j", async (firstName, lastName, name) => {
+    const { fullName } = await import("@/lib/person-name");
+    expect(fullName({ firstName, lastName })).toBe(name);
   });
 });
 

@@ -52,7 +52,7 @@ async function main() {
     create: {
       email: "admin@gruene-mitte.de",
       password: hashedPassword,
-      name: "Admin",
+      firstName: "Admin",
       role: "ADMIN",
       ...consentFields(),
     },
@@ -66,7 +66,8 @@ async function main() {
     create: {
       email: "expert@gruene-mitte.de",
       password: expertPassword,
-      name: "Expert Testperson",
+      firstName: "Expert",
+      lastName: "Testperson",
       role: "EXPERT",
       ...consentFields(),
     },

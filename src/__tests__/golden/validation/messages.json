@@ -105,8 +105,11 @@
   "signup: privacy not accepted": [
     "Du musst der Datenschutzerklärung zustimmen"
   ],
-  "user: name too short": [
-    "Name muss mindestens 2 Zeichen lang sein"
+  "user: first name too short": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
+  ],
+  "user: last name too long": [
+    "Nachname darf höchstens 100 Zeichen lang sein"
   ],
   "user: email invalid": [
     "Bitte gib eine gültige E-Mail-Adresse ein"
@@ -117,8 +120,8 @@
   "userUpdate: id missing": [
     "ID fehlt"
   ],
-  "userUpdate: name too long": [
-    "Name darf höchstens 100 Zeichen lang sein"
+  "userUpdate: first name too long": [
+    "Vorname darf höchstens 100 Zeichen lang sein"
   ],
   "account: first name too short": [
     "Vorname muss mindestens 2 Zeichen lang sein"
@@ -141,34 +144,28 @@
   "mySignup: neither phone nor signal name": [
     "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an"
   ],
-  "newAccount: name empty": [
-    "Name muss mindestens 2 Zeichen lang sein"
+  "newAccount: first name empty": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
   ],
-  "newAccount: name too short": [
-    "Name muss mindestens 2 Zeichen lang sein"
+  "newAccount: first name too short": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
   ],
-  "newAccount: name too long": [
-    "Name darf höchstens 100 Zeichen lang sein"
+  "newAccount: first name with line break": [
+    "Vorname darf keine Zeilenumbrüche enthalten"
   ],
-  "newAccount: name with line break": [
-    "Name darf keine Zeilenumbrüche enthalten"
+  "newAccount: last name too long": [
+    "Nachname darf höchstens 100 Zeichen lang sein"
+  ],
+  "newAccount: phone invalid": [
+    "Bitte gib eine gültige Telefonnummer ein"
+  ],
+  "newAccount: signal name without number": [
+    "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)"
   ],
   "newAccount: consent missing": [
     "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
   ],
   "newAccount: consent to an older text": [
-    "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
-  ],
-  "newAccountDetails: first name too short": [
-    "Vorname muss mindestens 2 Zeichen lang sein"
-  ],
-  "newAccountDetails: phone invalid": [
-    "Bitte gib eine gültige Telefonnummer ein"
-  ],
-  "newAccountDetails: signal name without number": [
-    "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)"
-  ],
-  "newAccountDetails: consent missing": [
     "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
   ],
   "passwordLink: password too short": [

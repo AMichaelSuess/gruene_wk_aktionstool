@@ -81,7 +81,7 @@ describe("Deleting a user", () => {
 
     const { where, data } = mockPrisma.user.updateMany.mock.calls[0][0];
     expect(where).toEqual({ id: "user-x" });
-    expect(data.name).toBe("Gelöschte*r Benutzer*in");
+    expect(data.firstName).toBe("Gelöschte*r Benutzer*in");
     expect(data.email).toBe("user-x@geloescht.invalid");
     expect(data.active).toBe(false);
     expect(data.role).toBe("EXPERT");
@@ -90,7 +90,7 @@ describe("Deleting a user", () => {
     // Staff without a password can't log in
     expect(data.password).toBeNull();
     expect(data).toMatchObject({ consentAt: null, consentVersion: null, lastActiveAt: null });
-    expect(data).toMatchObject({ firstName: null, lastName: null, phone: null, signalName: null });
+    expect(data).toMatchObject({ lastName: null, phone: null, signalName: null });
   });
 
   it("the admin list shows staff, volunteers only on request, never anonymized accounts", async () => {
@@ -120,7 +120,8 @@ describe("Admins have no team memberships", () => {
     const { POST } = await import("@/app/api/users/route");
     const res = await POST(
       createJsonRequest("/api/users", {
-        name: "Neue Admin",
+        firstName: "Neue",
+        lastName: "Admin",
         email: "new@test.de",
         role: "ADMIN",
         teamIds: ["team-a"],
@@ -181,7 +182,7 @@ describe("Admin accounts: no locking yourself out", () => {
   it("changing your own name is still possible", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.update.mockResolvedValueOnce({ id: ADMIN_SESSION.user.id, password: "x", teams: [] });
-    const res = await put({ id: ADMIN_SESSION.user.id, name: "Neuer Name", role: "ADMIN", active: true });
+    const res = await put({ id: ADMIN_SESSION.user.id, firstName: "Neuer", lastName: "Name", role: "ADMIN", active: true });
     expect(res.status).toBe(200);
   });
 });

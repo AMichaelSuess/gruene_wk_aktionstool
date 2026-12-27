@@ -89,7 +89,8 @@ describe("audit log", () => {
       .mockResolvedValueOnce(null); // nobody else has the new address
     mockPrisma.user.update.mockResolvedValue({
       id: "user-9",
-      name: "Neuer Name",
+      firstName: "Neuer",
+      lastName: "Name",
       email: "new@test.de",
       password: "$2a$12$hash",
       role: "ADMIN",
@@ -99,7 +100,8 @@ describe("audit log", () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(
       createJsonRequest("/api/users/user-9", {
-        name: "Neuer Name",
+        firstName: "Neuer",
+        lastName: "Name",
         email: "new@test.de",
         role: "ADMIN",
       }, "PUT"),
@@ -109,7 +111,7 @@ describe("audit log", () => {
     const lines = auditLines();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ event: "USER_UPDATED", userId: "user-9", role: "ADMIN" });
-    expect(lines[0].fields).toEqual(expect.arrayContaining(["name", "email", "role"]));
+    expect(lines[0].fields).toEqual(expect.arrayContaining(["firstName", "lastName", "email", "role"]));
     const raw = JSON.stringify(lines[0]);
     expect(raw).not.toContain("$2a$12$hash");
     expect(raw).not.toContain("new@test.de");

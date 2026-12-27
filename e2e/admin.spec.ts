@@ -31,7 +31,8 @@ test.describe("Admin: administration", () => {
     await page.getByRole("link", { name: /Neue/ }).click();
     await expect(page).toHaveURL("/manage/users/new");
 
-    await page.getByLabel("Name").fill("Erik E2E");
+    await page.getByLabel("Vorname").fill("Erik");
+    await page.getByLabel("Nachname").fill("E2E");
     await page.getByLabel("E-Mail").fill("erik@e2e.test");
     await page.getByLabel("Rolle").selectOption("EXPERT");
     await page.getByRole("checkbox", { name: "Team Mitte" }).check();
@@ -53,7 +54,7 @@ test.describe("Admin: administration", () => {
 
   test("change someone's address, then send a link for a new password", async ({ page }) => {
     const before = await db.user.create({
-      data: { email: "reset@e2e.test", name: "Rita Reset", password: "unused", role: "EXPERT" },
+      data: { email: "reset@e2e.test", firstName: "Rita", lastName: "Reset", password: "unused", role: "EXPERT" },
     });
     const sendLink = page.getByRole("button", { name: "Link schicken", exact: true });
     await page.goto(`/manage/users/${before.id}`);
@@ -88,7 +89,8 @@ test.describe("Admin: administration", () => {
     const user = await db.user.create({
       data: {
         email: "moved@e2e.test",
-        name: "Mona Move",
+        firstName: "Mona",
+        lastName: "Move",
         password: await bcrypt.hash(password, 4),
         role: "EXPERT",
         ...consentFields(),
@@ -113,7 +115,7 @@ test.describe("Admin: administration", () => {
 
   test("a deactivated account can't be sent a link", async ({ page }) => {
     const user = await db.user.create({
-      data: { email: "inactive@e2e.test", name: "Ina Aktiv", password: "unused", role: "EXPERT", active: false },
+      data: { email: "inactive@e2e.test", firstName: "Ina", lastName: "Aktiv", password: "unused", role: "EXPERT", active: false },
     });
     await page.goto(`/manage/users/${user.id}`);
     await expect(page.getByText("Das Konto ist deaktiviert. Aktiviere und speichere es zuerst.")).toBeVisible();

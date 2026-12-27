@@ -43,7 +43,8 @@ describe("EXPERT may not access the admin user management", () => {
   it("POST /api/users → 401 for EXPERT", async () => {
     const { POST } = await import("@/app/api/users/route");
     const req = createJsonRequest("/api/users", {
-      name: "Hacker",
+      firstName: "Hacker",
+      lastName: "",
       email: "hacker@test.de",
       role: "ADMIN",
     });

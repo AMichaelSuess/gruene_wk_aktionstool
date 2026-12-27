@@ -24,7 +24,8 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const PASSWORD = "generated-password-1";
 const PERSON = {
   id: "user-1",
-  name: "Erna <Beispiel>",
+  firstName: "Erna",
+  lastName: "<Beispiel>",
   email: "old@example.org",
   role: "EXPERT",
   active: true,
@@ -81,7 +82,7 @@ describe("email address changed by an admin", () => {
   });
 
   it("the same address (the form always sends it) or other fields end no session", async () => {
-    const { data } = await put({ name: "Neuer Name", email: " Old@example.org ", role: "EXPERT", active: true });
+    const { data } = await put({ firstName: "Neuer", lastName: "Name", email: " Old@example.org ", role: "EXPERT", active: true });
     expect(data).not.toHaveProperty(version);
     expect(sendEmail).not.toHaveBeenCalled();
   });
@@ -89,7 +90,7 @@ describe("email address changed by an admin", () => {
   it("a person that doesn't exist → 404", async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const res = await PUT(createJsonRequest("/api/users/x", { name: "Neu" }, "PUT"), {
+    const res = await PUT(createJsonRequest("/api/users/x", { firstName: "Neu" }, "PUT"), {
       params: Promise.resolve({ id: "x" }),
     });
     expect(res.status).toBe(404);

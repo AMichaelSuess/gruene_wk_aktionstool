@@ -21,7 +21,8 @@ export default function NewUserPage() {
   const [error, setError] = useState("");
 
   const [form, setForm] = useState({
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
     role: "EXPERT",
     teamIds: [] as string[],
@@ -82,12 +83,22 @@ export default function NewUserPage() {
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="Name"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Vorname"
+              value={form.firstName}
+              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+              required
+              minLength={2}
+              maxLength={100}
+            />
+            <Input
+              label="Nachname"
+              value={form.lastName}
+              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+              maxLength={100}
+            />
+          </div>
           <Input
             label="E-Mail"
             type="email"

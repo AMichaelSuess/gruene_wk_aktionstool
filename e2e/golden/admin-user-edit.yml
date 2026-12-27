@@ -29,8 +29,10 @@
 - main:
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
-  - text: Name
-  - textbox "Name": Expert Testperson
+  - text: Vorname
+  - textbox "Vorname": Expert
+  - text: Nachname
+  - textbox "Nachname": Testperson
   - text: E-Mail
   - textbox "E-Mail": expert@gruene-mitte.de
   - text: Rolle

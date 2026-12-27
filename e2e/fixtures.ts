@@ -8,8 +8,8 @@ export const EXPERT = { email: "expert@gruene-mitte.de", password: "expert1234" 
 
 // Volunteers log in with the link alone. The second one is a former expert who
 // was never asked for consent.
-export const VOLUNTEER = { email: "volunteer@e2e.test", name: "Vera Freiwillig" };
-export const VOLUNTEER_NOT_ASKED = { email: "former-expert@e2e.test", name: "Fritz Ehemals" };
+export const VOLUNTEER = { email: "volunteer@e2e.test", firstName: "Vera", lastName: "Freiwillig" };
+export const VOLUNTEER_NOT_ASKED = { email: "former-expert@e2e.test", firstName: "Fritz", lastName: "Ehemals" };
 
 // From prisma/seed.ts
 export const TEAM_MITTE_ID = "seed-team-1";

@@ -25,16 +25,18 @@ interface NewAccountFormProps {
 /** For an address without an account. Nothing is created before the button is pressed. */
 export default function NewAccountForm({ email, token, details, fromSignup = false, onRejected }: NewAccountFormProps) {
   const router = useRouter();
-  const [name, setName] = useState("");
-  const [person, setPerson] = useState(
-    details && { ...details, phone: details.phone ?? "", signalName: details.signalName ?? "" }
-  );
+  const [person, setPerson] = useState({
+    firstName: details?.firstName ?? "",
+    lastName: details?.lastName ?? "",
+    phone: details?.phone ?? "",
+    signalName: details?.signalName ?? "",
+  });
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const update = (field: "firstName" | "lastName" | "phone" | "signalName", value: string) =>
-    setPerson((prev) => prev && { ...prev, [field]: value });
+  const update = (field: keyof typeof person, value: string) =>
+    setPerson((prev) => ({ ...prev, [field]: value }));
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -44,7 +46,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
       const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, ...(person ?? { name }), ...(consent ? { consent: CONSENT_VERSION } : {}) }),
+        body: JSON.stringify({ token, ...person, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
@@ -79,28 +81,29 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
           an, die bei uns hinterlegt ist.
         </p>
       )}
-      {person ? (
-        <>
-          <p className="text-ink">
-            Stimmen diese Angaben noch? Wir nehmen sie auch für deine nächste Anmeldung.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Vorname"
-              autoComplete="given-name"
-              value={person.firstName}
-              onChange={(e) => update("firstName", e.target.value)}
-              required
-              minLength={2}
-              maxLength={100}
-            />
-            <Input
-              label="Nachname"
-              autoComplete="family-name"
-              value={person.lastName}
-              onChange={(e) => update("lastName", e.target.value)}
-              maxLength={100}
-            />
+      {details && (
+        <p className="text-ink">Stimmen diese Angaben noch? Wir nehmen sie auch für deine nächste Anmeldung.</p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label="Vorname"
+          autoComplete="given-name"
+          value={person.firstName}
+          onChange={(e) => update("firstName", e.target.value)}
+          required
+          minLength={2}
+          maxLength={100}
+        />
+        <Input
+          label="Nachname"
+          autoComplete="family-name"
+          value={person.lastName}
+          onChange={(e) => update("lastName", e.target.value)}
+          maxLength={100}
+        />
+        {/* Without a signup, only the name is asked for */}
+        {details && (
+          <>
             <Input
               label="Telefonnummer"
               hint="freiwillig"
@@ -116,20 +119,9 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
               value={person.signalName}
               onChange={(e) => update("signalName", e.target.value)}
             />
-          </div>
-        </>
-      ) : (
-        <Input
-          label="Vor- und Nachname"
-          name="name"
-          autoComplete="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          minLength={2}
-          maxLength={100}
-        />
-      )}
+          </>
+        )}
+      </div>
       <ConsentCheckbox checked={consent} onChange={setConsent} />
       {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full sm:w-auto">

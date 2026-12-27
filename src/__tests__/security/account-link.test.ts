@@ -148,7 +148,6 @@ describe("creating the account", () => {
     expect(res.status).toBe(201);
     expect(mockPrisma.user.create.mock.calls[0][0].data).toMatchObject({
       email: EMAIL,
-      name: "Sina Marie Signup",
       firstName: "Sina Marie",
       lastName: "Signup",
       phone: null,

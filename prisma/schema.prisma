@@ -47,11 +47,11 @@ model User {
   // null = none: volunteers log in with the link alone, staff without a
   // password can't log in at all
   password           String?
-  // Shown everywhere; always "first last", written by src/lib/person-name.ts
-  name               String
-  // Fill in the signup form for the person. Phone and Signal name are voluntary
-  firstName          String?
+  // The full name is built from both by fullName() in src/lib/person-name.ts.
+  // null = the person has only one name
+  firstName          String
   lastName           String?
+  // Voluntary, fill in the signup form for the person, like the name
   phone              String?
   signalName         String?
   role               Role       @default(EXPERT)

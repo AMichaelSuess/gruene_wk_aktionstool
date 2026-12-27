@@ -31,14 +31,15 @@ const START = new Date("2028-01-10T03:00:00Z");
 
 type Row = Pick<
   User,
-  "id" | "email" | "name" | "role" | "active" | "lastActiveAt" | "createdAt" | "deletionNoticeSentAt" | "deletionReminderSentAt"
+  "id" | "email" | "firstName" | "lastName" | "role" | "active" | "lastActiveAt" | "createdAt" | "deletionNoticeSentAt" | "deletionReminderSentAt"
 > & { _count: { actions: number } };
 let users: Row[];
 
 const user = (id: string, change: Partial<Row> = {}): Row => ({
   id,
   email: `${id}@test.de`,
-  name: `Person ${id}`,
+  firstName: "Person",
+  lastName: id,
   role: "VOLUNTEER",
   active: true,
   lastActiveAt: new Date("2027-01-10T02:00:00Z"),

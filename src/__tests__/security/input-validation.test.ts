@@ -165,7 +165,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     mockPrisma.user.update.mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
 
-    const req = createJsonRequest("/api/users/user-1", { id: "other-user", name: "Test User" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { id: "other-user", firstName: "Test" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
@@ -189,12 +189,11 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
-    const req = createJsonRequest("/api/users/user-1", { name: "Neuer Name", password: "a-long-password" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { firstName: "Neuer", lastName: "Name", password: "a-long-password" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
-      name: "Neuer Name",
       firstName: "Neuer",
       lastName: "Name",
     });
@@ -217,7 +216,8 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
 
     mockPrisma.user.update.mockResolvedValue({
       id: "user-1",
-      name: "Neuer Name",
+      firstName: "Neuer",
+      lastName: "Name",
       email: "test@test.de",
       role: "EXPERT",
       active: true,
@@ -227,7 +227,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
       teams: [],
     });
 
-    const req = createJsonRequest("/api/users/user-1", { name: "Neuer Name" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { lastName: "Name" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
@@ -242,7 +242,8 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
 
     mockPrisma.user.update.mockResolvedValue({
       id: "user-1",
-      name: "Test User",
+      firstName: "Test",
+      lastName: "User",
       email: "test@test.de",
       role: "EXPERT",
       active: false,

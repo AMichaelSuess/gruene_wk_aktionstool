@@ -6,6 +6,7 @@ import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit"
 import { audit, emailPseudonym } from "./audit";
 import { CONSENT_VERSION, consentFields } from "./consent";
 import { findLoginToken, redeemLoginToken, takeLoginAttempt } from "./login-link";
+import { fullName } from "./person-name";
 import { loginMethod } from "./roles";
 import { readTrustedBrowser, trustThisBrowser } from "./trusted-browser";
 
@@ -198,7 +199,7 @@ function succeed(user: Account, details: { ip: string; method: string; trustBrow
   return {
     id: user.id,
     email: user.email,
-    name: user.name,
+    name: fullName(user),
     role: user.role,
     teamIds: user.teams.map((t) => t.teamId),
     sessionVersion: user.sessionVersion,

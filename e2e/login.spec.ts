@@ -23,7 +23,7 @@ const NOT_FOUND = /status of 404/;
 /** A fresh account, so no test depends on another one */
 async function createAccount(name: string, data: { role?: Role; active?: boolean; mustChangePassword?: boolean } = {}) {
   const email = `${name}@login.e2e.test`;
-  const account = { name: `Login ${name}`, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(), ...data };
+  const account = { firstName: "Login", lastName: name, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(), ...data };
   await db.user.deleteMany({ where: { email } });
   await db.loginToken.deleteMany({ where: { email } });
   await db.user.create({ data: { email, ...account } });

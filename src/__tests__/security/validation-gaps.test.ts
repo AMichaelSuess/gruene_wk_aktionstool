@@ -165,7 +165,7 @@ describe("upper limits for ID lists", () => {
   it("team lists of users and actions: at most 50 entries", async () => {
     const { userSchema, userUpdateSchema } = await import("@/lib/validators");
     const teamIds = (n: number) => Array.from({ length: n }, (_, i) => `team-${i}`);
-    const user = { name: "Test", email: "t@example.org", password: "long-password-123", role: "EXPERT" };
+    const user = { firstName: "Test", lastName: "", email: "t@example.org", password: "long-password-123", role: "EXPERT" };
     expect(userSchema.safeParse({ ...user, teamIds: teamIds(50) }).success).toBe(true);
     expect(userSchema.safeParse({ ...user, teamIds: teamIds(51) }).success).toBe(false);
     expect(userUpdateSchema.safeParse({ id: "u1", teamIds: teamIds(51) }).success).toBe(false);

@@ -31,7 +31,7 @@ const CONSENT = /^Ja, ich bin einverstanden/;
 async function createAccount(name: string, data: Partial<Prisma.UserUncheckedCreateInput> = {}) {
   const email = `${name}${DOMAIN}`;
   await db.user.deleteMany({ where: { email } });
-  await db.user.create({ data: { email, name: `Person ${name}`, role: "VOLUNTEER", ...consentFields(), ...data } });
+  await db.user.create({ data: { email, firstName: "Person", lastName: name, role: "VOLUNTEER", ...consentFields(), ...data } });
   return { email, password: PASSWORD };
 }
 const staff = async (role: "EXPERT" | "ADMIN" = "EXPERT") => ({ role, password: await bcrypt.hash(PASSWORD, 4) });
@@ -80,7 +80,8 @@ test.describe("Volunteer: new account", () => {
     }
     expect(await db.user.count({ where: { email } })).toBe(0);
 
-    await page.getByLabel("Vor- und Nachname").fill("Nina Neu");
+    await page.getByLabel("Vorname").fill("Nina");
+    await page.getByLabel("Nachname").fill("von der Neu");
     await expect(page.getByLabel(CONSENT)).not.toBeChecked();
     // The page asks for the box, in German
     const missing = page.getByText("Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht");
@@ -95,7 +96,8 @@ test.describe("Volunteer: new account", () => {
     await expect(page).toHaveURL("/manage/my-signups");
     await expect(page.getByText("Angemeldet als Freiwillige*r")).toBeVisible();
     expect(await stored(email)).toMatchObject({
-      name: "Nina Neu",
+      firstName: "Nina",
+      lastName: "von der Neu",
       role: "VOLUNTEER",
       password: null,
       consentVersion: CONSENT_VERSION,
@@ -114,7 +116,7 @@ test.describe("Volunteer: new account", () => {
 
   test("parallel requests create one account", async ({ request }) => {
     const email = `parallel${DOMAIN}`;
-    const data = { token: tokenOf(await loginLink(email)), name: "Paul Parallel", consent: CONSENT_VERSION };
+    const data = { token: tokenOf(await loginLink(email)), firstName: "Paul", lastName: "Parallel", consent: CONSENT_VERSION };
     const results = await Promise.all(Array.from({ length: 6 }, () => request.post("/api/accounts", { data })));
     expect(results.map((r) => r.status()).sort()).toEqual([201, 404, 404, 404, 404, 404]);
     expect(await db.user.count({ where: { email } })).toBe(1);
@@ -125,16 +127,17 @@ test.describe("Volunteer: new account", () => {
     const link = await loginLink(email);
     await page.goto(link);
     await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
-    const data = { token: tokenOf(link), name: "Ina Inaktiv", consent: CONSENT_VERSION };
+    const data = { token: tokenOf(link), firstName: "Ina", lastName: "Inaktiv", consent: CONSENT_VERSION };
     expect((await request.post("/api/accounts", { data })).status()).toBe(404);
     expect(await callCallback(request, { token: tokenOf(link), consent: CONSENT_VERSION })).toBe(false);
-    expect(await stored(email)).toMatchObject({ active: false, name: "Person inactive" });
+    expect(await stored(email)).toMatchObject({ active: false, firstName: "Person", lastName: "inactive" });
   });
 
   test("the address got an account while the page was open → the page offers the login", async ({ page }) => {
     const email = `meanwhile${DOMAIN}`;
     await page.goto(await loginLink(email));
-    await page.getByLabel("Vor- und Nachname").fill("Mia Mittendrin");
+    await page.getByLabel("Vorname").fill("Mia");
+    await page.getByLabel("Nachname").fill("Mittendrin");
     await page.getByLabel(CONSENT).check();
     await createAccount("meanwhile");
     await page.getByRole("button", { name: "Konto anlegen" }).click();
@@ -179,7 +182,6 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
     await expect(page).toHaveURL("/manage/my-signups");
     await expect(page.getByRole("heading", { name: ACTIONS.editAction.title })).toBeVisible();
     expect(await stored(email)).toMatchObject({
-      name: "Sina Marie Signup",
       firstName: "Sina Marie",
       phone: "0170 5656565",
       signalName: "sina.42",
@@ -204,7 +206,7 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
       const before = await stored(email);
       const request = await playwright.request.newContext({ baseURL, extraHTTPHeaders: headersFor("10.20.0.3") });
       expect(await callCallback(request, { token, password: PASSWORD, consent: CONSENT_VERSION })).toBe(false);
-      const body = { token, name: "Eva Evil", consent: CONSENT_VERSION };
+      const body = { token, firstName: "Eva", lastName: "Evil", consent: CONSENT_VERSION };
       expect((await request.post("/api/accounts", { data: body })).status()).toBe(404);
       expect((await request.post("/api/accounts/lookup", { data: { token } })).status()).toBe(404);
       await request.dispose();
@@ -505,12 +507,11 @@ test.describe("Volunteer: my signups", () => {
 
 test.describe("Volunteer: filled-in signup form", () => {
   test("sign up, remember the details, and find them in the next form", async ({ page }) => {
-    const { email } = await createAccount("prefilled", { name: "Petra Maria Prefill" });
+    const { email } = await createAccount("prefilled", { firstName: "Petra Maria", lastName: "Prefill" });
     await loginAsVolunteer(page, email);
     await expect(page).toHaveURL("/manage/my-signups");
 
     await page.goto(`/signup?actions=${ACTIONS.editAction.id}`);
-    // The account has only the full name so far: split at the last space
     await expect(page.getByLabel("Vorname")).toHaveValue("Petra Maria");
     await expect(page.getByLabel("Nachname")).toHaveValue("Prefill");
     await expect(page.getByLabel("E-Mail")).toHaveValue(email);
@@ -522,7 +523,6 @@ test.describe("Volunteer: filled-in signup form", () => {
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
     expect(await stored(email)).toMatchObject({
-      name: "Petra Maria Prefill",
       firstName: "Petra Maria",
       lastName: "Prefill",
       phone: "0170 3434343",
@@ -561,7 +561,7 @@ test.describe("Volunteer: filled-in signup form", () => {
     await expect(page.getByText("Deine Angaben wurden gespeichert.")).toBeVisible();
     // The menu shows the new name right away
     await expect(page.getByRole("complementary").getByText("Dora Von Details")).toBeVisible();
-    expect(await stored(email)).toMatchObject({ name: "Dora Von Details", lastName: "Von Details", phone: null, signalName: "dora.42" });
+    expect(await stored(email)).toMatchObject({ firstName: "Dora", lastName: "Von Details", phone: null, signalName: "dora.42" });
   });
 });
 

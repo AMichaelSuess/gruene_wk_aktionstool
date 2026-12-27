@@ -37,7 +37,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [invited, setInvited] = useState(false);
 
   const [form, setForm] = useState({
-    name: "",
+    firstName: "",
+    lastName: "",
     email: "",
     role: "EXPERT" as Role,
     active: true,
@@ -55,7 +56,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         setSavedRole(user.role);
         setInvited(user.mustChangePassword);
         setForm({
-          name: user.name,
+          firstName: user.firstName,
+          lastName: user.lastName ?? "",
           email: user.email,
           role: user.role,
           active: user.active,
@@ -82,7 +84,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     setError("");
 
     const payload: Record<string, unknown> = {
-      name: form.name,
+      firstName: form.firstName,
+      lastName: form.lastName,
       email: form.email,
       role: form.role,
       active: form.active,
@@ -136,12 +139,22 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="Name"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Vorname"
+              value={form.firstName}
+              onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+              required
+              minLength={2}
+              maxLength={100}
+            />
+            <Input
+              label="Nachname"
+              value={form.lastName}
+              onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+              maxLength={100}
+            />
+          </div>
           <Input
             label="E-Mail"
             type="email"

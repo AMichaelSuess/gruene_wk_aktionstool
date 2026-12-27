@@ -17,6 +17,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { districtConfig } from "../src/lib/district-config";
+import { splitName } from "../src/lib/person-name";
 
 const prisma = new PrismaClient();
 
@@ -85,7 +86,7 @@ async function main() {
     await prisma.user.create({
       data: {
         email,
-        name,
+        ...splitName(name),
         password: await bcrypt.hash(password, 12),
         role: "ADMIN",
       },

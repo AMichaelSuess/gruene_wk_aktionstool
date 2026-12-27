@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { sendPasswordLink } from "@/lib/password-link";
-import { nameFields } from "@/lib/person-name";
+import { fullName } from "@/lib/person-name";
 import { userSchema } from "@/lib/validators";
 import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
@@ -13,6 +14,9 @@ import type { ApiErrorBody } from "@/lib/api-errors";
 import { adminUser } from "@/lib/admin-user";
 import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
+
+// The order of the full name, as the lists show it
+const BY_NAME = [{ firstName: "asc" }, { lastName: "asc" }] satisfies Prisma.UserOrderByWithRelationInput[];
 
 // Experts see active members of their own teams (for each person only the
 // shared teams) and all active admins as contacts.
@@ -28,7 +32,8 @@ async function teamMembers(teamIds: string[]) {
     },
     select: {
       id: true,
-      name: true,
+      firstName: true,
+      lastName: true,
       email: true,
       role: true,
       active: true,
@@ -37,9 +42,9 @@ async function teamMembers(teamIds: string[]) {
         select: { team: { select: { id: true, name: true } } },
       },
     },
-    orderBy: { name: "asc" },
+    orderBy: BY_NAME,
   });
-  return members.map((u) => ({ ...u, teams: u.teams.map((ut) => ut.team) }));
+  return members.map(({ firstName, lastName, ...u }) => ({ ...u, name: fullName({ firstName, lastName }), teams: u.teams.map((ut) => ut.team) }));
 }
 
 async function allUsers(group: "staff" | "volunteers") {
@@ -49,7 +54,7 @@ async function allUsers(group: "staff" | "volunteers") {
       NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
     },
     include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
-    orderBy: group === "staff" ? { createdAt: "desc" } : { name: "asc" },
+    orderBy: group === "staff" ? { createdAt: "desc" } : BY_NAME,
   });
 
   return users.map(adminUser);
@@ -97,7 +102,8 @@ export async function POST(req: NextRequest) {
 
     const user = await prisma.user.create({
       data: {
-        ...nameFields(validated.name),
+        firstName: validated.firstName,
+        lastName: validated.lastName || null,
         email: validated.email,
         password,
         mustChangePassword: true,

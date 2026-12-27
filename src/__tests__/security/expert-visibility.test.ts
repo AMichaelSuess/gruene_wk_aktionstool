@@ -103,8 +103,11 @@ describe("user list (GET /api/users)", () => {
   it("EXPERT sees only active members of own teams and admins, without password hash", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/users/route");
+    mockPrisma.user.findMany.mockResolvedValue([{ id: "u1", firstName: "Erna", lastName: "Beispiel", teams: [] }]);
     // Asking for the volunteers changes nothing for experts
-    expect((await GET(createRequest("/api/users?group=volunteers"))).status).toBe(200);
+    const res = await GET(createRequest("/api/users?group=volunteers"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([{ id: "u1", name: "Erna Beispiel", teams: [] }]);
 
     const args = mockPrisma.user.findMany.mock.calls[0][0];
     expect(args.where).toEqual({

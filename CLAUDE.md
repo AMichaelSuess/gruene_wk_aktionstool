@@ -74,7 +74,7 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 ### Data Model
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
-- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `name` is "first last", written together with `firstName`/`lastName` only by the helpers in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form
+- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form
 - **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
 - **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once; holds the address
 - **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a user and ends with their `sessionVersion`

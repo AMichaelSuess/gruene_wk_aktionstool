@@ -105,14 +105,14 @@ describe("authentication protection: admin endpoints", () => {
 
   it("POST /api/users → 401 without auth", async () => {
     const { POST } = await import("@/app/api/users/route");
-    const req = createJsonRequest("/api/users", { name: "Test" });
+    const req = createJsonRequest("/api/users", { firstName: "Test" });
     const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
   it("PUT /api/users → 401 without auth", async () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
-    const req = createJsonRequest("/api/users/1", { name: "Test" }, "PUT");
+    const req = createJsonRequest("/api/users/1", { firstName: "Test" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "1" }) });
     expect(res.status).toBe(401);
   });

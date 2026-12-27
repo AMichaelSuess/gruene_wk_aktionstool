@@ -30,8 +30,7 @@ export async function deleteAccount(
       ? await tx.user.updateMany({
           where,
           data: {
-            name: ANONYMOUS_NAME,
-            firstName: null,
+            firstName: ANONYMOUS_NAME,
             lastName: null,
             phone: null,
             signalName: null,

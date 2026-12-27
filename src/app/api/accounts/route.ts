@@ -7,24 +7,13 @@ import { audit, logServerError } from "@/lib/audit";
 import { consentFields, CONSENT_VERSION } from "@/lib/consent";
 import { prisma } from "@/lib/db";
 import { createLoginToken, findLoginToken } from "@/lib/login-link";
-import { fullNameFields, nameFields } from "@/lib/person-name";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
-import { newAccountDetailsSchema, newAccountSchema } from "@/lib/validators";
+import { newAccountSchema } from "@/lib/validators";
 
 const MAX_BODY_BYTES = 2048;
 // Per minute and IP, only links that don't work (see /api/login-links/lookup)
 const failures = createFailureCounter(20, 60 * 1000);
-
-/** The person as the form sends them: name and contact details, or only the name */
-function parseAccount(body: unknown) {
-  if (typeof body === "object" && body !== null && "firstName" in body) {
-    const { token, phone, signalName, ...names } = newAccountDetailsSchema.parse(body);
-    return { token, person: { ...fullNameFields(names), phone: phone || null, signalName: signalName || null } };
-  }
-  const { token, name } = newAccountSchema.parse(body);
-  return { token, person: nameFields(name) };
-}
 
 class LinkUsedError extends Error {}
 
@@ -48,7 +37,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { token, person } = parseAccount(await readJsonLimited(req, MAX_BODY_BYTES));
+    const { token, ...person } = newAccountSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
 
     const loginLink = await findLoginToken(token);
     const found = loginLink ?? (await findAccountToken(token));
@@ -62,7 +51,10 @@ export async function POST(req: NextRequest) {
       const user = await tx.user.create({
         data: {
           email: found.email,
-          ...person,
+          firstName: person.firstName,
+          lastName: person.lastName || null,
+          phone: person.phone || null,
+          signalName: person.signalName || null,
           role: "VOLUNTEER",
           password: null,
           lastActiveAt: new Date(),

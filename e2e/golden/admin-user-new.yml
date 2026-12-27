@@ -29,8 +29,10 @@
 - main:
   - heading "Neue*r Benutzer*in" [level=1]
   - heading "Benutzer*in anlegen" [level=3]
-  - text: Name
-  - textbox "Name"
+  - text: Vorname
+  - textbox "Vorname"
+  - text: Nachname
+  - textbox "Nachname"
   - text: E-Mail
   - textbox "E-Mail"
   - text: Rolle

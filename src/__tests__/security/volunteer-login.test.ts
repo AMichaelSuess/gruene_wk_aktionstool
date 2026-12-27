@@ -31,7 +31,8 @@ vi.mock("bcryptjs", () => ({ default: { compare: (password: string, hash: string
 const VOLUNTEER = {
   id: "v1",
   email: "volunteer@example.org",
-  name: "Vera Volunteer",
+  firstName: "Vera",
+  lastName: "Volunteer",
   role: "VOLUNTEER",
   active: true,
   password: null,

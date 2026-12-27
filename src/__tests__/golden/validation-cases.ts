@@ -33,7 +33,7 @@ const SIGNUP = {
   privacy: true,
 };
 
-const USER = { name: "Anna Beispiel", email: "anna@example.org", role: "EXPERT" };
+const USER = { firstName: "Anna", lastName: "Beispiel", email: "anna@example.org", role: "EXPERT" };
 
 const EXCEL_ROW = {
   title: "Infostand am Markt",
@@ -59,7 +59,6 @@ export type SchemaName =
   | "account"
   | "mySignup"
   | "newAccount"
-  | "newAccountDetails"
   | "passwordLink"
   | "passwordChange"
   | "team"
@@ -126,13 +125,14 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "privacy not accepted": { privacy: false },
   }),
   ...cases("user", USER, {
-    "name too short": { name: "A" },
+    "first name too short": { firstName: "A" },
+    "last name too long": { lastName: long(101) },
     "email invalid": { email: "anna" },
     "role unknown": { role: "OWNER" },
   }),
   ...cases("userUpdate", { id: "user-1" }, {
     "id missing": { id: "" },
-    "name too long": { name: long(101) },
+    "first name too long": { firstName: long(101) },
   }),
   ...cases("account", { firstName: "Anna", lastName: "", phone: "", signalName: "" }, {
     "first name too short": { firstName: "A" },
@@ -145,19 +145,15 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "last name too short": { lastName: "B" },
     "neither phone nor signal name": { phone: "" },
   }),
-  ...cases("newAccount", { token: "abc", name: "Anna Beispiel", consent: "2026-12" }, {
-    "name empty": { name: "" },
-    "name too short": { name: "A" },
-    "name too long": { name: long(101) },
-    "name with line break": { name: "An\nna" },
-    "consent missing": { consent: undefined },
-    "consent to an older text": { consent: "2020-01" },
-  }),
-  ...cases("newAccountDetails", { token: "abc", firstName: "Anna", lastName: "", phone: "", signalName: null, consent: "2026-12" }, {
+  ...cases("newAccount", { token: "abc", firstName: "Anna", lastName: "", phone: "", signalName: null, consent: "2026-12" }, {
+    "first name empty": { firstName: "" },
     "first name too short": { firstName: "A" },
+    "first name with line break": { firstName: "An\nna" },
+    "last name too long": { lastName: long(101) },
     "phone invalid": { phone: "abc" },
     "signal name without number": { signalName: "anna" },
     "consent missing": { consent: undefined },
+    "consent to an older text": { consent: "2020-01" },
   }),
   ...cases("passwordLink", { token: "abc", newPassword: "new-password-1" }, {
     "password too short": { newPassword: "short" },

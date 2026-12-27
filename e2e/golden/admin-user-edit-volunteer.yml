@@ -29,8 +29,10 @@
 - main:
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
-  - text: Name
-  - textbox "Name": Vera Freiwillig
+  - text: Vorname
+  - textbox "Vorname": Vera
+  - text: Nachname
+  - textbox "Nachname": Freiwillig
   - text: E-Mail
   - textbox "E-Mail": volunteer@e2e.test
   - text: Rolle

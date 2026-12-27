@@ -28,7 +28,7 @@ vi.mock("bcryptjs", () => ({ default: { compare: async (password: string) => pas
 const EXPERT = {
   id: "u1",
   email: "expert@example.org",
-  name: "Expert",
+  firstName: "Expert",
   role: "EXPERT",
   active: true,
   password: "$2b$12$realhash",

@@ -26,7 +26,8 @@ vi.mock("bcryptjs", () => ({ default: { compare: (password: string, hash: string
 const EXPERT = {
   id: "u1",
   email: "expert@example.org",
-  name: "Expert",
+  firstName: "Erika",
+  lastName: "Expert",
   role: "EXPERT",
   active: true,
   password: "$2b$12$realhash",
@@ -69,7 +70,7 @@ describe("one step alone is not enough", () => {
     expect(await login({ token, password: "correct" })).toEqual({
       id: "u1",
       email: EXPERT.email,
-      name: "Expert",
+      name: "Erika Expert",
       role: "EXPERT",
       teamIds: ["t1"],
       sessionVersion: 4,

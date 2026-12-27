@@ -4,6 +4,7 @@ import type { Role } from "@prisma/client";
 import { prisma } from "./db";
 import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
+import { fullName } from "./person-name";
 
 // Duration of a session from login, without an inactivity limit. Auth.js
 // extends the cookie on every use, so `maxAge` alone would let a session run
@@ -61,7 +62,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           select: {
             active: true,
             role: true,
-            name: true,
+            firstName: true,
+            lastName: true,
             sessionVersion: true,
             mustChangePassword: true,
             teams: { select: { teamId: true } },
@@ -73,7 +75,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
         token.role = dbUser.role;
-        token.name = dbUser.name;
+        token.name = fullName(dbUser);
         token.mustChangePassword = dbUser.mustChangePassword;
         token.teamIds = dbUser.teams.map((t) => t.teamId);
         token.lastChecked = Date.now();

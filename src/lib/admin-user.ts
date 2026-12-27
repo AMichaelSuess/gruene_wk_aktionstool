@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { fullName } from "./person-name";
 
 type UserWithDetails = Prisma.UserGetPayload<{
   include: { teams: { include: { team: true } }; _count: { select: { actions: true } } };
@@ -11,8 +12,6 @@ type UserWithDetails = Prisma.UserGetPayload<{
  */
 export function adminUser({
   password: _password,
-  firstName: _firstName,
-  lastName: _lastName,
   phone: _phone,
   signalName: _signalName,
   lastActiveAt: _lastActiveAt,
@@ -22,5 +21,5 @@ export function adminUser({
   deletionReminderSentAt: _deletionReminderSentAt,
   ...user
 }: UserWithDetails) {
-  return { ...user, teams: user.teams.map((ut) => ut.team) };
+  return { ...user, name: fullName(user), teams: user.teams.map((ut) => ut.team) };
 }

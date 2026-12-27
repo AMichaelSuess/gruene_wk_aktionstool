@@ -29,8 +29,10 @@
 - main:
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
-  - text: Name
-  - textbox "Name": Admin
+  - text: Vorname
+  - textbox "Vorname": Admin
+  - text: Nachname
+  - textbox "Nachname"
   - text: E-Mail
   - textbox "E-Mail": admin@gruene-mitte.de
   - text: Rolle

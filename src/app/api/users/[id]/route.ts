@@ -10,7 +10,7 @@ import { activityFields } from "@/lib/account-cleanup";
 import { adminUser } from "@/lib/admin-user";
 import { deleteAccount } from "@/lib/delete-account";
 import { sendPasswordLink } from "@/lib/password-link";
-import { nameFields } from "@/lib/person-name";
+import { fullName } from "@/lib/person-name";
 import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
@@ -52,7 +52,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const current = await prisma.user.findUnique({
       where: { id: validated.id },
-      select: { name: true, email: true, role: true, active: true },
+      select: { email: true, role: true, active: true },
     });
     if (!current) {
       return apiError("userNotFound", 404);
@@ -68,8 +68,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const demoted = !isStaff({ role }) && isStaff(current);
 
     const updateData: Prisma.UserUpdateInput = {};
-    // Only a changed name: people may have corrected how it is split
-    if (validated.name !== undefined && validated.name !== current.name) Object.assign(updateData, nameFields(validated.name));
+    if (validated.firstName !== undefined) updateData.firstName = validated.firstName;
+    if (validated.lastName !== undefined) updateData.lastName = validated.lastName || null;
     if (validated.email !== undefined) updateData.email = validated.email;
     if (validated.role !== undefined) updateData.role = validated.role;
     if (validated.active !== undefined) updateData.active = validated.active;
@@ -121,7 +121,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     after(async () => {
       try {
         if (emailChanged && current.active) {
-          await sendEmail({ to: current.email, ...emailChangedEmail(user.name), type: "ACCOUNT_NOTICE" });
+          await sendEmail({ to: current.email, ...emailChangedEmail(fullName(user)), type: "ACCOUNT_NOTICE" });
         }
       } catch (error) {
         logServerError("PUT /api/users/[id]", error);

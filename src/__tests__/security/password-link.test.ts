@@ -37,7 +37,8 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const PERSON = {
   id: "u1",
-  name: "Erna",
+  firstName: "Erna",
+  lastName: null,
   email: "erna@example.org",
   role: "EXPERT",
   active: true,
@@ -204,7 +205,7 @@ describe("a new account", () => {
     mockPrisma.user.findUnique.mockResolvedValueOnce(null);
     mockPrisma.user.create.mockResolvedValue({ ...PERSON, mustChangePassword: true });
     const { POST } = await import("@/app/api/users/route");
-    return POST(createJsonRequest("/api/users", { name: "Erna", email: PERSON.email, role: "EXPERT", password: NEW_PASSWORD }));
+    return POST(createJsonRequest("/api/users", { firstName: "Erna", lastName: "", email: PERSON.email, role: "EXPERT", password: NEW_PASSWORD }));
   }
 
   it("gets an invitation and a password nobody knows, whatever the admin sends", async () => {
