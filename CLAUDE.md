@@ -124,7 +124,7 @@ Experts and admins need two steps: a link sent to their address **and** their pa
 - Admins never set or see a password: they send a link to choose one (`src/lib/password-link.ts`), in a table separate from the login links, so neither kind can do the other's job.
 - `mustChangePassword` means the person has no password of their own yet (invited, or set by the emergency script). After a login with a password from the script, `pageRedirect()` opens only the account page.
 
-Emergency access without email: `prisma/login-link.ts` (`node dist/login-link.js <email>` in the container). Factors per role, durations and limits: `docs/implementation/login.md` (update it when one of them changes); plan and reasons: `docs/planning/staff-login-2fa.md`.
+Emergency access without email: `prisma/login-link.ts` (`node dist/login-link.js <email>` in the container). Factors per role, durations, limits and the reasons for all of it: `docs/implementation/login.md` (update it when one of them changes).
 
 ### Authorization Pattern
 

@@ -1,8 +1,7 @@
 # Login: what is needed, and how long it lasts
 
-How the login works now. The reasons are in the plans,
-[staff-login-2fa.md](../planning/staff-login-2fa.md) and
-[volunteer-signup-management.md](../planning/volunteer-signup-management.md); what to do when nobody can log in is in
+How the login works now. The reasons are at the end, in [Why it works this way](#why-it-works-this-way); what to do when
+nobody can log in is in
 [coolify-deployment.md](../deployment/coolify-deployment.md#nobody-can-log-in-emergency-access).
 
 ## What you need, by role
@@ -30,8 +29,8 @@ Taking part in an action needs no account. Unsubscribing works with the personal
 ## Volunteer accounts
 
 - **Creating:** only with "Konto anlegen" (`POST /api/accounts`), behind a login link or the link in the confirmation
-  of a signup, see below. Both links show that the person owns the mailbox. Neither a signup nor the request for a link creates an account, and an admin can't
-  create one for a volunteer either: it needs the person's consent.
+  of a signup, see below. Both links show that the person owns the mailbox. Neither a signup nor the request for a link
+  creates an account, and an admin can't create one for a volunteer either: it needs the person's consent.
 - **One per address:** the database guarantees it, also for parallel requests. An address with an inactive account
   can't get a new one.
 - **Pages:** volunteers open only "Meine Anmeldungen", where the login leads them, and "Mein Konto". The list is
@@ -170,3 +169,62 @@ Wrong passwords count against the password they were typed for: after a reset, t
 
 They are set in `src/lib/credentials.ts`, `src/app/api/login-links/`, `src/app/api/accounts/` and
 `src/app/api/password-links/`.
+
+## Why it works this way
+
+Decided and built in December 2026. Read this before changing one of these points.
+
+### Email first, for everyone
+
+- One simple start: nobody has to know their role.
+- Strangers can't guess passwords. Without the mailbox or a trusted browser, they never reach the password check.
+- People enter their password on a page opened from our own email, which makes phishing harder.
+- The price: anyone who knows an address can trigger login emails to it. The limits keep this small.
+
+### Two steps for experts and admins
+
+They can read and export volunteer data. With two steps, a leaked, reused or phished password alone is not enough, and
+neither is a hacked mailbox alone. The old login with address and password alone was removed, not just hidden, because
+the email step could otherwise be skipped by calling the API.
+
+What this doesn't solve:
+
+- If someone uses the same password for their mailbox and this app, one leak opens both.
+- NIST SP 800-63B doesn't accept email as an authentication factor. This is a pragmatic improvement, not formal MFA.
+  Passkeys could later replace the email step without changing the rest.
+- Without working email, nobody can start a new session, except with the emergency script.
+
+### Links
+
+- **A link instead of a code:** a code can be typed into a fake login page.
+- **The token is in the part of the address after `#`,** which browsers don't send, so it is in no server or proxy log.
+  For the same reason, `signIn()` gets an explicit `redirectTo`: without it, NextAuth would store the address of the
+  page, including the token, in a cookie.
+- **The email limit of an account lasts 15 minutes, as long as a link is valid.** Someone who uses up the limit for
+  another person doesn't lock them out: the links arrive in the owner's mailbox and work. A daily limit would allow such
+  a lockout, so accounts have none.
+
+### Sessions and trusted browsers
+
+- Sessions last 7 days, so people don't have to log in all the time. The price: whoever forgets to log out on a shared
+  computer stays logged in for up to 7 days.
+- With 7-day sessions, regular users would need an email every week. That is what trusted browsers are for.
+
+### Passwords
+
+- **Admins send links, not passwords.** Passing on a temporary password via Signal was tedious, the admin knew it, and
+  it stayed in a chat. The price: during a reset, a hacked mailbox and an admin who doesn't check who is asking are
+  enough to get in. That is why admins must call first.
+- **No reset without an admin:** otherwise a hacked mailbox alone would be enough.
+- `mustChangePassword` redirects pages only; the API routes don't check it. At that point, the person has already proven
+  mailbox and password.
+
+### Volunteers
+
+- **The link alone is enough:** the account shows only the person's own data, and a password would be one more hurdle.
+- **An account is an offer, never a requirement,** and exists only after "Konto anlegen". So nobody can create one for
+  someone else's address, and nobody gets one without asking.
+- **No participation history is stored.** Signups are still deleted after 72 hours, with or without an account. What a
+  history would need is in [participation-statistics.md](../planning/participation-statistics.md).
+- **Addresses are compared exactly,** not ignoring case: with Prisma, that would treat `_` in an address as a wildcard
+  and could show someone else's signups. All addresses are stored in lower case.

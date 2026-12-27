@@ -613,11 +613,20 @@ Rollback: start the previous image. The migrations only add things, so the old v
 For the release with the migrations `20261227200000_volunteer_role`, `20261227200100_volunteer_accounts`,
 `20261227210000_account_deletion_notice`, `20261227210100_account_details` and `20261227220000_account_tokens`:
 
-1. Have the new privacy text checked (volunteer accounts, consent, self-deletion, cleanup of inactive accounts). It is
-   on `/privacy`; `src/__tests__/golden/privacy/account-sections.txt` has the part on accounts as plain text. Set
-   `PRIVACY_POLICY_DATE` to the month of the release. `ACCOUNT_DELETION_DATE` is no longer used; remove it.
-   The page now says that the accounts of experts and admins are deleted as soon as they no longer manage actions.
-   Nothing does this automatically: go through the user list after every campaign, and when someone leaves.
+1. Have the data protection officer check the new privacy text. It is on `/privacy`;
+   `src/__tests__/golden/privacy/account-sections.txt` has the part on accounts as plain text. The check doesn't have to
+   be finished before the release; adjust text and deadlines afterwards if needed. Points to ask about:
+   - Consent to having an account (Art. 9 GDPR). Is it the right basis for experts and admins too, who can't log in
+     without it?
+   - The deadlines for inactive volunteer accounts: a notice after 12 months, deletion 30 days later.
+   - Volunteer accounts an admin has deactivated are not deleted automatically. The text doesn't say so.
+   - Sessions of 7 days.
+   - The link "Konto anlegen" in the confirmation of a signup, valid for 24 hours.
+   - How long server logs are kept. The text doesn't say.
+   - The accounts of experts and admins are deleted as soon as they no longer manage actions. Nothing does this
+     automatically: go through the user list after every campaign, and when someone leaves.
+
+   Set `PRIVACY_POLICY_DATE` to the month of the release. `ACCOUNT_DELETION_DATE` is no longer used; remove it.
 2. **Tell the experts and admins in advance:** at their next login they are asked once to agree to having an account.
    Whoever doesn't agree can't log in any more. Running sessions stay valid until they expire, after 7 days at the
    latest.
