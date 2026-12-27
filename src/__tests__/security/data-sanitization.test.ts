@@ -5,7 +5,7 @@
  * and that public endpoints do not leak personal data.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest } from "./helpers";
+import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest, createRequest } from "./helpers";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -64,7 +64,7 @@ describe("Passwords are never exposed in responses", () => {
     ]);
 
     const { GET } = await import("@/app/api/users/route");
-    const res = await GET();
+    const res = await GET(createRequest("/api/users"));
     const data = await jsonOf(res);
 
     expect(res.status).toBe(200);

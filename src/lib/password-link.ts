@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import type { User } from "@prisma/client";
 import { audit, logServerError } from "./audit";
+import { consentFields } from "./consent";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
 import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
@@ -16,7 +17,7 @@ import { isStaff } from "./roles";
  */
 const HOUR = 60 * 60 * 1000;
 
-type Recipient = Pick<User, "id" | "email" | "name" | "sessionVersion" | "mustChangePassword">;
+type Recipient = Pick<User, "id" | "email" | "name" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
 
 /** Whoever has never chosen a password gets an invitation, everyone else a reset */
 const isInvitation = (user: Pick<User, "mustChangePassword">) => user.mustChangePassword;
@@ -75,7 +76,8 @@ export async function findPasswordToken(token: string): Promise<Recipient | null
 }
 
 /**
- * Uses up the link and sets the password. Raising the session
+ * Uses up the link and sets the password, for someone who has agreed to having
+ * an account (now or before, the route checks it). Raising the session
  * version ends all sessions, trusted browsers and other links of the account.
  * Of several parallel requests only one gets true.
  */
@@ -87,8 +89,13 @@ export async function redeemPasswordToken(token: string, user: Recipient, passwo
     if (redeemed !== 1) return false;
     // Again with the conditions of findPasswordToken, in case an admin just changed the account
     const { count: updated } = await tx.user.updateMany({
-      where: { id: user.id, active: true, sessionVersion: user.sessionVersion },
-      data: { password: passwordHash, mustChangePassword: false, sessionVersion: { increment: 1 } },
+      where: { id: user.id, role: user.role, active: true, sessionVersion: user.sessionVersion },
+      data: {
+        password: passwordHash,
+        mustChangePassword: false,
+        sessionVersion: { increment: 1 },
+        ...(user.consentAt ? {} : consentFields()),
+      },
     });
     return updated === 1;
   });

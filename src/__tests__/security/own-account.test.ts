@@ -4,12 +4,13 @@
  * Change password (PUT /api/me/password): only with a session and the correct
  * current password; the new password must meet the password rules;
  * failed attempts are limited per user; the person is told by email.
- * Change name (PATCH /api/me): only the own name, nothing else.
+ * Change name and contact details (PATCH /api/me): only these, nothing else.
  */
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createJsonRequest, EXPERT_TEAM_A, EXPERT_TEAM_B } from "./helpers";
 import { mockModel, type MockClient } from "../prisma-mock";
+import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
@@ -32,7 +33,15 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   mockPrisma.user.findUnique.mockImplementation(({ where }) =>
-    Promise.resolve({ id: where.id, name: "Erna Beispiel", email: "erna@example.org", password: hash, active: true })
+    Promise.resolve({
+      id: where.id,
+      name: "Erna Beispiel",
+      email: "erna@example.org",
+      role: "EXPERT",
+      sessionVersion: 2,
+      password: hash,
+      active: true,
+    })
   );
   sendEmail.mockResolvedValue(true);
   mockPrisma.user.update.mockResolvedValue({});
@@ -57,7 +66,8 @@ describe("change password", () => {
     expect(res.status).toBe(200);
 
     const args = mockPrisma.user.update.mock.calls[0][0];
-    expect(args.where).toEqual({ id: EXPERT_TEAM_A.user.id });
+    // Fails if an admin changed the account in the meantime
+    expect(args.where).toEqual({ id: EXPERT_TEAM_A.user.id, sessionVersion: 2 });
     expect(await bcrypt.compare(NEW, args.data.password as string)).toBe(true);
   });
 
@@ -99,6 +109,19 @@ describe("change password", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a volunteer", { role: "VOLUNTEER", password: null }],
+    ["a volunteer with a leftover password", { role: "VOLUNTEER" }],
+    ["an expert who has none yet", { password: null }],
+  ] as const)("%s can't set one here", async (_, change) => {
+    await mockAuth(EXPERT_TEAM_A);
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "u", role: "EXPERT", active: true, password: hash, ...change });
+    const res = await post({ currentPassword: CURRENT, newPassword: NEW });
+    expect(res.status).toBe(400);
+    expect(await jsonOf(res)).toMatchObject({ code: "noPasswordLogin" });
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+  });
+
   it("locks after 5 wrong current passwords", async () => {
     await mockAuth(EXPERT_TEAM_B);
     for (let i = 0; i < 5; i++) {
@@ -114,29 +137,74 @@ describe("own account (PATCH /api/me)", () => {
   it("401 without a session", async () => {
     await mockAuth(null);
     const { PATCH } = await import("@/app/api/me/route");
-    const res = await PATCH(createJsonRequest("/api/me", { name: "Neu" }, "PATCH"));
+    const res = await PATCH(createJsonRequest("/api/me", { firstName: "Neu", lastName: "" }, "PATCH"));
     expect(res.status).toBe(401);
   });
 
-  it("changes only the own name, other fields are ignored", async () => {
+  async function patch(body: Record<string, unknown>) {
     await mockAuth(EXPERT_TEAM_A);
     mockPrisma.user.update.mockResolvedValue({});
     const { PATCH } = await import("@/app/api/me/route");
-    const res = await PATCH(
-      createJsonRequest("/api/me", { name: "  Neuer Name ", role: "ADMIN", email: "x@y.de" }, "PATCH")
-    );
+    return PATCH(createJsonRequest("/api/me", body, "PATCH"));
+  }
+
+  it("changes only name and contact details; the full name follows, other fields are ignored", async () => {
+    const res = await patch({
+      firstName: "  Anna Maria ",
+      lastName: "Beispiel",
+      phone: "0170 1234567",
+      signalName: "",
+      name: "Someone Else",
+      role: "ADMIN",
+      email: "x@y.de",
+    });
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update).toHaveBeenCalledWith({
       where: { id: "expert-a" },
-      data: { name: "Neuer Name" },
+      data: {
+        name: "Anna Maria Beispiel",
+        firstName: "Anna Maria",
+        lastName: "Beispiel",
+        phone: "0170 1234567",
+        signalName: null,
+      },
     });
   });
 
-  it("rejects names with a line break", async () => {
+  it("last name, phone and Signal name may be empty", async () => {
+    expect((await patch({ firstName: "Anna", lastName: "", phone: "", signalName: "" })).status).toBe(200);
+    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
+      name: "Anna",
+      firstName: "Anna",
+      lastName: null,
+      phone: null,
+      signalName: null,
+    });
+  });
+
+  it.each([{ firstName: "Max\nMuster" }, { firstName: "" }, { phone: "abc" }, { signalName: "no number" }])(
+    "rejects %o",
+    async (change) => {
+      expect((await patch({ firstName: "Max", lastName: "Muster", ...change })).status).toBe(400);
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it("accounts with only a full name get it split at the last space", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    const { PATCH } = await import("@/app/api/me/route");
-    const res = await PATCH(createJsonRequest("/api/me", { name: "Max\nMuster" }, "PATCH"));
-    expect(res.status).toBe(400);
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    const { GET } = await import("@/app/api/me/route");
+    expect(await jsonOf(await GET())).toMatchObject({ name: "Erna Beispiel", firstName: "Erna", lastName: "Beispiel" });
+  });
+});
+
+describe("splitting a name", () => {
+  it.each([
+    ["Anna Maria Beispiel", "Anna Maria", "Beispiel"],
+    [" Anna  Beispiel ", "Anna", "Beispiel"],
+    ["Admin", "Admin", null],
+    ["", "", null],
+  ])("%j", async (name, firstName, lastName) => {
+    const { splitName } = await import("@/lib/person-name");
+    expect(splitName(name)).toEqual({ firstName, lastName });
   });
 });

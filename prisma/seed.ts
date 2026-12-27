@@ -1,5 +1,6 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { consentFields } from "../src/lib/consent";
 import { districtConfig } from "../src/lib/district-config";
 
 const prisma = new PrismaClient();
@@ -53,6 +54,7 @@ async function main() {
       password: hashedPassword,
       name: "Admin",
       role: "ADMIN",
+      ...consentFields(),
     },
   });
 
@@ -66,6 +68,7 @@ async function main() {
       password: expertPassword,
       name: "Expert Testperson",
       role: "EXPERT",
+      ...consentFields(),
     },
   });
 

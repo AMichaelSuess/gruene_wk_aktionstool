@@ -5,7 +5,7 @@
  * teams (and actions they created themselves).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
+import { createRequest, mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
 import type { Prisma } from "@prisma/client";
 import { mockModel, type MockClient } from "../prisma-mock";
 
@@ -81,23 +81,35 @@ describe("statistics (GET /api/statistics)", () => {
     expect(mockPrisma.team.findMany.mock.calls[0][0].where).toEqual({});
     expect(mockPrisma.action.findMany.mock.calls[0][0].where).toEqual({});
   });
+
+  it("the number of users counts staff, neither volunteers nor deleted accounts", async () => {
+    await mockAuth(ADMIN_SESSION);
+    const { GET } = await import("@/app/api/statistics/route");
+    await GET();
+    expect(mockPrisma.user.count.mock.calls[0][0]?.where).toMatchObject({
+      role: { in: ["ADMIN", "EXPERT"] },
+      NOT: { email: { endsWith: "@geloescht.invalid" } },
+    });
+  });
 });
 
 describe("user list (GET /api/users)", () => {
   it("401 without a session", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/users/route");
-    expect((await GET()).status).toBe(401);
+    expect((await GET(createRequest("/api/users"))).status).toBe(401);
   });
 
   it("EXPERT sees only active members of own teams and admins, without password hash", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/users/route");
-    expect((await GET()).status).toBe(200);
+    // Asking for the volunteers changes nothing for experts
+    expect((await GET(createRequest("/api/users?group=volunteers"))).status).toBe(200);
 
     const args = mockPrisma.user.findMany.mock.calls[0][0];
     expect(args.where).toEqual({
       active: true,
+      role: { in: ["ADMIN", "EXPERT"] },
       NOT: { email: { endsWith: "@geloescht.invalid" } },
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
     });

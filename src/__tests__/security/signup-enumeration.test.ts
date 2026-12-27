@@ -128,8 +128,10 @@ describe("public signup: no information about existing signups", () => {
   it("sending runs via after(), not directly in the handler", async () => {
     const { readFileSync } = await import("fs");
     const source = readFileSync("src/app/api/signups/route.ts", "utf8");
-    expect(source).not.toMatch(/await sendEmail\(/);
-    expect(source).toMatch(/after\(\s*\(\)\s*=>\s*\n?\s*sendEmail\(/);
+    // It also looks up whether the address has an account
+    expect(source).not.toMatch(/await sendConfirmation\(/);
+    expect(source).toMatch(/after\(\(\) => sendConfirmation\(/);
+    expect(source.match(/sendEmail\(/g)).toHaveLength(1);
   });
 });
 

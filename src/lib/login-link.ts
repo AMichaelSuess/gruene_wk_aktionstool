@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from "crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { LOGIN_LINK_MINUTES } from "./login-link-config";
 
 /**
- * Login links: the first of the two login steps for staff. Whoever opens the
- * link has access to the mailbox; the password is still checked separately
- * (src/lib/credentials.ts).
+ * Login links. Whoever opens the link has access to the mailbox. For
+ * volunteers that is the login, for staff only the first of two steps: the
+ * password is still checked separately (src/lib/credentials.ts).
  *
  * The token holds an email address, no role and no user ID: what it opens is
  * decided by the account that has this address at the moment of the login.
@@ -18,9 +19,9 @@ export function hashToken(token: string): string {
 }
 
 /** Creates a token for the address. Whoever gets it has shown access to the mailbox. */
-export async function createLoginToken(email: string): Promise<string> {
+export async function createLoginToken(email: string, db: Prisma.TransactionClient = prisma): Promise<string> {
   const token = randomBytes(32).toString("hex");
-  await prisma.loginToken.create({
+  await db.loginToken.create({
     data: {
       tokenHash: hashToken(token),
       email,
@@ -71,8 +72,8 @@ export async function takeLoginAttempt(token: string): Promise<boolean> {
 }
 
 /** Uses up the token. Only one of several parallel requests gets true. */
-export async function redeemLoginToken(token: string): Promise<boolean> {
-  const { count } = await prisma.loginToken.deleteMany({
+export async function redeemLoginToken(token: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
+  const { count } = await db.loginToken.deleteMany({
     where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
   });
   return count === 1;

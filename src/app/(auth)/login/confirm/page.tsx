@@ -4,13 +4,16 @@ import Link from "next/link";
 import { buttonClassName } from "@/components/ui/Button";
 import type { LoginLinkInfo } from "@/lib/api";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
+import LinkLoginForm from "../LinkLoginForm";
 import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
+import NewAccountForm from "../NewAccountForm";
 import PasswordForm from "../PasswordForm";
 import { useLinkLookup } from "../useLinkLookup";
 
 /**
  * Page behind the link in the login email. Opening it changes nothing, because
- * mail scanners open links too; only the password logs in.
+ * mail scanners open links too: experts and admins enter their password,
+ * volunteers press a button, and everyone else can create an account.
  */
 export default function ConfirmLoginPage() {
   const { token, lookup, lookAgain } = useLinkLookup<LoginLinkInfo>("/api/login-links/lookup");
@@ -18,17 +21,34 @@ export default function ConfirmLoginPage() {
   if (!lookup) return <LinkLoading />;
 
   if (lookup.state === "ready") {
-    return (
-      <LoginCard title="Passwort eingeben">
-        <PasswordForm
-          key={token}
-          email={lookup.data.email}
-          token={token}
-          // After 5 wrong passwords the link no longer works
-          stillUsable={async () => (await lookAgain()).state !== "invalid"}
-        />
-      </LoginCard>
-    );
+    const { email, needs, needsConsent, details } = lookup.data;
+    switch (needs) {
+      case "password":
+        return (
+          <LoginCard title="Passwort eingeben">
+            <PasswordForm
+              key={token}
+              email={email}
+              token={token}
+              needsConsent={needsConsent}
+              // After 5 wrong passwords the link no longer works
+              stillUsable={async () => (await lookAgain()).state !== "invalid"}
+            />
+          </LoginCard>
+        );
+      case "link":
+        return (
+          <LoginCard title="Anmelden">
+            <LinkLoginForm key={token} email={email} token={token} needsConsent={needsConsent} onRejected={lookAgain} />
+          </LoginCard>
+        );
+      case "newAccount":
+        return (
+          <LoginCard title="Konto anlegen" wide>
+            <NewAccountForm key={token} email={email} token={token} details={details} onRejected={lookAgain} />
+          </LoginCard>
+        );
+    }
   }
 
   if (lookup.state === "error") return <LinkError onRetry={lookAgain} />;

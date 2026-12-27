@@ -1,0 +1,138 @@
+import { NextRequest, NextResponse } from "next/server";
+import type { User } from "@prisma/client";
+import {
+  deletionDay,
+  inactiveAccountWhere,
+  isDeletionDue,
+  isReminderDue,
+  keepAccountLink,
+} from "@/lib/account-cleanup";
+import { apiError } from "@/lib/api-response";
+import { audit, logServerError } from "@/lib/audit";
+import { isCronAuthorized } from "@/lib/cron-auth";
+import { createRunGuard } from "@/lib/cron-guard";
+import { prisma } from "@/lib/db";
+import { deleteAccount } from "@/lib/delete-account";
+import { sendEmail } from "@/lib/email";
+import { accountDeletionEmail } from "@/lib/email-templates";
+
+const runExclusive = createRunGuard();
+
+/**
+ * POST, daily: volunteer accounts nobody uses anymore. First a notice, then a
+ * reminder, then deletion (deadlines: src/lib/account-cleanup.ts). Every step
+ * needs the one before: without a sent notice and reminder nothing is deleted.
+ * Signups are not affected, they have their own rule (cleanup-signups).
+ */
+export async function POST(req: NextRequest) {
+  if (!isCronAuthorized(req)) {
+    return apiError("unauthorized", 401);
+  }
+
+  const run = await runExclusive(cleanUp);
+  if (!run.ran) {
+    return apiError("alreadyRunning", 409);
+  }
+  return run.result;
+}
+
+type Account = Pick<User, "id" | "email" | "name" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
+
+/**
+ * The account exactly as this run has read it. Any activity since then changes
+ * one of the times, and nothing matches.
+ */
+const unchanged = ({ lastActiveAt, deletionNoticeSentAt, deletionReminderSentAt }: Account) => ({
+  role: "VOLUNTEER" as const,
+  active: true,
+  lastActiveAt,
+  deletionNoticeSentAt,
+  deletionReminderSentAt,
+});
+
+const randomDelay = () =>
+  new Promise<void>((resolve) =>
+    setTimeout(resolve, 25_000 + Math.random() * 20_000)
+  );
+
+async function cleanUp() {
+  const now = new Date();
+  const result = { notices: 0, reminders: 0, deleted: 0, failed: 0 };
+
+  const accounts: Account[] = await prisma.user.findMany({
+    where: inactiveAccountWhere(now),
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      lastActiveAt: true,
+      deletionNoticeSentAt: true,
+      deletionReminderSentAt: true,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  // Deletions first: the emails below take a while
+  const toNotify: Account[] = [];
+  for (const account of accounts) {
+    const { id, deletionNoticeSentAt: notice, deletionReminderSentAt: reminder } = account;
+    if (!notice || !reminder) {
+      if (!notice || isReminderDue(notice, now)) toNotify.push(account);
+      continue;
+    }
+    if (!isDeletionDue(notice, reminder, now)) continue;
+    try {
+      const outcome = await deleteAccount(id, unchanged(account));
+      if (outcome === "deleted" || outcome === "anonymized") {
+        result.deleted++;
+        audit("USER_DELETED", null, { userId: id, anonymized: outcome === "anonymized", inactive: true });
+      }
+    } catch (error) {
+      result.failed++;
+      logServerError("POST /api/cron/cleanup-accounts", error);
+    }
+  }
+
+  let first = true;
+  for (const account of toNotify) {
+    if (!first) await randomDelay();
+    first = false;
+    try {
+      const kind = account.deletionNoticeSentAt ? "reminders" : "notices";
+      if (await notify(account, kind)) result[kind]++;
+      else result.failed++;
+    } catch (error) {
+      result.failed++;
+      logServerError("POST /api/cron/cleanup-accounts", error);
+    }
+  }
+
+  return NextResponse.json(result);
+}
+
+/**
+ * Sends the notice or the reminder. The deadline starts only after the mail
+ * server took the email; otherwise the next run tries again.
+ */
+async function notify(account: Account, kind: "notices" | "reminders"): Promise<boolean> {
+  // Someone may have logged in while the emails before this one were sent
+  const where = { id: account.id, ...unchanged(account) };
+  if ((await prisma.user.count({ where })) === 0) return true;
+
+  const sentAt = new Date();
+  const notice = account.deletionNoticeSentAt ?? sentAt;
+  const mail = accountDeletionEmail({
+    name: account.name,
+    day: deletionDay(notice, kind === "reminders" ? sentAt : undefined),
+    link: keepAccountLink(account.id, notice),
+    reminder: kind === "reminders",
+  });
+  if (!(await sendEmail({ to: account.email, ...mail, type: "ACCOUNT_DELETION_NOTICE" }))) return false;
+
+  await prisma.user.updateMany({
+    where,
+    data: kind === "reminders" ? { deletionReminderSentAt: sentAt } : { deletionNoticeSentAt: sentAt },
+  });
+  audit("ACCOUNT_DELETION_NOTICE_SENT", null, { userId: account.id, reminder: kind === "reminders" });
+  return true;
+}

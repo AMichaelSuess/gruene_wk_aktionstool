@@ -1,5 +1,5 @@
 import { districtConfig } from "@/lib/district-config";
-import { INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
+import { AccountCookies, AccountRetention, AccountSections } from "./account-sections";
 
 export default function PrivacyPage() {
   return (
@@ -101,7 +101,8 @@ export default function PrivacyPage() {
             <a href={`mailto:${districtConfig.contactEmail}`} className="text-primary underline">
               {districtConfig.contactEmail}
             </a>{" "}
-            oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Der Widerruf berührt nicht die
+            oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Mit einem Konto geht das auch unter
+            „Meine Anmeldungen“. Der Widerruf berührt nicht die
             Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
           </p>
         </section>
@@ -202,27 +203,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section>
-          <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
-            Login von Expert*innen und Administrator*innen
-          </h2>
-          <p className="mb-3">
-            Wer Aktionen verwaltet, hat ein Konto mit Name, E-Mail-Adresse, Rolle, Team-Zuordnung und
-            einem verschlüsselt gespeicherten Passwort. Für den Login schicken wir eine E-Mail mit
-            einem Link an diese Adresse; danach wird das Passwort abgefragt. Der Link
-            gilt {LOGIN_LINK_MINUTES} Minuten. Die dafür gespeicherten Angaben (E-Mail-Adresse und eine
-            Prüfsumme des Links) löschen wir beim Login, sonst automatisch nach Ablauf des Links.
-            Einen ähnlichen Link schicken wir, wenn ein Konto angelegt wird (er gilt {INVITATION_DAYS} Tage)
-            oder jemand ein neues Passwort braucht ({RESET_LINK_HOURS} Stunden). Auch wenn das Passwort oder
-            die E-Mail-Adresse eines Kontos geändert wurde, informieren wir die Person per E-Mail.
-          </p>
-          <p>
-            Zum Schutz vor Missbrauch protokolliert unser Server Logins und fehlgeschlagene
-            Login-Versuche mit Zeitpunkt und IP-Adresse. Rechtsgrundlage ist unser berechtigtes
-            Interesse, die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1
-            lit. f DSGVO).
-          </p>
-        </section>
+        <AccountSections />
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
@@ -252,10 +233,7 @@ export default function PrivacyPage() {
             (E-Mail-Adresse, Art der Nachricht, Zeitpunkt; bei einer Abmeldung auch deinen Namen).
             Diese Versandprotokolle werden <strong>nach 7 Tagen automatisch gelöscht</strong>.
           </p>
-          <p>
-            Nutzer-Accounts der Expert*innen und Administrator*innen sowie Team-Zuordnungen werden
-            spätestens am {districtConfig.accountDeletionDate} gelöscht.
-          </p>
+          <AccountRetention />
         </section>
 
         <section>
@@ -272,18 +250,7 @@ export default function PrivacyPage() {
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
             Cookies
           </h2>
-          <p>
-            Diese Website verwendet keine Tracking-Cookies. Wenn du dich nur für Aktionen anmeldest,
-            setzen wir überhaupt keine Cookies.
-          </p>
-          <p className="mt-3">
-            Nur beim Login von Expert*innen und Administrator*innen setzen wir technisch
-            notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während
-            des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur
-            Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers
-            erhalten: Eine Sitzung endet 7 Tage nach dem Login. Beim Abmelden wird das Cookie
-            gelöscht.
-          </p>
+          <AccountCookies />
           <p className="mt-3">
             Wer beim Login „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ ankreuzt,
             bekommt ein weiteres Cookie. Es enthält die Nummer des Kontos und ein Ablaufdatum und
@@ -312,7 +279,7 @@ export default function PrivacyPage() {
             <li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
             <li>Datenübertragbarkeit (Art. 20 DSGVO)</li>
             <li>Widerruf der Einwilligung (Art. 7 Abs. 3 DSGVO)</li>
-            <li>Selbstabmeldung über den Link in der Bestätigungs-E-Mail</li>
+            <li>Selbstabmeldung über den Link in der Bestätigungs-E-Mail oder unter „Meine Anmeldungen“</li>
             <li>Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO)</li>
           </ul>
           <p>

@@ -6,7 +6,7 @@
 - paragraph: Hast du dein Passwort fünfmal falsch eingegeben? Dann warte bitte 15 Minuten, bevor du es mit einem neuen Link versuchst.
 - link "Neuen Link anfordern":
   - /url: /login
-- paragraph: Nur für Wahlkampfexpert*innen und Administrator*innen.
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
 - link "← Zurück zur Übersicht":
   - /url: /
 - alert

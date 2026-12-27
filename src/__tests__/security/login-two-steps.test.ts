@@ -7,12 +7,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
-import { fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
+import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken, updateUsers } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
 const mockPrisma = {
-  user: mockModel("user", "findUnique"),
+  user: mockModel("user", "findUnique", "updateMany"),
   loginToken: tokens.model,
+  $transaction: vi.fn(),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -32,6 +33,7 @@ const EXPERT = {
   sessionVersion: 4,
   mustChangePassword: false,
   teams: [{ teamId: "t1" }],
+  ...CONSENTED,
 } satisfies MockRow<"user">;
 
 let users: MockRow<"user">[];
@@ -46,6 +48,8 @@ beforeEach(() => {
   mockPrisma.user.findUnique.mockImplementation(
     async ({ where }) => users.find((u) => (where.email ? u.email === where.email : u.id === where.id)) ?? null
   );
+  mockPrisma.user.updateMany.mockImplementation((args) => updateUsers(users)(args));
+  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
   compare.mockImplementation(async (password) => password === "correct");
 });
 

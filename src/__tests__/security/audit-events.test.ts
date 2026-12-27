@@ -8,16 +8,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
-import { fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
+import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const tokens = fakeLoginTokens();
 const mockPrisma = {
   loginToken: tokens.model,
-  user: mockModel("user", "findUnique"),
+  user: mockModel("user", "findUnique", "updateMany"),
   action: mockModel("action", "findUnique", "update"),
   team: mockModel("team", "count"),
+  $transaction: vi.fn(),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const browser = fakeCookies();
@@ -47,6 +48,7 @@ const VICTIM = {
   password: "$2b$12$hash",
   sessionVersion: 0,
   teams: [],
+  ...CONSENTED,
 } satisfies MockRow<"user">;
 
 async function login(password: string, ip: string) {
@@ -62,6 +64,8 @@ beforeEach(() => {
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   tokens.reset();
   mockPrisma.user.findUnique.mockResolvedValue(VICTIM);
+  mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
+  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
   compare.mockResolvedValue(false);
 });
 
@@ -96,6 +100,23 @@ describe("login log", () => {
     expect(lines(infoSpy)).toContainEqual(
       expect.objectContaining({ event: "LOGIN_SUCCEEDED", actorId: "user-1", ip: "10.1.0.3", method: "link", trustBrowser: false })
     );
+  });
+
+  it("consent given with the login → line with the version of the text, once", async () => {
+    compare.mockResolvedValue(true);
+    mockPrisma.user.findUnique.mockResolvedValue({ ...VICTIM, consentAt: null, consentVersion: null });
+    const { authorizeCredentials } = await import("@/lib/credentials");
+    const credentials = { token: await newToken(VICTIM.email), password: "correct" };
+
+    await authorizeCredentials(credentials, loginRequest("10.1.0.4"));
+    expect(lines(infoSpy)).toContainEqual(expect.objectContaining({ event: "LOGIN_FAILED", method: "link", reason: "noConsent" }));
+    expect(lines(infoSpy).filter((l) => l.event === "CONSENT_GIVEN")).toEqual([]);
+
+    await authorizeCredentials({ ...credentials, consent: "2026-12" }, loginRequest("10.1.0.4"));
+    const [line, ...more] = lines(infoSpy).filter((l) => l.event === "CONSENT_GIVEN");
+    expect(line).toMatchObject({ actorId: "user-1", version: "2026-12" });
+    expect(more).toEqual([]);
+    expect(JSON.stringify(line).toLowerCase()).not.toContain("victim");
   });
 
   it("same address in a different spelling → same pseudonym", async () => {

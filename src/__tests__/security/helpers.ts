@@ -49,6 +49,17 @@ export const EXPERT_WITHOUT_TEAM: MockSession = {
   },
 };
 
+// Teams left over from an earlier time as expert must not open anything
+export const VOLUNTEER_SESSION: MockSession = {
+  user: {
+    id: "volunteer-1",
+    name: "Volunteer",
+    email: "volunteer@test.de",
+    role: "VOLUNTEER",
+    teamIds: ["team-a"],
+  },
+};
+
 // A role the app doesn't know, e.g. from a newer version. It must never get
 // staff or admin data. The team is left over from an earlier time as expert.
 export const UNKNOWN_ROLE: MockSession = {

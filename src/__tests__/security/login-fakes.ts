@@ -1,11 +1,11 @@
 /**
- * In-memory stand-ins for what the login needs: the table of login tokens and
- * the cookies of one browser. The test mocks `@/lib/db` and `next/headers` and
+ * In-memory stand-ins for what the login needs: the tables of login tokens and
+ * accounts, and the cookies of one browser. The test mocks `@/lib/db` and `next/headers` and
  * wires them to these.
  */
 import type { Prisma } from "@prisma/client";
 import { vi } from "vitest";
-import { mockModel } from "../prisma-mock";
+import { mockModel, type MockRow } from "../prisma-mock";
 
 interface TokenRow {
   tokenHash: string;
@@ -55,6 +55,29 @@ export function fakeLoginTokens() {
   }
 
   return { model, reset, rows: () => rows };
+}
+
+/** Consent given long ago: the login doesn't ask again */
+export const CONSENTED = {
+  consentAt: new Date("2026-12-01T10:00:00Z"),
+  consentVersion: "2026-12",
+} satisfies MockRow<"user">;
+
+/**
+ * `user.updateMany` as the login uses it: changes the accounts in the list that
+ * still match every condition, like the database would.
+ */
+export function updateUsers(users: MockRow<"user">[]) {
+  return async ({ where, data }: Prisma.UserUpdateManyArgs) => {
+    let count = 0;
+    users.forEach((user, i) => {
+      const values: Record<string, unknown> = { ...user };
+      if (!Object.entries(where ?? {}).every(([key, value]) => values[key] === value)) return;
+      users[i] = { ...user, ...(data as MockRow<"user">) };
+      count++;
+    });
+    return { count };
+  };
 }
 
 /** The cookies of one browser, for `vi.mock("next/headers")` */

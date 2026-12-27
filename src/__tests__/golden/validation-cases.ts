@@ -57,6 +57,9 @@ export type SchemaName =
   | "user"
   | "userUpdate"
   | "account"
+  | "mySignup"
+  | "newAccount"
+  | "newAccountDetails"
   | "passwordLink"
   | "passwordChange"
   | "team"
@@ -131,14 +134,35 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "id missing": { id: "" },
     "name too long": { name: long(101) },
   }),
-  ...cases("account", { name: "Anna" }, {
+  ...cases("account", { firstName: "Anna", lastName: "", phone: "", signalName: "" }, {
+    "first name too short": { firstName: "A" },
+    "first name with line break": { firstName: "An\nna" },
+    "last name too long": { lastName: long(101) },
+    "phone invalid": { phone: "abc" },
+    "signal name without number": { signalName: "anna" },
+  }),
+  ...cases("mySignup", { firstName: "Anna", lastName: "Beispiel", phone: "030 1234567" }, {
+    "last name too short": { lastName: "B" },
+    "neither phone nor signal name": { phone: "" },
+  }),
+  ...cases("newAccount", { token: "abc", name: "Anna Beispiel", consent: "2026-12" }, {
+    "name empty": { name: "" },
     "name too short": { name: "A" },
     "name too long": { name: long(101) },
     "name with line break": { name: "An\nna" },
+    "consent missing": { consent: undefined },
+    "consent to an older text": { consent: "2020-01" },
+  }),
+  ...cases("newAccountDetails", { token: "abc", firstName: "Anna", lastName: "", phone: "", signalName: null, consent: "2026-12" }, {
+    "first name too short": { firstName: "A" },
+    "phone invalid": { phone: "abc" },
+    "signal name without number": { signalName: "anna" },
+    "consent missing": { consent: undefined },
   }),
   ...cases("passwordLink", { token: "abc", newPassword: "new-password-1" }, {
     "password too short": { newPassword: "short" },
     "password too long in bytes": { newPassword: "ä".repeat(40) },
+    "consent not given": { consent: "" },
   }),
   ...cases("passwordChange", { currentPassword: "old-password-1", newPassword: "new-password-1" }, {
     "current password missing": { currentPassword: "" },

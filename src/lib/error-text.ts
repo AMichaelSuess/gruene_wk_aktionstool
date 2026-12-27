@@ -25,14 +25,18 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) 
   actionFull: () => "Aktion ist bereits voll",
   signupFailed: () => "Fehler bei der Anmeldung",
   signupNotFound: () => "Anmeldung nicht gefunden",
+  signupLocked: () => "Die Aktion hat schon begonnen. Deine Angaben lassen sich nicht mehr ändern.",
   invalidUnsubscribeLink: () => "Ungültiger Abmelde-Link",
   invalidEmail: () => "Ungültige E-Mail-Adresse",
   invalidLoginLink: () => "Dieser Anmelde-Link funktioniert nicht mehr.",
   invalidPasswordLink: () => "Dieser Link funktioniert nicht mehr.",
+  invalidKeepLink: () => "Dieser Link funktioniert nicht mehr.",
   userNotFound: () => "Benutzer*in nicht gefunden",
+  noPasswordLogin: () => "Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.",
+  staffCannotDeleteSelf: () => "Dieses Konto kann nur ein Admin löschen. Bitte wende dich an einen Admin.",
   userInactive: () => "Das Konto ist deaktiviert. Bitte aktiviere es zuerst.",
   cannotResetOwnPassword: () => "Dein eigenes Passwort änderst du unter „Mein Konto“.",
-  emailTaken: () => "Ein Benutzer mit dieser E-Mail existiert bereits",
+  emailTaken: () => "Es gibt schon ein Konto mit dieser E-Mail-Adresse. Schau auch in der Liste der Freiwilligen nach.",
   cannotChangeOwnRole: () => "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",
   cannotDeleteSelf: () => "Du kannst dich nicht selbst löschen.",
   wrongPassword: () => "Das aktuelle Passwort ist falsch.",
@@ -79,6 +83,7 @@ const FIELD_LABELS: Record<string, string> = {
   name: "Name",
   password: "Passwort",
   newPassword: "Passwort",
+  consent: "Einwilligung",
   currentPassword: "Aktuelles Passwort",
   role: "Rolle",
   number: "Nummer",
@@ -119,12 +124,15 @@ const RULE_TEXT: Record<ValidationRule, RuleText> = {
   invalid: (label) => `${label} ist ungültig`,
 };
 
+export const CONSENT_REQUIRED = "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht";
+
 /** Wording for one field and rule that differs from the general one */
 const FIELD_RULE_TEXT: Record<string, RuleText> = {
   "password.required": () => "Bitte gib dein Passwort ein",
   "currentPassword.required": () => "Bitte gib dein aktuelles Passwort ein",
   "districtId.required": () => `Bitte ${DISTRICT_LABEL} auswählen`,
   "category.required": () => "Bitte wähle eine Art der Aktion",
+  "consent.required": () => CONSENT_REQUIRED,
   "privacy.required": () => "Du musst der Datenschutzerklärung zustimmen",
   "actionIds.required": () => "Bitte wähle mindestens eine Aktion",
   "ids.required": () => "Bitte wähle mindestens eine Aktion",

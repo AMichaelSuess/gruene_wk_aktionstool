@@ -1,6 +1,7 @@
 /**
  * Resets the E2E database before the server starts: all migrations, the
- * regular seed (users, teams, Wahlkreise) and the E2E actions from fixtures.ts.
+ * regular seed (users, teams, Wahlkreise), the E2E actions and the volunteers
+ * from fixtures.ts.
  *
  * Runs as the first step of the Playwright webServer command.
  */
@@ -8,7 +9,8 @@ import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL } from "./env";
-import { ACTIONS, TEAM_MITTE_ID } from "./fixtures";
+import { consentFields } from "../src/lib/consent";
+import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 
 const env = { ...process.env, ...e2eEnv };
 
@@ -97,7 +99,10 @@ async function main() {
     },
   });
 
-  console.log("Created the E2E actions");
+  await prisma.user.create({ data: { ...VOLUNTEER, role: "VOLUNTEER", ...consentFields() } });
+  await prisma.user.create({ data: { ...VOLUNTEER_NOT_ASKED, role: "VOLUNTEER" } });
+
+  console.log("Created the E2E actions and volunteers");
 }
 
 main()

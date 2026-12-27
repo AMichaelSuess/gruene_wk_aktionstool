@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   EXPERT
+  VOLUNTEER
 }
 
 enum ActionStatus {
@@ -37,13 +38,22 @@ enum EmailType {
   LOGIN_LINK
   ACCOUNT_NOTICE
   PASSWORD_LINK
+  ACCOUNT_DELETION_NOTICE
 }
 
 model User {
   id                 String     @id @default(cuid())
   email              String     @unique
-  password           String
+  // null = none: volunteers log in with the link alone, staff without a
+  // password can't log in at all
+  password           String?
+  // Shown everywhere; always "first last", written by src/lib/person-name.ts
   name               String
+  // Fill in the signup form for the person. Phone and Signal name are voluntary
+  firstName          String?
+  lastName           String?
+  phone              String?
+  signalName         String?
   role               Role       @default(EXPERT)
   active             Boolean    @default(true)
   // Incremented on every change of password or email address; sessions and
@@ -52,6 +62,16 @@ model User {
   // The person has not chosen a password of their own yet: invited, or it was
   // set by the emergency script. Cleared when they choose one
   mustChangePassword Boolean    @default(false)
+  // Consent to the account (Art. 9 GDPR) and the wording agreed to, see
+  // src/lib/consent.ts. Nobody logs in without it
+  consentAt          DateTime?  @db.Timestamptz(3)
+  consentVersion     String?
+  // Last login or "Konto behalten". Inactive volunteer accounts are deleted by
+  // it (src/lib/account-cleanup.ts), but only after a notice and a reminder;
+  // both are cleared on any activity
+  lastActiveAt       DateTime?  @db.Timestamptz(3)
+  deletionNoticeSentAt   DateTime? @db.Timestamptz(3)
+  deletionReminderSentAt DateTime? @db.Timestamptz(3)
   passwordTokens     PasswordToken[]
   teams              UserTeam[]
   actions            Action[]
@@ -90,6 +110,20 @@ model PasswordToken {
 
   @@index([userId])
   @@map("password_tokens")
+}
+
+// Link "Konto anlegen" in the confirmation of a signup (src/lib/account-link.ts).
+// A table of its own, so it can never log in to an account.
+model AccountToken {
+  id        String   @id @default(cuid())
+  // SHA-256 of the token; the token itself is only in the email
+  tokenHash String   @unique
+  email     String
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([email])
+  @@map("account_tokens")
 }
 
 model Team {

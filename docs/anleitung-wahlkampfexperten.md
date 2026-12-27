@@ -44,15 +44,21 @@ Eine Aktion kann **mehreren Teams** gehören – zum Beispiel einem Themen-Team 
 4. Du bekommst eine **E-Mail mit einem Link**. Öffne den Link auf dem Gerät, auf dem du arbeiten möchtest. Er gilt 15 Minuten und nur für eine Anmeldung.
 5. Gib dein **Passwort** ein und klicke auf **Anmelden**. Du kommst dann direkt zu deinen Aktionen.
 
+**Einmal zustimmen:** Beim ersten Mal setzt du außerdem ein Häkchen und bist damit einverstanden, dass wir dein Konto speichern. Ohne deine Zustimmung kannst du dich nicht anmelden.
+
 Du bleibst **7 Tage** angemeldet. Melde dich an einem gemeinsam genutzten Computer immer ab.
 
 **Nicht jedes Mal eine E-Mail:** Kreuze beim Passwort „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ an. Bitte mach das nur auf deinem eigenen Gerät.
 
 **Keine E-Mail bekommen?** Warte ein paar Minuten und schau auch im Spam-Ordner nach. Prüfe, ob du die Adresse eingegeben hast, die bei uns für dein Konto hinterlegt ist.
 
+**Die Seite bietet dir „Konto anlegen“ an?** Dann kennen wir die eingegebene Adresse nicht. Lege bitte kein Konto an, sondern melde dich mit der Adresse an, die bei uns hinterlegt ist.
+
 **Zum ersten Mal hier?** Du bekommst eine E-Mail mit einer Einladung. Öffne den Link darin und wähle ein Passwort. Danach bist du gleich angemeldet. Der Link gilt 7 Tage.
 
 **Passwort vergessen?** Ruf einen Admin an. Du bekommst dann per E-Mail einen Link, mit dem du ein neues Passwort wählst. Der Link gilt 24 Stunden.
+
+**Meldest du dich selbst für Aktionen an?** Unter **Meine Anmeldungen** im Menü siehst du alle kommenden Aktionen, für die du mit deiner E-Mail-Adresse angemeldet bist. Dort kannst du deine Angaben ändern oder dich abmelden. Unter **Mein Konto** kannst du deinen Namen und deine Telefonnummer speichern. Dann ist das Anmeldeformular schon ausgefüllt.
 
 > **Tipp:** Du bekommst eine E-Mail mit einem Link, obwohl du dich nicht anmelden wolltest? Dann kannst du sie ignorieren. Leite solche E-Mails nie weiter.
 

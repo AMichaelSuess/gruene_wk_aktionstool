@@ -6,8 +6,10 @@ import HeaderRow from "@/components/HeaderRow";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
+import type { Role } from "@prisma/client";
 import { DISTRICT_LABEL_PLURAL } from "@/lib/district-label";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
+import { isStaff, roleLabel } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
 
 interface NavItem {
@@ -28,6 +30,9 @@ const actions: NavItem = { href: "/manage/actions", label: "Aktionen", icon: "ac
 const statistics: NavItem = { href: "/manage/statistics", label: "Statistik", icon: "statistics" };
 const user: NavItem = { href: "/manage/users", label: "Benutzer*innen", icon: "users", activePrefix: "/manage/users/" };
 
+const mySignups: NavItem = { href: "/manage/my-signups", label: "Meine Anmeldungen", icon: "signups" };
+const account: NavItem = { href: "/manage/account", label: "Mein Konto", icon: "account" };
+
 // Experts: statistics and users show only their own teams
 const expertSections: NavSection[] = [{ items: [actions, statistics, user] }];
 
@@ -43,6 +48,12 @@ const adminSections: NavSection[] = [
   },
 ];
 
+const SECTIONS: Record<Role, NavSection[]> = {
+  ADMIN: adminSections,
+  EXPERT: expertSections,
+  VOLUNTEER: [{ items: [mySignups] }],
+};
+
 function isActive(item: NavItem, pathname: string) {
   return pathname === item.href || (!!item.activePrefix && pathname.startsWith(item.activePrefix));
 }
@@ -54,14 +65,30 @@ const idleItemClass = "text-ink border-transparent hover:border-line hover:shado
 /**
  * Shared layout of the internal area (dashboard and administration).
  * One sidebar for all roles; the section "Verwaltung" appears only for
- * admins. Name, role, "Mein Konto" and "Abmelden" are at the bottom.
+ * admins, and volunteers see only their own signups. Name, role, "Mein Konto" and "Abmelden" are at
+ * the bottom, for experts and admins also their own signups.
  */
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
-  const isAdmin = session?.user.role === "ADMIN";
-  const sections = isAdmin ? adminSections : expertSections;
+  // Nothing until the role is known, so nobody sees entries that aren't theirs
+  const sections = (session && SECTIONS[session.user.role]) ?? [];
+  const staff = !!session && isStaff(session.user);
+
+  const renderItem = (item: NavItem) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      onClick={() => setMenuOpen(false)}
+      className={`${itemClass} ${
+        isActive(item, pathname) ? "bg-primary text-white border-line shadow-ui-sm" : idleItemClass
+      }`}
+    >
+      <NavIcon name={item.icon} />
+      {item.label}
+    </Link>
+  );
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -78,21 +105,26 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               ☰
             </button>
           }
-          brandHref="/manage/actions"
+          // The first page of each role, see pageRedirect() in src/lib/roles.ts
+          brandHref={staff ? "/manage/actions" : "/manage"}
           logo={<BrandLogo variant="onDark" size={36} />}
           nameClass="font-headline font-bold text-lg case-ui tracking-ui"
           subtitle={
             <span className="hidden sm:inline text-sm text-white/70 ml-2">
               Wahlkampfaktionen
-              <span className="text-accent font-bold"> · Interner Bereich</span>
+              {staff && <span className="text-accent font-bold"> · Interner Bereich</span>}
             </span>
           }
-          link={{
-            href: "/",
-            label: "Öffentliche Seite ansehen →",
-            mobileLabel: "Öffentliche Seite →",
-            icon: "public",
-          }}
+          link={
+            staff
+              ? {
+                  href: "/",
+                  label: "Öffentliche Seite ansehen →",
+                  mobileLabel: "Öffentliche Seite →",
+                  icon: "public",
+                }
+              : { href: "/", label: "Zu den Aktionen →", icon: "public" }
+          }
         />
       </header>
 
@@ -117,21 +149,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                     {section.title}
                   </p>
                 )}
-                {section.items.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    className={`${itemClass} ${
-                      isActive(item, pathname)
-                        ? "bg-primary text-white border-line shadow-ui-sm"
-                        : idleItemClass
-                    }`}
-                  >
-                    <NavIcon name={item.icon} />
-                    {item.label}
-                  </Link>
-                ))}
+                {section.items.map(renderItem)}
               </div>
             ))}
           </nav>
@@ -141,21 +159,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               <div className="px-3 my-3">
                 <p className="text-sm font-bold text-ink break-words">{session.user.name}</p>
                 <p className="text-xs text-ink/60">
-                  Angemeldet als {isAdmin ? "Admin" : "Expert*in"}
+                  Angemeldet als {roleLabel(session.user)}
                 </p>
               </div>
             )}
-            <Link
-              href="/manage/account"
-              onClick={() => setMenuOpen(false)}
-              className={`${itemClass} ${
-                pathname === "/manage/account"
-                  ? "bg-primary text-white border-line shadow-ui-sm"
-                  : idleItemClass
-              }`}
-            >
-              <NavIcon name="account" /> Mein Konto
-            </Link>
+            {(staff ? [mySignups, account] : [account]).map(renderItem)}
             <button
               onClick={() => { setMenuOpen(false); signOut({ callbackUrl: "/" }); }}
               className={`${itemClass} ${idleItemClass} w-full text-left`}

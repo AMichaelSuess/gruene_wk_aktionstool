@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       failures.recordFailure(ip);
       return apiError("invalidPasswordLink", 404);
     }
-    return NextResponse.json({ email: user.email });
+    return NextResponse.json({ email: user.email, needsConsent: !user.consentAt });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);
     if (error instanceof SyntaxError) return apiError("invalidRequest", 400);

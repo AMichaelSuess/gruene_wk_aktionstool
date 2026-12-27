@@ -6,12 +6,32 @@ import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
 import { sendEmail } from "@/lib/email";
 import { emailChangedEmail } from "@/lib/email-templates";
-import { ANONYMOUS_DOMAIN, ANONYMOUS_NAME } from "@/lib/anonymize";
-import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
+import { activityFields } from "@/lib/account-cleanup";
+import { adminUser } from "@/lib/admin-user";
+import { deleteAccount } from "@/lib/delete-account";
+import { sendPasswordLink } from "@/lib/password-link";
+import { nameFields } from "@/lib/person-name";
+import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
 
+const DETAILS = { teams: { include: { team: true } }, _count: { select: { actions: true } } } as const;
+
+// GET: one person, for the edit page
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await requireAdmin();
+  if (session instanceof NextResponse) return session;
+
+  const user = await prisma.user.findUnique({ where: { id: (await params).id }, include: DETAILS });
+  return user ? NextResponse.json(adminUser(user)) : apiError("userNotFound", 404);
+}
+
+/**
+ * PUT: change a person. A volunteer who becomes an expert or admin has no
+ * password yet and gets a link to choose one; an expert or admin who becomes a
+ * volunteer loses password and teams. Both ends all sessions, because the two
+ * log in differently.
+ */
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
@@ -32,27 +52,46 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const current = await prisma.user.findUnique({
       where: { id: validated.id },
-      select: { email: true, role: true, active: true },
+      select: { name: true, email: true, role: true, active: true },
     });
     if (!current) {
       return apiError("userNotFound", 404);
     }
     const emailChanged = validated.email !== undefined && validated.email !== current.email;
 
+    if (emailChanged && (await prisma.user.findUnique({ where: { email: validated.email }, select: { id: true } }))) {
+      return apiError("emailTaken", 400);
+    }
+
+    const role = validated.role ?? current.role;
+    const promoted = isStaff({ role }) && !isStaff(current);
+    const demoted = !isStaff({ role }) && isStaff(current);
+
     const updateData: Prisma.UserUpdateInput = {};
-    if (validated.name !== undefined) updateData.name = validated.name;
+    // Only a changed name: people may have corrected how it is split
+    if (validated.name !== undefined && validated.name !== current.name) Object.assign(updateData, nameFields(validated.name));
     if (validated.email !== undefined) updateData.email = validated.email;
     if (validated.role !== undefined) updateData.role = validated.role;
     if (validated.active !== undefined) updateData.active = validated.active;
     // The address is part of the login: a change ends all sessions of the person
     // and makes them confirm the login by email again, also in trusted browsers
-    if (emailChanged) updateData.sessionVersion = { increment: 1 };
+    if (emailChanged || promoted || demoted) updateData.sessionVersion = { increment: 1 };
+    if (promoted) {
+      updateData.password = null;
+      updateData.mustChangePassword = true;
+    }
+    if (demoted) {
+      updateData.password = null;
+      updateData.mustChangePassword = false;
+      updateData.passwordTokens = { deleteMany: {} };
+      // Starts the 12 months after which inactive volunteer accounts are deleted
+      Object.assign(updateData, activityFields());
+    }
 
-    // Admins have no team memberships: when someone becomes admin, they disappear;
-    // team data for existing admins is ignored
+    // Only experts have team memberships: when someone gets another role, they
+    // disappear; team data for people who can't have any is ignored
     let teamIds = validated.teamIds;
-    if (validated.role === "ADMIN") teamIds = [];
-    if (validated.role === undefined && teamIds !== undefined && current.role === "ADMIN") teamIds = [];
+    if (!canHaveTeams({ role }) && (validated.role !== undefined || teamIds !== undefined)) teamIds = [];
     if (teamIds !== undefined) {
       updateData.teams = {
         deleteMany: {},
@@ -61,9 +100,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     const user = await prisma.user.update({
-      where: { id: validated.id },
+      // Fails if another admin changed the role in the meantime: what has to
+      // happen to password and sessions depends on it
+      where: { id: validated.id, role: current.role },
       data: updateData,
-      include: { teams: { include: { team: true } } },
+      include: DETAILS,
     });
 
     // Field names only (never the values of name or email)
@@ -87,8 +128,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     });
 
-    const { password: _, ...sanitized } = user;
-    return NextResponse.json({ ...sanitized, teams: sanitized.teams.map((ut) => ut.team) });
+    // Inactive accounts get no mail; the edit page can send the link later
+    const passwordLink = !promoted
+      ? ("notNeeded" as const)
+      : !user.active
+        ? ("inactive" as const)
+        : (await sendPasswordLink(user, session.user.id))
+          ? ("sent" as const)
+          : ("failed" as const);
+
+    return NextResponse.json({ ...adminUser(user), passwordLink });
   } catch (error) {
     if (error instanceof ZodError) {
       return validationError(error);
@@ -98,12 +147,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 }
 
-/**
- * DELETE: delete a person. Without created actions the account is really
- * deleted. If they created actions, these point to them; then name, email
- * and password are made unrecognizable, teams removed and the account
- * deactivated (GDPR: personal data gone, actions stay).
- */
+// DELETE: delete a person, or anonymize them if they created actions (src/lib/delete-account.ts)
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
@@ -115,36 +159,11 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { id },
-      select: { id: true, _count: { select: { actions: true } } },
-    });
-    if (!user) {
-      return apiError("userNotFound", 404);
-    }
-
-    if (user._count.actions === 0) {
-      await prisma.user.delete({ where: { id } });
-      audit("USER_DELETED", session.user.id, { userId: id, anonymized: false });
-      return NextResponse.json({ anonymized: false });
-    }
-
-    // Unusable password: hash of a random value nobody knows
-    const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
-    await prisma.user.update({
-      where: { id },
-      data: {
-        name: ANONYMOUS_NAME,
-        email: `${id}${ANONYMOUS_DOMAIN}`,
-        password,
-        role: "EXPERT",
-        active: false,
-        sessionVersion: { increment: 1 },
-        teams: { deleteMany: {} },
-      },
-    });
-    audit("USER_DELETED", session.user.id, { userId: id, anonymized: true });
-    return NextResponse.json({ anonymized: true });
+    const result = await deleteAccount(id);
+    if (result === "notFound" || result === "conditionNotMet") return apiError("userNotFound", 404);
+    const anonymized = result === "anonymized";
+    audit("USER_DELETED", session.user.id, { userId: id, anonymized });
+    return NextResponse.json({ anonymized });
   } catch (error) {
     logServerError("DELETE /api/users/[id]", error);
     return apiError("serverError", 500);

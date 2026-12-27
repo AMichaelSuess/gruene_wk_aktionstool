@@ -48,10 +48,14 @@ export function normalize(snapshot: string): string {
   return REPLACEMENTS.reduce((text, [pattern, placeholder]) => text.replace(pattern, placeholder), snapshot);
 }
 
-/** Opens `path`, waits until its data is loaded and compares it with e2e/golden/<name>.yml. */
-export async function expectGoldenPage(page: Page, path: string, name: string) {
+/**
+ * Opens `path`, waits until its data is loaded and compares it with e2e/golden/<name>.yml.
+ * `prepare` brings the page into the state to record, e.g. opens a dialog.
+ */
+export async function expectGoldenPage(page: Page, path: string, name: string, prepare?: (page: Page) => Promise<void>) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
+  await prepare?.(page);
   // Every page shows "Lade …" until its fetches are done
   await expect(page.getByText(/^Lade\b/)).toHaveCount(0);
   const snapshot = await page.locator("body").ariaSnapshot();

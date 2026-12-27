@@ -10,9 +10,16 @@ import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
+import { roleLabel } from "@/lib/roles";
 
 // Experts get the members of their teams, admins every user with more fields
 type User = TeamMember | AdminUser;
+
+type Group = "staff" | "volunteers";
+const GROUPS: { value: Group; label: string }[] = [
+  { value: "staff", label: "Expert*innen und Admins" },
+  { value: "volunteers", label: "Freiwillige" },
+];
 
 // Admins have access to all teams through their role
 function teamsText(user: User) {
@@ -23,7 +30,7 @@ function teamsText(user: User) {
 function RoleBadge({ user }: { user: User }) {
   return (
     <Badge variant={user.role === "ADMIN" ? "info" : "default"}>
-      {user.role === "ADMIN" ? "Admin" : "Expert*in"}
+      {roleLabel(user)}
     </Badge>
   );
 }
@@ -40,19 +47,32 @@ export default function UsersPage() {
   // Experts only see the members of their teams here, without editing
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
+  const [group, setGroup] = useState<Group>("staff");
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    fetch("/api/users")
+    let current = true;
+    fetch(group === "staff" ? "/api/users" : "/api/users?group=volunteers")
       .then((r) => readJson<User[]>(r))
       .then((data) => {
+        // Not the answer for a filter that is no longer selected
+        if (!current) return;
         setUsers(data);
         setLoading(false);
       });
-  }, []);
+    return () => {
+      current = false;
+    };
+  }, [group]);
+
+  function showGroup(next: Group) {
+    if (next === group) return;
+    setLoading(true);
+    setGroup(next);
+  }
 
   async function toggleActive(user: User) {
     const res = await fetch(`/api/users/${user.id}`, {
@@ -86,10 +106,6 @@ export default function UsersPage() {
     toast.success(`${name} wurde gelöscht.`);
   }
 
-  if (loading) {
-    return <div className="text-gray-500">Lade Benutzer*innen...</div>;
-  }
-
   const actionCount = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
 
   function renderActions(user: User, align: string) {
@@ -113,6 +129,80 @@ export default function UsersPage() {
     );
   }
 
+  function renderList() {
+    if (users.length === 0) {
+      return (
+        <p className="text-gray-600">
+          {group === "volunteers" ? "Noch niemand hat ein Konto als Freiwillige*r." : "Keine Benutzer*innen vorhanden."}
+        </p>
+      );
+    }
+    return (
+      <>
+        {/* Cards up to 1280px: next to the sidebar the table is otherwise too wide
+            and the email or buttons would be cut off */}
+        <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+          {users.map((user) => (
+            <div key={user.id} className="bg-white rounded-card border-ui border-line p-4 shadow-ui">
+              <div className="font-medium">{user.name}</div>
+              <div className="text-sm text-gray-700 break-all">{user.email}</div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <RoleBadge user={user} />
+                {isAdmin && <StatusBadge user={user} />}
+              </div>
+              {group === "staff" && (
+                <div className="text-sm text-gray-700 mt-2">
+                  <span className="font-bold">Teams:</span> {teamsText(user)}
+                </div>
+              )}
+              {isAdmin && <div className="mt-3">{renderActions(user, "justify-start")}</div>}
+            </div>
+          ))}
+        </div>
+
+        {/* Wide screens: table */}
+        <div className="hidden xl:block rounded-card border-ui border-line overflow-x-auto shadow-ui">
+          <table className="w-full">
+            <thead className="bg-muted border-b-ui border-line">
+              <tr>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Name</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">E-Mail</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Rolle</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Teams</th>
+                {isAdmin && (
+                  <>
+                    <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Status</th>
+                    <th className="text-right px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Aktionen</th>
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y-ui divide-line">
+              {users.map((user) => (
+                <tr key={user.id} className="hover:bg-muted/50 bg-white">
+                  <td className="px-4 py-3 font-medium">{user.name}</td>
+                  <td className="px-4 py-3 text-gray-700">{user.email}</td>
+                  <td className="px-4 py-3">
+                    <RoleBadge user={user} />
+                  </td>
+                  <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(user)}</td>
+                  {isAdmin && (
+                    <>
+                      <td className="px-4 py-3">
+                        <StatusBadge user={user} />
+                      </td>
+                      <td className="px-4 py-3">{renderActions(user, "justify-end")}</td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -127,64 +217,23 @@ export default function UsersPage() {
         }
       />
 
-      {/* Cards up to 1280px: next to the sidebar the table is otherwise too wide
-          and the email or buttons would be cut off */}
-      <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
-        {users.map((user) => (
-          <div key={user.id} className="bg-white rounded-card border-ui border-line p-4 shadow-ui">
-            <div className="font-medium">{user.name}</div>
-            <div className="text-sm text-gray-700 break-all">{user.email}</div>
-            <div className="flex flex-wrap gap-2 mt-2">
-              <RoleBadge user={user} />
-              {isAdmin && <StatusBadge user={user} />}
-            </div>
-            <div className="text-sm text-gray-700 mt-2">
-              <span className="font-bold">Teams:</span> {teamsText(user)}
-            </div>
-            {isAdmin && <div className="mt-3">{renderActions(user, "justify-start")}</div>}
-          </div>
-        ))}
-      </div>
+      {isAdmin && (
+        <div role="group" aria-label="Wen möchtest du sehen?" className="flex flex-wrap gap-2 mb-4">
+          {GROUPS.map(({ value, label }) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={group === value ? "primary" : "secondary"}
+              aria-pressed={group === value}
+              onClick={() => showGroup(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
 
-      {/* Wide screens: table */}
-      <div className="hidden xl:block rounded-card border-ui border-line overflow-x-auto shadow-ui">
-        <table className="w-full">
-          <thead className="bg-muted border-b-ui border-line">
-            <tr>
-              <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Name</th>
-              <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">E-Mail</th>
-              <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Rolle</th>
-              <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Teams</th>
-              {isAdmin && (
-                <>
-                  <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Status</th>
-                  <th className="text-right px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Aktionen</th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y-ui divide-line">
-            {users.map((user) => (
-              <tr key={user.id} className="hover:bg-muted/50 bg-white">
-                <td className="px-4 py-3 font-medium">{user.name}</td>
-                <td className="px-4 py-3 text-gray-700">{user.email}</td>
-                <td className="px-4 py-3">
-                  <RoleBadge user={user} />
-                </td>
-                <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(user)}</td>
-                {isAdmin && (
-                  <>
-                    <td className="px-4 py-3">
-                      <StatusBadge user={user} />
-                    </td>
-                    <td className="px-4 py-3">{renderActions(user, "justify-end")}</td>
-                  </>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {loading ? <div className="text-gray-500">Lade Benutzer*innen...</div> : renderList()}
 
       <Dialog
         open={deleteTarget !== null}
@@ -206,8 +255,9 @@ export default function UsersPage() {
           </p>
         )}
         <p className="mb-6 text-sm text-gray-600">
-          Ist die Person bei Aktionen als Ansprechperson eingetragen, bleiben diese Kontaktdaten
-          stehen. Bitte bei den Aktionen selbst ändern.
+          {group === "volunteers"
+            ? "Anmeldungen der Person für Aktionen bleiben bestehen. Du kannst sie bei der jeweiligen Aktion löschen."
+            : "Ist die Person bei Aktionen als Ansprechperson eingetragen, bleiben diese Kontaktdaten stehen. Bitte bei den Aktionen selbst ändern."}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>

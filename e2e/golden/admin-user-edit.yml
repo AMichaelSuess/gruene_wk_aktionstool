@@ -21,6 +21,8 @@
       - /url: /manage/users
   - paragraph: Admin
   - paragraph: Angemeldet als Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
   - link "Mein Konto":
     - /url: /manage/account
   - button "Abmelden"
@@ -35,6 +37,7 @@
   - combobox "Rolle":
     - option "Expert*in" [selected]
     - option "Admin"
+    - option "Freiwillige*r"
   - text: Status
   - combobox "Status":
     - option "Aktiv" [selected]

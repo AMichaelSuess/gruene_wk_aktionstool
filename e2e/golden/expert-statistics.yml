@@ -16,6 +16,8 @@
       - /url: /manage/users
   - paragraph: Expert Testperson
   - paragraph: Angemeldet als Expert*in
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
   - link "Mein Konto":
     - /url: /manage/account
   - button "Abmelden"

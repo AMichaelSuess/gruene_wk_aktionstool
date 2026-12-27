@@ -1,6 +1,8 @@
 # Plan: volunteer accounts and "Meine Anmeldungen"
 
-Status: step 1 implemented 2026-12-27, the rest proposed (2026-12-26). Builds on [staff-login-2fa.md](staff-login-2fa.md).
+Status: implemented 2026-12-27, all six parts of "Order of work". Open: the DPO check (see "Follow-ups") and the
+statistics (see "Later").
+Builds on [staff-login-2fa.md](staff-login-2fa.md).
 
 ## Decisions
 
@@ -57,9 +59,6 @@ As built:
   Public routes with more data for staff use a fourth function, `staffSession()`.
 - `expertActionWhere()` is now called `manageableActionWhere()`.
 - `requireStaff()` answers 403 to other roles. `requireAdmin()` keeps the 401 that experts got before.
-- `/manage/my-signups` is not on the page allowlist yet, because the page doesn't exist. **Step 3 must
-  add it** to `PAGES_FOR_EVERYONE` in `src/lib/roles.ts`. Until then, volunteers are sent to
-  `/manage/account`.
 - `GET /api/me/teams` is for staff only: it fills the team selection of the action form.
 - `GET /api/actions/import-template` had no login check and is now for staff only.
 - `PUT /api/users/[id]` only stopped admins from making themselves an expert. It now stops any change
@@ -98,6 +97,33 @@ their role. The confirm page then shows one of three things:
 - **Demoting to volunteer** removes password and teams and raises `sessionVersion`.
 - A staff account without a password can't log in at all, instead of falling back to the link.
 
+### As built
+
+Implemented 2026-12-27, together with "Konto löschen", the user administration and the statistics count. How it works
+now: [login.md](../implementation/login.md). What the plan left open, or what is different:
+
+- **Name:** "Konto anlegen" asks for one field, "Vor- und Nachname". Part 5 splits `name` anyway.
+- **A shorter way after a signup** (2026-12-27): the confirmation email has a button "Konto anlegen" that opens the form
+  with the details of the signup filled in, without a login link in between. Its link works 24 hours and can only
+  create an account. Details: [login.md](../implementation/login.md#from-the-confirmation-of-a-signup).
+- **Consent is stored** as time and version of the text (`consentAt`, `consentVersion`, texts in `src/lib/consent.ts`).
+  The page sends the version it showed, so nobody can agree to a text they haven't seen.
+- **Everyone is asked for consent, not only volunteers:** experts, admins and former experts at their next login, invited
+  people when they choose a password. The server refuses the login without it. The privacy text must therefore
+  announce it for all accounts.
+- **Limits for addresses without an account:** 5 emails per address and day, 100 per hour for all of them together.
+  Both keep the answer unchanged. People with an account have their own limit, so a flood never locks them out.
+- **Creating an account doesn't use up the link.** The page logs in with it right afterwards, through the same check
+  as every other login.
+- **The last step of a login** checks role, status and session version again in the same transaction that uses up the
+  link. A promotion during a login therefore can't leave a staff session that was opened by the link alone.
+- **Accounts with created actions** (former experts) are anonymized on self-deletion, as when an admin deletes them.
+- An address that already has an account is now refused with a message when an admin enters it for another person;
+  before, this ended in a server error.
+- `lastActiveAt` is set at every login of every role, and when someone becomes a volunteer.
+- **Privacy text:** in `src/app/(public)/privacy/account-sections.tsx`, recorded as plain text in
+  `src/__tests__/golden/privacy/account-sections.txt`.
+
 ## Step 3: "Meine Anmeldungen" (`/manage/my-signups`)
 
 | Operation | Behavior |
@@ -120,6 +146,18 @@ their role. The confirm page then shows one of three things:
 - `/my-signups?email=…` from old emails leads to the login with the address filled in.
   `/api/signups/send-overview` and its email are removed.
 
+### As built
+
+- `/my-signups?email=…` checks the session first: people who are logged in go straight to the page. The confirmation
+  email has this link for people with an account, as the button "Meine Anmeldungen ansehen".
+- Signups for actions that have started or are cancelled can only be viewed on the page. The API still lets people
+  withdraw them, like the link in the email.
+- Addresses are compared exactly, not ignoring case: with Prisma, that would treat `_` in an address as a wildcard
+  and could show someone else's signups. All addresses are stored in lower case. The removed `send-overview` had
+  this weakness.
+- The button is called "Von der Aktion abmelden", because "Abmelden" is the logout in the menu.
+- Unsubscribing twice at the same time (page and email link) writes one log entry.
+
 ## Step 4: prefilled signup form
 
 - New optional profile fields: first name, last name, phone, Signal name. They are edited in
@@ -130,6 +168,17 @@ their role. The confirm page then shows one of three things:
 - Prefilled fields stay editable, for example to sign up a friend. The consent checkbox is never
   prefilled.
 - The embedded form (`/embed`) isn't prefilled: browsers don't send the session cookie there.
+
+### As built
+
+- The checkbox "Angaben für die nächste Anmeldung merken" is never ticked in advance. The page saves the details
+  with `PATCH /api/me` after the signup, so `POST /api/signups` stays public and unchanged. If only saving fails,
+  the page says so without casting doubt on the signup.
+- In "Mein Konto", only the first name is required. "Konto anlegen" still asks for one field and
+  splits it, unless there is a signup with this address: then it shows its details in separate fields.
+- The consent text names phone and Signal name. It wasn't live yet, so it was changed without a new version.
+- Admins don't see phone and Signal name of an account. When an admin saves an unchanged name, the way the person
+  split it stays.
 
 ## Navigation and account page
 
@@ -183,6 +232,16 @@ Rules:
   statement, so a login at the last moment counts.
 - Own cron job `POST /api/cron/cleanup-accounts`, daily, separate from `cleanup-signups`. It must be
   added to the scheduled tasks in Coolify. The audit log records IDs and counts only.
+
+### Cleanup as built
+
+- Details and deadlines: [login.md](../implementation/login.md#inactive-accounts).
+- Deadlines count in calendar days in Berlin, so the account is deleted on the day named in the emails.
+- **A late reminder moves the deletion:** there are always 7 days between the two, and the reminder names the later
+  day.
+- **Accounts an admin has deactivated are left alone.** Deleting them would let the person create a new account.
+- The page behind the link doesn't ask the server anything until the button is pressed.
+- An account of a former expert with created actions is anonymized, like on self-deletion.
 
 ## Later: statistics
 

@@ -8,11 +8,12 @@
  * failed logins in this file.
  */
 import bcrypt from "bcryptjs";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { Role } from "@prisma/client";
 import { db, expect, test } from "./test";
 import { ADMIN } from "./fixtures";
-import { login, loginLink, passwordLink, submitPassword } from "./login";
+import { consentFields } from "../src/lib/consent";
+import { callCallback, login, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
 
 const PASSWORD = "e2e-login-password";
 const COULD_NOT_LOG_IN = "Die Anmeldung hat nicht geklappt.";
@@ -22,7 +23,7 @@ const NOT_FOUND = /status of 404/;
 /** A fresh account, so no test depends on another one */
 async function createAccount(name: string, data: { role?: Role; active?: boolean; mustChangePassword?: boolean } = {}) {
   const email = `${name}@login.e2e.test`;
-  const account = { name: `Login ${name}`, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...data };
+  const account = { name: `Login ${name}`, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(), ...data };
   await db.user.deleteMany({ where: { email } });
   await db.loginToken.deleteMany({ where: { email } });
   await db.user.create({ data: { email, ...account } });
@@ -41,35 +42,27 @@ async function requestLink(page: Page, email: string) {
   await page.getByRole("button", { name: "Weiter" }).click();
 }
 
-/** Calls the NextAuth callback like an attacker would, without the pages. Returns whether there is a session. */
-async function callCallback(request: APIRequestContext, fields: Record<string, string>): Promise<boolean> {
-  const { csrfToken } = (await (await request.get("/api/auth/csrf")).json()) as { csrfToken: string };
-  await request.post("/api/auth/callback/credentials", {
-    form: { ...fields, csrfToken },
-    headers: { "X-Auth-Return-Redirect": "1" },
-  });
-  const session = (await (await request.get("/api/auth/session")).json()) as { user?: unknown } | null;
-  return !!session?.user;
-}
-
-const tokenOf = (link: string) => link.split("#token=")[1];
-
 test.describe("Login: requesting the link", () => {
-  test("same page for known, unknown and inactive addresses; only the known one gets a link", async ({ page }) => {
+  test("same page for known, unknown and inactive addresses; the inactive one gets no link", async ({ page }) => {
     const known = await createAccount("known");
     const inactive = await createAccount("inactive", { active: false });
     const snapshots: string[] = [];
     for (const email of [known.email, inactive.email, "nobody@login.e2e.test"]) {
       await requestLink(page, email);
-      await expect(page.getByText("Wenn es zu dieser Adresse ein Konto gibt")).toBeVisible();
+      await expect(page.getByText("Wir haben dir eine E-Mail geschickt.")).toBeVisible();
       snapshots.push((await page.locator("body").ariaSnapshot()).replace(email, "<EMAIL>"));
     }
     expect(snapshots[1]).toBe(snapshots[0]);
     expect(snapshots[2]).toBe(snapshots[0]);
 
-    await expect.poll(() => db.emailLog.count({ where: { type: "LOGIN_LINK", recipientEmail: known.email } })).toBe(1);
-    expect(await db.loginToken.count({ where: { email: { endsWith: "@login.e2e.test" } } })).toBe(1);
-    expect(await db.emailLog.count({ where: { type: "LOGIN_LINK" } })).toBe(1);
+    const mails = async () => {
+      const where = { type: "LOGIN_LINK" as const, recipientEmail: { endsWith: "@login.e2e.test" } };
+      return (await db.emailLog.findMany({ where })).map((mail) => mail.recipientEmail).sort();
+    };
+    await expect.poll(mails).toEqual([known.email, "nobody@login.e2e.test"]);
+    expect(await db.loginToken.count({ where: { email: inactive.email } })).toBe(0);
+    // Asking for a link creates no account
+    expect(await db.user.count({ where: { email: "nobody@login.e2e.test" } })).toBe(0);
   });
 
   test("a mistyped address can be corrected", async ({ page }) => {

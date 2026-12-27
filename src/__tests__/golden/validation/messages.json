@@ -120,20 +120,65 @@
   "userUpdate: name too long": [
     "Name darf höchstens 100 Zeichen lang sein"
   ],
-  "account: name too short": [
+  "account: first name too short": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
+  ],
+  "account: first name with line break": [
+    "Vorname darf keine Zeilenumbrüche enthalten"
+  ],
+  "account: last name too long": [
+    "Nachname darf höchstens 100 Zeichen lang sein"
+  ],
+  "account: phone invalid": [
+    "Bitte gib eine gültige Telefonnummer ein"
+  ],
+  "account: signal name without number": [
+    "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)"
+  ],
+  "mySignup: last name too short": [
+    "Nachname muss mindestens 2 Zeichen lang sein"
+  ],
+  "mySignup: neither phone nor signal name": [
+    "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an"
+  ],
+  "newAccount: name empty": [
     "Name muss mindestens 2 Zeichen lang sein"
   ],
-  "account: name too long": [
+  "newAccount: name too short": [
+    "Name muss mindestens 2 Zeichen lang sein"
+  ],
+  "newAccount: name too long": [
     "Name darf höchstens 100 Zeichen lang sein"
   ],
-  "account: name with line break": [
+  "newAccount: name with line break": [
     "Name darf keine Zeilenumbrüche enthalten"
+  ],
+  "newAccount: consent missing": [
+    "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
+  ],
+  "newAccount: consent to an older text": [
+    "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
+  ],
+  "newAccountDetails: first name too short": [
+    "Vorname muss mindestens 2 Zeichen lang sein"
+  ],
+  "newAccountDetails: phone invalid": [
+    "Bitte gib eine gültige Telefonnummer ein"
+  ],
+  "newAccountDetails: signal name without number": [
+    "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)"
+  ],
+  "newAccountDetails: consent missing": [
+    "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
   ],
   "passwordLink: password too short": [
     "Passwort muss mindestens 12 Zeichen lang sein"
   ],
   "passwordLink: password too long in bytes": [
     "Passwort darf höchstens 72 Zeichen lang sein"
+  ],
+  "passwordLink: consent not given": [
+    "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht"
   ],
   "passwordChange: current password missing": [
     "Bitte gib dein aktuelles Passwort ein"

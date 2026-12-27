@@ -3,12 +3,19 @@ import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
 import Button from "@/components/ui/Button";
 
+interface LoginCardProps {
+  title: string;
+  children: ReactNode;
+  /** For a form with several fields: on a large screen, it should need no scrolling */
+  wide?: boolean;
+}
+
 /** Frame of the login pages: logo, chapter, a card with `title`, link back */
-export default function LoginCard({ title, children }: { title: string; children: ReactNode }) {
+export default function LoginCard({ title, children, wide = false }: LoginCardProps) {
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+      <div className={`w-full ${wide ? "max-w-2xl" : "max-w-md"}`}>
+        <div className={`text-center ${wide ? "mb-6" : "mb-8"}`}>
           <div className="mb-4 flex justify-center"><BrandLogo variant="onLight" size={64} /></div>
           <h1 className="font-headline text-3xl font-bold text-primary case-ui tracking-ui">
             {process.env.NEXT_PUBLIC_ORG_SHORT_NAME || "B90/GRÜNE Berlin-Mitte"}
@@ -17,12 +24,12 @@ export default function LoginCard({ title, children }: { title: string; children
         </div>
 
         <div className="bg-white rounded-card border-ui border-line p-6 sm:p-8 shadow-ui-lg">
-          <h2 className="font-headline text-xl font-bold text-primary case-ui mb-6">{title}</h2>
+          <h2 className={`font-headline text-xl font-bold text-primary case-ui ${wide ? "mb-4" : "mb-6"}`}>{title}</h2>
           {children}
         </div>
 
         <p className="text-center text-sm text-gray-500 mt-6">
-          Nur für Wahlkampfexpert*innen und Administrator*innen.
+          Um bei einer Aktion mitzumachen, brauchst du kein Konto.
         </p>
         <div className="text-center mt-3">
           <Link href="/" className="text-sm text-gray-500 hover:text-primary transition-colors">
@@ -35,9 +42,9 @@ export default function LoginCard({ title, children }: { title: string; children
 }
 
 /** While a page behind an email link asks the server about its token */
-export function LinkLoading() {
+export function LinkLoading({ title = "Anmelden", wide }: { title?: string; wide?: boolean }) {
   return (
-    <LoginCard title="Anmelden">
+    <LoginCard title={title} wide={wide}>
       <p className="text-ink">Lade…</p>
     </LoginCard>
   );

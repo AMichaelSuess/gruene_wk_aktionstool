@@ -9,7 +9,19 @@ function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
 }
-const tokenInUrl = () => new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
+const inFragment = (name: string) => new URLSearchParams(window.location.hash.slice(1)).get(name) ?? "";
+const tokenInUrl = () => inFragment("token");
+const emailInUrl = () => inFragment("email");
+
+/** The token in the URL; empty if there is none, null while rendering on the server */
+export function useLinkToken(): string | null {
+  return useSyncExternalStore<string | null>(subscribe, tokenInUrl, () => null);
+}
+
+/** The address in the URL, if the link has one. Only to fill in a field, it proves nothing. */
+export function useLinkEmail(): string {
+  return useSyncExternalStore(subscribe, emailInUrl, () => "");
+}
 
 export type Lookup<T> = { state: "ready"; data: T } | { state: "invalid" } | { state: "error" };
 
@@ -33,8 +45,7 @@ async function lookUp<T>(endpoint: string, token: string): Promise<Lookup<T>> {
  * URL is good for. Changes nothing, because mail scanners open links too.
  */
 export function useLinkLookup<T>(endpoint: string) {
-  // null while rendering on the server
-  const token = useSyncExternalStore<string | null>(subscribe, tokenInUrl, () => null);
+  const token = useLinkToken();
   const [result, setResult] = useState<{ token: string; lookup: Lookup<T> } | null>(null);
 
   useEffect(() => {

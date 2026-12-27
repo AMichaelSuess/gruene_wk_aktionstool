@@ -2,20 +2,40 @@
  * Security tests: what a role may do (src/lib/roles.ts, src/lib/action-teams.ts)
  *
  * A role the app doesn't know gets nothing: no actions, not even ones it
- * created or of teams it still has, and no page but the own account.
+ * created or of teams it still has, and no page but the own signups and account.
  */
 import { readdirSync } from "fs";
 import path from "path";
+import { Role } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { hasActionAccess, keepsOwnTeam, manageableActionWhere, removesForeignTeam } from "@/lib/action-teams";
-import { pageRedirect } from "@/lib/roles";
-import { ADMIN_SESSION, EXPERT_TEAM_A, EXPERT_TEAM_B, UNKNOWN_ROLE } from "./helpers";
+import { STAFF_ROLES, canHaveTeams, isAdmin, isStaff, loginMethod, pageRedirect } from "@/lib/roles";
+import { ADMIN_SESSION, EXPERT_TEAM_A, EXPERT_TEAM_B, UNKNOWN_ROLE, VOLUNTEER_SESSION } from "./helpers";
 
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 const admin = ADMIN_SESSION.user;
 const expert = EXPERT_TEAM_A.user;
 const unknown = UNKNOWN_ROLE.user;
+const volunteer = VOLUNTEER_SESSION.user;
+
+describe("what a role may do", () => {
+  it("is decided for every role; only experts and admins are staff and need a password", () => {
+    const table = Object.values(Role).map((role) => [role, isStaff({ role }), isAdmin({ role }), canHaveTeams({ role }), loginMethod({ role })]);
+    expect(table).toEqual([
+      ["ADMIN", true, true, false, "password"],
+      ["EXPERT", true, false, true, "password"],
+      ["VOLUNTEER", false, false, false, "link"],
+    ]);
+    expect(STAFF_ROLES).toEqual(["ADMIN", "EXPERT"]);
+  });
+
+  it("an unknown role gets nothing and can't log in", () => {
+    for (const role of [unknown.role, "constructor" as string as Role]) {
+      expect([isStaff({ role }), isAdmin({ role }), canHaveTeams({ role }), loginMethod({ role })]).toEqual([false, false, false, null]);
+    }
+  });
+});
 
 describe("access to actions", () => {
   const teamA = { createdById: "someone", teams: [{ teamId: "team-a" }] };
@@ -31,13 +51,13 @@ describe("access to actions", () => {
     expect(hasActionAccess(EXPERT_TEAM_B.user, { ...teamA, createdById: "expert-b" })).toBe(true);
   });
 
-  it("an unknown role reaches none, not even as creator or team member", () => {
-    const own = { createdById: unknown.id, teams: [{ teamId: "team-a" }] };
+  it.each([volunteer, unknown])("$role reaches none, not even as creator or team member", (user) => {
+    const own = { createdById: user.id, teams: [{ teamId: "team-a" }] };
     // An empty OR matches nothing in Prisma
-    expect(manageableActionWhere(unknown)).toEqual({ OR: [] });
-    expect(hasActionAccess(unknown, own)).toBe(false);
-    expect(keepsOwnTeam(unknown, own, ["team-a"])).toBe(false);
-    expect(removesForeignTeam(unknown, own, ["team-a"])).toBe(true);
+    expect(manageableActionWhere(user)).toEqual({ OR: [] });
+    expect(hasActionAccess(user, own)).toBe(false);
+    expect(keepsOwnTeam(user, own, ["team-a"])).toBe(false);
+    expect(removesForeignTeam(user, own, ["team-a"])).toBe(true);
   });
 });
 
@@ -47,12 +67,12 @@ describe("pages of the internal area", () => {
     .filter((file) => path.basename(file) === "page.tsx")
     .map((file) => path.posix.join("/manage", path.dirname(file)).replace(/\[\w+\]/g, "id-1"));
 
-  it("an unknown role may open only the account page", () => {
-    expect(pages.filter((page) => pageRedirect(unknown, page) === null)).toEqual(["/manage/account"]);
-    expect(pageRedirect(unknown, "/manage/actions")).toBe("/manage/account");
+  it.each([volunteer, unknown])("$role may open only the own signups and the account page", (user) => {
+    expect(pages.filter((page) => pageRedirect(user, page) === null).sort()).toEqual(["/manage/account", "/manage/my-signups"]);
+    expect(pageRedirect(user, "/manage")).toBe("/manage/my-signups");
     // A page that doesn't exist yet is closed too
-    expect(pageRedirect(unknown, "/manage/new-page")).toBe("/manage/account");
-    expect(pageRedirect(unknown, "/manage/account/new-page")).toBe("/manage/account");
+    expect(pageRedirect(user, "/manage/new-page")).toBe("/manage/my-signups");
+    expect(pageRedirect(user, "/manage/account/new-page")).toBe("/manage/my-signups");
   });
 
   it("experts are sent from the admin pages to the actions, admins may open every page", () => {
@@ -80,8 +100,11 @@ describe("pages of the internal area", () => {
     };
 
     expect(await open("/manage/actions", null)).toBe("http://localhost:3000/login");
-    expect(await open("/manage/actions", unknown)).toBe("http://localhost:3000/manage/account");
+    expect(await open("/manage/actions", unknown)).toBe("http://localhost:3000/manage/my-signups");
     expect(await open("/manage/account", unknown)).toBeNull();
+    expect(await open("/manage", volunteer)).toBe("http://localhost:3000/manage/my-signups");
+    expect(await open("/manage/users", volunteer)).toBe("http://localhost:3000/manage/my-signups");
+    expect(await open("/manage/account", volunteer)).toBeNull();
     expect(await open("/manage/teams", expert)).toBe("http://localhost:3000/manage/actions");
     expect(await open("/manage/actions", expert)).toBeNull();
     expect(await open("/manage/teams", admin)).toBeNull();

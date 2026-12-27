@@ -454,6 +454,9 @@ Add the following lines — **enter the CRON_SECRET from the `.env` file!**
 # Delete signup data 72h after the action ends (hourly)
 0 * * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/cleanup-signups > /dev/null 2>&1
 
+# Volunteer accounts unused for 12 months: notice, reminder, deletion (daily)
+0 8 * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/cleanup-accounts > /dev/null 2>&1
+
 # Reminder emails to signed-up volunteers – evening before the action (17:00 UTC = 19:00 CEST / 18:00 CET)
 0 17 * * * curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/send-reminders > /dev/null 2>&1
 ```

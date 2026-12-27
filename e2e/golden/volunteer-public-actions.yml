@@ -1,0 +1,95 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
+    - text: Meine Anmeldungen →
+- main:
+  - group "Datum":
+    - text: Datum
+    - textbox "Datum von"
+    - textbox "Datum bis"
+  - group "Tageszeit":
+    - text: Tageszeit
+    - button "Alle" [pressed]
+    - button "Vormittags"
+    - button "Tagsüber"
+    - button "Abends"
+  - group "Art":
+    - text: Art
+    - button "Alle" [pressed]
+    - button "Haustür"
+    - button "Flyern"
+    - button "Infostand"
+    - button "Plakatieren"
+    - button "Diskussion"
+    - button "Sonstiges"
+  - group "WK":
+    - text: WK
+    - button "Alle" [pressed]
+    - button "1"
+    - button "2"
+    - button "3"
+    - button "4"
+    - button "5"
+    - button "6"
+    - button "7"
+  - heading "Aktionen" [level=1]
+  - button "Liste"
+  - button "Karte"
+  - paragraph: Wähle eine oder mehrere Aktionen aus, um dich anzumelden.
+  - heading "E2E Infostand am Markt" [level=3]
+  - checkbox
+  - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Infostand 0 Anmeldungen / 10 Plätze"
+  - heading "E2E Haustür Abmeldung" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Haustür 1 Anmeldung / 10 Plätze"
+  - heading "E2E Flyern zum Bearbeiten" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Flyern 0 Anmeldungen / 10 Plätze"
+  - heading "E2E Plakatieren mit Anmeldung" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Plakatieren 1 Anmeldung / 10 Plätze"
+  - heading "E2E Infostand zum Absagen" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Infostand 0 Anmeldungen / 10 Plätze"
+  - heading "E2E Aktion zum Löschen" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Sonstiges 0 Anmeldungen / 10 Plätze"
+  - heading "E2E Haustür ohne freie Plätze" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Haustür 1 Anmeldung / 1 Plätze Ausgebucht"
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - button "Logout"
+  - link "Datenschutz":
+    - /url: /privacy
+  - link "Impressum":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

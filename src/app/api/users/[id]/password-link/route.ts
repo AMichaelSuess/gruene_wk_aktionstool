@@ -18,7 +18,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) return apiError("userNotFound", 404);
-    if (!user.active || !isStaff(user)) return apiError("userInactive", 400);
+    if (!isStaff(user)) return apiError("noPasswordLogin", 400);
+    if (!user.active) return apiError("userInactive", 400);
 
     return NextResponse.json({ sent: await sendPasswordLink(user, session.user.id) });
   } catch (error) {

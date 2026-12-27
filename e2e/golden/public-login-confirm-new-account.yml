@@ -1,0 +1,24 @@
+- alert
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Konto anlegen" [level=2]
+- paragraph:
+  - text: "Für diese Adresse gibt es noch kein Konto. Mit einem Konto kannst du deine Anmeldungen für Aktionen ansehen, ändern und absagen. Du brauchst kein Passwort: Zum Anmelden schicken wir dir jedes Mal einen Link an"
+  - strong: nobody@e2e.test
+  - text: .
+- paragraph:
+  - strong: Bist du Expert*in oder Admin?
+  - text: Dann lege hier bitte kein Konto an. Melde dich mit der Adresse an, die bei uns hinterlegt ist.
+- text: Vor- und Nachname
+- textbox "Vor- und Nachname"
+- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."'
+- text: "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."
+- paragraph:
+  - text: Du kannst das jederzeit widerrufen, dann löschen wir dein Konto.
+  - link "Mehr in der Datenschutzerklärung":
+    - /url: /privacy
+- button "Konto anlegen"
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /

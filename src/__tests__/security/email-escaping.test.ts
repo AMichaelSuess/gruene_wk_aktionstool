@@ -4,7 +4,7 @@ import {
   signupConfirmationEmail,
   changeEmail,
   cancellationEmail,
-  mySignupsEmail,
+  accountDeletionEmail,
   reminderEmail,
   dailySummaryEmail,
 } from "@/lib/email-templates";
@@ -49,7 +49,9 @@ describe("escapeHtml", () => {
 
 describe("email templates escape user input", () => {
   it("signupConfirmationEmail", () => {
-    expectNoInjection(signupConfirmationEmail(EVIL, "erika@example.org", [action], ["tok"]).html);
+    for (const kind of ["create", "view"] as const) {
+      expectNoInjection(signupConfirmationEmail(EVIL, { kind, url: EVIL }, [action], ["tok"]).html);
+    }
   });
 
   it("changeEmail", () => {
@@ -61,8 +63,8 @@ describe("email templates escape user input", () => {
     expectNoInjection(cancellationEmail(action).html);
   });
 
-  it("mySignupsEmail", () => {
-    expectNoInjection(mySignupsEmail([{ ...action, cancelToken: "tok" }]).html);
+  it("accountDeletionEmail", () => {
+    expectNoInjection(accountDeletionEmail({ name: EVIL, day: "2028-01-26", link: EVIL, reminder: true }).html);
   });
 
   it("reminderEmail", () => {

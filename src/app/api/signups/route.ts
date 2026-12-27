@@ -5,6 +5,7 @@ import { hasStarted } from "@/lib/action-time";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { signupSchema } from "@/lib/validators";
+import { accountLinkFor } from "@/lib/account-link";
 import { sendEmail } from "@/lib/email";
 import { signupConfirmationEmail } from "@/lib/email-templates";
 import { icsFile, icsFileName } from "@/lib/calendar";
@@ -78,6 +79,20 @@ function calendarAttachments(actions: ActionWithCount[]) {
   }
 }
 
+type Confirmed = Array<{ action: ActionWithCount; cancelToken: string }>;
+
+/** The email with all actions, their unsubscribe links and the way to an account */
+async function sendConfirmation({ firstName, email }: { firstName: string; email: string }, confirmed: Confirmed) {
+  const actions = confirmed.map(({ action }) => action);
+  const { subject, html } = signupConfirmationEmail(
+    firstName,
+    await accountLinkFor(email),
+    actions,
+    confirmed.map((s) => s.cancelToken)
+  );
+  await sendEmail({ to: email, subject, html, type: "CONFIRMATION", attachments: calendarAttachments(actions) });
+}
+
 export async function POST(req: NextRequest): Promise<PostResponse> {
   // Rate limiting
   if (isRateLimited(clientIp(req))) {
@@ -101,8 +116,8 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // response does not reveal whether an email address is already
     // registered for an action (GDPR: participation is political opinion).
     const results: SignupOutcome[] = [];
-    const successfulActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
-    const existingActions: Array<{ action: ActionWithCount; cancelToken: string }> = [];
+    const successfulActions: Confirmed = [];
+    const existingActions: Confirmed = [];
 
     // Each action only once, even if the request lists it several times
     for (const actionId of new Set(validated.actionIds)) {
@@ -178,39 +193,12 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // lists existing registrations, so only the mailbox owner learns about them.
     if (successfulActions.length > 0) {
       const confirmed = [...successfulActions, ...existingActions];
-      const emailData = signupConfirmationEmail(
-        validated.firstName,
-        validated.email,
-        confirmed.map((s) => ({
-          id: s.action.id,
-          title: s.action.title,
-          description: s.action.description,
-          date: s.action.date,
-          startTime: s.action.startTime,
-          endTime: s.action.endTime,
-          address: s.action.address,
-          contactName: s.action.contactName,
-          contactEmail: s.action.contactEmail,
-          contactPhone: s.action.contactPhone,
-        })),
-        confirmed.map((s) => s.cancelToken)
-      );
 
-      const attachments = calendarAttachments(confirmed.map((s) => s.action));
-
-      // Send only after the response: otherwise a signup that only hits
-      // existing signups (no email) would be measurably faster, and the
-      // response time would reveal who is already signed up. sendEmail catches
-      // all errors itself.
-      after(() =>
-        sendEmail({
-          to: validated.email,
-          subject: emailData.subject,
-          html: emailData.html,
-          type: "CONFIRMATION",
-          attachments,
-        })
-      );
+      // Only after the response: otherwise a signup that only hits existing
+      // signups (no email) would be measurably faster, and the response time
+      // would reveal who is already signed up or has an account. sendEmail
+      // catches all errors itself.
+      after(() => sendConfirmation(validated, confirmed));
     }
 
     return NextResponse.json({

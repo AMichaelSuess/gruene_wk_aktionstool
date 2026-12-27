@@ -1,0 +1,40 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /manage
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+  - link "Zu den Aktionen":
+    - /url: /
+    - text: Zu den Aktionen →
+- complementary:
+  - navigation:
+    - link "Meine Anmeldungen":
+      - /url: /manage/my-signups
+  - paragraph: Vera Freiwillig
+  - paragraph: Angemeldet als Freiwillige*r
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Mein Konto" [level=1]
+  - heading "Meine Angaben" [level=3]
+  - paragraph: Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und Signal-Nutzername sind hier freiwillig.
+  - text: Vorname
+  - textbox "Vorname": Vera
+  - text: Nachname
+  - textbox "Nachname": Freiwillig
+  - text: Telefonnummer freiwillig
+  - textbox "Telefonnummer freiwillig"
+  - text: Signal-Nutzername freiwillig
+  - textbox "Signal-Nutzername freiwillig":
+    - /placeholder: z.B. name.123
+  - paragraph:
+    - text: "E-Mail-Adresse (Login):"
+    - strong: volunteer@e2e.test
+    - text: Die E-Mail-Adresse kann nur ein Admin ändern.
+  - button "Angaben speichern"
+  - heading "Konto löschen" [level=3]
+  - paragraph: Du kannst dein Konto jederzeit löschen. Bei Aktionen kannst du auch ohne Konto mitmachen.
+  - button "Konto löschen"
+- region "Benachrichtigungen alt+T"
+- alert

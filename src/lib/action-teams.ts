@@ -44,6 +44,8 @@ export function manageableActionWhere(user: Session["user"]): Prisma.ActionWhere
         ],
       };
     }
+    case "VOLUNTEER":
+      return { OR: [] };
     default:
       // A new role in schema.prisma is a compile error here until it is decided
       user.role satisfies never;

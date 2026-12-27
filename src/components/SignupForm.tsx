@@ -5,8 +5,15 @@ import Button from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
+import {
+  contactErrors,
+  NameFields,
+  PhoneSignalFields,
+  withoutErrorOf,
+  type ContactErrors,
+} from "@/components/ContactFields";
 import Link from "next/link";
-import { readJson, type ErrorBody, type SignupResult } from "@/lib/api";
+import { readJson, type ErrorBody, type Me, type SignupResult } from "@/lib/api";
 import type { ApiErrorCode } from "@/lib/api-errors";
 import { apiErrorText } from "@/lib/error-text";
 
@@ -14,6 +21,22 @@ import { apiErrorText } from "@/lib/error-text";
 // whether someone was already registered (otherwise anyone could look that up).
 export const ALREADY_SIGNED_UP_NOTICE =
   "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen.";
+
+/**
+ * On every success screen without a login. Like the notice above, the text is
+ * the same whether or not the address has an account; only the email differs.
+ */
+export function AccountOffer() {
+  return (
+    <div className="mt-6 rounded-card border-ui border-line bg-muted p-4 text-ink">
+      <p className="font-bold">Möchtest du deine Anmeldungen später ansehen oder ändern?</p>
+      <p className="mt-1">
+        Das geht mit einem Konto. Es ist freiwillig, und du brauchst kein Passwort. Tippe dafür einfach auf den Knopf in
+        der Bestätigungs-E-Mail.
+      </p>
+    </div>
+  );
+}
 
 /** Result for one action, as POST /api/signups returns it */
 export interface SignupOutcome {
@@ -31,81 +54,68 @@ export function errorText(code: ApiErrorCode | undefined): string {
 
 interface SignupFormProps {
   selectedIds: string[];
-  /** Called once the request went through, with one result per action */
-  onSuccess: (results: SignupOutcome[]) => void;
+  /**
+   * Called once the request went through, with one result per action and
+   * whether saving the details in the account failed
+   */
+  onSuccess: (results: SignupOutcome[], notRemembered: boolean) => void;
+  /** Logged in: fills in the form and offers to save the details */
+  account?: Me;
 }
 
 export default function SignupForm({
   selectedIds,
   onSuccess,
+  account,
 }: SignupFormProps) {
   const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    signalName: "",
+    firstName: account?.firstName ?? "",
+    lastName: account?.lastName ?? "",
+    email: account?.email ?? "",
+    phone: account?.phone ?? "",
+    signalName: account?.signalName ?? "",
+    // Never filled in: the consent counts for this signup
     privacy: false,
     honeypot: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [firstNameError, setFirstNameError] = useState("");
-  const [lastNameError, setLastNameError] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [errors, setErrors] = useState<ContactErrors>({});
   const [emailError, setEmailError] = useState("");
-  const [contactError, setContactError] = useState("");
-  const [signalError, setSignalError] = useState("");
   const [privacyError, setPrivacyError] = useState("");
-
-  const PHONE_REGEX = /^[\d\s+\-()\/]{6,20}$/;
 
   function updateForm(field: keyof typeof form, value: string | boolean) {
     setForm({ ...form, [field]: value });
-    if (field === "firstName") setFirstNameError("");
-    if (field === "lastName") setLastNameError("");
+    setErrors(withoutErrorOf(errors, field));
     if (field === "email") setEmailError("");
     if (field === "privacy") setPrivacyError("");
-    if (field === "phone" || field === "signalName") {
-      setContactError("");
-    }
-    if (field === "signalName") {
-      setSignalError("");
-    }
   }
 
+
+  /** The signup is saved at this point, so a failure here must not look like one there */
+  async function saveInAccount(): Promise<boolean> {
+    const { firstName, lastName, phone, signalName } = form;
+    const res = await fetch("/api/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ firstName, lastName, phone, signalName }),
+    }).catch(() => null);
+    return res?.ok === true;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setFirstNameError("");
-    setLastNameError("");
     setEmailError("");
-    setContactError("");
-    setSignalError("");
     setPrivacyError("");
 
-    let hasError = false;
+    const found = contactErrors(form);
+    setErrors(found);
+    let hasError = Object.keys(found).length > 0;
 
-    if (!form.firstName || form.firstName.trim().length < 2) {
-      setFirstNameError("Vorname muss mindestens 2 Zeichen lang sein");
-      hasError = true;
-    }
-    if (!form.lastName || form.lastName.trim().length < 2) {
-      setLastNameError("Nachname muss mindestens 2 Zeichen lang sein");
-      hasError = true;
-    }
     if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
       setEmailError("Bitte gib eine gültige E-Mail-Adresse ein");
-      hasError = true;
-    }
-    if (!form.phone && !form.signalName) {
-      setContactError("Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an");
-      hasError = true;
-    } else if (form.phone && !PHONE_REGEX.test(form.phone)) {
-      setContactError("Bitte gib eine gültige Telefonnummer ein");
-      hasError = true;
-    } else if (form.signalName && !/^[a-zA-Z0-9_]{2,32}\.\d+$/.test(form.signalName)) {
-      setSignalError("Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)");
       hasError = true;
     }
     if (!form.privacy) {
@@ -138,7 +148,8 @@ export default function SignupForm({
         // Without results (bot trap answer) every selected action counts as done
         const results: SignupOutcome[] =
           "results" in data ? data.results : selectedIds.map((actionId) => ({ actionId, success: true }));
-        onSuccess(results);
+        const saved = !remember || (await saveInAccount());
+        onSuccess(results, !saved);
       } else {
         const data = await readJson<ErrorBody>(res);
         setError(apiErrorText(data, "Fehler bei der Anmeldung"));
@@ -166,26 +177,7 @@ export default function SignupForm({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Input
-              label="Vorname"
-              hint="Pflichtfeld"
-              value={form.firstName}
-              onChange={(e) => updateForm("firstName", e.target.value)}
-              error={firstNameError}
-            />
-          </div>
-          <div>
-            <Input
-              label="Nachname"
-              hint="Pflichtfeld"
-              value={form.lastName}
-              onChange={(e) => updateForm("lastName", e.target.value)}
-              error={lastNameError}
-            />
-          </div>
-        </div>
+        <NameFields values={form} errors={errors} onChange={updateForm} />
 
         <div>
           <Input
@@ -198,35 +190,24 @@ export default function SignupForm({
           />
         </div>
 
-        {!contactError && (
-          <p className="text-sm font-bold text-info mt-1">
-            Bitte gib mindestens eine Telefonnummer <span className="case-ui font-black">ODER</span> einen Signal-Nutzernamen an.
-          </p>
+        <PhoneSignalFields values={form} errors={errors} onChange={updateForm} />
+
+        {account && (
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
+            />
+            <span className="text-sm text-gray-700">
+              Angaben für die nächste Anmeldung merken
+              <span className="block text-xs text-gray-500">
+                Wir speichern Name, Telefonnummer und Signal-Nutzernamen in deinem Konto.
+              </span>
+            </span>
+          </label>
         )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Input
-              label="Telefonnummer"
-              hint="Alternativ Signal-Nutzername"
-              type="tel"
-              value={form.phone}
-              onChange={(e) => updateForm("phone", e.target.value)}
-              error={contactError}
-            />
-          </div>
-          <div>
-            <Input
-              label="Signal-Nutzername"
-              hint="Alternativ Telefonnummer"
-              value={form.signalName}
-              onChange={(e) => updateForm("signalName", e.target.value)}
-              placeholder="z.B. name.123"
-              error={signalError}
-            />
-          </div>
-        </div>
-
 
         <div className="flex items-start gap-3">
           {/* Square brutalist checkbox */}

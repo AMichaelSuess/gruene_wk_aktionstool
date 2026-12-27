@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
-import { unsubscribedStatus } from "@/lib/email-log";
+import { unsubscribe } from "@/lib/unsubscribe";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
 
@@ -24,34 +23,9 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return apiError("invalidUnsubscribeLink", 400);
     }
-    const { token } = parsed.data;
-
-    const signup = await prisma.signup.findUnique({
-      where: { cancelToken: token },
-      select: {
-        id: true,
-        actionId: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-      },
-    });
-
-    if (!signup) {
+    if (!(await unsubscribe({ cancelToken: parsed.data.token }))) {
       return apiError("signupNotFound", 404);
     }
-
-    await prisma.signup.delete({ where: { cancelToken: token } });
-
-    // Log cancellation for daily summary (per D-10)
-    await prisma.emailLog.create({
-      data: {
-        type: "UNSUBSCRIBE",
-        recipientEmail: signup.email,
-        actionId: signup.actionId,
-        status: unsubscribedStatus(signup.firstName, signup.lastName),
-      },
-    });
 
     return NextResponse.json({ message: "Unsubscribed" });
   } catch (error) {

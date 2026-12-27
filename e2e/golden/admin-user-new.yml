@@ -21,6 +21,8 @@
       - /url: /manage/users
   - paragraph: Admin
   - paragraph: Angemeldet als Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
   - link "Mein Konto":
     - /url: /manage/account
   - button "Abmelden"

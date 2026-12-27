@@ -9,6 +9,8 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type PasswordLinkInfo, type PasswordLinkRedeemed } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
+import { CONSENT_VERSION } from "@/lib/consent";
+import ConsentCheckbox from "../ConsentCheckbox";
 import FixedAddress from "../FixedAddress";
 import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
 import { useLinkLookup } from "../useLinkLookup";
@@ -18,14 +20,17 @@ const START_PAGE = "/manage/actions";
 interface NewPasswordFormProps {
   email: string;
   token: string;
+  /** Has not agreed to having an account yet */
+  needsConsent: boolean;
   /** Called when the server refuses the link */
   onInvalid: () => Promise<unknown>;
 }
 
-function NewPasswordForm({ email, token, onInvalid }: NewPasswordFormProps) {
+function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordFormProps) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [repeated, setRepeated] = useState("");
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -43,7 +48,7 @@ function NewPasswordForm({ email, token, onInvalid }: NewPasswordFormProps) {
       const res = await fetch("/api/password-links/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, newPassword: password }),
+        body: JSON.stringify({ token, newPassword: password, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
@@ -96,6 +101,7 @@ function NewPasswordForm({ email, token, onInvalid }: NewPasswordFormProps) {
       <p className="text-sm text-gray-600">
         Nimm ein Passwort, das du nirgends sonst benutzt, vor allem nicht für dein E-Mail-Postfach.
       </p>
+      {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
       {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full">
         Speichern und anmelden
@@ -113,7 +119,13 @@ export default function SetPasswordPage() {
   if (lookup.state === "ready") {
     return (
       <LoginCard title="Passwort wählen">
-        <NewPasswordForm key={token} email={lookup.data.email} token={token} onInvalid={lookAgain} />
+        <NewPasswordForm
+          key={token}
+          email={lookup.data.email}
+          token={token}
+          needsConsent={lookup.data.needsConsent}
+          onInvalid={lookAgain}
+        />
       </LoginCard>
     );
   }

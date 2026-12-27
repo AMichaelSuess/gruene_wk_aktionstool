@@ -17,6 +17,7 @@ const mockPrisma = {
   emailLog: mockModel("emailLog", "findMany", "deleteMany"),
   loginToken: mockModel("loginToken", "deleteMany"),
   passwordToken: mockModel("passwordToken", "deleteMany"),
+  accountToken: mockModel("accountToken", "deleteMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 

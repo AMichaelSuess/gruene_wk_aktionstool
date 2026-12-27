@@ -1,0 +1,10 @@
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Konto behalten?" [level=2]
+- paragraph: Möchtest du dein Konto behalten? Dann tippe auf den Knopf. Es bleibt dann weitere 12 Monate bestehen.
+- button "Konto behalten"
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /
+- alert

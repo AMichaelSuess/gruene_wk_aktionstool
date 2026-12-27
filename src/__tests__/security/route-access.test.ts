@@ -13,6 +13,7 @@ import {
   ADMIN_SESSION,
   EXPERT_TEAM_A,
   UNKNOWN_ROLE,
+  VOLUNTEER_SESSION,
   createJsonRequest,
   createRequest,
   mockAuth,
@@ -31,6 +32,9 @@ import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 type Access = "public" | "user" | "staff" | "admin" | "cron" | "login";
 
 const ACCESS: Record<string, Access> = {
+  "POST /api/accounts": "public",
+  "POST /api/accounts/keep": "public",
+  "POST /api/accounts/lookup": "public",
   "GET /api/actions": "public",
   "POST /api/actions": "staff",
   "PATCH /api/actions": "staff",
@@ -47,6 +51,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/actions/import-template": "staff",
   "GET /api/auth/[...nextauth]": "login",
   "POST /api/auth/[...nextauth]": "login",
+  "POST /api/cron/cleanup-accounts": "cron",
   "POST /api/cron/cleanup-signups": "cron",
   "POST /api/cron/daily-summary": "cron",
   "POST /api/cron/send-reminders": "cron",
@@ -57,14 +62,17 @@ const ACCESS: Record<string, Access> = {
   "POST /api/login-links/lookup": "public",
   "GET /api/me": "user",
   "PATCH /api/me": "user",
+  "DELETE /api/me": "user",
   "PUT /api/me/password": "user",
+  "GET /api/me/signups": "user",
+  "PATCH /api/me/signups/[signupId]": "user",
+  "DELETE /api/me/signups/[signupId]": "user",
   "GET /api/me/teams": "staff",
   "POST /api/signups": "public",
   "POST /api/password-links/lookup": "public",
   "POST /api/password-links/redeem": "public",
   "GET /api/signups/export": "staff",
   "POST /api/signups/lookup": "public",
-  "POST /api/signups/send-overview": "public",
   "POST /api/signups/unsubscribe": "public",
   "GET /api/statistics": "staff",
   "GET /api/statistics/export": "admin",
@@ -74,6 +82,7 @@ const ACCESS: Record<string, Access> = {
   "DELETE /api/teams/[id]": "admin",
   "GET /api/users": "staff",
   "POST /api/users": "admin",
+  "GET /api/users/[id]": "admin",
   "PUT /api/users/[id]": "admin",
   "DELETE /api/users/[id]": "admin",
   "POST /api/users/[id]/password-link": "admin",
@@ -92,7 +101,10 @@ const mockPrisma = {
   district: mockModel("district", "findMany", "update"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
+  loginToken: mockModel("loginToken", "findFirst", "deleteMany"),
+  accountToken: mockModel("accountToken", "findFirst", "deleteMany"),
   $queryRaw: vi.fn(),
+  $transaction: vi.fn(),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -139,7 +151,15 @@ beforeEach(() => {
   mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.signup.deleteMany.mockResolvedValue({ count: 1 });
   mockPrisma.user.findMany.mockResolvedValue([]);
-  mockPrisma.user.findUnique.mockResolvedValue({ id: "id-1", name: "Person", email: "p@test.de", _count: { actions: 0 } });
+  mockPrisma.user.findUnique.mockResolvedValue({
+    id: "id-1",
+    name: "Person",
+    email: "p@test.de",
+    role: "EXPERT",
+    active: true,
+    teams: [],
+    _count: { actions: 0 },
+  });
   mockPrisma.user.update.mockResolvedValue({ id: "id-1", name: "Person", teams: [] });
   mockPrisma.user.count.mockResolvedValue(0);
   mockPrisma.team.findMany.mockResolvedValue([]);
@@ -226,6 +246,7 @@ describe("staff routes", () => {
   it.each(withAccess("staff"))("%s", async (key) => {
     await expectRefused(key, null, [401]);
     await expectRefused(key, UNKNOWN_ROLE, [403]);
+    await expectRefused(key, VOLUNTEER_SESSION, [403]);
     await expectAllowed(key, EXPERT_TEAM_A);
     await expectAllowed(key, ADMIN_SESSION);
   });
@@ -235,6 +256,7 @@ describe("admin routes", () => {
   it.each(withAccess("admin"))("%s", async (key) => {
     await expectRefused(key, null, [401]);
     await expectRefused(key, UNKNOWN_ROLE, [401, 403]);
+    await expectRefused(key, VOLUNTEER_SESSION, [401, 403]);
     await expectRefused(key, EXPERT_TEAM_A, [401, 403]);
     await expectAllowed(key, ADMIN_SESSION);
   });
@@ -243,33 +265,37 @@ describe("admin routes", () => {
 describe("routes for every logged-in person", () => {
   it.each(withAccess("user"))("%s", async (key) => {
     await expectRefused(key, null, [401]);
-    for (const session of [UNKNOWN_ROLE, EXPERT_TEAM_A, ADMIN_SESSION]) {
+    // Only volunteers delete their own account; by the role in the database,
+    // which volunteer-accounts.test.ts tests
+    if (key === "DELETE /api/me") return;
+    for (const session of [UNKNOWN_ROLE, VOLUNTEER_SESSION, EXPERT_TEAM_A, ADMIN_SESSION]) {
       await expectAllowed(key, session);
     }
   });
 });
 
 describe("public routes", () => {
-  it.each(withAccess("public"))("%s → an unknown role gets exactly the public answer", async (key) => {
+  it.each(withAccess("public"))("%s → a volunteer and an unknown role get exactly the public answer", async (key) => {
     const anonymous = await call(key, null);
     expect([401, 403]).not.toContain(anonymous.status);
     expect(anonymous.status).toBeLessThan(500);
     const publicBody = await anonymous.text();
     const publicCalls = databaseCalls();
 
-    OPERATIONS.forEach(([, mock]) => mock.mockClear());
-
-    const unknown = await call(key, UNKNOWN_ROLE);
-    expect(unknown.status).toBe(anonymous.status);
-    expect(await unknown.text()).toBe(publicBody);
-    expect(databaseCalls()).toEqual(publicCalls);
+    for (const session of [VOLUNTEER_SESSION, UNKNOWN_ROLE]) {
+      OPERATIONS.forEach(([, mock]) => mock.mockClear());
+      const res = await call(key, session);
+      expect(res.status).toBe(anonymous.status);
+      expect(await res.text()).toBe(publicBody);
+      expect(databaseCalls()).toEqual(publicCalls);
+    }
     expect(publicBody).not.toContain(ACTION.contactEmail);
   });
 });
 
 describe("cron routes", () => {
   it.each(withAccess("cron"))("%s → no session replaces the cron secret", async (key) => {
-    for (const session of [null, UNKNOWN_ROLE, EXPERT_TEAM_A, ADMIN_SESSION]) {
+    for (const session of [null, UNKNOWN_ROLE, VOLUNTEER_SESSION, EXPERT_TEAM_A, ADMIN_SESSION]) {
       await expectRefused(key, session, [401]);
     }
   });

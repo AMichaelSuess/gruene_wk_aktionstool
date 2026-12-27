@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { requireUser } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
+import { isStaff } from "@/lib/roles";
 import { sendPasswordChangedNotice } from "@/lib/password-link";
 import { createFailureCounter } from "@/lib/rate-limit";
 import { passwordChangeSchema } from "@/lib/validators";
@@ -39,6 +40,9 @@ export async function PUT(req: NextRequest) {
       return apiError("unauthorized", 401);
     }
 
+    // Volunteers have none, and a password must never appear on their account
+    if (!isStaff(user) || !user.password) return apiError("noPasswordLogin", 400);
+
     const ok = await bcrypt.compare(parsed.data.currentPassword, user.password);
     if (!ok) {
       failures.recordFailure(userId);
@@ -49,8 +53,10 @@ export async function PUT(req: NextRequest) {
     const hash = await bcrypt.hash(parsed.data.newPassword, 12);
     // New session version: all existing sessions and trusted browsers end, including the current one
     // (the account page then logs out and sends the user to the login)
+    // Fails if an admin changed the account while the password was being checked,
+    // so a password can't end up on an account that just became a volunteer's.
     await prisma.user.update({
-      where: { id: userId },
+      where: { id: userId, sessionVersion: user.sessionVersion },
       data: { password: hash, sessionVersion: { increment: 1 }, mustChangePassword: false },
     });
     audit("PASSWORD_CHANGED", userId, {});

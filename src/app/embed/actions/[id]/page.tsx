@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import SignupForm, {
+  AccountOffer,
   ALREADY_SIGNED_UP_NOTICE,
   errorText,
   type SignupOutcome,
@@ -68,6 +69,7 @@ export default function EmbedActionPage() {
         </h2>
         <p>Vielen Dank für deine Anmeldung. Du erhältst in Kürze eine Bestätigungs-E-Mail.</p>
         <p className="mt-2">{ALREADY_SIGNED_UP_NOTICE}</p>
+        <AccountOffer />
         <AddToCalendar actionId={actionId} className="mt-4" />
       </div>
     );

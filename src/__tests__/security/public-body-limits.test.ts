@@ -54,11 +54,18 @@ const PUBLIC_ROUTES: PublicRoute[] = [
     rateLimitPerMinute: 20,
   },
   {
-    name: "POST /api/signups/send-overview",
-    file: "signups/send-overview/route.ts",
-    load: () => import("@/app/api/signups/send-overview/route"),
+    name: "POST /api/accounts/lookup",
+    file: "accounts/lookup/route.ts",
+    load: () => import("@/app/api/accounts/lookup/route"),
     limitBytes: 1024,
-    rateLimitPerMinute: 5,
+    rateLimitPerMinute: 20,
+  },
+  {
+    name: "POST /api/accounts/keep",
+    file: "accounts/keep/route.ts",
+    load: () => import("@/app/api/accounts/keep/route"),
+    limitBytes: 1024,
+    rateLimitPerMinute: 20,
   },
 ];
 
@@ -105,26 +112,6 @@ describe.each(PUBLIC_ROUTES)("$name", (route) => {
       expect(last!.status).toBe(429);
     });
   }
-});
-
-describe("My signups by email", () => {
-  it("POST with the address in the body sends the overview to exactly that address", async () => {
-    const { sendEmail } = await import("@/lib/email");
-    mockPrisma.signup.findMany.mockResolvedValue([]);
-    const { POST } = await import("@/app/api/signups/send-overview/route");
-
-    const res = await POST(
-      request("http://localhost/api/signups/send-overview", JSON.stringify({ email: " Max@Example.org " }))
-    );
-
-    expect(res.status).toBe(200);
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "max@example.org" }));
-  });
-
-  it("no GET anymore – the address does not belong in the URL", async () => {
-    const mod = await import("@/app/api/signups/send-overview/route");
-    expect("GET" in mod).toBe(false);
-  });
 });
 
 describe("Public API routes read bodies only up to a limit", () => {

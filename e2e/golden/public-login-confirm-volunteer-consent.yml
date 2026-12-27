@@ -1,0 +1,19 @@
+- alert
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Anmelden" [level=2]
+- paragraph:
+  - text: Du meldest dich an als
+  - strong: former-expert@e2e.test
+- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."'
+- text: "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."
+- paragraph:
+  - text: Du kannst das jederzeit widerrufen, dann löschen wir dein Konto.
+  - link "Mehr in der Datenschutzerklärung":
+    - /url: /privacy
+- button "Jetzt anmelden"
+- paragraph: Du bleibst auf diesem Gerät 7 Tage angemeldet. An einem gemeinsam genutzten Computer melde dich bitte danach wieder ab.
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /

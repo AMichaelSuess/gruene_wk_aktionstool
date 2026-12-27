@@ -9,6 +9,7 @@ export type NavIconName =
   | "districts"
   | "users"
   | "account"
+  | "signups"
   | "logout"
   | "public"
   | "internal";
@@ -51,6 +52,13 @@ const paths: Record<NavIconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="10" />
       <circle cx="12" cy="10" r="3" />
       <path d="M6.2 18.5a7 7 0 0 1 11.6 0" />
+    </>
+  ),
+  // Calendar with a check mark
+  signups: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4" />
     </>
   ),
   logout: (

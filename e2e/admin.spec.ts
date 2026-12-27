@@ -1,6 +1,7 @@
 /** Internal area as an admin. */
 import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
+import { consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
 import { login, loginLink } from "./login";
@@ -85,7 +86,13 @@ test.describe("Admin: administration", () => {
   test("after an address change, only the new address can log in", async ({ page, browser }) => {
     const password = "moved-password-1";
     const user = await db.user.create({
-      data: { email: "moved@e2e.test", name: "Mona Move", password: await bcrypt.hash(password, 4), role: "EXPERT" },
+      data: {
+        email: "moved@e2e.test",
+        name: "Mona Move",
+        password: await bcrypt.hash(password, 4),
+        role: "EXPERT",
+        ...consentFields(),
+      },
     });
     await page.goto(`/manage/users/${user.id}`);
     await page.getByLabel("E-Mail").fill("moved-new@e2e.test");
@@ -96,7 +103,8 @@ test.describe("Admin: administration", () => {
     const other = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const personPage = await other.newPage();
     await personPage.goto(await loginLink("moved@e2e.test"));
-    await expect(personPage.getByRole("heading", { name: "Dieser Link funktioniert nicht mehr" })).toBeVisible();
+    // Nobody has the old address any more
+    await expect(personPage.getByText("Für diese Adresse gibt es noch kein Konto")).toBeVisible();
     await personPage.goto("about:blank");
     await login(personPage, { email: "moved-new@e2e.test", password });
     await expect(personPage).toHaveURL("/manage/actions");
@@ -159,10 +167,11 @@ test.describe("Admin: narrow screens", () => {
   // content is narrowest), 1280px = desktop. 320 instead of 375 leaves room, because fonts in real
   // browsers often run a little wider than in the test Chromium.
   test("no internal page is too wide", async ({ page }) => {
-    const [action, team, user, district] = await Promise.all([
+    const [action, team, user, volunteer, district] = await Promise.all([
       db.action.findFirstOrThrow(),
       db.team.findFirstOrThrow(),
       db.user.findFirstOrThrow({ where: { role: "EXPERT" } }),
+      db.user.findFirstOrThrow({ where: { role: "VOLUNTEER" } }),
       db.district.findFirstOrThrow(),
     ]);
     const paths = [
@@ -174,11 +183,13 @@ test.describe("Admin: narrow screens", () => {
       "/manage/users",
       "/manage/users/new",
       `/manage/users/${user.id}`,
+      `/manage/users/${volunteer.id}`,
       "/manage/teams",
       "/manage/teams/new",
       `/manage/teams/${team.id}`,
       "/manage/districts",
       `/manage/districts/${district.id}`,
+      "/manage/my-signups",
       "/manage/account",
     ];
 

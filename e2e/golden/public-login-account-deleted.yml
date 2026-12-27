@@ -1,0 +1,13 @@
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Anmelden" [level=2]
+- status: Dein Konto wurde gelöscht. Bei Aktionen kannst du weiter mitmachen, auch ohne Konto.
+- paragraph: Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem es weitergeht, auch wenn du noch kein Konto hast.
+- text: E-Mail
+- textbox "E-Mail"
+- button "Weiter"
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /
+- alert

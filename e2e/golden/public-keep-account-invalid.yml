@@ -1,0 +1,12 @@
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Dieser Link funktioniert nicht mehr" [level=2]
+- paragraph: Vielleicht hast du schon bestätigt, dass du dein Konto behalten möchtest, oder dich seitdem angemeldet. Dann ist alles in Ordnung.
+- paragraph: Du bist nicht sicher? Melde dich einfach an. Auch damit bleibt dein Konto bestehen.
+- link "Zur Anmeldung":
+  - /url: /login
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /
+- alert

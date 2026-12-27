@@ -20,6 +20,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { type: "email" },
         password: { type: "password" },
         trustBrowser: { type: "text" },
+        // Version of the consent text the person agreed to on the page
+        consent: { type: "text" },
       },
       authorize: (credentials, request) => authorizeCredentials(credentials, request),
     }),

@@ -7,7 +7,6 @@
  * delete themselves.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import bcrypt from "bcryptjs";
 import { mockAuth, createRequest, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
@@ -15,14 +14,19 @@ import { jsonOf } from "../response";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
-  user: mockModel("user", "findUnique", "findMany", "delete", "update", "create"),
+  user: mockModel("user", "findUnique", "findMany", "deleteMany", "update", "updateMany", "create"),
+  userTeam: mockModel("userTeam", "deleteMany"),
+  passwordToken: mockModel("passwordToken", "deleteMany"),
+  loginToken: mockModel("loginToken", "deleteMany"),
+  $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(mockPrisma)),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.user.delete.mockResolvedValue({});
+  mockPrisma.user.deleteMany.mockResolvedValue({ count: 1 });
+  mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
   mockPrisma.user.update.mockResolvedValue({});
   mockPrisma.user.findMany.mockResolvedValue([]);
 });
@@ -37,16 +41,16 @@ describe("Deleting a user", () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await del("user-x");
     expect(res.status).toBe(401);
-    expect(mockPrisma.user.delete).not.toHaveBeenCalled();
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(mockPrisma.user.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
   });
 
   it("admin cannot delete themselves", async () => {
     await mockAuth(ADMIN_SESSION);
     const res = await del(ADMIN_SESSION.user.id);
     expect(res.status).toBe(400);
-    expect(mockPrisma.user.delete).not.toHaveBeenCalled();
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(mockPrisma.user.deleteMany).not.toHaveBeenCalled();
+    expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
   });
 
   it("404 for an unknown person", async () => {
@@ -57,41 +61,50 @@ describe("Deleting a user", () => {
 
   it("without created actions the account is deleted", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 0 } });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", email: "x@test.de", role: "EXPERT", _count: { actions: 0 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ anonymized: false });
-    expect(mockPrisma.user.delete).toHaveBeenCalledWith({ where: { id: "user-x" } });
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(mockPrisma.user.deleteMany).toHaveBeenCalledWith({ where: { id: "user-x" } });
+    // Open login links to the address end too
+    expect(mockPrisma.loginToken.deleteMany).toHaveBeenCalledWith({ where: { email: "x@test.de" } });
+    expect(mockPrisma.user.updateMany).not.toHaveBeenCalled();
   });
 
   it("with created actions the account is anonymized and deactivated", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", _count: { actions: 3 } });
+    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-x", email: "x@test.de", role: "EXPERT", _count: { actions: 3 } });
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ anonymized: true });
-    expect(mockPrisma.user.delete).not.toHaveBeenCalled();
+    expect(mockPrisma.user.deleteMany).not.toHaveBeenCalled();
 
-    const { where, data } = mockPrisma.user.update.mock.calls[0][0];
+    const { where, data } = mockPrisma.user.updateMany.mock.calls[0][0];
     expect(where).toEqual({ id: "user-x" });
     expect(data.name).toBe("Gelöschte*r Benutzer*in");
     expect(data.email).toBe("user-x@geloescht.invalid");
     expect(data.active).toBe(false);
     expect(data.role).toBe("EXPERT");
-    expect(data.teams).toEqual({ deleteMany: {} });
-    // The new password is a bcrypt hash, not a known value
-    expect(data.password).toMatch(/^\$2[aby]\$12\$/);
-    expect(await bcrypt.compare("", data.password as string)).toBe(false);
+    expect(mockPrisma.userTeam.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-x" } });
+    expect(mockPrisma.passwordToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-x" } });
+    // Staff without a password can't log in
+    expect(data.password).toBeNull();
+    expect(data).toMatchObject({ consentAt: null, consentVersion: null, lastActiveAt: null });
+    expect(data).toMatchObject({ firstName: null, lastName: null, phone: null, signalName: null });
   });
 
-  it("anonymized accounts do not appear in the admin list", async () => {
+  it("the admin list shows staff, volunteers only on request, never anonymized accounts", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/users/route");
-    await GET();
-    expect(mockPrisma.user.findMany.mock.calls[0][0].where).toEqual({
-      NOT: { email: { endsWith: "@geloescht.invalid" } },
-    });
+    const NOT = { email: { endsWith: "@geloescht.invalid" } };
+    for (const query of ["", "?group=staff", "?group=nonsense"]) {
+      mockPrisma.user.findMany.mockClear();
+      await GET(createRequest(`/api/users${query}`));
+      expect(mockPrisma.user.findMany.mock.calls[0][0].where).toEqual({ role: { in: ["ADMIN", "EXPERT"] }, NOT });
+    }
+    mockPrisma.user.findMany.mockClear();
+    await GET(createRequest("/api/users?group=volunteers"));
+    expect(mockPrisma.user.findMany.mock.calls[0][0].where).toEqual({ role: "VOLUNTEER", NOT });
   });
 });
 

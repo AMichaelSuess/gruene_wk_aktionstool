@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
+import { CONSENT_VERSION } from "@/lib/consent";
+import ConsentCheckbox from "./ConsentCheckbox";
 import FixedAddress from "./FixedAddress";
 
 const START_PAGE = "/manage/actions";
@@ -14,15 +16,18 @@ interface PasswordFormProps {
   email: string;
   /** From the login link; without it, the browser must be trusted for the address */
   token?: string;
+  /** Has not agreed to having an account yet */
+  needsConsent: boolean;
   /** Called after a rejected login; false if the form can't be used any more */
   stillUsable?: () => Promise<boolean>;
 }
 
 /** Second step of the login: the password for an address that is already confirmed */
-export default function PasswordForm({ email, token, stillUsable }: PasswordFormProps) {
+export default function PasswordForm({ email, token, needsConsent, stillUsable }: PasswordFormProps) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [trustBrowser, setTrustBrowser] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -35,6 +40,7 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
       const result = await signIn("credentials", {
         ...(token ? { token, trustBrowser: String(trustBrowser) } : { email }),
         password,
+        ...(consent ? { consent: CONSENT_VERSION } : {}),
         redirect: false,
         // Otherwise Auth.js sends the current URL and keeps it in a cookie,
         // including the token in its fragment
@@ -88,6 +94,8 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
         </div>
       )}
 
+      {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
+
       {error && <FormError>{error}</FormError>}
 
       <Button type="submit" loading={loading} className="w-full">
@@ -95,7 +103,7 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
       </Button>
 
       <p className="text-sm text-gray-600">
-        Passwort vergessen? Ein Admin kann dir einen Link schicken, mit dem du ein neues wählst.
+        Passwort vergessen oder noch keins gewählt? Ein Admin kann dir einen Link schicken, mit dem du ein neues wählst.
       </p>
     </form>
   );

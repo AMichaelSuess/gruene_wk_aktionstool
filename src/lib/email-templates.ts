@@ -1,7 +1,9 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
+import { INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
+import type { AccountLink } from "@/lib/account-link";
 import { districtConfig } from "@/lib/district-config";
-import { INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
+import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
 import { theme } from "@/lib/theme";
 
 interface ActionInfo {
@@ -164,9 +166,21 @@ function formatActionCard(action: ActionInfo, cancelLink?: string): string {
   </div>`;
 }
 
+/** Button in the confirmation of a signup, see accountLinkFor() in account-link.ts */
+function accountOffer({ kind, url }: AccountLink): string {
+  const button = (label: string) => `<p><a href="${e(url)}" class="cta-button" style="${ctaStyle}">${label} →</a></p>`;
+  if (kind === "view") {
+    return `<p>In deinem Konto kannst du alle deine Anmeldungen ansehen, ändern und absagen.</p>
+    ${button("Meine Anmeldungen ansehen")}`;
+  }
+  return `<p><strong>Möchtest du deine Anmeldungen später ansehen oder ändern?</strong> Dann leg dir ein Konto an. Das ist freiwillig, und du brauchst kein Passwort. Deine Angaben sind schon eingetragen.</p>
+    ${button("Konto anlegen")}
+    <p>Der Link gilt ${ACCOUNT_LINK_HOURS} Stunden und ist nur für dich. Leite diese E-Mail deshalb bitte nicht weiter.</p>`;
+}
+
 export function signupConfirmationEmail(
   firstName: string,
-  email: string,
+  account: AccountLink | null,
   actions: ActionInfo[],
   cancelTokens?: string[]
 ): { subject: string; html: string } {
@@ -181,7 +195,8 @@ export function signupConfirmationEmail(
     <strong>${districtConfig.orgTeamNames}</strong><br>
     ${districtConfig.orgResponsible}</p>
     <hr class="section-divider" />
-    <p>Du kannst dir jederzeit eine Übersicht aller Aktionen, für die du angemeldet bist, per E-Mail zusenden lassen: <a href="${baseUrl}/my-signups?email=${encodeURIComponent(email)}">Meine Anmeldungen per E-Mail anfordern →</a></p>
+    ${account ? `${accountOffer(account)}
+    <hr class="section-divider" />` : ""}
     <p>Du hast dich für ${actions.length > 1 ? "folgende Aktionen" : "folgende Aktion"} angemeldet:</p>
     <p>Im Anhang dieser E-Mail ${actions.length > 1 ? "findest du jede Aktion als Kalendereintrag" : "findest du die Aktion als Kalendereintrag"} (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“.</p>
     ${actions.map((a, i) => {
@@ -247,38 +262,6 @@ export function cancellationEmail(action: ActionInfo): { subject: string; html: 
   return { subject, html: baseLayout(content) };
 }
 
-interface ActionInfoWithToken extends ActionInfo {
-  cancelToken?: string;
-}
-
-export function mySignupsEmail(
-  actions: ActionInfoWithToken[]
-): { subject: string; html: string } {
-  const subject = `Deine Anmeldungen bei ${districtConfig.orgShortName}`;
-
-  const actionsHtml = actions.length > 0
-    ? `
-      <p>Du bist aktuell für folgende ${actions.length > 1 ? "Aktionen" : "Aktion"} angemeldet:</p>
-      ${actions.map((a) => {
-      const cancelLink = a.cancelToken
-        ? cancelUrl(a.cancelToken)
-        : undefined;
-      return formatActionCard(a, cancelLink);
-    }).join("")}
-    `
-    : `<p>Du hast aktuell keine offenen Anmeldungen.</p>`;
-
-  const content = `
-    <h2>Deine Anmeldungen</h2>
-    <p>Du hast eine Übersicht deiner Anmeldungen angefordert.</p>
-    ${actionsHtml}
-    <hr class="section-divider" />
-    <p>Bei Fragen wende dich gerne an uns.</p>
-  `;
-
-  return { subject, html: baseLayout(content) };
-}
-
 export function reminderEmail(
   firstName: string,
   actions: (ActionInfo & { cancelToken?: string | null })[],
@@ -304,21 +287,57 @@ export function reminderEmail(
   return { subject, html: baseLayout(content) };
 }
 
-/** The link opens a page that asks for the password; it logs nobody in by itself. */
-export function loginLinkEmail(link: string): { subject: string; html: string } {
-  const subject = `Dein Link zum Anmelden – ${districtConfig.orgShortName}`;
+/** What the link in a login email will lead to, as far as known when it is sent */
+export type LoginLinkRecipient = "staff" | "volunteer" | "newAccount";
 
-  const content = `
+/** Opening the link changes nothing yet: the page asks for the password or a click. */
+export function loginLinkEmail(link: string, recipient: LoginLinkRecipient): { subject: string; html: string } {
+  const button = (label: string) =>
+    `<p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">${label} →</a></p>`;
+  const notYou = "<p><strong>Du wolltest dich nicht anmelden?</strong> Dann kannst du diese E-Mail ignorieren.</p>";
+
+  const texts: Record<LoginLinkRecipient, { subject: string; content: string }> = {
+    staff: {
+      subject: "Dein Link zum Anmelden",
+      content: `
     <h2>Anmelden im internen Bereich</h2>
     <p>Du möchtest dich anmelden? Dann öffne diesen Link:</p>
-    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Weiter zur Anmeldung →</a></p>
+    ${button("Weiter zur Anmeldung")}
     <p>Danach gibst du noch dein Passwort ein. Der Link gilt ${LOGIN_LINK_MINUTES} Minuten und nur für eine Anmeldung.</p>
     <hr class="section-divider" />
-    <p><strong>Du wolltest dich nicht anmelden?</strong> Dann kannst du diese E-Mail ignorieren.</p>
+    ${notYou}
     <p>Bitte leite diese E-Mail nicht weiter.</p>
-  `;
-
-  return { subject, html: baseLayout(content) };
+  `,
+    },
+    volunteer: {
+      subject: "Dein Link zum Anmelden",
+      content: `
+    <h2>Anmelden bei deinem Konto</h2>
+    <p>Du möchtest deine Anmeldungen für Aktionen ansehen oder ändern? Dann öffne diesen Link:</p>
+    ${button("Weiter zur Anmeldung")}
+    <p>Ein Passwort brauchst du nicht. Der Link gilt ${LOGIN_LINK_MINUTES} Minuten und nur für eine Anmeldung.</p>
+    <hr class="section-divider" />
+    ${notYou}
+    <p>Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.</p>
+  `,
+    },
+    newAccount: {
+      subject: "Dein Link zum Anlegen eines Kontos",
+      content: `
+    <h2>Konto anlegen</h2>
+    <p>Du möchtest dich bei unserer Aktionskoordination anmelden? Zu dieser E-Mail-Adresse gibt es noch kein Konto. Wenn du möchtest, kannst du eins anlegen. Darin kannst du deine Anmeldungen für Aktionen ansehen, ändern und absagen:</p>
+    ${button("Weiter")}
+    <p>Der Link gilt ${LOGIN_LINK_MINUTES} Minuten. Er legt noch nichts an: Auf der Seite entscheidest du selbst.</p>
+    <p><strong>Um bei einer Aktion mitzumachen, brauchst du kein Konto.</strong></p>
+    <p><strong>Du bist Expert*in oder Admin?</strong> Dann melde dich bitte mit der Adresse an, die bei uns hinterlegt ist.</p>
+    <hr class="section-divider" />
+    <p><strong>Du weißt nichts davon?</strong> Dann hat vermutlich jemand deine Adresse aus Versehen eingegeben. Du kannst diese E-Mail ignorieren, es entsteht kein Konto.</p>
+    <p>Bitte leite diese E-Mail nicht weiter.</p>
+  `,
+    },
+  };
+  const { subject, content } = texts[recipient];
+  return { subject: `${subject} – ${districtConfig.orgShortName}`, html: baseLayout(content) };
 }
 
 const unexpectedNotice = () =>
@@ -418,6 +437,34 @@ interface DailyUnsubscribe {
   lastName: string;
   actionTitle: string;
   actionDate: Date;
+}
+
+/**
+ * An inactive volunteer account will be deleted on `day` ("YYYY-MM-DD"): the
+ * first notice, or the reminder shortly before.
+ */
+export function accountDeletionEmail({ name, day, link, reminder }: {
+  name: string;
+  day: string;
+  link: string;
+  reminder: boolean;
+}): { subject: string; html: string } {
+  const date = format(new Date(`${day}T00:00:00`), "d. MMMM yyyy", { locale: de });
+  const subject = `${reminder ? "Erinnerung: " : ""}Möchtest du dein Konto behalten? – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <p class="greeting">Hallo ${e(name)},</p>
+    <p>du hast ein Konto bei unserer Aktionskoordination, es aber seit über ${INACTIVE_MONTHS} Monaten nicht mehr benutzt. Konten, die niemand mehr benutzt, löschen wir.</p>
+    <p><strong>${reminder ? "Wir haben noch nichts von dir gehört. Deshalb löschen wir" : "Wenn wir nichts von dir hören, löschen wir"} dein Konto am ${date}.</strong></p>
+    <p>Möchtest du es behalten? Dann öffne diesen Link und bestätige es dort. Dein Konto bleibt dann weitere ${INACTIVE_MONTHS} Monate bestehen.</p>
+    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Konto behalten →</a></p>
+    <p>Möchtest du es nicht behalten? Dann musst du nichts tun.</p>
+    <p>Bei Aktionen kannst du auch ohne Konto mitmachen.</p>
+    <hr class="section-divider" />
+    <p>Bei Fragen wende dich gerne an uns.</p>
+  `;
+
+  return { subject, html: baseLayout(content) };
 }
 
 export function dailySummaryEmail(

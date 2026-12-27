@@ -21,6 +21,8 @@
       - /url: /manage/users
   - paragraph: Admin
   - paragraph: Angemeldet als Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
   - link "Mein Konto":
     - /url: /manage/account
   - button "Abmelden"
@@ -29,6 +31,9 @@
   - link "Neue*r Benutzer*in":
     - /url: /manage/users/new
     - button "Neue*r Benutzer*in"
+  - group "Wen möchtest du sehen?":
+    - button "Expert*innen und Admins" [pressed]
+    - button "Freiwillige"
   - table:
     - rowgroup:
       - row "Name E-Mail Rolle Teams Status Aktionen":

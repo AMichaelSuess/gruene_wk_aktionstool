@@ -61,7 +61,7 @@ terms are for the code that still uses German names.
 | Vorname, Nachname, Telefon | firstName, lastName, phone | Schema |
 | Signal-Name | signalName | Schema |
 | Tageszeit (Filter) | time of day | `timeOfDay` |
-| Meine Aktionen | my signups | route `/my-signups` |
+| Meine Anmeldungen | my signups | `/manage/my-signups`, `/api/me/signups`; `/my-signups` is the link in emails that leads there |
 | eigene / fremde Aktion | own / foreign action | as in `keepsOwnTeam`, `removesForeignTeam` |
 | Link teilen | share link | |
 | Auswahl, Vorauswahl | selection, preselection | |
@@ -80,7 +80,13 @@ terms are for the code that still uses German names.
 
 | UI (German) | Code (English) | Notes |
 |---|---|---|
-| Freiwillige | volunteer | Signs up without an account |
+| Freiwillige | volunteer | Signs up without an account or has one with `Role.VOLUNTEER`. Schema |
+| Konto anlegen, Konto löschen | create an account, delete an account | Only volunteers do it themselves; `POST /api/accounts`, `DELETE /api/me` |
+| Einwilligung (in das Konto) | consent | `consentAt`, `consentVersion`, texts in `src/lib/consent.ts`. Schema |
+| zuletzt angemeldet | last active | `lastActiveAt`. Schema |
+| Konto behalten | keep the account | Answer to the notice about an inactive account; `/login/keep-account`, `POST /api/accounts/keep` |
+| Ankündigung, Erinnerung (Löschung) | deletion notice, deletion reminder | `deletionNoticeSentAt`, `deletionReminderSentAt`, `EmailType.ACCOUNT_DELETION_NOTICE`. Schema |
+| Expert*innen und Admins | staff | Everyone who manages actions, `isStaff()` |
 | Expert*in | expert | `Role.EXPERT`. Schema |
 | Admin | admin | `Role.ADMIN`. Schema |
 | Benutzer*in, Nutzer*in | user | Schema |

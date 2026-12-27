@@ -10,6 +10,7 @@ import type { Prisma } from "@prisma/client";
 import { ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest, mockAuth } from "./helpers";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { field } from "../fields";
+import { jsonOf } from "../response";
 import { pageRedirect } from "@/lib/roles";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
@@ -38,7 +39,8 @@ beforeEach(async () => {
 });
 
 async function put(body: Record<string, unknown>, person: MockRow<"user"> = PERSON) {
-  mockPrisma.user.findUnique.mockResolvedValue(person);
+  // Nobody else has the new address
+  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => (where.id ? person : null));
   mockPrisma.user.update.mockResolvedValue({ ...person, ...body, teams: [] });
   const { PUT } = await import("@/app/api/users/[id]/route");
   const res = await PUT(createJsonRequest("/api/users/x", body, "PUT"), {
@@ -65,6 +67,17 @@ describe("email address changed by an admin", () => {
     const mail = sendEmail.mock.calls[0][0];
     expect(mail).toMatchObject({ to: "old@example.org", type: "ACCOUNT_NOTICE" });
     expect(JSON.stringify(mail).toLowerCase()).not.toContain("new@example.org");
+  });
+
+  it("an address that already has an account is refused", async () => {
+    mockPrisma.user.findUnique.mockImplementation(async ({ where }) => (where.id ? PERSON : { id: "user-2" }));
+    const { PUT } = await import("@/app/api/users/[id]/route");
+    const res = await PUT(createJsonRequest("/api/users/x", { email: "taken@example.org" }, "PUT"), {
+      params: Promise.resolve({ id: PERSON.id }),
+    });
+    expect(res.status).toBe(400);
+    expect(await jsonOf(res)).toMatchObject({ code: "emailTaken" });
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
   it("the same address (the form always sends it) or other fields end no session", async () => {

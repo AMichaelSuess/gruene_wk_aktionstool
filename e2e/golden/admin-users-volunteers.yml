@@ -1,0 +1,72 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Benutzer*innen" [level=1]
+  - link "Neue*r Benutzer*in":
+    - /url: /manage/users/new
+    - button "Neue*r Benutzer*in"
+  - group "Wen möchtest du sehen?":
+    - button "Expert*innen und Admins"
+    - button "Freiwillige" [pressed]
+  - table:
+    - rowgroup:
+      - row "Name E-Mail Rolle Teams Status Aktionen":
+        - columnheader "Name"
+        - columnheader "E-Mail"
+        - columnheader "Rolle"
+        - columnheader "Teams"
+        - columnheader "Status"
+        - columnheader "Aktionen"
+    - rowgroup:
+      - row "Fritz Ehemals former-expert@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Löschen":
+        - cell "Fritz Ehemals"
+        - cell "former-expert@e2e.test"
+        - cell "Freiwillige*r"
+        - cell "–"
+        - cell "Aktiv"
+        - cell "Bearbeiten Deaktivieren Löschen":
+          - link "Bearbeiten":
+            - /url: /manage/users/<ID>
+            - button "Bearbeiten"
+          - button "Deaktivieren"
+          - button "Löschen"
+      - row "Vera Freiwillig volunteer@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Löschen":
+        - cell "Vera Freiwillig"
+        - cell "volunteer@e2e.test"
+        - cell "Freiwillige*r"
+        - cell "–"
+        - cell "Aktiv"
+        - cell "Bearbeiten Deaktivieren Löschen":
+          - link "Bearbeiten":
+            - /url: /manage/users/<ID>
+            - button "Bearbeiten"
+          - button "Deaktivieren"
+          - button "Löschen"
+- region "Benachrichtigungen alt+T"
+- alert

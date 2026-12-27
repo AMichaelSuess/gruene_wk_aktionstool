@@ -1,0 +1,13 @@
+- alert
+- img "Sonnenblume"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Wahlkampf-Aktionsportal
+- heading "Anmelden" [level=2]
+- paragraph:
+  - text: Du meldest dich an als
+  - strong: volunteer@e2e.test
+- button "Jetzt anmelden"
+- paragraph: Du bleibst auf diesem Gerät 7 Tage angemeldet. An einem gemeinsam genutzten Computer melde dich bitte danach wieder ab.
+- paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
+- link "← Zurück zur Übersicht":
+  - /url: /

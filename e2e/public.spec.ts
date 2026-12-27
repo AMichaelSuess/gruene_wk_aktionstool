@@ -8,7 +8,7 @@ import { signupConfirmationEmail } from "../src/lib/email-templates";
 function unsubscribeLinkFromEmail(cancelToken: string): string {
   const { html } = signupConfirmationEmail(
     "Abmelde",
-    "unsubscribe@e2e.test",
+    null,
     [
       {
         title: "Aktion",
@@ -247,13 +247,13 @@ test.describe("Unsubscribe and overview", () => {
     await expect(page.getByText("Abmeldung nicht möglich")).toBeVisible();
   });
 
-  test("request an overview of your own signups", async ({ page }) => {
-    await page.goto("/my-signups?email=overview%40e2e.test");
-    await expect(page.getByText("Übersicht anfordern")).toBeVisible();
-    await page.getByRole("button", { name: "E-Mail senden" }).click();
-    await expect(page.getByText("E-Mail wird gesendet")).toBeVisible();
-    // The mail was attempted (and, by design of the E2E setup, not delivered)
-    const log = await db.emailLog.findFirst({ where: { recipientEmail: "overview@e2e.test" } });
-    expect(log?.status).toMatch(/^FAILED: /);
+  test("the link to the own signups in an email leads to the login with the address filled in", async ({ page }) => {
+    await page.goto("/my-signups?email=over+view%40e2e.test".replace("+", "%2B"));
+    await expect(page).toHaveURL(/\/login\?/);
+    await expect(page.getByLabel("E-Mail")).toHaveValue("over+view@e2e.test");
+    // No email before the button is pressed
+    expect(await db.emailLog.count({ where: { recipientEmail: "over+view@e2e.test" } })).toBe(0);
+    await page.goto("/my-signups");
+    await expect(page).toHaveURL("/login");
   });
 });

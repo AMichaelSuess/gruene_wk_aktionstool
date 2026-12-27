@@ -1,7 +1,7 @@
-/** Logs in once per role and stores the session for the expert and admin specs. */
+/** Logs in once per role and stores the session for the other specs. */
 import { test, expect } from "./test";
-import { ADMIN, EXPERT } from "./fixtures";
-import { login } from "./login";
+import { ADMIN, EXPERT, VOLUNTEER } from "./fixtures";
+import { login, loginAsVolunteer } from "./login";
 
 for (const [role, account] of [["expert", EXPERT], ["admin", ADMIN]] as const) {
   test(`log in as ${role}`, async ({ page }) => {
@@ -12,3 +12,9 @@ for (const [role, account] of [["expert", EXPERT], ["admin", ADMIN]] as const) {
     await page.context().storageState({ path: `e2e/.auth/${role}.json` });
   });
 }
+
+test("log in as volunteer", async ({ page }) => {
+  await loginAsVolunteer(page, VOLUNTEER.email);
+  await expect(page).toHaveURL("/manage/my-signups");
+  await page.context().storageState({ path: "e2e/.auth/volunteer.json" });
+});

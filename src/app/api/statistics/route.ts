@@ -6,7 +6,8 @@ import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
 import { manageableActionWhere } from "@/lib/action-teams";
-import { isAdmin } from "@/lib/roles";
+import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
+import { isAdmin, STAFF_ROLES } from "@/lib/roles";
 
 // Admins see everything; experts only their teams and actions they created
 export async function GET() {
@@ -48,7 +49,14 @@ export async function GET() {
     prisma.action.count({ where: { ...actionWhere, status: "CANCELLED" } }),
     prisma.signup.count({ where: { action: actionWhere } }),
     prisma.team.count({ where: teamWhere }),
-    prisma.user.count({ where: admin ? {} : { teams: { some: { teamId: { in: teamIds } } } } }),
+    // Neither volunteers nor deleted people whose actions remain
+    prisma.user.count({
+      where: {
+        role: { in: STAFF_ROLES },
+        NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
+        ...(admin ? {} : { teams: { some: { teamId: { in: teamIds } } } }),
+      },
+    }),
     prisma.district.findMany({
       include: {
         actions: {

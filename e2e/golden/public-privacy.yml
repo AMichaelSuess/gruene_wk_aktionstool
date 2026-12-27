@@ -32,7 +32,7 @@
     - text: Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen – formlos per E-Mail an
     - link "info@gruene-mitte.de":
       - /url: mailto:info@gruene-mitte.de
-    - text: oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
+    - text: oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Mit einem Konto geht das auch unter „Meine Anmeldungen“. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
   - heading "Empfänger und Auftragsverarbeiter" [level=2]
   - paragraph: "Deine Daten werden nicht an Dritte verkauft oder zu anderen Zwecken weitergegeben. Zur technischen Bereitstellung dieser Plattform setzen wir folgende Dienstleister als Auftragsverarbeiter ein, mit denen Auftragsverarbeitungsverträge gemäß Art. 28 DSGVO geschlossen wurden:"
   - paragraph: Hosting
@@ -57,9 +57,30 @@
     - text: "Wenn du auf „Google Kalender“ tippst, öffnet dein Browser die Seite von Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) und übergibt ihr Titel, Beschreibung, Zeit und Ort der Aktion. Name und E-Mail-Adresse geben wir nicht weiter. Google erhält dabei aber deine IP-Adresse und kann den Termin deinem Google-Konto zuordnen; Daten können dabei auch in die USA übermittelt werden. Das geschieht nur, wenn du diesen Knopf selbst nutzt. Für die Verarbeitung bei Google ist Google verantwortlich:"
     - link "https://policies.google.com/privacy":
       - /url: https://policies.google.com/privacy
-  - heading "Login von Expert*innen und Administrator*innen" [level=2]
-  - paragraph: Wer Aktionen verwaltet, hat ein Konto mit Name, E-Mail-Adresse, Rolle, Team-Zuordnung und einem verschlüsselt gespeicherten Passwort. Für den Login schicken wir eine E-Mail mit einem Link an diese Adresse; danach wird das Passwort abgefragt. Der Link gilt 15 Minuten. Die dafür gespeicherten Angaben (E-Mail-Adresse und eine Prüfsumme des Links) löschen wir beim Login, sonst automatisch nach Ablauf des Links. Einen ähnlichen Link schicken wir, wenn ein Konto angelegt wird (er gilt 7 Tage) oder jemand ein neues Passwort braucht (24 Stunden). Auch wenn das Passwort oder die E-Mail-Adresse eines Kontos geändert wurde, informieren wir die Person per E-Mail.
-  - paragraph: Zum Schutz vor Missbrauch protokolliert unser Server Logins und fehlgeschlagene Login-Versuche mit Zeitpunkt und IP-Adresse. Rechtsgrundlage ist unser berechtigtes Interesse, die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
+  - heading "Konto für Freiwillige" [level=2]
+  - paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto. Wenn du möchtest, kannst du eins anlegen und darin deine Anmeldungen ansehen, ändern und absagen. Ein Konto entsteht nur, wenn du selbst auf „Konto anlegen“ tippst.
+  - paragraph: "In deinem Konto speichern wir:"
+  - list:
+    - listitem: deinen Namen und deine E-Mail-Adresse
+    - listitem: deine Telefonnummer und deinen Signal-Nutzernamen, wenn du sie einträgst (freiwillig)
+    - listitem: wann du das Konto angelegt und dich zuletzt angemeldet hast
+    - listitem: wann du eingewilligt hast und in welchen Text
+  - paragraph: Mit deinem Namen, deiner E-Mail-Adresse, der Telefonnummer und dem Signal-Nutzernamen füllen wir das Anmeldeformular für Aktionen für dich aus. Unter „Mein Konto“ kannst du diese Angaben außer der E-Mail-Adresse jederzeit ändern oder entfernen.
+  - paragraph: "Zu deinem Konto zeigen wir dir die Anmeldungen, die unter derselben E-Mail-Adresse gemacht wurden. Bei welchen Aktionen du früher mitgemacht hast, speichern wir nicht: Anmeldungen löschen wir weiterhin 72 Stunden nach dem Ende der Aktion."
+  - paragraph: Ein Passwort hast du nicht. Zum Anmelden schicken wir dir jedes Mal einen Link per E-Mail. Name und E-Mail-Adresse deines Kontos sehen nur unsere Admins. Die Telefonnummer und den Signal-Nutzernamen im Konto sieht nur du. Meldest du dich für eine Aktion an, gilt für die Angaben im Formular das Gleiche wie ohne Konto.
+  - heading "Konto für Expert*innen und Admins" [level=2]
+  - paragraph: Wer Aktionen verwaltet, hat ein Konto mit denselben Angaben, dazu Rolle, Team-Zuordnung und ein verschlüsselt gespeichertes Passwort. Beim Anmelden fragen wir nach dem Link aus der E-Mail auch das Passwort ab. Einen ähnlichen Link schicken wir, wenn ein Konto angelegt wird (er gilt 7 Tage) oder jemand ein neues Passwort braucht (24 Stunden). Auch wenn das Passwort oder die E-Mail-Adresse eines Kontos geändert wurde, informieren wir die Person per E-Mail.
+  - heading "Einwilligung in das Konto" [level=2]
+  - paragraph: Ein Konto zeigt, dass du unsere Partei unterstützt. Das ist eine Angabe zu deiner politischen Meinung, und die ist besonders geschützt. Deshalb speichern wir ein Konto nur mit deiner ausdrücklichen Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du gibst sie mit dem Häkchen beim Anlegen des Kontos oder beim nächsten Anmelden. Das gilt für alle Konten, auch für die von Expert*innen und Admins.
+  - paragraph:
+    - text: "Die Einwilligung ist freiwillig, und du kannst sie jederzeit widerrufen. Als Freiwillige*r löschst du dafür dein Konto selbst: unter „Mein Konto“ mit dem Knopf „Konto löschen“. Als Expert*in oder Admin schreibst du uns an"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+    - text: . Ohne Konto kannst du keine Aktionen mehr verwalten, aber weiter bei Aktionen mitmachen. Bis zum Widerruf bleibt die Verarbeitung rechtmäßig (Art. 7 Abs. 3 DSGVO).
+  - heading "E-Mails und Protokolle beim Anmelden" [level=2]
+  - paragraph: "Wer auf der Seite „Anmelden“ eine E-Mail-Adresse eingibt, bekommt dorthin einen Link, auch wenn es zu der Adresse noch kein Konto gibt. Der Link gilt 15 Minuten. Dafür speichern wir die E-Mail-Adresse und eine Prüfsumme des Links. Beides löschen wir beim Anmelden, sonst automatisch nach Ablauf des Links. Hat jemand anderes deine Adresse eingegeben, kannst du die E-Mail ignorieren: Es entsteht kein Konto."
+  - paragraph: Meldest du dich ohne Konto für eine Aktion an, steht auch in der Bestätigungs-E-Mail ein Link, mit dem du ein Konto anlegen kannst. Er gilt 24 Stunden, und wir speichern dafür dasselbe. Öffnest du ihn, sind die Angaben aus deiner Anmeldung schon eingetragen. In ein Konto übernehmen wir sie erst, wenn du auf „Konto anlegen“ tippst.
+  - paragraph: Zum Schutz vor Missbrauch protokolliert unser Server, wann und von welcher IP-Adresse Links angefordert wurden und wann sich jemand angemeldet oder es vergeblich versucht hat. Rechtsgrundlage ist unser berechtigtes Interesse, die Konten und die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
   - heading "Übermittlung in Drittländer" [level=2]
   - paragraph: Eine Übermittlung deiner Daten in Länder außerhalb der Europäischen Union oder des Europäischen Wirtschaftsraums findet durch uns nicht statt. Nur wenn du selbst den Knopf „Google Kalender“ nutzt, kann Google Daten in die USA übermitteln (siehe „Kalendereintrag“).
   - heading "Speicherdauer und Löschung" [level=2]
@@ -71,12 +92,23 @@
     - text: Zu jeder E-Mail, die wir verschicken, speichern wir ein kurzes Versandprotokoll (E-Mail-Adresse, Art der Nachricht, Zeitpunkt; bei einer Abmeldung auch deinen Namen). Diese Versandprotokolle werden
     - strong: nach 7 Tagen automatisch gelöscht
     - text: .
-  - paragraph: Nutzer-Accounts der Expert*innen und Administrator*innen sowie Team-Zuordnungen werden spätestens am <DATE> gelöscht.
+  - paragraph:
+    - strong: Dein Konto als Freiwillige*r
+    - text: speichern wir, bis du es löschst. Alle Angaben darin sind dann sofort weg. Deine Anmeldungen für Aktionen bleiben bestehen, bis du dich abmeldest oder sie 72 Stunden nach der Aktion gelöscht werden. Hast du früher als Expert*in Aktionen angelegt, bleiben diese Aktionen ohne deinen Namen erhalten; bist du dort als Ansprechperson eingetragen, bleibt dieser Eintrag stehen. Schreib uns, wenn wir ihn ändern sollen.
+  - paragraph:
+    - strong: Konten, die niemand mehr benutzt, löschen wir.
+    - text: "Das geschieht nie ohne Ankündigung:"
+  - list:
+    - listitem: "Hast du dich 12 Monate lang nicht angemeldet, schreiben wir dir eine E-Mail. Darin steht, an welchem Tag wir dein Konto löschen: 30 Tage später."
+    - listitem: 7 Tage vor diesem Tag erinnern wir dich noch einmal.
+    - listitem: Möchtest du das Konto behalten, tippst du in der E-Mail auf „Konto behalten“ oder meldest dich einfach an. Dann bleibt es weitere 12 Monate.
+    - listitem: Hören wir nichts von dir, löschen wir das Konto an dem genannten Tag.
+  - paragraph: Die Konten von Expert*innen und Admins sowie Team-Zuordnungen löschen wir spätestens am <DATE>.
   - heading "Automatisierte Entscheidungsfindung" [level=2]
   - paragraph: Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO statt.
   - heading "Cookies" [level=2]
-  - paragraph: Diese Website verwendet keine Tracking-Cookies. Wenn du dich nur für Aktionen anmeldest, setzen wir überhaupt keine Cookies.
-  - paragraph: "Nur beim Login von Expert*innen und Administrator*innen setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Logins, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Eine Sitzung endet 7 Tage nach dem Login. Beim Abmelden wird das Cookie gelöscht."
+  - paragraph: Diese Website verwendet keine Tracking-Cookies. Wenn du ohne Konto mitmachst, setzen wir überhaupt keine Cookies.
+  - paragraph: "Nur wenn du dich bei deinem Konto anmeldest, setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Anmeldens, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Du bleibst 7 Tage angemeldet. Beim Abmelden wird das Cookie gelöscht."
   - paragraph: Wer beim Login „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ ankreuzt, bekommt ein weiteres Cookie. Es enthält die Nummer des Kontos und ein Ablaufdatum und ist gegen Fälschung geschützt. Damit entfällt auf diesem Gerät 30 Tage lang die E-Mail beim Login. Es bleibt auch nach dem Abmelden erhalten und gilt nicht mehr, sobald das Passwort oder die E-Mail-Adresse des Kontos geändert wird.
   - paragraph: Im internen Bereich merkt sich dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese Angaben werden nicht an uns übertragen.
   - heading "Deine Rechte" [level=2]
@@ -88,7 +120,7 @@
     - listitem: Einschränkung der Verarbeitung (Art. 18 DSGVO)
     - listitem: Datenübertragbarkeit (Art. 20 DSGVO)
     - listitem: Widerruf der Einwilligung (Art. 7 Abs. 3 DSGVO)
-    - listitem: Selbstabmeldung über den Link in der Bestätigungs-E-Mail
+    - listitem: Selbstabmeldung über den Link in der Bestätigungs-E-Mail oder unter „Meine Anmeldungen“
     - listitem: Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO)
   - paragraph:
     - text: "Zur Ausübung deiner Rechte wende dich an:"

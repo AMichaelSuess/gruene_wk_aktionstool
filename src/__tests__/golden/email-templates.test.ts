@@ -55,17 +55,27 @@ const canvassing = {
 const TOKEN_A = "a".repeat(64);
 const TOKEN_B = "b".repeat(64);
 
+const CREATE_ACCOUNT = {
+  kind: "create",
+  url: `https://actions.example.org/login/create-account#token=${"0".repeat(64)}&email=mia%40example.org`,
+} as const;
+const VIEW_ACCOUNT = { kind: "view", url: "https://actions.example.org/my-signups?email=mia%40example.org" } as const;
+
 describe("Golden master: emails", () => {
+  it("confirmation to someone with an account", async () => {
+    await expectGoldenEmail("signup-confirmation-account", t.signupConfirmationEmail("Mia", VIEW_ACCOUNT, [infoStand], [TOKEN_A]));
+  });
+
   it("confirmation of a sign-up for two actions", async () => {
     await expectGoldenEmail(
       "signup-confirmation",
-      t.signupConfirmationEmail("Mia", "mia@example.org", [infoStand, canvassing], [TOKEN_A, TOKEN_B]),
+      t.signupConfirmationEmail("Mia", CREATE_ACCOUNT, [infoStand, canvassing], [TOKEN_A, TOKEN_B]),
     );
   });
 
   it("confirmation without unsubscribe links", async () => {
     const { id: _, ...withoutId } = infoStand;
-    await expectGoldenEmail("signup-confirmation-without-token", t.signupConfirmationEmail("Mia", "mia@example.org", [withoutId]));
+    await expectGoldenEmail("signup-confirmation-without-token", t.signupConfirmationEmail("Mia", null, [withoutId]));
   });
 
   it("change of an action", async () => {
@@ -86,22 +96,24 @@ describe("Golden master: emails", () => {
     await expectGoldenEmail("cancellation", t.cancellationEmail(canvassing));
   });
 
-  it("overview of my sign-ups", async () => {
-    await expectGoldenEmail(
-      "my-signups",
-      t.mySignupsEmail([
-        { ...infoStand, cancelToken: TOKEN_A },
-        { ...canvassing, cancelToken: TOKEN_B },
-      ]),
-    );
+  it.each([
+    [false, "account-deletion-notice"],
+    [true, "account-deletion-reminder"],
+  ])("inactive account will be deleted (reminder: %s)", async (reminder, file) => {
+    const link = "https://actions.example.org/login/keep-account#token=user-1.1798700000000.0123456789abcdef";
+    await expectGoldenEmail(file, t.accountDeletionEmail({ name: "Mia <Muster>", day: "2028-01-26", link, reminder }));
   });
 
   it("reminder the day before", async () => {
     await expectGoldenEmail("reminder", t.reminderEmail("Mia", [{ ...infoStand, cancelToken: TOKEN_A }]));
   });
 
-  it("login link", async () => {
-    await expectGoldenEmail("login-link", t.loginLinkEmail(`https://actions.example.org/login/confirm#token=${TOKEN_A}`));
+  it.each([
+    ["staff", "login-link"],
+    ["volunteer", "login-link-volunteer"],
+    ["newAccount", "login-link-new-account"],
+  ] as const)("login link: %s", async (recipient, file) => {
+    await expectGoldenEmail(file, t.loginLinkEmail(`https://actions.example.org/login/confirm#token=${TOKEN_A}`, recipient));
   });
 
   it("invitation to choose a password", async () => {

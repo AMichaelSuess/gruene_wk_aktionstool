@@ -3,9 +3,11 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import SignupForm, {
+  AccountOffer,
   ALREADY_SIGNED_UP_NOTICE,
   errorText,
   type SignupOutcome,
@@ -14,9 +16,32 @@ import AddToCalendar from "@/components/AddToCalendar";
 import LoadError from "@/components/LoadError";
 import Button from "@/components/ui/Button";
 import { loadList } from "@/lib/load-list";
-import type { PublicActionListItem } from "@/lib/api";
+import { readJson, type Me, type PublicActionListItem } from "@/lib/api";
 
 type Action = PublicActionListItem;
+
+/** The own account, to fill in the form: undefined while loading, null if not logged in */
+function useAccount(): Me | null | undefined {
+  const { status } = useSession();
+  const [account, setAccount] = useState<Me | null>();
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let current = true;
+    fetch("/api/me")
+      .then((res) => (res.ok ? readJson<Me>(res) : null))
+      // Without the details the form still works, just empty
+      .catch(() => null)
+      .then((me) => {
+        if (current) setAccount(me);
+      });
+    return () => {
+      current = false;
+    };
+  }, [status]);
+
+  return status === "unauthenticated" ? null : account;
+}
 
 function SignupPageContent() {
   const searchParams = useSearchParams();
@@ -28,6 +53,8 @@ function SignupPageContent() {
   // Incrementing reloads the actions ("Nochmal versuchen")
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [results, setResults] = useState<SignupOutcome[] | null>(null);
+  const [notRemembered, setNotRemembered] = useState(false);
+  const account = useAccount();
 
   const initialIds = useMemo(() => {
     const param = searchParams.get("actions");
@@ -100,6 +127,7 @@ function SignupPageContent() {
               <p className="text-ink mt-2">
                 {ALREADY_SIGNED_UP_NOTICE}
               </p>
+              {!account && <AccountOffer />}
 
               <h2 className="font-headline font-bold text-ink text-lg case-ui mt-6 mb-3">
                 In den Kalender eintragen
@@ -146,12 +174,26 @@ function SignupPageContent() {
             </div>
           )}
 
-          <Link
-            href="/"
-            className="mt-6 inline-block text-primary hover:underline font-bold"
-          >
-            ← Zurück zur Aktionsübersicht
-          </Link>
+          {notRemembered && (
+            <p role="alert" className="mt-6 text-ink">
+              Deine Angaben konnten wir leider nicht für die nächste Anmeldung merken. Du kannst sie unter{" "}
+              <Link href="/manage/account" className="text-primary underline">
+                Mein Konto
+              </Link>{" "}
+              eintragen.
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/" className="text-primary hover:underline font-bold">
+              ← Zurück zur Aktionsübersicht
+            </Link>
+            {account && (
+              <Link href="/manage/my-signups" className="text-primary hover:underline font-bold">
+                Meine Anmeldungen ansehen
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -227,10 +269,18 @@ function SignupPageContent() {
           </div>
 
           {/* Registration form */}
-          <SignupForm
-            selectedIds={availableIds}
-            onSuccess={setResults}
-          />
+          {account === undefined ? (
+            <p className="text-sm text-gray-400">Lade Formular...</p>
+          ) : (
+            <SignupForm
+              selectedIds={availableIds}
+              onSuccess={(outcomes, failedToRemember) => {
+                setResults(outcomes);
+                setNotRemembered(failedToRemember);
+              }}
+              account={account ?? undefined}
+            />
+          )}
         </>
       )}
     </div>

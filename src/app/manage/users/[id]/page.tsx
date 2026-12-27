@@ -4,6 +4,7 @@ import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import type { Role } from "@prisma/client";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
@@ -12,8 +13,12 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
 import PasswordLinkButton from "@/components/PasswordLinkButton";
-import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
+import { toast } from "@/components/ui/Toaster";
+import { readJson, type AdminUserDetail, type ErrorBody, type Team, type UpdatedUser } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
+import { canHaveTeams, isStaff, roleLabel } from "@/lib/roles";
+
+const ROLE_OPTIONS = (["EXPERT", "ADMIN", "VOLUNTEER"] as const).map((role) => ({ value: role, label: roleLabel({ role }) }));
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -27,26 +32,27 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [error, setError] = useState("");
   const [savedEmail, setSavedEmail] = useState("");
   const [savedActive, setSavedActive] = useState(true);
+  const [savedRole, setSavedRole] = useState<Role>("EXPERT");
   // Has not chosen a password yet
   const [invited, setInvited] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
     email: "",
-    role: "EXPERT",
+    role: "EXPERT" as Role,
     active: true,
     teamIds: [] as string[],
   });
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/users").then((r) => readJson<AdminUser[]>(r)),
+      fetch(`/api/users/${id}`).then((r) => (r.ok ? readJson<AdminUserDetail>(r) : null)),
       fetch("/api/teams").then((r) => readJson<Team[]>(r)),
-    ]).then(([users, teams]) => {
-      const user = users.find((u) => u.id === id);
+    ]).then(([user, teams]) => {
       if (user) {
         setSavedEmail(user.email);
         setSavedActive(user.active);
+        setSavedRole(user.role);
         setInvited(user.mustChangePassword);
         setForm({
           name: user.name,
@@ -81,7 +87,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       role: form.role,
       active: form.active,
       // Admins stand above the teams and get no team assignment
-      teamIds: form.role === "ADMIN" ? [] : form.teamIds,
+      teamIds: canHaveTeams(form) ? form.teamIds : [],
     };
 
     const res = await fetch(`/api/users/${id}`, {
@@ -91,6 +97,18 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     });
 
     if (res.ok) {
+      const { name, passwordLink } = await readJson<UpdatedUser>(res);
+      if (passwordLink === "sent") {
+        toast.success(`${name} ist jetzt ${roleLabel(form)}. Der Link zum Wählen eines Passworts ist unterwegs.`);
+      } else if (passwordLink === "failed") {
+        toast.warning(`${name} ist jetzt ${roleLabel(form)}, aber der Link für das Passwort konnte nicht verschickt werden.`, {
+          description: "Du kannst ihn unter „Bearbeiten“ noch einmal schicken.",
+        });
+      } else if (passwordLink === "inactive") {
+        toast.warning(`${name} ist jetzt ${roleLabel(form)}, hat aber noch kein Passwort.`, {
+          description: "Das Konto ist deaktiviert. Aktiviere es und schicke dann unter „Bearbeiten“ die Einladung.",
+        });
+      }
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
@@ -104,6 +122,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     return <div className="text-gray-500">Lade Daten...</div>;
   }
 
+  const promoted = isStaff(form) && !isStaff({ role: savedRole });
+  const demoted = !isStaff(form) && isStaff({ role: savedRole });
   const emailEdited = form.email.trim().toLowerCase() !== savedEmail;
 
   return (
@@ -142,13 +162,22 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           <Select
             label="Rolle"
             value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
             disabled={isSelf}
-            options={[
-              { value: "EXPERT", label: "Expert*in" },
-              { value: "ADMIN", label: "Admin" },
-            ]}
+            options={ROLE_OPTIONS}
           />
+          {promoted && (
+            <p className="text-sm text-gray-600">
+              Nach dem Speichern wird die Person abgemeldet. Sie bekommt eine E-Mail mit einem Link und wählt damit ein
+              Passwort. Ohne Passwort kann sie sich nicht mehr anmelden.
+            </p>
+          )}
+          {demoted && (
+            <p className="text-sm text-gray-600">
+              Nach dem Speichern wird die Person abgemeldet. Ihr Passwort und ihre Teams werden gelöscht, und sie sieht
+              den internen Bereich nicht mehr. Ihr Konto behält sie: Anmelden kann sie sich mit dem Link aus der E-Mail.
+            </p>
+          )}
           <Select
             label="Status"
             value={form.active ? "active" : "inactive"}
@@ -171,6 +200,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             </label>
             {form.role === "ADMIN" ? (
               <p className="text-sm text-gray-600">{ADMIN_TEAMS_NOTICE}</p>
+            ) : !canHaveTeams(form) ? (
+              <p className="text-sm text-gray-600">Freiwillige gehören zu keinem Team.</p>
             ) : allTeams.length === 0 ? (
               <p className="text-sm text-gray-500">Keine Teams vorhanden</p>
             ) : (
@@ -197,6 +228,12 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                 Dein eigenes Passwort änderst du unter{" "}
                 <Link href="/manage/account" className="text-primary underline font-bold">Mein Konto</Link>.
               </p>
+            ) : !isStaff({ role: savedRole }) ? (
+              <p className="text-sm text-gray-600">
+                Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.
+              </p>
+            ) : demoted ? (
+              <p className="text-sm text-gray-600">Das Passwort wird beim Speichern gelöscht.</p>
             ) : (
               <PasswordLinkButton
                 userId={id}

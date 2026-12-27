@@ -99,7 +99,7 @@ describe("authentication protection: action management", () => {
 describe("authentication protection: admin endpoints", () => {
   it("GET /api/users → 401 without auth", async () => {
     const { GET } = await import("@/app/api/users/route");
-    const res = await GET();
+    const res = await GET(createRequest("/api/users"));
     expect(res.status).toBe(401);
   });
 

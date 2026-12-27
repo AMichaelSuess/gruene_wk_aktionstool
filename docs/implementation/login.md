@@ -1,7 +1,8 @@
 # Login: what is needed, and how long it lasts
 
-How the login works now. The reasons are in the plan,
-[staff-login-2fa.md](../planning/staff-login-2fa.md); what to do when nobody can log in is in
+How the login works now. The reasons are in the plans,
+[staff-login-2fa.md](../planning/staff-login-2fa.md) and
+[volunteer-signup-management.md](../planning/volunteer-signup-management.md); what to do when nobody can log in is in
 [coolify-deployment.md](../deployment/coolify-deployment.md#nobody-can-log-in-emergency-access).
 
 ## What you need, by role
@@ -9,23 +10,109 @@ How the login works now. The reasons are in the plan,
 | Who | New browser | Trusted browser |
 |---|---|---|
 | Expert, admin | Link from an email **and** password | Password only |
-| Volunteer | No account, no login. Unsubscribing works with the personal link from the email | – |
+| Volunteer with an account | Link from an email; no password | Doesn't exist: the cookie alone would log them in |
+| Address without an account | The link leads to "Konto anlegen", see below | – |
+| Inactive account | Can't log in and gets no email; the login page doesn't say so | Can't log in |
 | Role this version doesn't know | Can't log in | Can't log in |
 
-Experts and admins log in by the same rules. The role in the database decides, at the moment of the login.
-There is no login with the link alone or the password alone.
+In addition, everyone must once have agreed to having an account, see [Consent](#consent).
 
-Volunteer accounts are planned, not built: [volunteer-signup-management.md](../planning/volunteer-signup-management.md).
+Everyone uses the same login page and doesn't need to know their role. The role in the database decides, at the
+moment of the login, never the link or the page. For experts and admins there is no login with the link alone or
+the password alone; one without a password can't log in at all. What each role needs is in the table `ROLES` in
+`src/lib/roles.ts`.
+
+Opening a link never changes anything, because mail scanners open links too. A volunteer presses
+"Jetzt anmelden", someone without an account "Konto anlegen".
+
+Taking part in an action needs no account. Unsubscribing works with the personal link from the email.
+
+## Volunteer accounts
+
+- **Creating:** only with "Konto anlegen" (`POST /api/accounts`), behind a login link or the link in the confirmation
+  of a signup, see below. Both links show that the person owns the mailbox. Neither a signup nor the request for a link creates an account, and an admin can't
+  create one for a volunteer either: it needs the person's consent.
+- **One per address:** the database guarantees it, also for parallel requests. An address with an inactive account
+  can't get a new one.
+- **Pages:** volunteers open only "Meine Anmeldungen", where the login leads them, and "Mein Konto". The list is
+  `PAGES_FOR_EVERYONE` in `src/lib/roles.ts`.
+- **Deleting:** "Konto löschen" under "Mein Konto" (`DELETE /api/me`). Signups stay, the dialog says so. If the
+  person created actions as an expert earlier, the account is anonymized instead, so the actions stay. Experts and
+  admins can't delete their own account; an admin does it.
+
+### From the confirmation of a signup
+
+The confirmation email of an address without an account has a button "Konto anlegen", so nobody needs a second email
+(`src/lib/account-link.ts`, page `/login/create-account`):
+
+- The page fills in name, phone and Signal name from the latest signup with this address. The person can change them;
+  they are saved only with the button. The same happens behind a login link.
+- The link works **24 hours**, once, because people read a confirmation hours later. In return it can do less than a
+  login link: it is in a table of its own (`account_tokens`) and only creates an account for an address that has none.
+  It never logs in to an existing one, whatever its role. After creating the account, the page logs in with a new
+  login token from the answer, through the usual checks.
+- If there is an account already, the email has "Meine Anmeldungen ansehen" instead; for a deactivated one it has
+  neither. This is decided after the response, and the page after a signup says the same to everyone, so neither text
+  nor timing shows who has an account.
+- Accepted risk: whoever gets a forwarded confirmation within 24 hours could create the account and see the signups of
+  this address. The email asks not to forward it. The owner of the mailbox can still log in and delete the account.
+
+### Own signups
+
+A signup belongs to the account with the same email address (`src/lib/my-signups.ts`). The address is read from the
+database on every request. This is safe because every login shows access to the mailbox. Signups made without logging
+in therefore appear too. If an admin changes the address of an account, signups under the old one no longer do; their
+unsubscribe links keep working.
+
+### Inactive accounts
+
+`POST /api/cron/cleanup-accounts` runs daily, for active volunteer accounts only (`src/lib/account-cleanup.ts`):
+
+| Step | When | Needs |
+|---|---|---|
+| Notice by email | 12 months after the last login | – |
+| Reminder by email | 7 days before the deletion | A sent notice |
+| Deletion | 30 days after the notice, and at least 7 days after the reminder | Both emails sent |
+
+- An email that can't be sent starts no deadline; the next run tries again. "Sent" means that the mail server accepted
+  it: a full or closed mailbox isn't noticed.
+- A login, or the link "Konto behalten" in both emails, starts the 12 months again, up to the last moment: the
+  statement that deletes checks the times again.
+- The link leads to `/login/keep-account`. Opening it changes nothing, a click keeps the account. It is signed with
+  `NEXTAUTH_SECRET`, belongs to one notice, logs nobody in and shows no personal data. A new `NEXTAUTH_SECRET` breaks
+  the links that are out; logging in still works.
+- Accounts an admin has deactivated stay: deleting one would let the person create a new one. An admin deletes them.
+
+### Changing the role
+
+| Change | What happens |
+|---|---|
+| Volunteer → expert or admin | All sessions end. The person gets a link to choose a password; until then they can't log in |
+| Expert or admin → volunteer | All sessions and trusted browsers end. Password, teams and open password links are deleted. From now on, the link alone logs in |
+| Expert ↔ admin | Nothing changes for the login |
+
+A login that is running while an admin changes the role fails: the last step checks role and session version again.
+
+## Consent
+
+An account shows that someone supports the party, which is a political opinion (Art. 9 GDPR). So everyone agrees
+once, whatever their role: when creating the account, when choosing a password with a link, or at the next login. The
+server refuses the login without it. **Whoever doesn't agree can't log in any more**, experts and admins included.
+
+The database stores when someone agreed and to which version of the text (`consentAt`, `consentVersion`), nothing
+else. The texts are in `src/lib/consent.ts`; one that was live must never be changed, only followed by a new version.
+A new version doesn't ask people again by itself.
 
 ## How long things last
 
 | What | Lasts | Ends early when | Set in |
 |---|---|---|---|
+| Unused volunteer account | 12 months, plus 30 days after the notice | the person deletes it; a login or "Konto behalten" starts again | `src/lib/account-cleanup-config.ts` |
 | Login link | 15 minutes, one login | it is used, or after 5 wrong passwords | `LOGIN_LINK_MINUTES` in `src/lib/login-link-config.ts`, `MAX_ATTEMPTS` in `src/lib/login-link.ts` |
-| Session | 7 days from the login; using the app doesn't extend it | logout, new password, new email address, account deactivated or deleted | `MAX_SESSION_AGE_MS` in `src/lib/auth.ts` |
+| Session | 7 days from the login; using the app doesn't extend it | logout, new password, new email address, change between volunteer and expert or admin, account deactivated or deleted | `MAX_SESSION_AGE_MS` in `src/lib/auth.ts` |
 | Invitation to a new account | 7 days, one use | it is used, a newer link is sent, the email address changes, or the account is deactivated | `INVITATION_DAYS` in `src/lib/login-link-config.ts` |
 | Link for a new password | 24 hours, one use | the same, or the person changes their password | `RESET_LINK_HOURS` in the same file |
-| Trusted browser | 30 days from the login where the box was ticked; later logins don't extend it | new password or new email address | `MAX_AGE_SECONDS` in `src/lib/trusted-browser.ts` |
+| Trusted browser | 30 days from the login where the box was ticked; later logins don't extend it | new password, new email address, or becoming a volunteer | `MAX_AGE_SECONDS` in `src/lib/trusted-browser.ts` |
 | Password from the emergency script | no time limit, but internal pages open only after it was changed | – | `mustChangePassword` in the database |
 
 - Running sessions notice a change of password, address, role, teams or status within 5 minutes
@@ -55,6 +142,9 @@ invitation is not: there was no password before. The emergency script sends no e
 **Admins must call the person before sending a reset link.** Whoever has taken over a mailbox could otherwise
 ask for a reset by email and get in with the link.
 
+Volunteers have no password. No link, no page and not the emergency script can give them one; that takes an admin
+who makes them an expert or admin.
+
 These links are in a table of their own (`password_tokens`): a login link can't set a password, and a password
 link can't log in.
 
@@ -65,12 +155,18 @@ All windows are 15 minutes unless noted. The counters are in memory: a restart o
 | What | Limit | Effect |
 |---|---|---|
 | Login emails per account | 3 | No further email; the page shows the same answer as always |
+| Login emails to an address without an account | 5 per day | The same |
+| Login emails to all addresses without an account together | 100 per hour | The same. People with an account still get theirs |
 | Requests for a login email per IP | 20 | Error message |
 | Wrong passwords per account and IP | 5 | This account can't log in from this IP |
 | Wrong passwords per account, all IPs | 50 | This account can't log in |
 | Failed logins per IP | 20 | Nobody can log in from this IP |
-| Opened links that don't work, per IP | 20 per minute | Error message |
+| Links that don't work (login, password, "Konto behalten"), per IP | 20 per minute | Error message |
+
+The two limits for addresses without an account exist because the form could otherwise be used to flood strangers
+with mail. The log shows a reached limit as `LOGIN_LINK_LIMITED`.
 
 Wrong passwords count against the password they were typed for: after a reset, the new one works right away.
 
-They are set in `src/lib/credentials.ts`, `src/app/api/login-links/` and `src/app/api/password-links/`.
+They are set in `src/lib/credentials.ts`, `src/app/api/login-links/`, `src/app/api/accounts/` and
+`src/app/api/password-links/`.

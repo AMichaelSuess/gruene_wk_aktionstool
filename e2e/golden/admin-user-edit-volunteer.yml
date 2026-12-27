@@ -1,0 +1,52 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+  - paragraph: Admin
+  - paragraph: Angemeldet als Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Benutzer*in bearbeiten" [level=1]
+  - heading "Daten ändern" [level=3]
+  - text: Name
+  - textbox "Name": Vera Freiwillig
+  - text: E-Mail
+  - textbox "E-Mail": volunteer@e2e.test
+  - text: Rolle
+  - combobox "Rolle":
+    - option "Expert*in"
+    - option "Admin"
+    - option "Freiwillige*r" [selected]
+  - text: Status
+  - combobox "Status":
+    - option "Aktiv" [selected]
+    - option "Inaktiv"
+  - text: Teams
+  - paragraph: Freiwillige gehören zu keinem Team.
+  - paragraph: Passwort
+  - paragraph: Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.
+  - button "Speichern"
+  - button "Abbrechen"
+- region "Benachrichtigungen alt+T"
+- alert

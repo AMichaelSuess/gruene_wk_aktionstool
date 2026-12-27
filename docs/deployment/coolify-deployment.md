@@ -490,7 +490,7 @@ The script can be run again safely:
 
 ## 8. Scheduled Tasks (cron jobs)
 
-The three cron endpoints are set up as **Scheduled Tasks** of the application. Coolify runs
+The four cron endpoints are set up as **Scheduled Tasks** of the application. Coolify runs
 the command inside the running container; `CRON_SECRET` is available there as an environment
 variable. The image has no `curl`: the commands use the `wget` of BusyBox (part of Alpine).
 `--post-data=` sends an empty POST, and `wget` exits with an error on any HTTP error status, so
@@ -502,6 +502,7 @@ In the application: **Scheduled Tasks** → **Add**
 |---|---|---|
 | `daily-summary` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/daily-summary` | `0 19 * * *` |
 | `cleanup-signups` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup-signups` | `0 * * * *` |
+| `cleanup-accounts` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/cleanup-accounts` | `0 8 * * *` |
 | `send-reminders` | `wget -q -O- --post-data= --header "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/send-reminders` | `0 17 * * *` |
 
 Under **Container**, enter the application's container each time (with a single application
@@ -511,6 +512,7 @@ it is usually preselected).
 |---|---|---|
 | `daily-summary` | daily summary to the contacts | 21:00 summer time / 20:00 winter time. The endpoint calculates with the UTC date, so it must not run after 24:00 UTC. |
 | `cleanup-signups` | deletes signup data 72 h after the action ends, email logs after 7 days and expired login links (GDPR) | hourly |
+| `cleanup-accounts` | tells volunteers whose account is unused for 12 months that it will be deleted, reminds them and deletes it (GDPR; [details](../implementation/login.md#inactive-accounts)) | 10:00 summer time / 09:00 winter time |
 | `send-reminders` | reminder to signed-up volunteers on the evening before the action | 19:00 summer time / 18:00 winter time |
 
 **Time zone:** Coolify interprets the frequency in the time zone set under **Servers** →
@@ -521,8 +523,8 @@ once.
 JSON response such as `{"message":"Cleaned up 0 actions, ..."}`. If `401` or `Not signed in`
 appears instead, `$CRON_SECRET` was not resolved: then enter the command as
 `sh -c '<command>'`.
-Starting a task again doesn't send anyone a second reminder or daily summary: whoever already got one
-in the last 12 hours is skipped; if the task is still running, it responds with `409`.
+Starting a task again doesn't send anyone a second reminder, daily summary or deletion notice: whoever already got one
+is skipped; if the task is still running, it responds with `409`.
 
 ---
 
@@ -608,6 +610,49 @@ For the release with the migrations `20261227120000_login_tokens` and `202612271
 
 Rollback: start the previous image. The migrations only add things, so the old version works with them.
 
+### Release with volunteer accounts
+
+For the release with the migrations `20261227200000_volunteer_role`, `20261227200100_volunteer_accounts`,
+`20261227210000_account_deletion_notice`, `20261227210100_account_details` and `20261227220000_account_tokens`:
+
+1. Have the new privacy text checked (volunteer accounts, consent, self-deletion, cleanup of inactive accounts). It is
+   on `/privacy`; `src/__tests__/golden/privacy/account-sections.txt` has the part on accounts as plain text. Set
+   `PRIVACY_POLICY_DATE` to the month of the release, and check `ACCOUNT_DELETION_DATE`: the page names it as the day
+   by which the accounts of experts and admins are deleted.
+2. **Tell the experts and admins in advance:** at their next login they are asked once to agree to having an account.
+   Whoever doesn't agree can't log in any more. Running sessions stay valid until they expire, after 7 days at the
+   latest.
+3. Take a database backup and deploy at a quiet time.
+4. Add the scheduled task `cleanup-accounts` ([section 8](#8-scheduled-tasks-cron-jobs)). The first notices are due
+   12 months after the release at the earliest, but the privacy page promises them from the start, and nothing else
+   would remind you to add it. Run it once: it answers `{"notices":0,"reminders":0,"deleted":0,"failed":0}`.
+5. Log in once as an admin and once with a new address, create an account, sign up for a test action, see it under
+   "Meine Anmeldungen", unsubscribe and delete the account again.
+
+**Rolling back is unsafe as soon as there is a volunteer account.** The migrations only add things, but the old
+version doesn't know the role and expects a password on every account: the user administration then shows only
+errors, and people without a password can't log in. Fix the problem in a new release instead. If the old image must
+run anyway:
+
+1. Check whether it matters at all:
+
+   ```sql
+   SELECT id, role, active FROM users WHERE role = 'VOLUNTEER' OR password IS NULL;
+   ```
+
+   No rows: start the old image.
+2. Otherwise take a backup and keep the result of the query. Then turn these accounts into inactive ones that the old
+   version can read. `none` is not a hash, so no password matches it:
+
+   ```sql
+   UPDATE users
+   SET role = CASE WHEN role = 'VOLUNTEER' THEN 'EXPERT'::"Role" ELSE role END,
+       active = false, password = 'none', "sessionVersion" = "sessionVersion" + 1
+   WHERE role = 'VOLUNTEER' OR password IS NULL;
+   ```
+
+3. When the new version runs again, set role and status back with the saved list, and `password` to `NULL`.
+
 ### Keeping images up to date
 
 Image scanning in Coolify, deployments without build cache for OS security updates, the monthly
@@ -643,6 +688,9 @@ destructive migrations (columns deleted or renamed), only the backup helps:
 1. Stop the application in Coolify
 2. Restore the database from the backup taken before the release
 3. Start the older image or deploy the revert
+
+An exception although nothing was deleted: with volunteer accounts, see
+[Release with volunteer accounts](#release-with-volunteer-accounts).
 
 ---
 
@@ -697,6 +745,8 @@ remaining admin forgot theirs, the script can also set a new one, which must be 
 node dist/login-link.js first.last@example.org --reset-password
 ```
 
+The script refuses volunteers: they have no password, and the printed link alone would open their account.
+
 Pass the link and password on to nobody but the owner of the account, and confirm who is asking, for
 example with a call. A reset request is a classic trick.
 
@@ -716,9 +766,10 @@ example with a call. A reset request is a classic trick.
 | Privacy policy/imprint shows Berlin-Mitte | A variable from [5.4](#54-chapter-configuration-runtime) is missing: set it and Restart. |
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
 | Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
-| Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP, reason and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. Reasons: `password` = wrong password, `noProof` = no valid link or trusted browser (the password was not checked), `locked` = attempt during a lockout (at most one line a minute). |
+| Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP, reason and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. Reasons: `password` = wrong password, `noProof` = no valid link or trusted browser (the password was not checked), `noPassword` = link of an expert or admin without a password, `noConsent` = the person has not agreed to having an account, `locked` = attempt during a lockout (at most one line a minute). |
 | Someone gets no invitation or no link for a new password | Search the log for `PASSWORD_LINK_SENT` with their account ID: `"sent":false` means the mail server refused it, the reason is in `EmailLog`. The link can be sent again on the edit page of the account; only the newest one works. |
-| Someone gets no login email | Search the log for `LOGIN_LINK_SENT` with their account ID: `"sent":true` means the mail server accepted it, so check the spam folder; `"sent":false` means it refused, the reason is in `EmailLog`. `LOGIN_LINK_LIMITED`: already 3 emails in 15 minutes. `LOGIN_LINK_REFUSED` (search by the time of the attempt): `noAccount` = no account with the address they typed, often a typo or another of their addresses; `inactive` = the account is deactivated. The address itself is never logged. |
+| Someone gets no login email | Search the log for `LOGIN_LINK_SENT` with their account ID: `"sent":true` means the mail server accepted it, so check the spam folder; `"sent":false` means it refused, the reason is in `EmailLog`. `LOGIN_LINK_LIMITED`: too many emails, `limit` says which limit (see [login.md](../implementation/login.md#limits)). `LOGIN_LINK_REFUSED` (search by the time of the attempt): `inactive` = the account is deactivated. |
+| An expert is offered "Konto anlegen", or sees no actions after the login | They used another address than the one of their account: the log shows `LOGIN_LINK_SENT` with `"newAddress":true`, or `ACCOUNT_CREATED`. They should log in with the right one. A volunteer account created by mistake can be deleted under "Mein Konto" or in the user administration. The address itself is never logged. |
 | The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
 | Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters), `CRON_SECRET` (at least 32 characters) and `SMTP_HOST`. The missing values are in the log: set them in Coolify and redeploy. |
 | Signups are rejected with "Zu viele Anfragen" | Rate limiting counts per IP in the container's memory; a restart resets the counters. The IP used is the last entry in `X-Forwarded-For`, which Traefik appends. If another proxy or a CDN sits in front, all visitors land in one counter: then `clientIp()` in `src/lib/rate-limit.ts` must be adjusted. |

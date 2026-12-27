@@ -9,14 +9,36 @@ import type { Role } from "@prisma/client";
  * the server.
  */
 
+interface RoleRules {
+  /** Name of the role in the UI */
+  label: string;
+  /** Manages actions and sees signups */
+  staff: boolean;
+  /** Can be a member of teams. Admins have access to all teams through their role */
+  teams: boolean;
+  /** What a login needs: the email link and the password, or the link alone */
+  login: "password" | "link";
+}
+
 // A new role in schema.prisma is a compile error here until it is decided
-const STAFF: Record<Role, boolean> = { ADMIN: true, EXPERT: true };
+const ROLES: Record<Role, RoleRules> = {
+  ADMIN: { label: "Admin", staff: true, teams: false, login: "password" },
+  EXPERT: { label: "Expert*in", staff: true, teams: true, login: "password" },
+  VOLUNTEER: { label: "Freiwillige*r", staff: false, teams: false, login: "link" },
+};
+
+// A role from a token or the database may be one this version doesn't know
+const rulesOf = (role: Role): RoleRules | undefined => (Object.hasOwn(ROLES, role) ? ROLES[role] : undefined);
+
+/** For database queries that must only find experts and admins */
+export const STAFF_ROLES = (Object.keys(ROLES) as Role[]).filter((role) => ROLES[role].staff);
 
 interface WithRole {
   role: Role;
 }
 
 const ACCOUNT_PAGE = "/manage/account";
+const MY_SIGNUPS_PAGE = "/manage/my-signups";
 
 export function isAdmin(user: WithRole): boolean {
   return user.role === "ADMIN";
@@ -24,8 +46,20 @@ export function isAdmin(user: WithRole): boolean {
 
 /** Experts and admins: the people who manage actions and see signups */
 export function isStaff(user: WithRole): boolean {
-  // The role comes from a token, so it may be one this version doesn't know
-  return STAFF[user.role] === true;
+  return rulesOf(user.role)?.staff === true;
+}
+
+export function canHaveTeams(user: WithRole): boolean {
+  return rulesOf(user.role)?.teams === true;
+}
+
+/** What a login needs besides consent; null for a role that can't log in */
+export function loginMethod(user: WithRole): "password" | "link" | null {
+  return rulesOf(user.role)?.login ?? null;
+}
+
+export function roleLabel(user: WithRole): string {
+  return rulesOf(user.role)?.label ?? "";
 }
 
 // Pages of the internal area that only admins may open. All others (actions,
@@ -35,7 +69,7 @@ const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
 
 // The only pages of the internal area for logged-in people who are not staff.
 // A new page is closed to them until it is added here.
-const PAGES_FOR_EVERYONE = [ACCOUNT_PAGE];
+const PAGES_FOR_EVERYONE = [MY_SIGNUPS_PAGE, ACCOUNT_PAGE];
 
 function isAdminOnlyPage(pathname: string): boolean {
   return (
@@ -50,9 +84,9 @@ function isAdminOnlyPage(pathname: string): boolean {
  * area; null if they may. Only for navigation: the APIs protect the data.
  */
 export function pageRedirect(user: WithRole & { mustChangePassword?: boolean }, pathname: string): string | null {
-  // An admin set the password: first the person chooses their own
+  // The emergency script set the password: first the person chooses their own
   if (user.mustChangePassword && pathname !== ACCOUNT_PAGE) return ACCOUNT_PAGE;
   if (isAdmin(user)) return null;
   if (isStaff(user)) return isAdminOnlyPage(pathname) ? "/manage/actions" : null;
-  return PAGES_FOR_EVERYONE.includes(pathname) ? null : ACCOUNT_PAGE;
+  return PAGES_FOR_EVERYONE.includes(pathname) ? null : MY_SIGNUPS_PAGE;
 }

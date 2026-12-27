@@ -4,13 +4,13 @@ import { prisma } from "@/lib/db";
 import { audit, emailPseudonym, logServerError } from "@/lib/audit";
 import { apiError, validationError } from "@/lib/api-response";
 import type { ApiErrorBody } from "@/lib/api-errors";
-import { isTrustedFor } from "@/lib/credentials";
+import { trustedAccount } from "@/lib/credentials";
 import { sendEmail } from "@/lib/email";
-import { loginLinkEmail } from "@/lib/email-templates";
+import { loginLinkEmail, type LoginLinkRecipient } from "@/lib/email-templates";
 import { createLoginLink } from "@/lib/login-link";
 import { clientIp, createFailureCounter, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
-import { isStaff } from "@/lib/roles";
+import { loginMethod } from "@/lib/roles";
 import { loginLinkSchema } from "@/lib/validators";
 
 const MAX_BODY_BYTES = 1024;
@@ -23,36 +23,63 @@ const requests = createFailureCounter(20, WINDOW);
 // mailbox and work.
 const isEmailLimited = createRateLimiter(3, WINDOW);
 
-/** Sends a login link if the address belongs to an active expert or admin. */
+// Addresses without an account get an email too, so the form could be used to
+// send mail to strangers. Hence stricter limits: per address and day, and for
+// all of them together per hour. The second one also bounds the map of the
+// first (at most 2,400 new addresses a day), and it never affects people who
+// have an account.
+const NEW_ADDRESS_MAILS_PER_DAY = 5;
+const NEW_ADDRESSES_MAILS_PER_HOUR = 100;
+const newAddressMails = createFailureCounter(NEW_ADDRESS_MAILS_PER_DAY, 24 * 60 * 60 * 1000);
+const allNewAddressMails = createFailureCounter(NEW_ADDRESSES_MAILS_PER_HOUR, 60 * 60 * 1000);
+
+/** Which limit forbids another email to an address without an account; null if none does. */
+function newAddressLimit(emailHash: string): "address" | "allNewAddresses" | null {
+  if (newAddressMails.isBlocked(emailHash)) return "address";
+  if (allNewAddressMails.isBlocked("all")) return "allNewAddresses";
+  newAddressMails.recordFailure(emailHash);
+  allNewAddressMails.recordFailure("all");
+  return null;
+}
+
+/**
+ * Sends a login link: to the address of an active account, or to one without
+ * an account, whose link leads to "Konto anlegen". Inactive accounts get none.
+ */
 async function sendLoginLink(email: string, ip: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
     select: { id: true, email: true, role: true, active: true },
   });
-  if (!user || !user.active || !isStaff(user)) {
+  const method = user && loginMethod(user);
+  if (user && (!user.active || !method)) {
     // The page doesn't say so, but whoever helps the person must be able to
     // find out. The log never contains the address itself.
-    const reason = !user ? "noAccount" : !user.active ? "inactive" : "role";
-    audit("LOGIN_LINK_REFUSED", null, { ip, emailHash: emailPseudonym(email), userId: user?.id, reason });
+    const reason = !user.active ? "inactive" : "role";
+    audit("LOGIN_LINK_REFUSED", null, { ip, emailHash: emailPseudonym(email), userId: user.id, reason });
     if (process.env.NODE_ENV === "development") console.info(`No login link for ${email}: ${reason}`);
     return;
   }
-  if (isEmailLimited(user.id)) {
-    audit("LOGIN_LINK_LIMITED", null, { userId: user.id, ip });
+  const who = user ? { userId: user.id } : { emailHash: emailPseudonym(email), newAddress: true };
+  const limit = user ? (isEmailLimited(user.id) ? "address" : null) : newAddressLimit(emailPseudonym(email));
+  if (limit) {
+    audit("LOGIN_LINK_LIMITED", null, { ...who, ip, limit });
     return;
   }
 
-  const link = await createLoginLink(user.email);
+  const link = await createLoginLink(email);
   // SMTP is usually not set up in development. Depends on NODE_ENV only:
   // a production log must never contain a link, whatever is configured.
-  if (process.env.NODE_ENV === "development") console.info(`Login link for ${user.email}: ${link}`);
+  if (process.env.NODE_ENV === "development") console.info(`Login link for ${email}: ${link}`);
 
-  const sent = await sendEmail({ to: user.email, ...loginLinkEmail(link), type: "LOGIN_LINK" });
+  // Only the wording: what the link opens is decided again when it is used
+  const recipient: LoginLinkRecipient = !method ? "newAccount" : method === "password" ? "staff" : "volunteer";
+  const sent = await sendEmail({ to: email, ...loginLinkEmail(link, recipient), type: "LOGIN_LINK" });
   // sent: false = the mail server refused it, the reason is in the email log
-  audit("LOGIN_LINK_SENT", null, { userId: user.id, ip, sent });
+  audit("LOGIN_LINK_SENT", null, { ...who, ip, sent });
 }
 
-type PostResponse = NextResponse<{ step: "password" | "checkEmail" } | ApiErrorBody>;
+type PostResponse = NextResponse<{ step: "password"; needsConsent: boolean } | { step: "checkEmail" } | ApiErrorBody>;
 
 /**
  * POST: first step of the login. Answers "checkEmail" for every address,
@@ -70,8 +97,9 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
   try {
     const { email } = loginLinkSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
 
-    if (await isTrustedFor(email)) {
-      return NextResponse.json({ step: "password" });
+    const trusted = await trustedAccount(email);
+    if (trusted) {
+      return NextResponse.json({ step: "password", needsConsent: trusted.needsConsent });
     }
 
     after(async () => {

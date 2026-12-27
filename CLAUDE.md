@@ -49,48 +49,53 @@ The login needs a link from an email plus the password. In development the dev s
 
 Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub-lists under their parent.
 
-- `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…`, `/privacy`, `/imprint`
-- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email, asks for the password), `/login/set-password#token=…` (link in an invitation or reset, chooses a password)
+- `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…` (link in emails: to `/manage/my-signups` or the login), `/privacy`, `/imprint`
+- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email: password for staff, a button for volunteers, "Konto anlegen" for everyone else), `/login/set-password#token=…` (link in an invitation or reset, chooses a password), `/login/create-account#token=…` ("Konto anlegen" in the confirmation of a signup), `/login/keep-account#token=…` ("Konto behalten" for an inactive volunteer account)
 - `src/app/embed/` — `/embed/actions/[id]`, sign-up form for iframes
-- `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users`, `/manage/account` for experts and admins; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
+- `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users` for experts and admins; `/manage/my-signups` and `/manage/account` for everyone with an account, the only pages for volunteers; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
 API routes (English, resource-style; response fields follow the Prisma model, request bodies the schemas in `src/lib/validators.ts`):
 - `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets CANCELLED and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
 - `/api/actions/[id]/signups` — signups of one action, `DELETE …/signups/[signupId]` (EXPERT+)
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
-- `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/send-overview` — email a volunteer their signups; `/api/signups/export` — export signups (EXPERT+)
+- `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/export` — export signups (EXPERT+)
 - `/api/statistics`, `/api/statistics/export` — statistics (experts: own teams)
 - `/api/login-links` — first login step: emails a link, same answer for every address; `/api/login-links/lookup` — what the page behind a link asks for (read-only)
 - `/api/password-links/lookup`, `/api/password-links/redeem` — the page behind an invitation or reset link: whose password it is (read-only), set it; `POST /api/users/[id]/password-link` emails one (ADMIN)
-- `/api/me`, `/api/me/password`, `/api/me/teams` — own account
-- `/api/users`, `/api/users/[id]` — list (experts: members of their teams), create/update/delete (ADMIN)
+- `POST /api/accounts` — "Konto anlegen" with a login link or the link from a signup confirmation (public); `/api/accounts/lookup` — what to fill in behind the latter (read-only); `POST /api/accounts/keep` — "Konto behalten" with the signed link from the deletion notice (public)
+- `/api/me`, `/api/me/password`, `/api/me/teams` — own account, `GET /api/me` also fills in the signup form; `DELETE /api/me` deletes it (volunteers only)
+- `/api/me/signups`, `PATCH`/`DELETE /api/me/signups/[signupId]` — "Meine Anmeldungen": signups with the email address of the account (every role, only the own ones, others answer 404)
+- `/api/users`, `/api/users/[id]` — list (experts: members of their teams; ADMIN: staff, volunteers with `?group=volunteers`), read/create/update/delete (ADMIN)
 - `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
 - `/api/districts`, `/api/districts/[id]` — public list (ADMIN also gets counts), update (ADMIN)
-- `/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/send-reminders` — cron jobs
+- `/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts`, `/api/cron/send-reminders` — cron jobs
 
 ### Data Model
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
-- **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
+- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `name` is "first last", written together with `firstName`/`lastName` only by the helpers in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form
 - **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
+- **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once; holds the address
 - **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a user and ends with their `sessionVersion`
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (UI: "Wahlkreis") — electoral district
 - **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
 - **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
-- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE, PASSWORD_LINK)
+- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE, PASSWORD_LINK, ACCOUNT_DELETION_NOTICE)
 - **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
 ### Key Lib Modules
 
 - `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session (7 days from login)
 - `src/lib/credentials.ts` — the login check, see "Login"; `src/lib/login-link.ts` — tokens of the login emails; `src/lib/trusted-browser.ts` — signed cookie that replaces the email for 30 days
-- `src/lib/roles.ts` — what a role may do: `isStaff()`, `isAdmin()`, which internal pages it may open
+- `src/lib/roles.ts` — what a role may do, in the table `ROLES`: `isStaff()`, `isAdmin()`, `loginMethod()`, which internal pages it may open
+- `src/lib/consent.ts` — versioned texts of the consent to having an account; `src/lib/delete-account.ts` — delete or anonymize an account; `src/lib/account-cleanup.ts` — inactive volunteer accounts (deadlines, "Konto behalten")
+- `src/lib/my-signups.ts` — which signups belong to an account; `src/lib/unsubscribe.ts` — withdraw a signup, shared by the email link and "Meine Anmeldungen"
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
-- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`)
+- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`)
 - `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
@@ -104,12 +109,18 @@ The UI is themed. `NEXT_PUBLIC_THEME` (build time) selects `brutalist` (default,
 
 ### Login
 
-Experts and admins need two steps: a link sent to their address **and** their password. `authorizeCredentials()` checks a password only together with a valid login token or the cookie of a trusted browser; there is no login with address and password alone, and none with the link alone. Rules that must stay:
+Experts and admins need two steps: a link sent to their address **and** their password. `authorizeCredentials()` checks a password only together with a valid login token or the cookie of a trusted browser; for them there is no login with address and password alone, and none with the link alone. Volunteers have no password: the link and a click are their login. Rules that must stay:
 
-- The role and status in the database decide at login, never the token or the page. A role the app doesn't know can't log in.
-- `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer.
+- The role and status in the database decide at login, never the token or the page, and again in the transaction that completes it (`completeLogin()`). A role the app doesn't know can't log in, and neither can an expert or admin without a password.
+- A volunteer account is created only by `POST /api/accounts` with a valid login token or account token (`src/lib/account-link.ts`), never by a signup, by requesting or opening a link, or by an admin.
+- An account token only creates an account for an address that has none. It never logs in and never gets into the table of the login tokens.
+- Inactive volunteer accounts are deleted only after a notice and a reminder were sent; every condition is checked again in the statement that deletes. Staff accounts are never touched. Whatever counts as activity writes `activityFields()`.
+- What an account stores is named in the consent text and in `src/app/(public)/privacy/account-sections.tsx`: change them together.
+- Volunteers never get a password or a trusted browser. A change between volunteer and staff removes the password and raises `sessionVersion`; promotion sends a link to choose one.
+- Nobody logs in without consent (`consentAt`), whatever their role. Never change a consent text that was live, add a version.
+- `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer. Addresses without an account get an email too, with their own limits; inactive accounts get none.
 - Opening a link changes nothing (mail scanners open links). A token is used up by a successful login or 5 wrong passwords.
-- `sessionVersion` goes up when the password or the email address changes; that ends all sessions and trusted browsers.
+- `sessionVersion` goes up when the password or the email address changes, or someone becomes or stops being a volunteer; that ends all sessions and trusted browsers.
 - Admins never set or see a password: they send a link to choose one (`src/lib/password-link.ts`), in a table separate from the login links, so neither kind can do the other's job.
 - `mustChangePassword` means the person has no password of their own yet (invited, or set by the emergency script). After a login with a password from the script, `pageRedirect()` opens only the account page.
 
@@ -119,10 +130,10 @@ Emergency access without email: `prisma/login-link.ts` (`node dist/login-link.js
 
 Role checks happen at the API route level and fail closed: a check names who is allowed, never who is restricted (no `if (role === "EXPERT") restrict`), so an unknown role gets nothing. Routes never call `auth()` themselves but one of the functions in `src/lib/require-role.ts`:
 
-- `requireUser()` — any logged-in person, only for their own data
+- `requireUser()` — any logged-in person, volunteers included, only for their own data
 - `requireStaff()` — experts and admins (401 without login, 403 for other roles)
 - `requireAdmin()` — admins (401 for everyone else)
-- `staffSession()` — public routes that show staff more; `null` for everyone else, who get the public view
+- `staffSession()` — public routes that show staff more; `null` for everyone else (volunteers too), who get the public view
 
 The first three return the session or the error response: `if (session instanceof NextResponse) return session;`. `src/__tests__/security/route-access.test.ts` lists the access level of every handler and calls it as each role; a new handler missing from the list fails the test. `pageRedirect()` in `src/lib/roles.ts` decides which internal pages a role may open; a new page is closed to everyone but staff.
 
@@ -136,7 +147,7 @@ A route that sends different shapes (public vs. full action, admin vs. expert li
 
 ### Cron Jobs
 
-`/api/cron/daily-summary`, `/api/cron/cleanup-signups`, and `/api/cron/send-reminders` are protected by `Authorization: Bearer <CRON_SECRET>`. Triggered externally via server cron or curl.
+`/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts` and `/api/cron/send-reminders` are protected by `Authorization: Bearer <CRON_SECRET>`. Triggered externally via server cron or curl.
 
 ## Tests
 
@@ -381,7 +392,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Pattern: Every API POST/PUT parses body with `schema.parse(body)` and catches `ZodError` → `validationError()` (400)
 - Purpose: Notify volunteers of registration and changes; notify contact persons of daily summaries
 - Sending: `src/lib/email.ts` (`sendEmail()`) wraps nodemailer, always writes to `EmailLog` regardless of success/failure
-- Templates: `src/lib/email-templates.ts` — named export functions per type (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`)
+- Templates: `src/lib/email-templates.ts` — named export functions per type (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`)
 - Purpose: Retain historical participation counts when the cleanup cron deletes `Signup` records
 - Note: `ActionStatistic.actionId` is `onDelete: Cascade`, so an admin hard-delete of an `Action` removes its statistic record too (hard delete is for test data, duplicates and mistakes; real cancellations use CANCELLED)
 ## Entry Points

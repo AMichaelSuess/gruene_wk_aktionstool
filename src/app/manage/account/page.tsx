@@ -6,24 +6,29 @@ import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
+import DeleteAccountCard from "@/components/DeleteAccountCard";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
+import { isStaff } from "@/lib/roles";
 
+const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
 const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
 
 export default function AccountPage() {
   const { update } = useSession();
 
-  // Name
-  const [name, setName] = useState("");
+  // Name and contact details
+  const [details, setDetails] = useState(emptyDetails);
   const [email, setEmail] = useState("");
   // An admin set the password: no other page opens until it is changed (src/lib/roles.ts)
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  // Experts and admins have a password; volunteers have none, but can delete their account
+  const [staff, setStaff] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [nameError, setNameError] = useState("");
-  const [nameSuccess, setNameSuccess] = useState(false);
-  const [nameSaving, setNameSaving] = useState(false);
+  const [detailsError, setDetailsError] = useState("");
+  const [detailsSuccess, setDetailsSuccess] = useState(false);
+  const [detailsSaving, setDetailsSaving] = useState(false);
 
   // Password
   const [form, setForm] = useState(emptyPasswordForm);
@@ -35,29 +40,40 @@ export default function AccountPage() {
     fetch("/api/me")
       .then((r) => readJson<Me>(r))
       .then((data) => {
-        setName(data.name ?? "");
+        setDetails({
+          firstName: data.firstName ?? "",
+          lastName: data.lastName ?? "",
+          phone: data.phone ?? "",
+          signalName: data.signalName ?? "",
+        });
         setEmail(data.email ?? "");
+        setStaff(isStaff(data));
         setMustChangePassword(data.mustChangePassword === true);
         setLoading(false);
       });
   }, []);
 
-  async function handleNameSubmit(e: FormEvent) {
+  function updateDetails(field: keyof typeof emptyDetails, value: string) {
+    setDetails((prev) => ({ ...prev, [field]: value }));
+    setDetailsSuccess(false);
+  }
+
+  async function handleDetailsSubmit(e: FormEvent) {
     e.preventDefault();
-    setNameError("");
-    setNameSuccess(false);
-    setNameSaving(true);
+    setDetailsError("");
+    setDetailsSuccess(false);
+    setDetailsSaving(true);
 
     const res = await fetch("/api/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(details),
     });
-    setNameSaving(false);
+    setDetailsSaving(false);
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      setNameError(apiErrorText(data, "Der Name konnte nicht gespeichert werden."));
+      setDetailsError(apiErrorText(data, "Die Angaben konnten nicht gespeichert werden."));
       return;
     }
 
@@ -65,7 +81,7 @@ export default function AccountPage() {
     // argument turns this into a POST with trigger "update"; the jwt callback then reads
     // the name from the database, the content of the argument is ignored.
     await update({});
-    setNameSuccess(true);
+    setDetailsSuccess(true);
   }
 
   function updateForm(field: keyof typeof emptyPasswordForm, value: string) {
@@ -125,19 +141,43 @@ export default function AccountPage() {
 
       {!mustChangePassword && <Card>
         <CardHeader>
-          <CardTitle>Name</CardTitle>
+          <CardTitle>Meine Angaben</CardTitle>
         </CardHeader>
-        <form onSubmit={handleNameSubmit} className="space-y-4">
+        <form onSubmit={handleDetailsSubmit} className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und
+            Signal-Nutzername sind hier freiwillig.
+          </p>
           <Input
-            label="Name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setNameSuccess(false);
-            }}
+            label="Vorname"
+            autoComplete="given-name"
+            value={details.firstName}
+            onChange={(e) => updateDetails("firstName", e.target.value)}
             required
             minLength={2}
             maxLength={100}
+          />
+          <Input
+            label="Nachname"
+            autoComplete="family-name"
+            value={details.lastName}
+            onChange={(e) => updateDetails("lastName", e.target.value)}
+            maxLength={100}
+          />
+          <Input
+            label="Telefonnummer"
+            hint="freiwillig"
+            type="tel"
+            autoComplete="tel"
+            value={details.phone}
+            onChange={(e) => updateDetails("phone", e.target.value)}
+          />
+          <Input
+            label="Signal-Nutzername"
+            hint="freiwillig"
+            value={details.signalName}
+            onChange={(e) => updateDetails("signalName", e.target.value)}
+            placeholder="z.B. name.123"
           />
           <p className="text-sm text-gray-600">
             E-Mail-Adresse (Login): <strong>{email}</strong>
@@ -145,16 +185,16 @@ export default function AccountPage() {
             Die E-Mail-Adresse kann nur ein Admin ändern.
           </p>
 
-          {nameError && <FormError>{nameError}</FormError>}
-          {nameSuccess && <p className="text-sm font-bold text-success">Dein Name wurde gespeichert.</p>}
+          {detailsError && <FormError>{detailsError}</FormError>}
+          {detailsSuccess && <p className="text-sm font-bold text-success">Deine Angaben wurden gespeichert.</p>}
 
-          <Button type="submit" disabled={nameSaving}>
-            {nameSaving ? "Wird gespeichert..." : "Name speichern"}
+          <Button type="submit" disabled={detailsSaving}>
+            {detailsSaving ? "Wird gespeichert..." : "Angaben speichern"}
           </Button>
         </form>
       </Card>}
 
-      <Card>
+      {staff && <Card>
         <CardHeader>
           <CardTitle>Passwort ändern</CardTitle>
         </CardHeader>
@@ -198,7 +238,9 @@ export default function AccountPage() {
             {saving ? "Wird gespeichert..." : "Passwort ändern"}
           </Button>
         </form>
-      </Card>
+      </Card>}
+
+      {!staff && <DeleteAccountCard />}
     </div>
   );
 }

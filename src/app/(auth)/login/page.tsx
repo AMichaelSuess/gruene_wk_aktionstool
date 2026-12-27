@@ -8,12 +8,20 @@ import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type LoginStep } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
-import LoginCard from "./LoginCard";
+import LoginCard, { LinkLoading } from "./LoginCard";
 import PasswordForm from "./PasswordForm";
 
-// After a password change you land here logged out (all sessions end)
-function PasswordChangedNotice() {
+// After a password change you land here logged out (all sessions end), and
+// after deleting your account
+function Notice() {
   const searchParams = useSearchParams();
+  if (searchParams.has("accountDeleted")) {
+    return (
+      <p role="status" className="mb-4 text-sm font-bold text-success">
+        Dein Konto wurde gelöscht. Bei Aktionen kannst du weiter mitmachen, auch ohne Konto.
+      </p>
+    );
+  }
   if (!searchParams.has("passwordChanged")) return null;
   return (
     <p className="mb-4 text-sm font-bold text-success">
@@ -23,9 +31,10 @@ function PasswordChangedNotice() {
   );
 }
 
-export default function LoginPage() {
+function LoginSteps() {
   const [step, setStep] = useState<"email" | LoginStep["step"]>("email");
-  const [email, setEmail] = useState("");
+  const [needsConsent, setNeedsConsent] = useState(false);
+  const [email, setEmail] = useState(useSearchParams().get("email") ?? "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -40,7 +49,9 @@ export default function LoginPage() {
         body: JSON.stringify({ email }),
       });
       if (res.ok) {
-        setStep((await readJson<LoginStep>(res)).step);
+        const next = await readJson<LoginStep>(res);
+        setNeedsConsent(next.step === "password" && next.needsConsent);
+        setStep(next.step);
       } else {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
         setError(apiErrorText(data, "Ein Fehler ist aufgetreten. Bitte versuche es erneut."));
@@ -62,8 +73,7 @@ export default function LoginPage() {
       <LoginCard title="Schau in dein Postfach">
         <div role="status" className="space-y-4 text-ink">
           <p>
-            Wenn es zu dieser Adresse ein Konto gibt, haben wir dir eine E-Mail geschickt. Bitte öffne den Link
-            darin.
+            Wir haben dir eine E-Mail geschickt. Bitte öffne den Link darin.
           </p>
           <p className="font-bold break-words">{email.trim()}</p>
           <p>Der Link gilt {LOGIN_LINK_MINUTES} Minuten. Diese Seite kannst du schließen.</p>
@@ -73,7 +83,7 @@ export default function LoginPage() {
           <ul className="mt-1 list-disc pl-5 space-y-1">
             <li>Warte ein paar Minuten und schau auch im Spam-Ordner nach.</li>
             <li>Prüfe, ob die Adresse oben richtig geschrieben ist.</li>
-            <li>Nutze die Adresse, die bei uns für dein Konto hinterlegt ist.</li>
+            <li>Bist du Expert*in oder Admin? Dann nutze die Adresse, die bei uns hinterlegt ist.</li>
           </ul>
         </div>
         {otherAddress}
@@ -85,7 +95,7 @@ export default function LoginPage() {
     return (
       <LoginCard title="Passwort eingeben">
         <p className="mb-4 text-ink">Auf diesem Gerät brauchst du gerade keine E-Mail, nur dein Passwort.</p>
-        <PasswordForm email={email.trim()} />
+        <PasswordForm email={email.trim()} needsConsent={needsConsent} />
         {otherAddress}
       </LoginCard>
     );
@@ -93,10 +103,12 @@ export default function LoginPage() {
 
   return (
     <LoginCard title="Anmelden">
-      <Suspense fallback={null}>
-        <PasswordChangedNotice />
-      </Suspense>
+      <Notice />
       <form onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-ink">
+          Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem es weitergeht, auch wenn du noch kein
+          Konto hast.
+        </p>
         <Input
           label="E-Mail"
           type="email"
@@ -111,5 +123,14 @@ export default function LoginPage() {
         </Button>
       </form>
     </LoginCard>
+  );
+}
+
+// `?email=…` fills in the address, e.g. for the link in the confirmation email
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LinkLoading />}>
+      <LoginSteps />
+    </Suspense>
   );
 }

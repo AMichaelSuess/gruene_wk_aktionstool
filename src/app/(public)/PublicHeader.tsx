@@ -5,6 +5,7 @@ import type { Session } from "next-auth";
 import BrandLogo from "@/components/BrandLogo";
 import CampaignHero from "@/components/CampaignHero";
 import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
+import { isStaff } from "@/lib/roles";
 import { theme } from "@/lib/theme";
 
 /**
@@ -14,10 +15,12 @@ import { theme } from "@/lib/theme";
 export default function PublicHeader({ session }: { session: Session | null }) {
   const pathname = usePathname();
   // Logged-in users only see the switch to the internal area, as the counterpart
-  // to "Oeffentliche Seite ansehen" in the internal area
-  const link: HeaderLink | undefined = session
-    ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
-    : undefined;
+  // to "Oeffentliche Seite ansehen" in the internal area. Volunteers have none, only their own signups
+  const link: HeaderLink | undefined = !session
+    ? undefined
+    : isStaff(session.user)
+      ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
+      : { href: "/manage/my-signups", label: "Meine Anmeldungen →", icon: "signups" };
 
   if (theme.hero && pathname === "/") {
     return <CampaignHero hero={theme.hero} link={link} />;

@@ -29,12 +29,16 @@ async function main() {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) throw new UsageError(`No account with the address ${email}`);
   if (!user.active) throw new UsageError(`The account ${email} is inactive`);
-  if (!isStaff(user)) throw new UsageError(`The role ${user.role} can't log in with a password`);
+  if (!isStaff(user)) throw new UsageError(`The role ${user.role} logs in without a password, with the link from the login page only`);
+
+  if (!user.password && !resetPassword) {
+    throw new UsageError(`${email} has no password yet, so a link alone doesn't help. Add --reset-password to set one`);
+  }
 
   if (resetPassword) {
     const password = generatePassword();
     await prisma.user.update({
-      where: { id: user.id },
+      where: { id: user.id, role: user.role },
       data: {
         password: await bcrypt.hash(password, 12),
         mustChangePassword: true,

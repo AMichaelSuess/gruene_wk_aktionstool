@@ -1,0 +1,47 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
+    - /url: /manage
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+  - link "Zu den Aktionen":
+    - /url: /
+    - text: Zu den Aktionen →
+- complementary:
+  - navigation:
+    - link "Meine Anmeldungen":
+      - /url: /manage/my-signups
+  - paragraph: Vera Freiwillig
+  - paragraph: Angemeldet als Freiwillige*r
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Meine Anmeldungen" [level=1]
+  - text: Alle Anmeldungen mit der E-Mail-Adresse deines Kontos.
+  - link "Für weitere Aktionen anmelden":
+    - /url: /
+  - heading "E2E Infostand am Markt" [level=3]
+  - paragraph:
+    - strong: <WEEKDAY>, <DATE>
+    - text: 10:00 – 12:00 Uhr
+  - paragraph: Alexanderplatz 1
+  - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+  - term: Ansprechperson
+  - definition: Erna Kontakt 030 1234567 contact@e2e.test
+  - term: Deine Angaben
+  - definition: "Vera Freiwillig Telefon: 0170 7777777"
+  - button "Angaben ändern"
+  - button "Von der Aktion abmelden"
+  - heading "E2E Plakatieren mit Anmeldung" [level=3]
+  - paragraph:
+    - strong: <WEEKDAY>, <DATE>
+    - text: 10:00 – 12:00 Uhr
+  - paragraph: Alexanderplatz 1
+  - term: Ansprechperson
+  - definition: Erna Kontakt 030 1234567 contact@e2e.test
+  - term: Deine Angaben
+  - definition: "Vera Freiwillig Telefon: 0170 7777777 Signal: vera.12"
+  - button "Angaben ändern"
+  - button "Von der Aktion abmelden"
+- region "Benachrichtigungen alt+T"
+- alert

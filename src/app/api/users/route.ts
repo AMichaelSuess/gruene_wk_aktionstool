@@ -3,13 +3,15 @@ import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { sendPasswordLink } from "@/lib/password-link";
+import { nameFields } from "@/lib/person-name";
 import { userSchema } from "@/lib/validators";
 import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
-import { isAdmin } from "@/lib/roles";
+import { adminUser } from "@/lib/admin-user";
+import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // Experts see active members of their own teams (for each person only the
@@ -19,6 +21,8 @@ async function teamMembers(teamIds: string[]) {
   const members = await prisma.user.findMany({
     where: {
       active: true,
+      // Never volunteers, whatever else is stored about them
+      role: { in: STAFF_ROLES },
       NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
     },
@@ -38,17 +42,17 @@ async function teamMembers(teamIds: string[]) {
   return members.map((u) => ({ ...u, teams: u.teams.map((ut) => ut.team) }));
 }
 
-async function allUsers() {
+async function allUsers(group: "staff" | "volunteers") {
   const users = await prisma.user.findMany({
-    where: { NOT: { email: { endsWith: ANONYMOUS_DOMAIN } } },
+    where: {
+      role: group === "staff" ? { in: STAFF_ROLES } : "VOLUNTEER",
+      NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
+    },
     include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
-    orderBy: { createdAt: "desc" },
+    orderBy: group === "staff" ? { createdAt: "desc" } : { name: "asc" },
   });
 
-  return users.map(({ password: _, ...user }) => ({
-    ...user,
-    teams: user.teams.map((ut) => ut.team),
-  }));
+  return users.map(adminUser);
 }
 
 // Declared, because TypeScript would drop the admin list from an inferred
@@ -57,7 +61,8 @@ type GetResponse = NextResponse<
   Awaited<ReturnType<typeof teamMembers>> | Awaited<ReturnType<typeof allUsers>> | ApiErrorBody
 >;
 
-export async function GET(): Promise<GetResponse> {
+// GET: experts and admins; admins get the volunteers with ?group=volunteers
+export async function GET(req: NextRequest): Promise<GetResponse> {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
 
@@ -65,7 +70,7 @@ export async function GET(): Promise<GetResponse> {
     return NextResponse.json(await teamMembers(session.user.teamIds ?? []));
   }
 
-  return NextResponse.json(await allUsers());
+  return NextResponse.json(await allUsers(req.nextUrl.searchParams.get("group") === "volunteers" ? "volunteers" : "staff"));
 }
 
 export async function POST(req: NextRequest) {
@@ -88,11 +93,11 @@ export async function POST(req: NextRequest) {
     // chooses their own with the link in the invitation.
     const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     // Admins have access to all teams through their role, memberships would be meaningless
-    const teamIds = validated.role === "ADMIN" ? [] : (validated.teamIds ?? []);
+    const teamIds = canHaveTeams(validated) ? validated.teamIds : [];
 
     const user = await prisma.user.create({
       data: {
-        name: validated.name,
+        ...nameFields(validated.name),
         email: validated.email,
         password,
         mustChangePassword: true,
@@ -101,7 +106,7 @@ export async function POST(req: NextRequest) {
           create: teamIds.map((teamId) => ({ teamId })),
         },
       },
-      include: { teams: { include: { team: true } } },
+      include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
     });
 
     audit("USER_CREATED", session.user.id, {
@@ -112,11 +117,7 @@ export async function POST(req: NextRequest) {
 
     const invitationSent = await sendPasswordLink(user, session.user.id);
 
-    const { password: _, ...sanitized } = user;
-    return NextResponse.json(
-      { ...sanitized, teams: sanitized.teams.map((ut) => ut.team), invitationSent },
-      { status: 201 }
-    );
+    return NextResponse.json({ ...adminUser(user), invitationSent }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       return validationError(error);

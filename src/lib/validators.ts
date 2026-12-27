@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { rule, type ValidationRule } from "@/lib/api-errors";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { DESCRIPTION_MAX } from "@/lib/description";
 import { todayInBerlin } from "@/lib/action-time";
 
 // Email addresses are always stored/compared trimmed and lowercased,
 // so that e.g. "Max@Domain.de" and "max@domain.de" are treated as the same address
-// (see: signups missing from the "Meine Aktionen" overview email because of letter case).
+// ("Meine Anmeldungen" finds the signups of an account by its address).
 const emailSchema = () =>
   z.string().trim().toLowerCase().max(254, rule("emailTooLong")).email(rule("invalidEmail"));
 
@@ -51,6 +52,10 @@ const multiLineOptional = (max: number) =>
     .optional()
     .nullable();
 
+// Consent to having an account: the version of the text the person has seen, so
+// a page from before a new wording can't agree to the new one
+const consentSchema = z.literal(CONSENT_VERSION, { error: rule("required") });
+
 // Team IDs (cuids) in forms; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, rule("tooMany"));
 
@@ -59,6 +64,15 @@ export const loginLinkSchema = z.object({
   email: emailSchema(),
 });
 
+// "Konto anlegen" without a signup: only the name is asked for
+export const newAccountSchema = z.object({
+  token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
+  name: singleLine(2, 100),
+  consent: consentSchema,
+});
+
+// Admins create only staff. Volunteers create their account themselves,
+// because it needs their consent
 export const userSchema = z.object({
   name: singleLine(2, 100),
   email: emailSchema(),
@@ -70,22 +84,25 @@ export const userUpdateSchema = z.object({
   id: z.string().min(1, rule("missing")),
   name: singleLine(2, 100).optional(),
   email: emailSchema().optional(),
-  role: z.enum(["ADMIN", "EXPERT"]).optional(),
+  role: z.enum(["ADMIN", "EXPERT", "VOLUNTEER"]).optional(),
   active: z.boolean().optional(),
   teamIds: teamIdsSchema.optional(),
 });
 
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
 
-// Change your own name (all logged-in roles)
-export const accountSchema = z.object({
-  name: singleLine(2, 100),
+
+// Link "Konto behalten" from the notice about an inactive account
+export const keepAccountSchema = z.object({
+  token: z.string().min(1, rule("missing")).max(200, rule("tooLong")),
 });
 
 // Choose a password with the link from an invitation or reset
 export const passwordLinkSchema = z.object({
   token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
   newPassword: passwordSchema,
+  // Only needed from people who haven't agreed yet, the route checks that
+  consent: consentSchema.optional(),
 });
 
 // Change your own password (all logged-in roles)
@@ -151,48 +168,59 @@ export function actionUpdateSchema(previousDate: string) {
   );
 }
 
+const phoneSchema = z
+  .string()
+  .refine((val) => !val || /^[\d\s+\-()\/]{6,20}$/.test(val), { message: rule("invalidPhone") })
+  .optional()
+  .nullable();
+const signalNameSchema = z
+  .string()
+  .refine((val) => !val || /^[a-zA-Z0-9_]{2,32}\.\d+$/.test(val), { message: rule("invalidSignalName") })
+  .optional()
+  .nullable();
+// Contacts must be able to reach everyone who signed up
+const hasPhoneOrSignal = (data: { phone?: string | null; signalName?: string | null }) => !!data.phone || !!data.signalName;
+const PHONE_OR_SIGNAL = { message: rule("phoneOrSignal"), path: ["phone"] };
+
 export const signupSchema = z.object({
   actionIds: z
     .array(z.string().max(40))
     .min(1, rule("required"))
     .max(100, rule("tooMany")),
-  firstName: z
-    .string()
-    .trim()
-    .min(2, rule("tooShort"))
-    .max(100, rule("tooLong"))
-    .regex(NO_CONTROL_CHARACTERS, rule("lineBreaks")),
-  lastName: z
-    .string()
-    .trim()
-    .min(2, rule("tooShort"))
-    .max(100, rule("tooLong"))
-    .regex(NO_CONTROL_CHARACTERS, rule("lineBreaks")),
+  firstName: singleLine(2, 100),
+  lastName: singleLine(2, 100),
   email: emailSchema(),
-  phone: z
-    .string()
-    .refine(
-      (val) => !val || /^[\d\s+\-()\/]{6,20}$/.test(val),
-      { message: rule("invalidPhone") }
-    )
-    .optional()
-    .nullable(),
-  signalName: z
-    .string()
-    .refine(
-      (val) => !val || /^[a-zA-Z0-9_]{2,32}\.\d+$/.test(val),
-      { message: rule("invalidSignalName") }
-    )
-    .optional()
-    .nullable(),
+  phone: phoneSchema,
+  signalName: signalNameSchema,
   privacy: z.literal(true, {
     error: rule("required"),
   }),
   honeypot: z.string().max(0).optional(),
-}).refine(
-  (data) => (data.phone && data.phone.length > 0) || (data.signalName && data.signalName.length > 0),
-  { message: rule("phoneOrSignal"), path: ["phone"] }
-);
+}).refine(hasPhoneOrSignal, PHONE_OR_SIGNAL);
+
+// Change an own signup, optionally all others that are still to come too
+export const mySignupSchema = z.object({
+  firstName: singleLine(2, 100),
+  lastName: singleLine(2, 100),
+  phone: phoneSchema,
+  signalName: signalNameSchema,
+  applyToAll: z.boolean().optional().default(false),
+}).refine(hasPhoneOrSignal, PHONE_OR_SIGNAL);
+
+// Own name and contact details in "Mein Konto" (all logged-in roles). Phone and
+// Signal name are voluntary here; some people have only one name
+export const accountSchema = z.object({
+  firstName: singleLine(2, 100),
+  lastName: singleLine(0, 100),
+  phone: phoneSchema,
+  signalName: signalNameSchema,
+});
+
+// "Konto anlegen" after a signup, whose details are filled in
+export const newAccountDetailsSchema = accountSchema.extend({
+  token: newAccountSchema.shape.token,
+  consent: consentSchema,
+});
 
 export const excelRowSchema = z.object({
   title: singleLine(1, 200, rule("missing")),

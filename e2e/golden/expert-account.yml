@@ -16,19 +16,29 @@
       - /url: /manage/users
   - paragraph: Expert Testperson
   - paragraph: Angemeldet als Expert*in
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
   - link "Mein Konto":
     - /url: /manage/account
   - button "Abmelden"
 - main:
   - heading "Mein Konto" [level=1]
-  - heading "Name" [level=3]
-  - text: Name
-  - textbox "Name": Expert Testperson
+  - heading "Meine Angaben" [level=3]
+  - paragraph: Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und Signal-Nutzername sind hier freiwillig.
+  - text: Vorname
+  - textbox "Vorname": Expert
+  - text: Nachname
+  - textbox "Nachname": Testperson
+  - text: Telefonnummer freiwillig
+  - textbox "Telefonnummer freiwillig"
+  - text: Signal-Nutzername freiwillig
+  - textbox "Signal-Nutzername freiwillig":
+    - /placeholder: z.B. name.123
   - paragraph:
     - text: "E-Mail-Adresse (Login):"
     - strong: expert@gruene-mitte.de
     - text: Die E-Mail-Adresse kann nur ein Admin ändern.
-  - button "Name speichern"
+  - button "Angaben speichern"
   - heading "Passwort ändern" [level=3]
   - text: Aktuelles Passwort
   - textbox "Aktuelles Passwort"

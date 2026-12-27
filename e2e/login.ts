@@ -4,7 +4,7 @@
  * database instead of reading one from an email.
  */
 import { createHash, randomBytes } from "crypto";
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { db, expect } from "./test";
 
 /** Path of a login link for the address, like the one in the email */
@@ -14,6 +14,15 @@ export async function loginLink(email: string, expiresAt = new Date(Date.now() +
     data: { tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
   });
   return `/login/confirm#token=${token}`;
+}
+
+/** Path of the link "Konto anlegen", like the one in the confirmation of a signup */
+export async function accountLink(email: string, expiresAt = new Date(Date.now() + 60 * 60 * 1000)): Promise<string> {
+  const token = randomBytes(32).toString("hex");
+  await db.accountToken.create({
+    data: { tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
+  });
+  return `/login/create-account#token=${token}&email=${encodeURIComponent(email)}`;
 }
 
 /** Path of a link to choose a password, like the one in an invitation or reset */
@@ -31,6 +40,19 @@ export async function passwordLink(email: string): Promise<string> {
   return `/login/set-password#token=${token}`;
 }
 
+export const tokenOf = (link: string) => link.split("#token=")[1].split("&")[0];
+
+/** Calls the NextAuth callback like an attacker would, without the pages. Returns whether there is a session. */
+export async function callCallback(request: APIRequestContext, fields: Record<string, string>): Promise<boolean> {
+  const { csrfToken } = (await (await request.get("/api/auth/csrf")).json()) as { csrfToken: string };
+  await request.post("/api/auth/callback/credentials", {
+    form: { ...fields, csrfToken },
+    headers: { "X-Auth-Return-Redirect": "1" },
+  });
+  const session = (await (await request.get("/api/auth/session")).json()) as { user?: unknown } | null;
+  return !!session?.user;
+}
+
 export async function submitPassword(page: Page, password: string) {
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();
@@ -41,4 +63,10 @@ export async function login(page: Page, account: { email: string; password: stri
   await page.goto(await loginLink(account.email));
   await expect(page.getByText(account.email)).toBeVisible();
   await submitPassword(page, account.password);
+}
+
+/** Opens a new link and presses the button; volunteers need no password */
+export async function loginAsVolunteer(page: Page, email: string) {
+  await page.goto(await loginLink(email));
+  await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 }

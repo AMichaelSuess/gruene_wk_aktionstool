@@ -1,10 +1,12 @@
 import type { Prisma, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { activityFields } from "./account-cleanup";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit";
 import { audit, emailPseudonym } from "./audit";
+import { CONSENT_VERSION, consentFields } from "./consent";
 import { findLoginToken, redeemLoginToken, takeLoginAttempt } from "./login-link";
-import { isStaff } from "./roles";
+import { loginMethod } from "./roles";
 import { readTrustedBrowser, trustThisBrowser } from "./trusted-browser";
 
 // Online guessing limits (in memory, reset on deploy/restart)
@@ -51,14 +53,42 @@ async function accountOfTrustedBrowser(email: string): Promise<Account | null> {
   return user && user.email === email && user.sessionVersion === trusted.sessionVersion ? user : null;
 }
 
-/** Only active staff log in with a password. A role this version doesn't know can't log in at all. */
-function mayLogIn(user: Account | null): user is Account {
-  return !!user && user.active && isStaff(user);
+/**
+ * How this account logs in; null if it can't, because it is inactive or has a
+ * role this version doesn't know.
+ */
+const methodOf = (user: Account | null) => (user?.active ? loginMethod(user) : null);
+
+/**
+ * Whether this browser may skip the login link for the address. Only for
+ * accounts with a password: for others, the cookie alone would be the login.
+ */
+export async function trustedAccount(email: string): Promise<{ needsConsent: boolean } | null> {
+  const user = await accountOfTrustedBrowser(email);
+  return user && methodOf(user) === "password" ? { needsConsent: !user.consentAt } : null;
 }
 
-/** Whether this browser may skip the login link for the address */
-export async function isTrustedFor(email: string): Promise<boolean> {
-  return mayLogIn(await accountOfTrustedBrowser(email));
+class LoginRejected extends Error {}
+
+/**
+ * Last step of every login: uses up the token and records login and consent,
+ * all or nothing. False if the account or the token changed in the meantime,
+ * e.g. an admin just gave a volunteer another role.
+ */
+async function completeLogin(user: Account, token: string): Promise<boolean> {
+  try {
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: user.id, role: user.role, active: true, sessionVersion: user.sessionVersion },
+        data: { ...activityFields(), ...(user.consentAt ? {} : consentFields()) },
+      });
+      if (count !== 1 || (token && !(await redeemLoginToken(token, tx)))) throw new LoginRejected();
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof LoginRejected) return false;
+    throw error;
+  }
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -66,9 +96,11 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
 /**
  * Credentials check used by the NextAuth Credentials provider.
  *
- * The password is only checked together with a second proof: a valid token from
- * the login email, or the cookie of a trusted browser. Role and status come
- * from the database at this moment, never from the token or the page.
+ * Experts and admins: the password is only checked together with a second
+ * proof, a valid token from the login email or the cookie of a trusted
+ * browser. Volunteers have no password, the token alone logs them in. Which of
+ * the two applies is decided by the role in the database at this moment, never
+ * by the token or the page. Nobody logs in without having given their consent.
  *
  * Returns null for every kind of failure, so the login page cannot tell them
  * apart.
@@ -80,7 +112,7 @@ export async function authorizeCredentials(
   const token = text(credentials?.token);
   const email = text(credentials?.email).trim().toLowerCase();
   const password = text(credentials?.password);
-  if (!password || (!token && !email)) return null;
+  if (!token && (!email || !password)) return null;
 
   const ip = request ? clientIp(request) : "unknown";
   const method = token ? "link" : "trustedBrowser";
@@ -90,7 +122,8 @@ export async function authorizeCredentials(
   }
 
   const user = token ? await accountOfToken(token) : await accountOfTrustedBrowser(email);
-  if (!mayLogIn(user)) {
+  const needs = methodOf(user);
+  if (!user || !needs || (needs === "link" && !token)) {
     // The password was not checked, so this only counts against the source,
     // not against the account: nobody can lock it with made-up requests
     ipFailures.recordFailure(ip);
@@ -98,6 +131,22 @@ export async function authorizeCredentials(
     if (ipFailures.isBlocked(ip)) audit("LOGIN_LOCKED", null, { ip, locked: ["ip"] });
     return null;
   }
+
+  // Also for the link: the page never asks someone who has already agreed
+  const hasConsent = !!user.consentAt || credentials?.consent === CONSENT_VERSION;
+  const reject = (reason: "noPassword" | "noConsent") => {
+    audit("LOGIN_FAILED", null, { ip, emailHash: emailPseudonym(user.email), method, reason });
+    return null;
+  };
+
+  if (needs === "link") {
+    if (!hasConsent) return reject("noConsent");
+    if (!(await completeLogin(user, token))) return null;
+    return succeed(user, { ip, method, trustBrowser: false });
+  }
+
+  // An account that needs a password, but only the link was sent
+  if (!password) return reject("noPassword");
 
   // The version goes up with every new password: failures count against the
   // password they were made for, so a reset also ends the lockout
@@ -112,7 +161,8 @@ export async function authorizeCredentials(
   // Used up or expired in the meantime, e.g. by a parallel request
   if (token && !(await takeLoginAttempt(token))) return null;
 
-  if (!(await bcrypt.compare(password, user.password))) {
+  // Without a password in the database (e.g. just promoted) none is right
+  if (!user.password || !(await bcrypt.compare(password, user.password))) {
     pairFailures.recordFailure(pair);
     emailFailures.recordFailure(account);
     ipFailures.recordFailure(ip);
@@ -129,7 +179,8 @@ export async function authorizeCredentials(
     return null;
   }
 
-  if (token && !(await redeemLoginToken(token))) return null;
+  if (!hasConsent) return reject("noConsent");
+  if (!(await completeLogin(user, token))) return null;
 
   pairFailures.reset(pair);
   emailFailures.reset(account);
@@ -137,7 +188,12 @@ export async function authorizeCredentials(
   // Only after a login by link: a trusted browser doesn't extend its own trust
   const trustBrowser = !!token && credentials?.trustBrowser === "true";
   if (trustBrowser) await trustThisBrowser({ userId: user.id, sessionVersion: user.sessionVersion });
-  audit("LOGIN_SUCCEEDED", user.id, { ip, method, trustBrowser });
+  return succeed(user, { ip, method, trustBrowser });
+}
+
+function succeed(user: Account, details: { ip: string; method: string; trustBrowser: boolean }): AuthorizedUser {
+  audit("LOGIN_SUCCEEDED", user.id, details);
+  if (!user.consentAt) audit("CONSENT_GIVEN", user.id, { version: CONSENT_VERSION });
 
   return {
     id: user.id,

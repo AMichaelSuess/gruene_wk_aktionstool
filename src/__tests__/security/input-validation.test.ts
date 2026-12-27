@@ -170,7 +170,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
 
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "user-1" } })
+      expect.objectContaining({ where: { id: "user-1", role: "EXPERT" } })
     );
   });
 
@@ -193,7 +193,11 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ name: "Neuer Name" });
+    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
+      name: "Neuer Name",
+      firstName: "Neuer",
+      lastName: "Name",
+    });
   });
 
   it("PUT with an invalid role is rejected (400)", async () => {
@@ -228,7 +232,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
 
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "user-1" } })
+      expect.objectContaining({ where: { id: "user-1", role: "EXPERT" } })
     );
   });
 
@@ -254,7 +258,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     expect(res.status).toBe(200);
     expect(mockPrisma.user.update).toHaveBeenCalledTimes(1);
     const { where, data } = mockPrisma.user.update.mock.calls[0][0];
-    expect(where).toEqual({ id: "user-1" });
+    expect(where).toEqual({ id: "user-1", role: "EXPERT" });
     expect(data).toMatchObject({ active: false });
   });
 });
