@@ -152,6 +152,7 @@ describe("the usual course", () => {
     expect(await run()).toMatchObject({ deleted: 1 });
     expect(users).toEqual([]);
     expect(sendEmail).toHaveBeenCalledTimes(2);
+    for (const [mail] of sendEmail.mock.calls) expect(mail.html).toContain("Hallo Person,");
     // Signups have their own rule
     expect(mockPrisma.signup.deleteMany).not.toHaveBeenCalled();
     // The audit log holds IDs only

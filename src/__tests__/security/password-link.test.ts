@@ -38,7 +38,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const PERSON = {
   id: "u1",
   firstName: "Erna",
-  lastName: null,
+  lastName: "Kontakt",
   email: "erna@example.org",
   role: "EXPERT",
   active: true,
@@ -155,6 +155,7 @@ describe("sending the link", () => {
   it("goes to the address of the account; the database holds only the hash, the log no token", async () => {
     const token = await sentToken();
     expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: PERSON.email, type: "PASSWORD_LINK" });
+    expect(sendEmail.mock.calls[0][0].html).toContain("Hallo Erna,");
     expect(rows).toMatchObject([{ tokenHash: createHash("sha256").update(token).digest("hex"), userId: "u1", sessionVersion: 3 }]);
     expect(JSON.stringify(info.mock.calls)).not.toMatch(new RegExp(`${token}|${PERSON.email}`));
     expect(auditLines()).toContainEqual(
@@ -217,6 +218,7 @@ describe("a new account", () => {
     expect(data.password).toMatch(/^hash:[0-9a-f]{64}$/);
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].subject).toContain("Dein Konto");
+    expect(sendEmail.mock.calls[0][0].html).toContain("Hallo Erna,");
   });
 
   it("exists even if the invitation fails, and the admin is told", async () => {
@@ -244,6 +246,7 @@ describe("choosing the password", () => {
     expect(person).toMatchObject({ password: `hash:${NEW_PASSWORD}`, mustChangePassword: false, sessionVersion: 4 });
     await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(2));
     expect(sendEmail.mock.calls[1][0]).toMatchObject({ to: PERSON.email, type: "ACCOUNT_NOTICE" });
+    expect(sendEmail.mock.calls[1][0].html).toContain("Hallo Erna,");
     expect(await jsonOf(res)).not.toHaveProperty(field<MockRow<"user">>("password"));
   });
 

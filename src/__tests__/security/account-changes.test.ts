@@ -67,6 +67,7 @@ describe("email address changed by an admin", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const mail = sendEmail.mock.calls[0][0];
     expect(mail).toMatchObject({ to: "old@example.org", type: "ACCOUNT_NOTICE" });
+    expect(mail.html).toContain("Hallo Erna,");
     expect(JSON.stringify(mail).toLowerCase()).not.toContain("new@example.org");
   });
 

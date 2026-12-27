@@ -7,7 +7,6 @@ import { sendEmail } from "./email";
 import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
 import { hashToken, linkWithToken } from "./login-link";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "./login-link-config";
-import { fullName } from "./person-name";
 import { isStaff } from "./roles";
 
 /**
@@ -18,7 +17,7 @@ import { isStaff } from "./roles";
  */
 const HOUR = 60 * 60 * 1000;
 
-type Recipient = Pick<User, "id" | "email" | "firstName" | "lastName" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
+type Recipient = Pick<User, "id" | "email" | "firstName" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
 
 /** Whoever has never chosen a password gets an invitation, everyone else a reset */
 const isInvitation = (user: Pick<User, "mustChangePassword">) => user.mustChangePassword;
@@ -40,9 +39,9 @@ export async function createPasswordToken(user: Recipient): Promise<string> {
 }
 
 /** Tells someone that their password was changed, in case it wasn't them. Never throws. */
-export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName" | "lastName">): Promise<void> {
+export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName">): Promise<void> {
   try {
-    await sendEmail({ to: user.email, ...passwordChangedEmail(fullName(user)), type: "ACCOUNT_NOTICE" });
+    await sendEmail({ to: user.email, ...passwordChangedEmail(user.firstName), type: "ACCOUNT_NOTICE" });
   } catch (error) {
     logServerError("sendPasswordChangedNotice", error);
   }
@@ -56,7 +55,7 @@ export async function sendPasswordLink(user: Recipient, adminId: string): Promis
     const link = linkWithToken("/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings
     if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
-    const mail = (invitation ? invitationEmail : passwordLinkEmail)(fullName(user), link);
+    const mail = (invitation ? invitationEmail : passwordLinkEmail)(user.firstName, link);
     sent = await sendEmail({ to: user.email, ...mail, type: "PASSWORD_LINK" });
   } catch (error) {
     logServerError("sendPasswordLink", error);

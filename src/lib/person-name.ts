@@ -8,7 +8,7 @@ interface NameParts {
   lastName: string | null;
 }
 
-/** What the app shows and the emails greet with */
+/** What the app shows. Emails greet with the first name alone */
 export function fullName({ firstName, lastName }: NameParts): string {
   return lastName ? `${firstName} ${lastName}` : firstName;
 }

@@ -20,7 +20,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const sendEmail = vi.fn();
 vi.mock("@/lib/email", () => ({ sendEmail }));
 vi.mock("@/lib/email-templates", () => ({
-  cancellationEmail: vi.fn(() => ({ subject: "Abgesagt", html: "" })),
+  cancellationEmail: vi.fn((firstName: string) => ({ subject: "Abgesagt", html: `Hallo ${firstName},` })),
   changeEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
@@ -39,7 +39,10 @@ const OWN_ACTION = {
   contactPhone: "0170 1234567",
   createdById: "expert-a",
   teams: [{ teamId: "team-a" }],
-  signups: [{ email: "one@test.de" }, { email: "two@test.de" }],
+  signups: [
+    { firstName: "Mia", email: "one@test.de" },
+    { firstName: "Ole", email: "two@test.de" },
+  ],
 } satisfies MockRow<"action">;
 
 const FOREIGN_ACTION = { ...OWN_ACTION, id: "foreign", createdById: "expert-b", teams: [{ teamId: "team-b" }] } satisfies MockRow<"action">;
@@ -73,7 +76,9 @@ describe("POST /api/actions/[id]/cancel", () => {
     expect(mockPrisma.action.update).toHaveBeenCalledWith({ where: { id: "own" }, data: { status: "CANCELLED" } });
     expect(mockPrisma.action.delete).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(2);
-    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "one@test.de", type: "CANCELLATION" }));
+    // Everyone with their own name, never someone else's
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "one@test.de", type: "CANCELLATION", html: "Hallo Mia," }));
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "two@test.de", type: "CANCELLATION", html: "Hallo Ole," }));
   });
 
   it("expert of another team → 403, nothing changed, no email", async () => {

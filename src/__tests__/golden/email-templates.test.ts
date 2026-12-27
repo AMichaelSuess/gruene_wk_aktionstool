@@ -82,6 +82,7 @@ describe("Golden master: emails", () => {
     await expectGoldenEmail(
       "change",
       t.changeEmail(
+        "Mia",
         infoStand,
         [
           { field: "Startzeit", oldValue: "09:00", newValue: "10:00" },
@@ -93,7 +94,7 @@ describe("Golden master: emails", () => {
   });
 
   it("cancellation of an action", async () => {
-    await expectGoldenEmail("cancellation", t.cancellationEmail(canvassing));
+    await expectGoldenEmail("cancellation", t.cancellationEmail("Mia", canvassing));
   });
 
   it.each([
@@ -101,7 +102,7 @@ describe("Golden master: emails", () => {
     [true, "account-deletion-reminder"],
   ])("inactive account will be deleted (reminder: %s)", async (reminder, file) => {
     const link = "https://actions.example.org/login/keep-account#token=user-1.1798700000000.0123456789abcdef";
-    await expectGoldenEmail(file, t.accountDeletionEmail({ name: "Mia <Muster>", day: "2028-01-26", link, reminder }));
+    await expectGoldenEmail(file, t.accountDeletionEmail({ firstName: "Mia <Muster>", day: "2028-01-26", link, reminder }));
   });
 
   it("reminder the day before", async () => {

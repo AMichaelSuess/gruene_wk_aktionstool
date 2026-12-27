@@ -204,6 +204,7 @@ export async function PUT(
     if (changes.length > 0 && existing.signups.length > 0) {
       for (const signup of existing.signups) {
         const emailData = changeEmail(
+          signup.firstName,
           {
             title: action.title,
             date: action.date,

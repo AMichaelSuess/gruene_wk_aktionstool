@@ -211,6 +211,7 @@ export function signupConfirmationEmail(
 }
 
 export function changeEmail(
+  firstName: string,
   action: ActionInfo,
   changes: { field: string; oldValue: string; newValue: string }[],
   cancelToken?: string
@@ -233,6 +234,7 @@ export function changeEmail(
     .join("");
 
   const content = `
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <span class="badge-changed">Geändert</span>
     <h2 style="margin-top: 12px;">Änderung an deiner Aktion</h2>
     <p>Eine Aktion, für die du dich angemeldet hast, wurde geändert:</p>
@@ -246,11 +248,12 @@ export function changeEmail(
   return { subject, html: baseLayout(content) };
 }
 
-export function cancellationEmail(action: ActionInfo): { subject: string; html: string } {
+export function cancellationEmail(firstName: string, action: ActionInfo): { subject: string; html: string } {
   const dateStr = format(action.date, "d. MMMM yyyy", { locale: de });
   const subject = `Absage: ${action.title} am ${dateStr}`;
 
   const content = `
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <span class="badge-cancelled">Abgesagt</span>
     <h2 style="margin-top: 12px;">Aktion abgesagt</h2>
     <p>Leider wurde die folgende Aktion abgesagt:</p>
@@ -344,11 +347,11 @@ const unexpectedNotice = () =>
   `<p><strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <a href="mailto:${e(districtConfig.contactEmail)}">${e(districtConfig.contactEmail)}</a></p>`;
 
 /** To someone an admin has created an account for. The link opens a page to choose a password. */
-export function invitationEmail(name: string, link: string): { subject: string; html: string } {
+export function invitationEmail(firstName: string, link: string): { subject: string; html: string } {
   const subject = `Dein Konto für den internen Bereich – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(name)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>für dich gibt es jetzt ein Konto im internen Bereich unserer Aktionskoordination. Dort kannst du Aktionen anlegen und verwalten.</p>
     <p>Bitte öffne diesen Link und wähle ein Passwort:</p>
     <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Passwort wählen →</a></p>
@@ -362,11 +365,11 @@ export function invitationEmail(name: string, link: string): { subject: string; 
 }
 
 /** Sent by an admin to someone who forgot their password. */
-export function passwordLinkEmail(name: string, link: string): { subject: string; html: string } {
+export function passwordLinkEmail(firstName: string, link: string): { subject: string; html: string } {
   const subject = `Wähle ein neues Passwort – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(name)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>du brauchst ein neues Passwort? Ein Admin hat diesen Link für dich angefordert:</p>
     <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Neues Passwort wählen →</a></p>
     <p>Danach bist du gleich angemeldet. Der Link gilt ${RESET_LINK_HOURS} Stunden. Bis du ein neues Passwort gewählt hast, gilt dein altes weiter.</p>
@@ -379,11 +382,11 @@ export function passwordLinkEmail(name: string, link: string): { subject: string
 }
 
 /** After a new password was set, with a link or on the account page. */
-export function passwordChangedEmail(name: string): { subject: string; html: string } {
+export function passwordChangedEmail(firstName: string): { subject: string; html: string } {
   const subject = `Dein Passwort wurde geändert – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(name)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>für dein Konto wurde gerade ein neues Passwort gewählt. Dein altes Passwort gilt nicht mehr, und du wurdest auf allen anderen Geräten abgemeldet.</p>
     <p>Du warst das selbst? Dann musst du nichts tun.</p>
     <hr class="section-divider" />
@@ -394,11 +397,11 @@ export function passwordChangedEmail(name: string): { subject: string; html: str
 }
 
 /** To the old address, after an admin changed the email address of an account. */
-export function emailChangedEmail(name: string): { subject: string; html: string } {
+export function emailChangedEmail(firstName: string): { subject: string; html: string } {
   const subject = `Die E-Mail-Adresse deines Kontos wurde geändert – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(name)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>ein Admin hat die E-Mail-Adresse deines Kontos geändert. Mit dieser Adresse kannst du dich nicht mehr anmelden, und du wurdest überall abgemeldet.</p>
     <p>Bitte melde dich ab jetzt mit deiner neuen Adresse an. Dein Passwort hat sich dadurch nicht geändert.</p>
     <hr class="section-divider" />
@@ -443,8 +446,8 @@ interface DailyUnsubscribe {
  * An inactive volunteer account will be deleted on `day` ("YYYY-MM-DD"): the
  * first notice, or the reminder shortly before.
  */
-export function accountDeletionEmail({ name, day, link, reminder }: {
-  name: string;
+export function accountDeletionEmail({ firstName, day, link, reminder }: {
+  firstName: string;
   day: string;
   link: string;
   reminder: boolean;
@@ -453,7 +456,7 @@ export function accountDeletionEmail({ name, day, link, reminder }: {
   const subject = `${reminder ? "Erinnerung: " : ""}Möchtest du dein Konto behalten? – ${districtConfig.orgShortName}`;
 
   const content = `
-    <p class="greeting">Hallo ${e(name)},</p>
+    <p class="greeting">Hallo ${e(firstName)},</p>
     <p>du hast ein Konto bei unserer Aktionskoordination, es aber seit über ${INACTIVE_MONTHS} Monaten nicht mehr benutzt. Konten, die niemand mehr benutzt, löschen wir.</p>
     <p><strong>${reminder ? "Wir haben noch nichts von dir gehört. Deshalb löschen wir" : "Wenn wir nichts von dir hören, löschen wir"} dein Konto am ${date}.</strong></p>
     <p>Möchtest du es behalten? Dann öffne diesen Link und bestätige es dort. Dein Konto bleibt dann weitere ${INACTIVE_MONTHS} Monate bestehen.</p>
@@ -541,7 +544,7 @@ export function dailySummaryEmail(
     : "";
 
   const content = `
-    <p class="greeting">Hallo ${e(expertName)}!</p>
+    <p class="greeting">Hallo ${e(expertName)},</p>
     <p>Tagesübersicht für <strong>${dateStr}</strong>.</p>
     ${tomorrowHtml}
     ${tomorrowHtml && (newSignupsHtml || unsubscribesHtml) ? '<hr class="section-divider" />' : ""}

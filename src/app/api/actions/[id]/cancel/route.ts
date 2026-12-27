@@ -40,8 +40,8 @@ export async function POST(
   });
 
   // Send cancellation email to all registrants
-  if (existing.signups.length > 0) {
-    const emailData = cancellationEmail({
+  for (const signup of existing.signups) {
+    const emailData = cancellationEmail(signup.firstName, {
       title: existing.title,
       date: existing.date,
       startTime: existing.startTime,
@@ -51,16 +51,13 @@ export async function POST(
       contactEmail: existing.contactEmail,
       contactPhone: existing.contactPhone,
     });
-
-    for (const signup of existing.signups) {
-      await sendEmail({
-        to: signup.email,
-        subject: emailData.subject,
-        html: emailData.html,
-        type: "CANCELLATION",
-        actionId: existing.id,
-      });
-    }
+    await sendEmail({
+      to: signup.email,
+      subject: emailData.subject,
+      html: emailData.html,
+      type: "CANCELLATION",
+      actionId: existing.id,
+    });
   }
 
   return NextResponse.json({ message: "Action cancelled" });

@@ -142,7 +142,7 @@ describe("PUT /api/actions/[id]: description", () => {
     teams: [{ teamId: "team-1" }],
     status: "ACTIVE",
     createdById: "admin-1",
-    signups: [{ email: "erika@example.org", cancelToken: "tok" }],
+    signups: [{ firstName: "Erika", email: "erika@example.org", cancelToken: "tok" }],
   } satisfies MockRow<"action">;
 
   async function put(body: Record<string, unknown>) {
@@ -163,6 +163,15 @@ describe("PUT /api/actions/[id]: description", () => {
     expect(data.status).toBe("ACTIVE");
     const { sendEmail } = await import("@/lib/email");
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("a change that matters to volunteers is emailed, with their first name", async () => {
+    await put({ ...actionBody, address: "Leopoldplatz 1, 13353 Berlin" });
+    const { sendEmail } = await import("@/lib/email");
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const mail = vi.mocked(sendEmail).mock.calls[0][0];
+    expect(mail).toMatchObject({ to: "erika@example.org", type: "CHANGE" });
+    expect(mail.html).toContain("Hallo Erika,");
   });
 
   it("clears the description when the field is empty", async () => {

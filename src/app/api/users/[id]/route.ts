@@ -10,7 +10,6 @@ import { activityFields } from "@/lib/account-cleanup";
 import { adminUser } from "@/lib/admin-user";
 import { deleteAccount } from "@/lib/delete-account";
 import { sendPasswordLink } from "@/lib/password-link";
-import { fullName } from "@/lib/person-name";
 import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
@@ -121,7 +120,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     after(async () => {
       try {
         if (emailChanged && current.active) {
-          await sendEmail({ to: current.email, ...emailChangedEmail(fullName(user)), type: "ACCOUNT_NOTICE" });
+          await sendEmail({ to: current.email, ...emailChangedEmail(user.firstName), type: "ACCOUNT_NOTICE" });
         }
       } catch (error) {
         logServerError("PUT /api/users/[id]", error);

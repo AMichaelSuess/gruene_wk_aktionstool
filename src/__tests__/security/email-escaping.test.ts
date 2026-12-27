@@ -55,16 +55,16 @@ describe("email templates escape user input", () => {
   });
 
   it("changeEmail", () => {
-    const { html } = changeEmail(action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
+    const { html } = changeEmail(EVIL, action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
     expectNoInjection(html);
   });
 
   it("cancellationEmail", () => {
-    expectNoInjection(cancellationEmail(action).html);
+    expectNoInjection(cancellationEmail(EVIL, action).html);
   });
 
   it("accountDeletionEmail", () => {
-    expectNoInjection(accountDeletionEmail({ name: EVIL, day: "2028-01-26", link: EVIL, reminder: true }).html);
+    expectNoInjection(accountDeletionEmail({ firstName: EVIL, day: "2028-01-26", link: EVIL, reminder: true }).html);
   });
 
   it("reminderEmail", () => {
@@ -83,7 +83,7 @@ describe("email templates escape user input", () => {
   });
 
   it("encodes the cancel token in the unsubscribe URL", () => {
-    const { html } = cancellationEmail(action);
+    const { html } = cancellationEmail("Erika", action);
     expect(html).not.toContain("token=");
     const mail = reminderEmail("Erika", [{ ...action, cancelToken: 'a"b&c' }]);
     expect(mail.html).toContain("token=a%22b%26c");
