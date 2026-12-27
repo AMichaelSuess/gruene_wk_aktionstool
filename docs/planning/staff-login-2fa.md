@@ -1,6 +1,6 @@
 # Plan: one login for everyone, two steps for staff (email link + password)
 
-Status: proposed, 2026-12-26. Applies to experts and admins. Volunteers are covered by
+Status: built, 2026-12-27, not deployed yet (see "As built" and "Rollout"). Applies to experts and admins. Volunteers are covered by
 [volunteer-signup-management.md](volunteer-signup-management.md).
 
 ## Decisions
@@ -187,3 +187,39 @@ Rollback: deploy the previous version. The migration only adds things, so old co
 4. Docs, privacy page, expert guide
 
 Parts 1 and 2 should go live together, otherwise everyone needs an email at least once a week.
+
+## As built
+
+Built as planned. `cookies().set()` works inside the `authorize` function of NextAuth, tried out against a
+production build: the trusted-browser cookie arrives together with the session cookie, and a rejected
+login sets neither. The separate request was not needed.
+
+Details the plan left open:
+
+- **Login limits.** A request without a valid link or trusted browser never reaches the password check, so
+  it counts only against the IP. Strangers can no longer lock someone's account by guessing.
+- **Email limit.** The 4th request for an address within 15 minutes gets the same answer as before, but no
+  email; otherwise the limit would reveal which accounts exist. The log shows it as `LOGIN_LINK_LIMITED`.
+  The limit per IP is 20 requests in 15 minutes and does show an error.
+- **Looking up a link** is limited to 20 links that don't work per minute and IP. Links that work don't count,
+  so people who share an address don't get in each other's way.
+- **Wrong passwords** are counted before the password is compared, so parallel requests can't get more than
+  5 tries out of one link.
+- **Audit log.** `LOGIN_FAILED` has a `reason`: `password`, `noProof` (no valid link or trusted browser) or
+  `locked`. Attempts during a lockout used to leave no trace; now they are logged once a minute per source.
+  `LOGIN_LINK_SENT` says whether the mail server took the email (`sent`). `LOGIN_LINK_REFUSED` says why
+  someone got none (`noAccount`, `inactive`, `role`), with a hash instead of the address.
+- **Passwords from an admin** can only be generated in the user pages, not typed. New accounts must change
+  their first password too. Admins change their own password under "Mein Konto".
+- **Notices** go only to active accounts.
+- **After a forced change** the person logs in once more with a new email: the change raises
+  `sessionVersion`, which ends the session and any trust given just before.
+- `mustChangePassword` redirects the internal pages. The API routes don't check it: the person has proven
+  mailbox and password at that point.
+- `signIn()` gets an explicit `redirectTo`. Without it, NextAuth would store the address of the page,
+  including the token, in its callback cookie.
+- The cookie is called `__Host-trusted-browser` under https and `trusted-browser` on localhost.
+
+For the volunteer plan: `login_tokens` holds only the address, and `/api/login-links/lookup` answers with
+`needs: "password"`, so a role that needs only the link can get another value. Until then `isStaff()` keeps
+every other role out, at the request for a link, at the lookup and at the login.
