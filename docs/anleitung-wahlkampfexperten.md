@@ -39,11 +39,20 @@ Eine Aktion kann **mehreren Teams** gehören – zum Beispiel einem Themen-Team 
 ## 2. Anmelden (Login)
 
 1. Öffne die App in deinem Browser.
-2. Klicke auf **Anmelden** oder rufe direkt `/login` auf.
-3. Gib deine **E-Mail-Adresse** und dein **Passwort** ein.
-4. Nach erfolgreicher Anmeldung wirst du zum Dashboard weitergeleitet.
+2. Klicke ganz unten auf **Login** oder rufe direkt `/login` auf.
+3. Gib deine **E-Mail-Adresse** ein und klicke auf **Weiter**.
+4. Du bekommst eine **E-Mail mit einem Link**. Öffne den Link auf dem Gerät, auf dem du arbeiten möchtest. Er gilt 15 Minuten und nur für eine Anmeldung.
+5. Gib dein **Passwort** ein und klicke auf **Anmelden**. Du kommst dann direkt zu deinen Aktionen.
 
-> **Tipp:** Wenn du dein Passwort vergessen hast, wende dich an die Administration.
+Du bleibst **7 Tage** angemeldet. Melde dich an einem gemeinsam genutzten Computer immer ab.
+
+**Nicht jedes Mal eine E-Mail:** Kreuze beim Passwort „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ an. Bitte mach das nur auf deinem eigenen Gerät.
+
+**Keine E-Mail bekommen?** Warte ein paar Minuten und schau auch im Spam-Ordner nach. Prüfe, ob du die Adresse eingegeben hast, die bei uns für dein Konto hinterlegt ist.
+
+**Passwort vergessen?** Ein Admin gibt dir ein neues, am besten über Signal. Beim ersten Anmelden damit wählst du ein eigenes Passwort. Danach meldest du dich mit dem neuen Passwort noch einmal an.
+
+> **Tipp:** Du bekommst eine E-Mail mit einem Link, obwohl du dich nicht anmelden wolltest? Dann kannst du sie ignorieren. Leite solche E-Mails nie weiter.
 
 ---
 

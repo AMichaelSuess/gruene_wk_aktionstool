@@ -25,6 +25,7 @@ npm run e2e                                   # End-to-end tests (Playwright, ow
 npx prisma migrate dev --name <n>             # Create migration
 npx prisma migrate reset                      # Reset DB + reseed
 npx prisma studio --port 3201                 # DB browser
+npm run db:login-link -- <email>              # print a login link (--reset-password also sets a new password)
 ```
 
 Run a single test file:
@@ -38,6 +39,8 @@ Test credentials (after seeding):
 - Admin: `admin@gruene-mitte.de` / `admin1234`
 - Expert: `expert@gruene-mitte.de` / `expert1234`
 
+The login needs a link from an email plus the password. In development the dev server also prints the link to its console.
+
 ## Architecture
 
 **Stack:** Next.js 16 (App Router) · TypeScript · PostgreSQL + Prisma · NextAuth.js v5 · Tailwind CSS v4 · nodemailer/SMTP (email) · ExcelJS
@@ -47,7 +50,7 @@ Test credentials (after seeding):
 Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub-lists under their parent.
 
 - `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…`, `/privacy`, `/imprint`
-- `src/app/(auth)/` — `/login`
+- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email, asks for the password)
 - `src/app/embed/` — `/embed/actions/[id]`, sign-up form for iframes
 - `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users`, `/manage/account` for experts and admins; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
@@ -58,6 +61,7 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
 - `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/send-overview` — email a volunteer their signups; `/api/signups/export` — export signups (EXPERT+)
 - `/api/statistics`, `/api/statistics/export` — statistics (experts: own teams)
+- `/api/login-links` — first login step: emails a link, same answer for every address; `/api/login-links/lookup` — what the page behind a link asks for (read-only)
 - `/api/me`, `/api/me/password`, `/api/me/teams` — own account
 - `/api/users`, `/api/users/[id]` — list (experts: members of their teams), create/update/delete (ADMIN)
 - `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
@@ -68,21 +72,23 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
 - **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
+- **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (UI: "Wahlkreis") — electoral district
 - **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
 - **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
-- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER)
+- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE)
 - **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
 ### Key Lib Modules
 
-- `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session
+- `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session (7 days from login)
+- `src/lib/credentials.ts` — the login check, see "Login"; `src/lib/login-link.ts` — tokens of the login emails; `src/lib/trusted-browser.ts` — signed cookie that replaces the email for 30 days
 - `src/lib/roles.ts` — what a role may do: `isStaff()`, `isAdmin()`, which internal pages it may open
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
-- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`)
+- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`, `loginLinkEmail`, `passwordResetEmail`, `emailChangedEmail`)
 - `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
@@ -93,6 +99,18 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 ### Theming
 
 The UI is themed. `NEXT_PUBLIC_THEME` (build time) selects `brutalist` (default, Soft Brutalism in Grüne CI) or `emerald` (Leipzig OBM campaign 2027). The root layout sets `<html data-theme>`; `src/app/globals.css` defines every visual value as a `--t-*` variable per theme and maps them to Tailwind tokens. Email templates read literal colors from `theme.email`. Full reference: `docs/design/theming.md`; per-theme docs: `docs/design/theme-brutalist.md`, `docs/design/theme-emerald.md`.
+
+### Login
+
+Experts and admins need two steps: a link sent to their address **and** their password. `authorizeCredentials()` checks a password only together with a valid login token or the cookie of a trusted browser; there is no login with address and password alone, and none with the link alone. Rules that must stay:
+
+- The role and status in the database decide at login, never the token or the page. A role the app doesn't know can't log in.
+- `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer.
+- Opening a link changes nothing (mail scanners open links). A token is used up by a successful login or 5 wrong passwords.
+- `sessionVersion` goes up when the password or the email address changes; that ends all sessions and trusted browsers.
+- A password set by an admin sets `mustChangePassword`: `pageRedirect()` then opens only the account page.
+
+Emergency access without email: `prisma/login-link.ts` (`node dist/login-link.js <email>` in the container). Factors per role, durations and limits: `docs/implementation/login.md` (update it when one of them changes); plan and reasons: `docs/planning/staff-login-2fa.md`.
 
 ### Authorization Pattern
 
@@ -128,7 +146,7 @@ Two layers:
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
   - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
 - **Migrations:** `src/__tests__/db/migrations.test.ts` pins the checksum of every applied migration (never edit one, add a new one), requires new migrations to sort after them, and fails on `DROP TABLE/COLUMN/TYPE`, `TRUNCATE` or `DELETE FROM` unless the migration has a line `-- data loss reviewed: <reason>`. `npm run db:check-migrations` fails when `schema.prisma` and the migrations differ. Before a migration that renames or moves data, compare `prisma/fingerprint.sql` (row count and checksum per table) before and after on a copy of the production database.
-- **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FAILED` in `EmailLog`). A test fails on any browser console error; expected ones are allowed per test via `allowedErrors`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, so it runs on the built-in defaults (Berlin-Mitte, brutalist) on every machine.
+- **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FAILED` in `EmailLog`), so tests log in with a token they write to the database (`e2e/login.ts`). A test fails on any browser console error; expected ones are allowed per test via `allowedErrors`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, so it runs on the built-in defaults (Berlin-Mitte, brutalist) on every machine.
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
 - `e2e/golden.spec.ts` (Playwright project `golden`, runs before the specs that change data): the accessibility tree of every page as public visitor, expert and admin, and every download (Excel/Signal exports, statistics export, import template, calendar), stored in `e2e/golden/`. Dates, weekdays, calendar weeks and generated IDs are replaced with placeholders (`e2e/golden.ts`); the E2E actions all fall into one calendar week so the statistics don't depend on the weekday. If `golden` fails, the other projects are skipped; `--no-deps` runs them anyway. New page or download → add it to the spec.
@@ -140,7 +158,7 @@ Two layers:
 See `.env.example`. Key variables:
 - `DATABASE_URL` — PostgreSQL connection (local: `postgresql://postgres:<pw>@localhost:5432/gruene_aktionen`)
 - `NEXTAUTH_SECRET` — JWT signing key (min 32 chars)
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (leave empty to skip email in local dev)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (may stay empty in local dev; production does not start without `SMTP_HOST`)
 - `EMAIL_FROM`, `EMAIL_FROM_NAME` — sender identity
 - `CRON_SECRET` — bearer token for cron endpoints
 - `NEXT_PUBLIC_THEME` — visual theme, `brutalist` (default) or `emerald`; baked in at build time
@@ -250,7 +268,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 - Unused destructured variables: discarded with `_` — `const { password: _, ...user } = result`
 - `interface` for component props and plain data shapes — `ButtonProps`, `SendEmailParams`
 - Named type aliases for union types — `ButtonVariant`, `ButtonSize`
-- `z.infer<typeof schema>` for Zod-derived types — `LoginInput`
+- `z.infer<typeof schema>` for Zod-derived types — `UserInput`
 - Interfaces are defined inline in the file where they are first used — except API responses: pages never declare their own interface for what a route returns, see "API response types"
 ## TypeScript Usage
 - `@/*` maps to `src/*` — used throughout: `import { auth } from "@/lib/auth"`, `import Button from "@/components/ui/Button"`
@@ -288,7 +306,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - **Fonts are self-hosted** in `public/fonts/` (DSGVO: no font CDNs).
 ## API Route Patterns
 ## Validation
-- One schema per entity: `loginSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
+- One schema per entity: `loginLinkSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
 - The message of every check is a validation rule, not text: `.min(2, rule("tooShort"))`. The route turns the issues into `{ field, rule, limit }` (`toIssues`), the page into German (`issueText`); a new wording goes into `src/lib/error-text.ts`, checked by the golden master `src/__tests__/golden/validation-messages.test.ts`
 - Inferred TypeScript types exported alongside schemas: `type ActionInput = z.infer<typeof actionSchema>`
 - Complex cross-field validation using `.refine()`: phone or signalName must be present
@@ -356,7 +374,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Examples: `src/app/api/actions/route.ts`, `src/app/api/actions/[id]/route.ts`, `src/app/api/signups/export/route.ts`
 - Purpose: Single source of truth for all input shapes
 - Location: `src/lib/validators.ts`
-- Schemas: `loginSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
+- Schemas: `loginLinkSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
 - Pattern: Every API POST/PUT parses body with `schema.parse(body)` and catches `ZodError` → `validationError()` (400)
 - Purpose: Notify volunteers of registration and changes; notify contact persons of daily summaries
 - Sending: `src/lib/email.ts` (`sendEmail()`) wraps nodemailer, always writes to `EmailLog` regardless of success/failure

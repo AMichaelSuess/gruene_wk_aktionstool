@@ -186,7 +186,7 @@ reachable, otherwise with `503 {"status":"error"}`.
 ### Request size limit
 
 Next.js reads a request body without an upper limit. The app's own public endpoints
-limit it themselves, but the login (NextAuth) does not. So that nobody can fill the container's
+limit it themselves, but the second login step (NextAuth) does not. So that nobody can fill the container's
 memory with huge requests, Traefik limits all requests to 6 MB (enough for the
 Excel import of at most 5 MB).
 
@@ -248,7 +248,7 @@ image's metadata; secrets don't belong there.
 |---|---|---|
 | `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set.** Base for all links in emails (unsubscribe links!). If the value is missing, the app does not start. |
 | `AUTH_TRUST_HOST` | `true` | needed behind the reverse proxy |
-| `SMTP_HOST` | `smtp.example.org` | empty = no emails are sent |
+| `SMTP_HOST` | `smtp.example.org` | **Must be set.** Every login starts with an email; if the value is missing, the app does not start. |
 | `SMTP_PORT` | `587` | |
 | `SMTP_SECURE` | `false` | `true` only for port 465. With `false` (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
@@ -466,9 +466,13 @@ It creates **no** demo data.
 
 3. **Delete `BOOTSTRAP_ADMIN_PASSWORD` in Coolify** (and optionally the other
    `BOOTSTRAP_ADMIN_*` variables), then Restart. `DISTRICTS_JSON` stays set.
-4. Sign in with the admin account at `https://<DOMAIN>/login`.
+4. Sign in with the admin account at `https://<DOMAIN>/login`: enter the address, open the link in the
+   email, enter the password. **This needs working SMTP.** If no email arrives, see
+   [Nobody can log in](#nobody-can-log-in-emergency-access); the reason is in the `email_logs` table.
 5. Under **Admin** → **"Benutzer*innen"**, create the accounts of the team leads and assign each to
-   the team of their city district.
+   the team of their city district. The page generates a password for each; pass it on via Signal with
+   disappearing messages switched on. It must be changed at the first login.
+6. Create a **second admin account**, so that one admin can reset the other's password.
 
 The script can be run again safely:
 
@@ -506,7 +510,7 @@ it is usually preselected).
 | Task | Purpose | Time |
 |---|---|---|
 | `daily-summary` | daily summary to the contacts | 21:00 summer time / 20:00 winter time. The endpoint calculates with the UTC date, so it must not run after 24:00 UTC. |
-| `cleanup-signups` | deletes signup data 72 h after the action ends and email logs after 7 days (GDPR) | hourly |
+| `cleanup-signups` | deletes signup data 72 h after the action ends, email logs after 7 days and expired login links (GDPR) | hourly |
 | `send-reminders` | reminder to signed-up volunteers on the evening before the action | 19:00 summer time / 18:00 winter time |
 
 **Time zone:** Coolify interprets the frequency in the time zone set under **Servers** →
@@ -528,7 +532,10 @@ in the last 12 hours is skipped; if the task is still running, it responds with 
 - [ ] `https://<DOMAIN>/api/health` returns `{"status":"ok"}`
 - [ ] Health check in Coolify is enabled and green
 - [ ] Request size limit is in effect (the check command returns `413`, see [section 4](#request-size-limit))
-- [ ] Login with the bootstrap admin works
+- [ ] Login with the bootstrap admin works, including the email with the link
+- [ ] There are at least two active admin accounts
+- [ ] Login emails reach the providers the team uses, and not the spam folder
+- [ ] Emergency login script tried once ([section 13](#nobody-can-log-in-emergency-access))
 - [ ] `BOOTSTRAP_ADMIN_PASSWORD` is deleted from Coolify
 - [ ] **Privacy policy** (`/privacy`) shows the correct information: chapter,
       data protection officer, supervisory authority, hosting provider, email provider
@@ -582,6 +589,22 @@ copy, fingerprint before and after, rollback script.
 - Build and container log without errors
 - `curl https://<DOMAIN>/api/health`
 - a short walkthrough: home page, login, dashboard
+
+### Release with the two-step login
+
+For the release with the migration `20261227120000_login_tokens`:
+
+1. Check that every active account has an address whose mailbox the person can open, and that there
+   are at least two active admins.
+2. Test the delivery to the providers the team uses, including the spam folder. The sign-up
+   confirmation comes from the same sender, so the running version is enough for that.
+3. Check that `SMTP_HOST` is set (Runtime). Without it, the new version does not start.
+4. Tell the experts in advance: from now on, a link by email comes before the password.
+5. Take a database backup and deploy at a quiet time, not right before a campaign weekend. Running
+   sessions stay valid until they expire.
+6. Log in once with the link, and run the emergency script once.
+
+Rollback: start the previous image. The migration only adds things, so the old version works with it.
 
 ### Keeping images up to date
 
@@ -656,6 +679,27 @@ take it into account in the privacy policy.
 
 ## 13. Troubleshooting
 
+### Nobody can log in: emergency access
+
+Without working email, nobody can start a new session. Then the container can print a login link for an
+existing active account. In the application: **Terminal** → select the container → run:
+
+```bash
+node dist/login-link.js first.last@example.org
+```
+
+The link is valid for 15 minutes and one login, and the password is still required. If the last
+remaining admin forgot theirs, the script can also set a new one, which must be changed after the login:
+
+```bash
+node dist/login-link.js first.last@example.org --reset-password
+```
+
+Pass the link and password on to nobody but the owner of the account, and confirm who is asking, for
+example with a call. A reset request is a classic trick.
+
+### Common problems
+
 | Symptom | Cause / solution |
 |---|---|
 | Build aborts at `npm test` | A test fails: reproduce it locally with `npm test`. The previous deployment keeps running. |
@@ -665,12 +709,13 @@ take it into account in the privacy policy.
 | Login keeps redirecting to `/login` | `NEXTAUTH_URL` doesn't match the domain, or `AUTH_TRUST_HOST` is missing. |
 | All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
 | Links in emails point to the wrong domain | `NEXTAUTH_URL` is missing or wrong. |
-| No emails | `SMTP_HOST` empty or credentials wrong. Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
+| No emails, or nobody gets a login link | SMTP server not reachable or credentials wrong. To log in anyway, see [below](#nobody-can-log-in-emergency-access). Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
 | Header, map or area name wrong | A build variable ([5.3](#53-build-variables-buildtime-and-runtime)) is missing or "Available at Buildtime" is not set: fix it and **Redeploy**. |
 | Privacy policy/imprint shows Berlin-Mitte | A variable from [5.4](#54-chapter-configuration-runtime) is missing: set it and Restart. |
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
 | Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
-| Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. |
+| Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP, reason and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. Reasons: `password` = wrong password, `noProof` = no valid link or trusted browser (the password was not checked), `locked` = attempt during a lockout (at most one line a minute). |
+| Someone gets no login email | Search the log for `LOGIN_LINK_SENT` with their account ID: `"sent":true` means the mail server accepted it, so check the spam folder; `"sent":false` means it refused, the reason is in `EmailLog`. `LOGIN_LINK_LIMITED`: already 3 emails in 15 minutes. `LOGIN_LINK_REFUSED` (search by the time of the attempt): `noAccount` = no account with the address they typed, often a typo or another of their addresses; `inactive` = the account is deactivated. The address itself is never logged. |
 | The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
-| Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters) and `CRON_SECRET` (at least 32 characters). The missing values are in the log: set them in Coolify and redeploy. |
+| Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters), `CRON_SECRET` (at least 32 characters) and `SMTP_HOST`. The missing values are in the log: set them in Coolify and redeploy. |
 | Signups are rejected with "Zu viele Anfragen" | Rate limiting counts per IP in the container's memory; a restart resets the counters. The IP used is the last entry in `X-Forwarded-For`, which Traefik appends. If another proxy or a CDN sits in front, all visitors land in one counter: then `clientIp()` in `src/lib/rate-limit.ts` must be adjusted. |

@@ -34,13 +34,14 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 - Contact form of the data protection officer instead of email and phone
 
 **Security and privacy**: three security assessments in November 2026 ([reports](docs/assessments/security/)); the findings are fixed:
+- Two-step login for experts and admins: a link by email plus the password; own devices can be trusted for 30 days
 - Login lockout after failed attempts, rate limits and size limits for all public endpoints
 - Origin check for API requests that change data, HSTS, stricter Content Security Policy
-- Passwords with at least 12 characters; a password change ends all sessions
+- Passwords with at least 12 characters; a password change ends all sessions, and one set by an admin must be changed at the next login
 - Public action data without the contact details of the contacts; team isolation for experts tightened
 - The signup form doesn't reveal whether an address is already signed up; unsubscribing requires a click
 - Map tiles from the OpenStreetMap server of FOSSGIS e.V. in the EU instead of tile.openstreetmap.org (United Kingdom); the privacy policy names the map provider
-- Audit log for exports, account changes, deletions and failed logins; email logs are deleted after 7 days
+- Audit log for exports, account changes, deletions and logins; email logs are deleted after 7 days
 
 **Operations and quality**
 - Docker image for [Coolify](docs/deployment/coolify-deployment.md) with a health endpoint
@@ -69,7 +70,7 @@ npx prisma db seed            # load test data and test accounts
 npm run dev -- -p 3200        # http://localhost:3200 (must match NEXTAUTH_URL)
 ```
 
-Without `SMTP_USER`/`SMTP_PASSWORD` no emails are sent.
+Without `SMTP_USER`/`SMTP_PASSWORD` no emails are sent. The login needs a link from an email: in development it is also printed to the console of the dev server.
 
 | Role   | Email                  | Password   |
 |--------|------------------------|------------|
@@ -93,6 +94,7 @@ npx prisma studio             # database browser
 ## Documentation
 
 - [Environment variables](docs/configuration.md)
+- [Login: factors per role, durations and limits](docs/implementation/login.md)
 - [Deployment on Coolify](docs/deployment/coolify-deployment.md)
 - [Iframe embedding](docs/embedding.md)
 - [Theming](docs/design/theming.md) with the themes [brutalist](docs/design/theme-brutalist.md) and [emerald](docs/design/theme-emerald.md)

@@ -12,7 +12,7 @@ The app is configured entirely through environment variables. An annotated templ
 | `NEXTAUTH_SECRET` | Key for signing JWTs (min. 32 characters)     | `openssl rand -base64 32`                      |
 | `NEXTAUTH_URL`    | Public URL of the app                         | `https://aktionen.gruene-mitte.de`             |
 | `AUTH_TRUST_HOST` | Trust proxy headers (behind a reverse proxy)  | `true`                                         |
-| `SMTP_HOST`       | SMTP server                                   | `smtp.example.com`                             |
+| `SMTP_HOST`       | SMTP server. Required in production: every login starts with an email | `smtp.example.com`     |
 | `SMTP_PORT`       | SMTP port                                     | `587`                                          |
 | `SMTP_SECURE`     | TLS from the start of the connection (port 465); otherwise STARTTLS is required | `false`      |
 | `SMTP_USER`       | SMTP user name (empty: no emails are sent)    | `user@example.com`                             |

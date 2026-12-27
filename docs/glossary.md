@@ -87,6 +87,10 @@ terms are for the code that still uses German names.
 | Rolle | role | Schema |
 | Konto, eigenes Konto | account | route `/manage/account` |
 | Passwort | password | Schema |
+| Anmelden, Login (im internen Bereich) | log in, login | Not "sign up": that is a volunteer's signup for an action |
+| Anmelde-Link, "Link zum Anmelden" | login link | Link in the login email; its token is a `LoginToken`, table `login_tokens`. Schema |
+| "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen" | trusted browser, trust | `src/lib/trusted-browser.ts` |
+| Passwort neu setzen (durch einen Admin) | password reset | Followed by `mustChangePassword`. Schema |
 
 ### Emails
 
@@ -96,6 +100,8 @@ terms are for the code that still uses German names.
 | Erinnerung | reminder | `EmailType.REMINDER`. Schema |
 | Tagesübersicht | daily summary | `EmailType.DAILY_SUMMARY`. Schema |
 | Änderungs-Mail, Absage-Mail | change email, cancellation email | |
+| E-Mail mit dem Link zum Anmelden | login link email | `EmailType.LOGIN_LINK`. Schema |
+| Hinweis zum Konto (neues Passwort, neue Adresse) | account notice | `EmailType.ACCOUNT_NOTICE`. Schema |
 | Versandprotokoll | email log | `EmailLog`. Schema |
 | Empfänger*in, gesendet am | recipient, sent at | `recipientEmail`, `sentAt`. Schema |
 

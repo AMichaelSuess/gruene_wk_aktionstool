@@ -523,7 +523,7 @@ gunzip -c /home/gruene/backups/gruene_aktionen_YYYYMMDD_HHMMSS.sql.gz | psql -U 
 
 ### Change passwords
 
-After the first login as admin, change the passwords of all accounts under `/manage/users`.
+Every login needs a link from an email plus the password. If emails don't arrive, `npm run db:login-link -- <email>` prints a link. Passwords that an admin sets under `/manage/users` must be changed at the next login.
 
 ---
 
@@ -732,7 +732,7 @@ journalctl -u gruene-aktionen | grep -i "email\|smtp\|mail"
 | `NEXTAUTH_SECRET` | Secret key for JWT signing (at least 32 characters) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Public URL of the app (with https://) | `https://aktionen.gruene-mitte.de` |
 | `AUTH_TRUST_HOST` | Must be set to `true`, because the app runs behind Nginx | `true` |
-| `SMTP_HOST` | SMTP server hostname | `smtp.example.com` |
+| `SMTP_HOST` | SMTP server hostname; required, because every login starts with an email | `smtp.example.com` |
 | `SMTP_PORT` | SMTP port | `587` |
 | `SMTP_SECURE` | TLS from the start of the connection (port 465) | `false` |
 | `SMTP_USER` | SMTP username | `aktionen@gruene-mitte.de` |
