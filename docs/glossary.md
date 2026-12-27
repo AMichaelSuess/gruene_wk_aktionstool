@@ -90,7 +90,8 @@ terms are for the code that still uses German names.
 | Anmelden, Login (im internen Bereich) | log in, login | Not "sign up": that is a volunteer's signup for an action |
 | Anmelde-Link, "Link zum Anmelden" | login link | Link in the login email; its token is a `LoginToken`, table `login_tokens`. Schema |
 | "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen" | trusted browser, trust | `src/lib/trusted-browser.ts` |
-| Passwort neu setzen (durch einen Admin) | password reset | Followed by `mustChangePassword`. Schema |
+| Einladung, "Link für neues Passwort" | invitation, password link | Sent by an admin; its token is a `PasswordToken`, table `password_tokens`, `EmailType.PASSWORD_LINK`. Schema |
+| vorläufiges Passwort | temporary password | From the emergency script, followed by `mustChangePassword`. Schema |
 
 ### Emails
 

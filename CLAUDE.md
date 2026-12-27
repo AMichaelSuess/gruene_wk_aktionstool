@@ -50,7 +50,7 @@ The login needs a link from an email plus the password. In development the dev s
 Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub-lists under their parent.
 
 - `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…`, `/privacy`, `/imprint`
-- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email, asks for the password)
+- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email, asks for the password), `/login/set-password#token=…` (link in an invitation or reset, chooses a password)
 - `src/app/embed/` — `/embed/actions/[id]`, sign-up form for iframes
 - `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users`, `/manage/account` for experts and admins; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
@@ -62,6 +62,7 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 - `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/send-overview` — email a volunteer their signups; `/api/signups/export` — export signups (EXPERT+)
 - `/api/statistics`, `/api/statistics/export` — statistics (experts: own teams)
 - `/api/login-links` — first login step: emails a link, same answer for every address; `/api/login-links/lookup` — what the page behind a link asks for (read-only)
+- `/api/password-links/lookup`, `/api/password-links/redeem` — the page behind an invitation or reset link: whose password it is (read-only), set it; `POST /api/users/[id]/password-link` emails one (ADMIN)
 - `/api/me`, `/api/me/password`, `/api/me/teams` — own account
 - `/api/users`, `/api/users/[id]` — list (experts: members of their teams), create/update/delete (ADMIN)
 - `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
@@ -73,11 +74,12 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
 - **User** (ADMIN | EXPERT roles) → belongs to Teams via UserTeam
 - **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
+- **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a user and ends with their `sessionVersion`
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (UI: "Wahlkreis") — electoral district
 - **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
 - **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
-- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE)
+- **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE, PASSWORD_LINK)
 - **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
 ### Key Lib Modules
@@ -88,7 +90,7 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
-- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`, `loginLinkEmail`, `passwordResetEmail`, `emailChangedEmail`)
+- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `mySignupsEmail`, `reminderEmail`, `dailySummaryEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`)
 - `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
@@ -108,7 +110,8 @@ Experts and admins need two steps: a link sent to their address **and** their pa
 - `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer.
 - Opening a link changes nothing (mail scanners open links). A token is used up by a successful login or 5 wrong passwords.
 - `sessionVersion` goes up when the password or the email address changes; that ends all sessions and trusted browsers.
-- A password set by an admin sets `mustChangePassword`: `pageRedirect()` then opens only the account page.
+- Admins never set or see a password: they send a link to choose one (`src/lib/password-link.ts`), in a table separate from the login links, so neither kind can do the other's job.
+- `mustChangePassword` means the person has no password of their own yet (invited, or set by the emergency script). After a login with a password from the script, `pageRedirect()` opens only the account page.
 
 Emergency access without email: `prisma/login-link.ts` (`node dist/login-link.js <email>` in the container). Factors per role, durations and limits: `docs/implementation/login.md` (update it when one of them changes); plan and reasons: `docs/planning/staff-login-2fa.md`.
 

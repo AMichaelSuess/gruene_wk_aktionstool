@@ -470,9 +470,9 @@ It creates **no** demo data.
    email, enter the password. **This needs working SMTP.** If no email arrives, see
    [Nobody can log in](#nobody-can-log-in-emergency-access); the reason is in the `email_logs` table.
 5. Under **Admin** → **"Benutzer*innen"**, create the accounts of the team leads and assign each to
-   the team of their city district. The page generates a password for each; pass it on via Signal with
-   disappearing messages switched on. It must be changed at the first login.
-6. Create a **second admin account**, so that one admin can reset the other's password.
+   the team of their city district. Each person gets an invitation by email and chooses their password
+   with the link in it.
+6. Create a **second admin account**, so that one admin can send the other a link for a new password.
 
 The script can be run again safely:
 
@@ -592,7 +592,7 @@ copy, fingerprint before and after, rollback script.
 
 ### Release with the two-step login
 
-For the release with the migration `20261227120000_login_tokens`:
+For the release with the migrations `20261227120000_login_tokens` and `20261227180000_password_links`:
 
 1. Check that every active account has an address whose mailbox the person can open, and that there
    are at least two active admins.
@@ -606,7 +606,7 @@ For the release with the migration `20261227120000_login_tokens`:
    sessions stay valid until they expire.
 7. Log in once with the link, and run the emergency script once.
 
-Rollback: start the previous image. The migration only adds things, so the old version works with it.
+Rollback: start the previous image. The migrations only add things, so the old version works with them.
 
 ### Keeping images up to date
 
@@ -717,6 +717,7 @@ example with a call. A reset request is a classic trick.
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
 | Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
 | Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP, reason and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. Reasons: `password` = wrong password, `noProof` = no valid link or trusted browser (the password was not checked), `locked` = attempt during a lockout (at most one line a minute). |
+| Someone gets no invitation or no link for a new password | Search the log for `PASSWORD_LINK_SENT` with their account ID: `"sent":false` means the mail server refused it, the reason is in `EmailLog`. The link can be sent again on the edit page of the account; only the newest one works. |
 | Someone gets no login email | Search the log for `LOGIN_LINK_SENT` with their account ID: `"sent":true` means the mail server accepted it, so check the spam folder; `"sent":false` means it refused, the reason is in `EmailLog`. `LOGIN_LINK_LIMITED`: already 3 emails in 15 minutes. `LOGIN_LINK_REFUSED` (search by the time of the attempt): `noAccount` = no account with the address they typed, often a typo or another of their addresses; `inactive` = the account is deactivated. The address itself is never logged. |
 | The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
 | Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters), `CRON_SECRET` (at least 32 characters) and `SMTP_HOST`. The missing values are in the log: set them in Coolify and redeploy. |

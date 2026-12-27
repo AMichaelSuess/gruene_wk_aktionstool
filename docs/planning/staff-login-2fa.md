@@ -8,7 +8,8 @@ Status: built, 2026-12-27, not deployed yet (see "As built" and "Rollout"). Appl
 - **One login for everyone, always starting with the email address.** Nobody has to know their role.
 - Experts and admins confirm a link sent to their email address **and** then enter their password.
   Volunteers, once they have accounts, only need the link.
-- No self-service password reset. An admin sets a new password and passes it on via Signal.
+- No self-service password reset. An admin sends a link to choose a new password (first planned: a new
+  password, passed on via Signal; see "As built").
 - No passkeys for now. They can later replace the email step without changing the rest.
 - Sessions last 7 days from login, without an inactivity limit (today: 24 hours without use, at
   most 7 days).
@@ -91,6 +92,8 @@ must also go up **when an email address changes**, because that address is now p
 Open login tokens for the old address no longer match the account.
 
 ## Password reset by an admin
+
+**Replaced by links, see "As built".** The original plan:
 
 This already works on the user's edit page, and it ends all sessions. Improvements:
 
@@ -209,10 +212,13 @@ Details the plan left open:
   `locked`. Attempts during a lockout used to leave no trace; now they are logged once a minute per source.
   `LOGIN_LINK_SENT` says whether the mail server took the email (`sent`). `LOGIN_LINK_REFUSED` says why
   someone got none (`noAccount`, `inactive`, `role`), with a hash instead of the address.
-- **Passwords from an admin** can only be generated in the user pages, not typed. New accounts must change
-  their first password too. Admins change their own password under "Mein Konto".
+- **Links instead of passwords from an admin** (changed after trying it out). Invitations and resets are emailed
+  links to choose a password. The way over Signal was tedious: temporary password, own password, two login
+  emails. It also meant that an admin knew the password and that it stayed in a chat. The price: during a reset,
+  a hacked mailbox plus an admin who doesn't check who is asking is enough to get in. So the page tells admins to
+  call first. How it works: [login.md](../implementation/login.md).
 - **Notices** go only to active accounts.
-- **After a forced change** the person logs in once more with a new email: the change raises
+- **After a forced change** (only after the emergency script) the person logs in once more with a new email: the change raises
   `sessionVersion`, which ends the session and any trust given just before.
 - `mustChangePassword` redirects the internal pages. The API routes don't check it: the person has proven
   mailbox and password at that point.

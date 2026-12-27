@@ -50,7 +50,9 @@ Du bleibst **7 Tage** angemeldet. Melde dich an einem gemeinsam genutzten Comput
 
 **Keine E-Mail bekommen?** Warte ein paar Minuten und schau auch im Spam-Ordner nach. Prüfe, ob du die Adresse eingegeben hast, die bei uns für dein Konto hinterlegt ist.
 
-**Passwort vergessen?** Ein Admin gibt dir ein neues, am besten über Signal. Beim ersten Anmelden damit wählst du ein eigenes Passwort. Danach meldest du dich mit dem neuen Passwort noch einmal an.
+**Zum ersten Mal hier?** Du bekommst eine E-Mail mit einer Einladung. Öffne den Link darin und wähle ein Passwort. Danach bist du gleich angemeldet. Der Link gilt 7 Tage.
+
+**Passwort vergessen?** Ruf einen Admin an. Du bekommst dann per E-Mail einen Link, mit dem du ein neues Passwort wählst. Der Link gilt 24 Stunden.
 
 > **Tipp:** Du bekommst eine E-Mail mit einem Link, obwohl du dich nicht anmelden wolltest? Dann kannst du sie ignorieren. Leite solche E-Mails nie weiter.
 

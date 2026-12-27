@@ -92,7 +92,7 @@ their role. The confirm page then shows one of three things:
 
 - An email link alone must **never** open a staff account. The server reads the role from the database
   when the token is redeemed.
-- **Promoting a volunteer** to expert or admin requires a generated password and raises
+- **Promoting a volunteer** to expert or admin requires a link to choose a password (`sendPasswordLink`) and raises
   `sessionVersion`. Otherwise a session opened by link alone would become a staff session within
   5 minutes.
 - **Demoting to volunteer** removes password and teams and raises `sessionVersion`.
