@@ -599,10 +599,12 @@ For the release with the migration `20261227120000_login_tokens`:
 2. Test the delivery to the providers the team uses, including the spam folder. The sign-up
    confirmation comes from the same sender, so the running version is enough for that.
 3. Check that `SMTP_HOST` is set (Runtime). Without it, the new version does not start.
-4. Tell the experts in advance: from now on, a link by email comes before the password.
-5. Take a database backup and deploy at a quiet time, not right before a campaign weekend. Running
+4. Have the new privacy text checked (login emails, trusted-browser cookie, session length, login log)
+   and set `PRIVACY_POLICY_DATE` to the month of the release.
+5. Tell the experts in advance: from now on, a link by email comes before the password.
+6. Take a database backup and deploy at a quiet time, not right before a campaign weekend. Running
    sessions stay valid until they expire.
-6. Log in once with the link, and run the emergency script once.
+7. Log in once with the link, and run the emergency script once.
 
 Rollback: start the previous image. The migration only adds things, so the old version works with it.
 
