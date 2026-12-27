@@ -58,15 +58,20 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Read-only, so password managers know which password to fill in */}
-      <Input
-        label="E-Mail"
+      {/* Text, not a field: the address is fixed at this point */}
+      <p className="text-ink">
+        Du meldest dich an als <strong className="block wrap-anywhere">{email}</strong>
+      </p>
+      {/* Only for password managers, so they know which password to fill in */}
+      <input
         type="email"
         name="username"
         value={email}
         readOnly
         autoComplete="username"
-        className="bg-muted"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="sr-only"
       />
       <Input
         label="Passwort"

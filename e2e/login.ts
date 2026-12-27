@@ -24,6 +24,6 @@ export async function submitPassword(page: Page, password: string) {
 /** Opens a new link and enters the password */
 export async function login(page: Page, account: { email: string; password: string }) {
   await page.goto(await loginLink(account.email));
-  await expect(page.getByLabel("E-Mail")).toHaveValue(account.email);
+  await expect(page.getByText(account.email)).toBeVisible();
   await submitPassword(page, account.password);
 }

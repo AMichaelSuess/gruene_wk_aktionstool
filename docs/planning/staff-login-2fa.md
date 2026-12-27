@@ -218,6 +218,8 @@ Details the plan left open:
   mailbox and password at that point.
 - `signIn()` gets an explicit `redirectTo`. Without it, NextAuth would store the address of the page,
   including the token, in its callback cookie.
+- **The address next to the password** is plain text. The planned read-only field looked editable, so it is
+  now invisible and only there for password managers.
 - The cookie is called `__Host-trusted-browser` under https and `trusted-browser` on localhost.
 
 For the volunteer plan: `login_tokens` holds only the address, and `/api/login-links/lookup` answers with

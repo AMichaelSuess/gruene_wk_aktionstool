@@ -4,7 +4,6 @@
 - heading "Anmelden" [level=2]
 - text: E-Mail
 - textbox "E-Mail"
-- paragraph: Wir schicken dir eine E-Mail mit einem Link. Danach gibst du dein Passwort ein.
 - button "Weiter"
 - paragraph: Nur für Wahlkampfexpert*innen und Administrator*innen.
 - link "← Zurück zur Übersicht":

@@ -191,6 +191,7 @@ test.describe("Login: trusted browser", () => {
     await expect(page).toHaveURL("/");
 
     await requestLink(page, account.email);
+    await expect(page.getByText("Auf diesem Gerät brauchst du gerade keine E-Mail")).toBeVisible();
     await submitPassword(page, "wrong-password");
     await expect(page.getByText(COULD_NOT_LOG_IN)).toBeVisible();
     await submitPassword(page, account.password);

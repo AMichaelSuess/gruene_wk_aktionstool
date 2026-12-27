@@ -83,6 +83,7 @@ export default function LoginPage() {
   if (step === "password") {
     return (
       <LoginCard title="Passwort eingeben">
+        <p className="mb-4 text-ink">Auf diesem Gerät brauchst du gerade keine E-Mail, nur dein Passwort.</p>
         <PasswordForm email={email.trim()} />
         {otherAddress}
       </LoginCard>
@@ -103,9 +104,6 @@ export default function LoginPage() {
           required
           autoComplete="username"
         />
-        <p className="text-sm text-gray-600">
-          Wir schicken dir eine E-Mail mit einem Link. Danach gibst du dein Passwort ein.
-        </p>
         {error && <LoginError>{error}</LoginError>}
         <Button type="submit" loading={loading} className="w-full">
           Weiter

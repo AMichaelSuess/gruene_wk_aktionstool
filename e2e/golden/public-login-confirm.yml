@@ -2,8 +2,9 @@
 - heading "B90/GRÜNE Berlin-Mitte" [level=1]
 - paragraph: Wahlkampf-Aktionsportal
 - heading "Passwort eingeben" [level=2]
-- text: E-Mail
-- textbox "E-Mail": expert@gruene-mitte.de
+- paragraph:
+  - text: Du meldest dich an als
+  - strong: expert@gruene-mitte.de
 - text: Passwort
 - textbox "Passwort"
 - checkbox "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen"
