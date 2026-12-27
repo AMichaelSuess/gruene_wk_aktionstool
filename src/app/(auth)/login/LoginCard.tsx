@@ -34,14 +34,6 @@ export default function LoginCard({ title, children }: { title: string; children
   );
 }
 
-export function LoginError({ children }: { children: ReactNode }) {
-  return (
-    <div role="alert" className="bg-white rounded-control border-ui border-danger text-ink p-3 text-sm font-bold">
-      {children}
-    </div>
-  );
-}
-
 /** While a page behind an email link asks the server about its token */
 export function LinkLoading() {
   return (

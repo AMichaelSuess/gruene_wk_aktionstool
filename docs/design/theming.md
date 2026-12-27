@@ -93,7 +93,7 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 | `border-t-ui-thick`, `border-b-ui-thick` | `--t-border-thick` | Header/footer and bottom-sheet edges | `3px` | `0` |
 | `border-badge` | `--t-border-badge` | Badges and chips | `1px` | `0` |
 | `rounded-card` | `--t-radius-card` | Cards, panels, dialogs, tables | `0` | `1rem` |
-| `rounded-control` | `--t-radius-control` | Inputs, selects, inline error boxes | `0` | `0.5rem` |
+| `rounded-control` | `--t-radius-control` | Inputs, selects | `0` | `0.5rem` |
 | `rounded-button` | `--t-radius-button` | Buttons, nav items, filter chips, segmented toggles | `0` | pill |
 | `rounded-badge` | `--t-radius-badge` | Badges | `0` | pill |
 
@@ -168,6 +168,8 @@ w-full px-3 py-2 rounded-control border-ui border-line-strong bg-white transitio
 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus placeholder:text-gray-400
 ```
 Error state: `border-danger` instead of `border-line-strong`; message `mt-1 text-sm font-bold text-danger`.
+
+**Form error** (`src/components/ui/FormError.tsx`): `text-sm font-bold text-danger` with `role="alert"`, above the submit button. Every form shows its error with it: no box, no `red-*`.
 Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 
 **Badge:** `inline-flex items-center rounded-badge px-2 py-0.5 text-xs font-bold case-ui tracking-ui border-badge border-line` plus one of `bg-gray-100 text-ink` · `bg-primary text-white` · `bg-warning text-ink` · `bg-danger text-white` · `bg-info text-white`.

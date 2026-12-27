@@ -4,9 +4,9 @@ import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import FixedAddress from "./FixedAddress";
-import { LoginError } from "./LoginCard";
 
 const START_PAGE = "/manage/actions";
 
@@ -88,7 +88,7 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
         </div>
       )}
 
-      {error && <LoginError>{error}</LoginError>}
+      {error && <FormError>{error}</FormError>}
 
       <Button type="submit" loading={loading} className="w-full">
         Anmelden

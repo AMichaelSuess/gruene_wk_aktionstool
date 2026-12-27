@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -212,11 +213,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             )}
           </div>
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-3 text-sm">
-              {error}
-            </div>
-          )}
+          {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>

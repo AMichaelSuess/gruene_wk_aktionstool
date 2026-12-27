@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -134,11 +135,7 @@ export default function NewUserPage() {
             gilt {INVITATION_DAYS} Tage.
           </p>
 
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-3 text-sm">
-              {error}
-            </div>
-          )}
+          {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>

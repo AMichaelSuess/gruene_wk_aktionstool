@@ -3,11 +3,12 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type LoginStep } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
-import LoginCard, { LoginError } from "./LoginCard";
+import LoginCard from "./LoginCard";
 import PasswordForm from "./PasswordForm";
 
 // After a password change you land here logged out (all sessions end)
@@ -104,7 +105,7 @@ export default function LoginPage() {
           required
           autoComplete="username"
         />
-        {error && <LoginError>{error}</LoginError>}
+        {error && <FormError>{error}</FormError>}
         <Button type="submit" loading={loading} className="w-full">
           Weiter
         </Button>

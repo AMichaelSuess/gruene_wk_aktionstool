@@ -5,11 +5,12 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Button, { buttonClassName } from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type PasswordLinkInfo, type PasswordLinkRedeemed } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 import FixedAddress from "../FixedAddress";
-import LoginCard, { LinkError, LinkLoading, LoginError } from "../LoginCard";
+import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
 import { useLinkLookup } from "../useLinkLookup";
 
 const START_PAGE = "/manage/actions";
@@ -95,7 +96,7 @@ function NewPasswordForm({ email, token, onInvalid }: NewPasswordFormProps) {
       <p className="text-sm text-gray-600">
         Nimm ein Passwort, das du nirgends sonst benutzt, vor allem nicht für dein E-Mail-Postfach.
       </p>
-      {error && <LoginError>{error}</LoginError>}
+      {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full">
         Speichern und anmelden
       </Button>

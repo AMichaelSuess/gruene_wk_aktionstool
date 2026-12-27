@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { signOut, useSession } from "next-auth/react";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import PageHeader from "@/components/PageHeader";
@@ -144,7 +145,7 @@ export default function AccountPage() {
             Die E-Mail-Adresse kann nur ein Admin ändern.
           </p>
 
-          {nameError && <p className="text-sm font-bold text-danger">{nameError}</p>}
+          {nameError && <FormError>{nameError}</FormError>}
           {nameSuccess && <p className="text-sm font-bold text-success">Dein Name wurde gespeichert.</p>}
 
           <Button type="submit" disabled={nameSaving}>
@@ -186,7 +187,7 @@ export default function AccountPage() {
             required
           />
 
-          {error && <p className="text-sm font-bold text-danger">{error}</p>}
+          {error && <FormError>{error}</FormError>}
           {success && (
             <p className="text-sm font-bold text-success">
               Dein Passwort wurde geändert. Du wirst jetzt abgemeldet und kannst dich mit dem neuen Passwort wieder anmelden.

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Button from "@/components/ui/Button";
+import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
 import { readJson, type ErrorBody, type SignupResult } from "@/lib/api";
@@ -265,11 +266,7 @@ export default function SignupForm({
           </div>
         </div>
 
-        {error && (
-          <div className="bg-white rounded-control border-ui border-danger text-ink p-3 text-sm font-bold">
-            {error}
-          </div>
-        )}
+        {error && <FormError>{error}</FormError>}
 
         <Button type="submit" loading={loading} size="lg" className="w-full sm:w-auto">
           Jetzt anmelden
