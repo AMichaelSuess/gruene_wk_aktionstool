@@ -1,6 +1,8 @@
 "use client";
 
 import { forwardRef, type InputHTMLAttributes } from "react";
+import FieldError from "./FieldError";
+import { useFieldError } from "./useFieldError";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -9,8 +11,9 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, hint, error, className = "", id, ...props }, ref) => {
+  ({ label, hint, error, className = "", id, onChange, onInvalid, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, "-");
+    const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({ error, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (
@@ -24,13 +27,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={`w-full px-3 py-2 rounded-control border-ui bg-white transition-shadow focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus placeholder:text-gray-400 ${
-            error
+            message
               ? "border-danger"
               : "border-line-strong"
           } ${className}`}
           {...props}
+          {...fieldProps}
         />
-        {error && <p className="mt-1 text-sm font-bold text-danger">{error}</p>}
+        {message && <FieldError id={errorId}>{message}</FieldError>}
       </div>
     );
   }

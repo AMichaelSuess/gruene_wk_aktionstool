@@ -1,6 +1,8 @@
 "use client";
 
 import { forwardRef, type SelectHTMLAttributes } from "react";
+import FieldError from "./FieldError";
+import { useFieldError } from "./useFieldError";
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -10,8 +12,9 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, options, placeholder, className = "", id, ...props }, ref) => {
+  ({ label, error, options, placeholder, className = "", id, onChange, onInvalid, ...props }, ref) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
+    const { message, errorId, fieldProps } = useFieldError<HTMLSelectElement>({ error, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (
@@ -26,11 +29,12 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={ref}
           id={selectId}
           className={`w-full px-3 py-2 rounded-control border-ui bg-white transition-shadow focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-            error
+            message
               ? "border-danger"
               : "border-line-strong"
           } ${className}`}
           {...props}
+          {...fieldProps}
         >
           {placeholder && (
             <option value="">{placeholder}</option>
@@ -41,7 +45,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        {error && <p className="mt-1 text-sm font-bold text-danger">{error}</p>}
+        {message && <FieldError id={errorId}>{message}</FieldError>}
       </div>
     );
   }

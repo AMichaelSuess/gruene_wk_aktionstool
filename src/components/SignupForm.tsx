@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Button from "@/components/ui/Button";
+import FieldError from "@/components/ui/FieldError";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
@@ -151,7 +152,8 @@ export default function SignupForm({
 
   return (
     <div className="max-w-2xl">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      {/* handleSubmit checks every field itself, so all errors show at once */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Honeypot - hidden from humans */}
         <div className="hidden" aria-hidden="true">
           <input
@@ -262,7 +264,7 @@ export default function SignupForm({
               </Link>
             </label>
             <p className="text-xs text-gray-400 mt-0.5">Pflichtfeld</p>
-            {privacyError && <p className="mt-1 text-sm font-bold text-danger">{privacyError}</p>}
+            {privacyError && <FieldError>{privacyError}</FieldError>}
           </div>
         </div>
 

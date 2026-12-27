@@ -176,3 +176,36 @@ export function apiErrorText(
   const text = API_ERROR_TEXT[body.code] as ((b: Partial<ApiErrorBody>) => string) | undefined;
   return text ? text(body) : fallback;
 }
+
+/** The part of an input, select or textarea that says what the browser finds wrong with it */
+export interface CheckedField {
+  type: string;
+  validity: Partial<ValidityState>;
+  minLength?: number;
+  maxLength?: number;
+  min?: string;
+  max?: string;
+}
+
+/** What the browser finds wrong with a field, instead of the message in its own language */
+export function fieldErrorText(field: CheckedField, requiredText?: string): string {
+  const { type, validity } = field;
+  // A half-typed date or number counts as empty too, so this comes first
+  if (validity.badInput) {
+    if (type === "number") return "Bitte gib eine Zahl ein";
+    if (type === "date") return "Bitte gib ein vollständiges Datum ein";
+    if (type === "time") return "Bitte gib eine vollständige Uhrzeit ein";
+  }
+  if (validity.valueMissing) {
+    if (requiredText) return requiredText;
+    if (type === "checkbox") return "Bitte setze das Häkchen";
+    return type === "select-one" ? "Bitte wähle etwas aus" : "Bitte fülle dieses Feld aus";
+  }
+  if (validity.typeMismatch && type === "email") return "Bitte gib eine gültige E-Mail-Adresse ein";
+  if (validity.tooShort) return `Bitte gib mindestens ${field.minLength} Zeichen ein`;
+  if (validity.tooLong) return `Bitte gib höchstens ${field.maxLength} Zeichen ein`;
+  if (validity.rangeUnderflow) return `Der kleinste mögliche Wert ist ${field.min}`;
+  if (validity.rangeOverflow) return `Der größte mögliche Wert ist ${field.max}`;
+  if (validity.stepMismatch && type === "number") return "Bitte gib eine ganze Zahl ein";
+  return "Bitte prüfe deine Eingabe";
+}

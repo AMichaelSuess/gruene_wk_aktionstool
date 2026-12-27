@@ -169,6 +169,8 @@ focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus place
 ```
 Error state: `border-danger` instead of `border-line-strong`; message `mt-1 text-sm font-bold text-danger`.
 
+**Field error** (`src/components/ui/FieldError.tsx`): icon and `text-sm font-bold text-danger` below the field, whose border becomes `border-danger`. Input, Select and Textarea show it for `error` and for everything the browser checks (`required`, `minLength`, `type="email"`, …), in German and instead of the browser's bubble (`useFieldError.ts`). A raw `<input>` with such an attribute has to use the hook too; `src/__tests__/layout/field-errors.test.ts` checks that.
+
 **Form error** (`src/components/ui/FormError.tsx`): `text-sm font-bold text-danger` with `role="alert"`, above the submit button. Every form shows its error with it: no box, no `red-*`.
 Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 

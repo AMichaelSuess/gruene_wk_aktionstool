@@ -1,6 +1,8 @@
 "use client";
 
 import { forwardRef, type TextareaHTMLAttributes } from "react";
+import FieldError from "./FieldError";
+import { useFieldError } from "./useFieldError";
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -10,8 +12,9 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 
 // Multi-line counterpart to Input, same label and border
 const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, hint, error, className = "", id, rows = 3, ...props }, ref) => {
+  ({ label, hint, error, className = "", id, rows = 3, onChange, onInvalid, ...props }, ref) => {
     const textareaId = id || label?.toLowerCase().replace(/\s+/g, "-");
+    const { message, errorId, fieldProps } = useFieldError<HTMLTextAreaElement>({ error, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (
@@ -25,13 +28,14 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           id={textareaId}
           rows={rows}
           className={`w-full px-3 py-2 rounded-control border-ui bg-white transition-shadow focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus placeholder:text-gray-400 resize-y ${
-            error
+            message
               ? "border-danger"
               : "border-line-strong"
           } ${className}`}
           {...props}
+          {...fieldProps}
         />
-        {error && <p className="mt-1 text-sm font-bold text-danger">{error}</p>}
+        {message && <FieldError id={errorId}>{message}</FieldError>}
       </div>
     );
   }
