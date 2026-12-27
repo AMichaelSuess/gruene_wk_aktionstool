@@ -107,7 +107,6 @@ export const districtConfig = {
 
   // Other
   privacyPolicyDate: env("PRIVACY_POLICY_DATE", "DATENSCHUTZ_STAND") || "März 2026",
-  accountDeletionDate: process.env.ACCOUNT_DELETION_DATE || "31. Oktober 2026",
 
   // Districts
   districts: parseDistricts(),

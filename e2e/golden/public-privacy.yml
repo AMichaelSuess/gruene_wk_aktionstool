@@ -103,7 +103,9 @@
     - listitem: 7 Tage vor diesem Tag erinnern wir dich noch einmal.
     - listitem: Möchtest du das Konto behalten, tippst du in der E-Mail auf „Konto behalten“ oder meldest dich einfach an. Dann bleibt es weitere 12 Monate.
     - listitem: Hören wir nichts von dir, löschen wir das Konto an dem genannten Tag.
-  - paragraph: Die Konten von Expert*innen und Admins sowie Team-Zuordnungen löschen wir spätestens am <DATE>.
+  - paragraph:
+    - strong: Dein Konto als Expert*in oder Admin
+    - text: löschen wir mit deinen Team-Zuordnungen, sobald du bei uns keine Aktionen mehr verwaltest, oder früher, wenn du uns darum bittest. Aktionen, die du angelegt hast, bleiben ohne deinen Namen erhalten.
   - heading "Automatisierte Entscheidungsfindung" [level=2]
   - paragraph: Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO statt.
   - heading "Cookies" [level=2]

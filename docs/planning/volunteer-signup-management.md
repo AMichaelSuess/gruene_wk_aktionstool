@@ -204,8 +204,8 @@ shows that someone supports the party: political opinion, Art. 9 GDPR. Therefore
 - Accounts are only created on request, with a clear explanation and explicit consent.
 - People can delete their account themselves at any time. Open signups remain and can be
   removed first; the dialog says so.
-- Inactive accounts are cleaned up in two steps, see below. `ACCOUNT_DELETION_DATE` on the privacy
-  page applies only to experts and admins, not to volunteers.
+- Inactive accounts are cleaned up in two steps, see below. The accounts of experts and
+  admins are deleted by an admin when they no longer manage actions; the privacy page names no date.
 - Signups are still deleted after 72 hours. **No participation history is stored for now.**
 - The privacy page needs new text on accounts, the cleanup with its deadlines, and cookies. We write
   it ourselves for the launch; the DPO check follows (see "Follow-ups").

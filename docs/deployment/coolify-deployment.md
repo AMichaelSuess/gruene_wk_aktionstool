@@ -301,7 +301,6 @@ runtime; after a change, a **Restart** is enough.
 | `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | processor for hosting: here the provider of the Coolify server, not the default Hetzner |
 | `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | processor for email |
 | `PRIVACY_POLICY_DATE` | date of the privacy policy version, e.g. `Oktober 2026` |
-| `ACCOUNT_DELETION_DATE` | date by which user accounts are deleted after the campaign |
 | `DISTRICTS_JSON` | electoral districts or city districts as a JSON array, e.g. `[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]`: see the note below |
 
 > ⚠️ **`DISTRICTS_JSON` is read in two places:** by the initial setup
@@ -394,7 +393,6 @@ HOSTING_PRIVACY_URL=https://www.netcup.com/de/kontakt/datenschutzerklaerung
 EMAIL_PROVIDER=Verdigado eG
 EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 PRIVACY_POLICY_DATE=Oktober 2026
-ACCOUNT_DELETION_DATE=30. April 2027
 DISTRICTS_JSON=[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"},{"number":3,"name":"Ost"},{"number":4,"name":"Südost"},{"number":5,"name":"Süd"},{"number":6,"name":"Südwest"},{"number":7,"name":"West"},{"number":8,"name":"Alt-West"},{"number":9,"name":"Nordwest"},{"number":10,"name":"Nord"}]
 ```
 
@@ -617,8 +615,9 @@ For the release with the migrations `20261227200000_volunteer_role`, `2026122720
 
 1. Have the new privacy text checked (volunteer accounts, consent, self-deletion, cleanup of inactive accounts). It is
    on `/privacy`; `src/__tests__/golden/privacy/account-sections.txt` has the part on accounts as plain text. Set
-   `PRIVACY_POLICY_DATE` to the month of the release, and check `ACCOUNT_DELETION_DATE`: the page names it as the day
-   by which the accounts of experts and admins are deleted.
+   `PRIVACY_POLICY_DATE` to the month of the release. `ACCOUNT_DELETION_DATE` is no longer used; remove it.
+   The page now says that the accounts of experts and admins are deleted as soon as they no longer manage actions.
+   Nothing does this automatically: go through the user list after every campaign, and when someone leaves.
 2. **Tell the experts and admins in advance:** at their next login they are asked once to agree to having an account.
    Whoever doesn't agree can't log in any more. Running sessions stay valid until they expire, after 7 days at the
    latest.

@@ -135,4 +135,3 @@ Whoever switches the tile server also checks whether the section "Übermittlung 
 | Variable                | Description                            | Example            |
 |-------------------------|----------------------------------------|--------------------|
 | `PRIVACY_POLICY_DATE`     | Date of the privacy policy             | `März 2026`        |
-| `ACCOUNT_DELETION_DATE` | Deletion date for accounts after the campaign | `31. Oktober 2026` |

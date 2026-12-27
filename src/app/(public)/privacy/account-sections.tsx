@@ -129,8 +129,9 @@ export function AccountRetention() {
         <li>Hören wir nichts von dir, löschen wir das Konto an dem genannten Tag.</li>
       </ul>
       <p>
-        Die Konten von Expert*innen und Admins sowie Team-Zuordnungen löschen wir spätestens
-        am {districtConfig.accountDeletionDate}.
+        <strong>Dein Konto als Expert*in oder Admin</strong> löschen wir mit deinen Team-Zuordnungen, sobald du bei uns
+        keine Aktionen mehr verwaltest, oder früher, wenn du uns darum bittest. Aktionen, die du angelegt hast, bleiben ohne
+        deinen Namen erhalten.
       </p>
     </>
   );

@@ -245,7 +245,6 @@ EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 
 # Other
 PRIVACY_POLICY_DATE="März 2026"
-ACCOUNT_DELETION_DATE="31. Oktober 2026"
 
 # Districts (JSON array; if not set, 7 Berlin-Mitte districts are used as the default)
 # DISTRICTS_JSON='[{"number":1,"name":"Wahlkreis 1"},{"number":2,"name":"Wahlkreis 2"}]'
@@ -780,5 +779,4 @@ journalctl -u gruene-aktionen | grep -i "email\|smtp\|mail"
 | `EMAIL_PROVIDER` | Name of the email service provider |
 | `EMAIL_PROVIDER_PRIVACY_URL` | Privacy policy of the email provider |
 | `PRIVACY_POLICY_DATE` | Date of the privacy policy (e.g. `März 2026`) |
-| `ACCOUNT_DELETION_DATE` | Deadline for data deletion after the campaign |
 | `DISTRICTS_JSON` | JSON array with `{"number": N, "name": "..."}` per district |
