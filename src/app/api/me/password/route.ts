@@ -1,8 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { requireUser } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
+import { sendPasswordChangedNotice } from "@/lib/password-link";
 import { createFailureCounter } from "@/lib/rate-limit";
 import { passwordChangeSchema } from "@/lib/validators";
 import { apiError, validationError } from "@/lib/api-response";
@@ -53,6 +54,7 @@ export async function PUT(req: NextRequest) {
       data: { password: hash, sessionVersion: { increment: 1 }, mustChangePassword: false },
     });
     audit("PASSWORD_CHANGED", userId, {});
+    after(() => sendPasswordChangedNotice(user));
 
     return NextResponse.json({ message: "Password changed" });
   } catch (error) {

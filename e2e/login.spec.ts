@@ -282,6 +282,9 @@ test.describe("Login: password set by the emergency script", () => {
     await page.getByRole("button", { name: "Passwort ändern" }).click();
     await expect(page).toHaveURL("/login?passwordChanged=1");
     await expect(page.getByText("Dein Passwort wurde geändert.")).toBeVisible();
+    await expect
+      .poll(() => db.emailLog.count({ where: { type: "ACCOUNT_NOTICE", recipientEmail: account.email } }))
+      .toBe(1);
 
     await login(page, { ...account, password: own });
     await expect(page).toHaveURL("/manage/actions");

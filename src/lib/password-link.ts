@@ -3,7 +3,7 @@ import type { User } from "@prisma/client";
 import { audit, logServerError } from "./audit";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
-import { invitationEmail, passwordLinkEmail } from "./email-templates";
+import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
 import { hashToken, linkWithToken } from "./login-link";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "./login-link-config";
 import { isStaff } from "./roles";
@@ -35,6 +35,15 @@ export async function createPasswordToken(user: Recipient): Promise<string> {
     },
   });
   return token;
+}
+
+/** Tells someone that their password was changed, in case it wasn't them. Never throws. */
+export async function sendPasswordChangedNotice(user: Pick<User, "email" | "name">): Promise<void> {
+  try {
+    await sendEmail({ to: user.email, ...passwordChangedEmail(user.name), type: "ACCOUNT_NOTICE" });
+  } catch (error) {
+    logServerError("sendPasswordChangedNotice", error);
+  }
 }
 
 /** Sends the link. False if it could not be sent; never throws, the account exists either way. */

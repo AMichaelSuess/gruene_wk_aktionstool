@@ -1,7 +1,9 @@
 /** Internal area as an admin. */
+import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
+import { login, loginLink } from "./login";
 
 test.describe("Admin: Navigation", () => {
   test("menu also shows the administration", async ({ page }) => {
@@ -78,6 +80,36 @@ test.describe("Admin: administration", () => {
       ["ACCOUNT_NOTICE", "reset@e2e.test"],
       ["PASSWORD_LINK", "reset-new@e2e.test"],
     ]);
+  });
+
+  test("after an address change, only the new address can log in", async ({ page, browser }) => {
+    const password = "moved-password-1";
+    const user = await db.user.create({
+      data: { email: "moved@e2e.test", name: "Mona Move", password: await bcrypt.hash(password, 4), role: "EXPERT" },
+    });
+    await page.goto(`/manage/users/${user.id}`);
+    await page.getByLabel("E-Mail").fill("moved-new@e2e.test");
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page).toHaveURL("/manage/users");
+
+    // The person's own browser, not logged in
+    const other = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const personPage = await other.newPage();
+    await personPage.goto(await loginLink("moved@e2e.test"));
+    await expect(personPage.getByRole("heading", { name: "Dieser Link funktioniert nicht mehr" })).toBeVisible();
+    await personPage.goto("about:blank");
+    await login(personPage, { email: "moved-new@e2e.test", password });
+    await expect(personPage).toHaveURL("/manage/actions");
+    await other.close();
+  });
+
+  test("a deactivated account can't be sent a link", async ({ page }) => {
+    const user = await db.user.create({
+      data: { email: "inactive@e2e.test", name: "Ina Aktiv", password: "unused", role: "EXPERT", active: false },
+    });
+    await page.goto(`/manage/users/${user.id}`);
+    await expect(page.getByText("Das Konto ist deaktiviert. Aktiviere und speichere es zuerst.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Link schicken", exact: true })).toBeDisabled();
   });
 
   test("create a team and delete it again", async ({ page }) => {

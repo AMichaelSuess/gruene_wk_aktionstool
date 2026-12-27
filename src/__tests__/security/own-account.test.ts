@@ -3,7 +3,7 @@
  *
  * Change password (PUT /api/me/password): only with a session and the correct
  * current password; the new password must meet the password rules;
- * failed attempts are limited per user.
+ * failed attempts are limited per user; the person is told by email.
  * Change name (PATCH /api/me): only the own name, nothing else.
  */
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
@@ -12,6 +12,9 @@ import { mockAuth, createJsonRequest, EXPERT_TEAM_A, EXPERT_TEAM_B } from "./hel
 import { mockModel, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
+
+const sendEmail = vi.fn<(mail: { to: string; subject: string; type: string }) => Promise<boolean>>();
+vi.mock("@/lib/email", () => ({ sendEmail }));
 
 const mockPrisma = {
   user: mockModel("user", "findUnique", "update"),
@@ -29,8 +32,9 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   mockPrisma.user.findUnique.mockImplementation(({ where }) =>
-    Promise.resolve({ id: where.id, password: hash, active: true })
+    Promise.resolve({ id: where.id, name: "Erna Beispiel", email: "erna@example.org", password: hash, active: true })
   );
+  sendEmail.mockResolvedValue(true);
   mockPrisma.user.update.mockResolvedValue({});
 });
 
@@ -64,11 +68,28 @@ describe("change password", () => {
     expect(mockPrisma.user.update.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
   });
 
+  it("tells the person by email, in case it wasn't them", async () => {
+    await mockAuth(EXPERT_TEAM_A);
+    await post({ currentPassword: CURRENT, newPassword: NEW });
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
+    const mail = sendEmail.mock.calls[0][0];
+    expect(mail).toMatchObject({ to: "erna@example.org", type: "ACCOUNT_NOTICE" });
+    expect(mail.subject).toContain("Dein Passwort wurde geändert");
+  });
+
+  it("a failed notice doesn't undo the change", async () => {
+    await mockAuth(EXPERT_TEAM_A);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    sendEmail.mockRejectedValue(new Error("no mail server"));
+    expect((await post({ currentPassword: CURRENT, newPassword: NEW })).status).toBe(200);
+  });
+
   it("rejects a wrong current password", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const res = await post({ currentPassword: "wrong-wrong-wrong", newPassword: NEW });
     expect(res.status).toBe(400);
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("rejects new passwords that are too short", async () => {

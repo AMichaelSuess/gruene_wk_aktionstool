@@ -3,10 +3,8 @@ import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import { audit, logServerError } from "@/lib/audit";
 import { apiError, validationError } from "@/lib/api-response";
-import { sendEmail } from "@/lib/email";
-import { passwordChangedEmail } from "@/lib/email-templates";
 import { createLoginToken } from "@/lib/login-link";
-import { findPasswordToken, redeemPasswordToken } from "@/lib/password-link";
+import { findPasswordToken, redeemPasswordToken, sendPasswordChangedNotice } from "@/lib/password-link";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { passwordLinkSchema } from "@/lib/validators";
@@ -39,15 +37,7 @@ export async function POST(req: NextRequest) {
     audit("PASSWORD_CHANGED", user.id, { ip, method: invitation ? "invitation" : "resetLink" });
 
     // Not after an invitation: there was no password before
-    if (!invitation) {
-      after(async () => {
-        try {
-          await sendEmail({ to: user.email, ...passwordChangedEmail(user.name), type: "ACCOUNT_NOTICE" });
-        } catch (error) {
-          logServerError("POST /api/password-links/redeem", error);
-        }
-      });
-    }
+    if (!invitation) after(() => sendPasswordChangedNotice(user));
 
     return NextResponse.json({ loginToken: await createLoginToken(user.email) });
   } catch (error) {

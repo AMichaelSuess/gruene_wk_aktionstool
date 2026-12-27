@@ -47,8 +47,10 @@ to the address of the account:
   reset by mistake locks nobody out.
 
 With the link the person chooses a password and is logged in right away. All other sessions, trusted browsers
-and links of the account end, and after a reset an email tells the person about it. There is no reset without
-an admin.
+and links of the account end. There is no reset without an admin.
+
+Every new password is announced by email, whether it was set with a reset link or under "Mein Konto". Only an
+invitation is not: there was no password before. The emergency script sends no email.
 
 **Admins must call the person before sending a reset link.** Whoever has taken over a mailbox could otherwise
 ask for a reset by email and get in with the link.

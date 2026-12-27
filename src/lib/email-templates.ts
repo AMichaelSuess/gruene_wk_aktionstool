@@ -359,7 +359,7 @@ export function passwordLinkEmail(name: string, link: string): { subject: string
   return { subject, html: baseLayout(content) };
 }
 
-/** After someone chose a new password with a link. */
+/** After a new password was set, with a link or on the account page. */
 export function passwordChangedEmail(name: string): { subject: string; html: string } {
   const subject = `Dein Passwort wurde geändert – ${districtConfig.orgShortName}`;
 
