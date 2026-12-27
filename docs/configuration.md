@@ -14,8 +14,8 @@ The app is configured entirely through environment variables. An annotated templ
 | `AUTH_TRUST_HOST` | Trust proxy headers (behind a reverse proxy)  | `true`                                         |
 | `SMTP_HOST`       | SMTP server. Required in production: every login starts with an email | `smtp.example.com`     |
 | `SMTP_PORT`       | SMTP port                                     | `587`                                          |
-| `SMTP_SECURE`     | TLS from the start of the connection (port 465); otherwise STARTTLS is required | `false`      |
-| `SMTP_USER`       | SMTP user name (empty: no emails are sent)    | `user@example.com`                             |
+| `SMTP_SECURE`     | TLS from the start of the connection (port 465); otherwise STARTTLS is required, except for a mail catcher on `localhost` | `false`      |
+| `SMTP_USER`       | SMTP user name (empty: no login at the mail server)    | `user@example.com`                             |
 | `SMTP_PASSWORD`   | SMTP password                                 | *(secret)*                                     |
 | `EMAIL_FROM`      | Sender address                                | `aktionen@gruene-mitte.de`                     |
 | `EMAIL_FROM_NAME` | Display name of the sender                    | `"Kreisvorstand B90/GRÜNE Berlin-Mitte"`       |

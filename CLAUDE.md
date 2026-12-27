@@ -158,7 +158,7 @@ Two layers:
 See `.env.example`. Key variables:
 - `DATABASE_URL` — PostgreSQL connection (local: `postgresql://postgres:<pw>@localhost:5432/gruene_aktionen`)
 - `NEXTAUTH_SECRET` — JWT signing key (min 32 chars)
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (may stay empty in local dev; production does not start without `SMTP_HOST`)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (local dev: Mailpit on `localhost:1025`, inbox at `http://localhost:8025`; production does not start without `SMTP_HOST`)
 - `EMAIL_FROM`, `EMAIL_FROM_NAME` — sender identity
 - `CRON_SECRET` — bearer token for cron endpoints
 - `NEXT_PUBLIC_THEME` — visual theme, `brutalist` (default) or `emerald`; baked in at build time

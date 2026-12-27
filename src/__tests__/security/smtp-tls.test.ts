@@ -15,6 +15,7 @@ const mockPrisma = {
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 beforeEach(() => {
+  vi.unstubAllEnvs();
   vi.resetModules();
   createTransport.mockClear();
 });
@@ -34,6 +35,19 @@ describe("SMTP transport", () => {
     expect(createTransport).toHaveBeenCalledWith(
       expect.objectContaining({ secure: true, tls: { minVersion: "TLSv1.2" } })
     );
+  });
+
+  it.each([
+    ["localhost", false],
+    ["127.0.0.1", false],
+    ["localhost.example.org", true],
+    ["smtp.example.org", true],
+    ["", true],
+  ])("SMTP_HOST=%s → STARTTLS required: %s (only a mail catcher on this machine may do without)", async (host, requireTLS) => {
+    vi.stubEnv("SMTP_SECURE", "");
+    vi.stubEnv("SMTP_HOST", host);
+    await import("@/lib/email");
+    expect(createTransport).toHaveBeenCalledWith(expect.objectContaining({ requireTLS }));
   });
 
   it("certificate verification stays enabled", async () => {

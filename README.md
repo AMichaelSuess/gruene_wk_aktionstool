@@ -70,7 +70,13 @@ npx prisma db seed            # load test data and test accounts
 npm run dev -- -p 3200        # http://localhost:3200 (must match NEXTAUTH_URL)
 ```
 
-Without `SMTP_USER`/`SMTP_PASSWORD` no emails are sent. The login needs a link from an email: in development it is also printed to the console of the dev server.
+The login needs a link from an email. To see all emails locally, run [Mailpit](https://mailpit.axllent.org) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and an empty `SMTP_USER` and `SMTP_PASSWORD` in `.env`; the inbox is at http://localhost:8025, and nothing reaches real addresses:
+
+```bash
+docker run -d --name mailpit --restart unless-stopped -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+Without a mail server, take the login link from the console of the dev server.
 
 | Role   | Email                  | Password   |
 |--------|------------------------|------------|
