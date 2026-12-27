@@ -1,5 +1,5 @@
 import { districtConfig } from "@/lib/district-config";
-import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
+import { INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
 
 export default function PrivacyPage() {
   return (
@@ -212,8 +212,9 @@ export default function PrivacyPage() {
             einem Link an diese Adresse; danach wird das Passwort abgefragt. Der Link
             gilt {LOGIN_LINK_MINUTES} Minuten. Die dafür gespeicherten Angaben (E-Mail-Adresse und eine
             Prüfsumme des Links) löschen wir beim Login, sonst automatisch nach Ablauf des Links.
-            Auch wenn ein Admin das Passwort oder die E-Mail-Adresse eines Kontos ändert, informieren
-            wir die Person per E-Mail.
+            Einen ähnlichen Link schicken wir, wenn ein Konto angelegt wird (er gilt {INVITATION_DAYS} Tage)
+            oder jemand ein neues Passwort braucht ({RESET_LINK_HOURS} Stunden). Auch wenn das Passwort oder
+            die E-Mail-Adresse eines Kontos geändert wurde, informieren wir die Person per E-Mail.
           </p>
           <p>
             Zum Schutz vor Missbrauch protokolliert unser Server Logins und fehlgeschlagene

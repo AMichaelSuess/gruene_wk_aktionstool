@@ -10,7 +10,7 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
-import PasswordGenerator from "@/components/PasswordGenerator";
+import PasswordLinkButton from "@/components/PasswordLinkButton";
 import { readJson, type AdminUser, type ErrorBody, type Team } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
 
@@ -25,6 +25,9 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [fetchLoading, setFetchLoading] = useState(true);
   const [error, setError] = useState("");
   const [savedEmail, setSavedEmail] = useState("");
+  const [savedActive, setSavedActive] = useState(true);
+  // Has not chosen a password yet
+  const [invited, setInvited] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -32,7 +35,6 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     role: "EXPERT",
     active: true,
     teamIds: [] as string[],
-    newPassword: "",
   });
 
   useEffect(() => {
@@ -43,13 +45,14 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       const user = users.find((u) => u.id === id);
       if (user) {
         setSavedEmail(user.email);
+        setSavedActive(user.active);
+        setInvited(user.mustChangePassword);
         setForm({
           name: user.name,
           email: user.email,
           role: user.role,
           active: user.active,
           teamIds: user.teams.map((t) => t.id),
-          newPassword: "",
         });
       }
       setAllTeams(teams);
@@ -79,9 +82,6 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       // Admins stand above the teams and get no team assignment
       teamIds: form.role === "ADMIN" ? [] : form.teamIds,
     };
-    if (form.newPassword) {
-      payload.password = form.newPassword;
-    }
 
     const res = await fetch(`/api/users/${id}`, {
       method: "PUT",
@@ -102,6 +102,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   if (fetchLoading) {
     return <div className="text-gray-500">Lade Daten...</div>;
   }
+
+  const emailEdited = form.email.trim().toLowerCase() !== savedEmail;
 
   return (
     <div className="max-w-xl">
@@ -126,13 +128,14 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
-          {form.email.trim().toLowerCase() !== savedEmail && (
+          {emailEdited && (
             <p className="text-sm text-gray-600">
               {isSelf
                 ? "Nach dem Speichern wirst du abgemeldet und meldest dich mit der neuen Adresse wieder an."
                 : "Nach dem Speichern wird die Person abgemeldet und meldet sich mit der neuen Adresse wieder an."}{" "}
               An die alte Adresse schicken wir einen Hinweis. Prüfe die neue Adresse genau: An sie geht künftig
               der Link zum Anmelden.
+              {invited && " Schicke danach die Einladung noch einmal: Der alte Link gilt dann nicht mehr."}
             </p>
           )}
           <Select
@@ -194,17 +197,18 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                 <Link href="/manage/account" className="text-primary underline font-bold">Mein Konto</Link>.
               </p>
             ) : (
-              <>
-                <p className="text-sm text-gray-600 mb-3">
-                  Hat die Person ihr Passwort vergessen? Dann gib ihr ein neues. Prüfe vorher, ob die Bitte
-                  wirklich von ihr kommt, zum Beispiel mit einem Anruf.
-                </p>
-                <PasswordGenerator
-                  value={form.newPassword}
-                  onChange={(newPassword) => setForm({ ...form, newPassword })}
-                  saveLabel="Speichern"
-                />
-              </>
+              <PasswordLinkButton
+                userId={id}
+                email={savedEmail}
+                invited={invited}
+                blocked={
+                  emailEdited
+                    ? "Speichere zuerst die neue E-Mail-Adresse."
+                    : !savedActive
+                      ? "Das Konto ist deaktiviert. Aktiviere und speichere es zuerst."
+                      : undefined
+                }
+              />
             )}
           </div>
 

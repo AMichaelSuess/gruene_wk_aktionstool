@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import FixedAddress from "./FixedAddress";
 import { LoginError } from "./LoginCard";
 
 const START_PAGE = "/manage/actions";
@@ -58,21 +59,7 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Text, not a field: the address is fixed at this point */}
-      <p className="text-ink">
-        Du meldest dich an als <strong className="block wrap-anywhere">{email}</strong>
-      </p>
-      {/* Only for password managers, so they know which password to fill in */}
-      <input
-        type="email"
-        name="username"
-        value={email}
-        readOnly
-        autoComplete="username"
-        tabIndex={-1}
-        aria-hidden="true"
-        className="sr-only"
-      />
+      <FixedAddress label="Du meldest dich an als" email={email} />
       <Input
         label="Passwort"
         type="password"
@@ -108,7 +95,7 @@ export default function PasswordForm({ email, token, stillUsable }: PasswordForm
       </Button>
 
       <p className="text-sm text-gray-600">
-        Passwort vergessen? Ein Admin kann dir ein neues geben.
+        Passwort vergessen? Ein Admin kann dir einen Link schicken, mit dem du ein neues wählst.
       </p>
     </form>
   );

@@ -17,12 +17,8 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-/**
- * Creates a token for the address and returns the link for the email. The
- * token is in the URL fragment, which browsers never send: it reaches neither
- * the server log nor the proxy log.
- */
-export async function createLoginLink(email: string): Promise<string> {
+/** Creates a token for the address. Whoever gets it has shown access to the mailbox. */
+export async function createLoginToken(email: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
   await prisma.loginToken.create({
     data: {
@@ -31,8 +27,20 @@ export async function createLoginLink(email: string): Promise<string> {
       expiresAt: new Date(Date.now() + LOGIN_LINK_MINUTES * 60 * 1000),
     },
   });
+  return token;
+}
+
+/**
+ * Link for an email. The token is in the URL fragment, which browsers never
+ * send: it reaches neither the server log nor the proxy log.
+ */
+export function linkWithToken(path: string, token: string): string {
   const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
-  return `${new URL(baseUrl).origin}/login/confirm#token=${token}`;
+  return `${new URL(baseUrl).origin}${path}#token=${token}`;
+}
+
+export async function createLoginLink(email: string): Promise<string> {
+  return linkWithToken("/login/confirm", await createLoginToken(email));
 }
 
 /** Not expired and not used up by wrong passwords */

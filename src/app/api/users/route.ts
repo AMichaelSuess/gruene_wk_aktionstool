@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
+import { sendPasswordLink } from "@/lib/password-link";
 import { userSchema } from "@/lib/validators";
 import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { isAdmin } from "@/lib/roles";
@@ -82,7 +84,9 @@ export async function POST(req: NextRequest) {
       return apiError("emailTaken", 400);
     }
 
-    const hashedPassword = await bcrypt.hash(validated.password, 12);
+    // Unusable password: hash of a random value nobody knows. The person
+    // chooses their own with the link in the invitation.
+    const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     // Admins have access to all teams through their role, memberships would be meaningless
     const teamIds = validated.role === "ADMIN" ? [] : (validated.teamIds ?? []);
 
@@ -90,8 +94,7 @@ export async function POST(req: NextRequest) {
       data: {
         name: validated.name,
         email: validated.email,
-        password: hashedPassword,
-        // The admin knows this password, so the person chooses their own first
+        password,
         mustChangePassword: true,
         role: validated.role,
         teams: {
@@ -107,9 +110,11 @@ export async function POST(req: NextRequest) {
       teamIds,
     });
 
+    const invitationSent = await sendPasswordLink(user, session.user.id);
+
     const { password: _, ...sanitized } = user;
     return NextResponse.json(
-      { ...sanitized, teams: sanitized.teams.map((ut) => ut.team) },
+      { ...sanitized, teams: sanitized.teams.map((ut) => ut.team), invitationSent },
       { status: 201 }
     );
   } catch (error) {

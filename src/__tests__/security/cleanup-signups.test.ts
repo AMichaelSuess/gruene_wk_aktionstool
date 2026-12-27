@@ -22,6 +22,7 @@ const mockPrisma = {
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "deleteMany"),
   loginToken: mockModel("loginToken", "deleteMany"),
+  passwordToken: mockModel("passwordToken", "deleteMany"),
   $transaction: vi.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -106,6 +107,7 @@ describe("cleanup-signups", () => {
     expect(lt.getTime()).toBeGreaterThanOrEqual(before);
     expect(lt.getTime()).toBeLessThanOrEqual(Date.now());
     expect((await jsonOf(res)).loginTokensDeleted).toBe(2);
+    expect(mockPrisma.passwordToken.deleteMany.mock.calls[0][0]!.where!.expiresAt).toEqual({ lt });
   });
 
   it("an action that ended only recently is not cleaned up yet", async () => {

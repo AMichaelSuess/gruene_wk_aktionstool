@@ -99,9 +99,12 @@ export async function authorizeCredentials(
     return null;
   }
 
-  const pair = `${user.email}|${ip}`;
+  // The version goes up with every new password: failures count against the
+  // password they were made for, so a reset also ends the lockout
+  const account = `${user.email}|${user.sessionVersion}`;
+  const pair = `${account}|${ip}`;
   const emailHash = emailPseudonym(user.email);
-  if (pairFailures.isBlocked(pair) || emailFailures.isBlocked(user.email)) {
+  if (pairFailures.isBlocked(pair) || emailFailures.isBlocked(account)) {
     if (!lockedAttemptLogged(pair)) audit("LOGIN_FAILED", null, { ip, emailHash, method, reason: "locked" });
     return null;
   }
@@ -111,13 +114,13 @@ export async function authorizeCredentials(
 
   if (!(await bcrypt.compare(password, user.password))) {
     pairFailures.recordFailure(pair);
-    emailFailures.recordFailure(user.email);
+    emailFailures.recordFailure(account);
     ipFailures.recordFailure(ip);
     audit("LOGIN_FAILED", null, { ip, emailHash, method, reason: "password" });
     // Attempts are not counted while blocked, so this fires once per window
     const locked = [
       ...(pairFailures.isBlocked(pair) ? ["email+ip"] : []),
-      ...(emailFailures.isBlocked(user.email) ? ["email"] : []),
+      ...(emailFailures.isBlocked(account) ? ["email"] : []),
       ...(ipFailures.isBlocked(ip) ? ["ip"] : []),
     ];
     if (locked.length > 0) {
@@ -129,7 +132,7 @@ export async function authorizeCredentials(
   if (token && !(await redeemLoginToken(token))) return null;
 
   pairFailures.reset(pair);
-  emailFailures.reset(user.email);
+  emailFailures.reset(account);
 
   // Only after a login by link: a trusted browser doesn't extend its own trust
   const trustBrowser = !!token && credentials?.trustBrowser === "true";

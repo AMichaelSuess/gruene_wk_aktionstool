@@ -93,7 +93,6 @@ describe("Passwords are never exposed in responses", () => {
     const req = createJsonRequest("/api/users", {
       name: "Neue Person",
       email: "new@test.de",
-      password: "secure-password",
       role: "EXPERT",
       teamIds: ["team-1"],
     });

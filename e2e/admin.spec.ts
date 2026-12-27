@@ -1,5 +1,4 @@
 /** Internal area as an admin. */
-import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
@@ -33,40 +32,52 @@ test.describe("Admin: administration", () => {
     await page.getByLabel("E-Mail").fill("erik@e2e.test");
     await page.getByLabel("Rolle").selectOption("EXPERT");
     await page.getByRole("checkbox", { name: "Team Mitte" }).check();
-    await page.getByRole("button", { name: "Erstellen" }).click();
-    await expect(page.getByText("Bitte klicke zuerst auf „Neues Passwort erzeugen“.")).toBeVisible();
-
-    await page.getByRole("button", { name: "Neues Passwort erzeugen" }).click();
-    const password = await page.getByTestId("generated-password").innerText();
-    await page.getByRole("button", { name: "Erstellen" }).click();
+    await page.getByRole("button", { name: "Erstellen und einladen" }).click();
 
     await expect(page).toHaveURL("/manage/users");
     await expect(page.getByRole("cell", { name: "Erik E2E" })).toBeVisible();
-    const user = await db.user.findUniqueOrThrow({ where: { email: "erik@e2e.test" } });
+    // The mail server of the tests refuses every mail, so the page must say so
+    await expect(page.getByText("die Einladung konnte nicht verschickt werden")).toBeVisible();
+    const user = await db.user.findUniqueOrThrow({ where: { email: "erik@e2e.test" }, include: { passwordTokens: true } });
     expect(user).toMatchObject({ role: "EXPERT", mustChangePassword: true });
-    expect(await bcrypt.compare(password, user.password)).toBe(true);
+    expect(user.passwordTokens).toHaveLength(1);
+
+    await page.goto(`/manage/users/${user.id}`);
+    await page.getByRole("button", { name: "Einladung erneut schicken" }).click();
+    await expect(page.getByText("Der Link konnte nicht verschickt werden.")).toBeVisible();
+    expect(await db.emailLog.count({ where: { type: "PASSWORD_LINK", recipientEmail: "erik@e2e.test" } })).toBe(2);
   });
 
-  test("give someone a new password and change their address", async ({ page }) => {
+  test("change someone's address, then send a link for a new password", async ({ page }) => {
     const before = await db.user.create({
       data: { email: "reset@e2e.test", name: "Rita Reset", password: "unused", role: "EXPERT" },
     });
+    const sendLink = page.getByRole("button", { name: "Link schicken", exact: true });
     await page.goto(`/manage/users/${before.id}`);
     await page.getByLabel("E-Mail").fill("reset-new@e2e.test");
     await expect(page.getByText("An die alte Adresse schicken wir einen Hinweis.")).toBeVisible();
-    await page.getByRole("button", { name: "Neues Passwort erzeugen" }).click();
-    const password = await page.getByTestId("generated-password").innerText();
+    // The link would still go to the old address
+    await expect(sendLink).toBeDisabled();
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page).toHaveURL("/manage/users");
 
-    const user = await db.user.findUniqueOrThrow({ where: { id: before.id } });
-    expect(user).toMatchObject({ email: "reset-new@e2e.test", mustChangePassword: true, sessionVersion: 1 });
-    expect(await bcrypt.compare(password, user.password)).toBe(true);
-    await expect
-      .poll(async () =>
-        (await db.emailLog.findMany({ where: { type: "ACCOUNT_NOTICE" }, orderBy: { sentAt: "asc" } })).map((l) => l.recipientEmail)
-      )
-      .toEqual(["reset@e2e.test", "reset-new@e2e.test"]);
+    await page.goto(`/manage/users/${before.id}`);
+    await sendLink.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Hast du mit der Person gesprochen?")).toBeVisible();
+    await expect(dialog.getByText("reset-new@e2e.test")).toBeVisible();
+    await dialog.getByRole("button", { name: "Ja, Link schicken" }).click();
+    await expect(page.getByText("Der Link konnte nicht verschickt werden.")).toBeVisible();
+
+    const user = await db.user.findUniqueOrThrow({ where: { id: before.id }, include: { passwordTokens: true } });
+    // The old password keeps working until the person has chosen a new one
+    expect(user).toMatchObject({ password: "unused", mustChangePassword: false, sessionVersion: 1 });
+    expect(user.passwordTokens).toHaveLength(1);
+    const log = await db.emailLog.findMany({ where: { recipientEmail: { startsWith: "reset" } }, orderBy: { sentAt: "asc" } });
+    expect(log.map((l) => [l.type, l.recipientEmail])).toEqual([
+      ["ACCOUNT_NOTICE", "reset@e2e.test"],
+      ["PASSWORD_LINK", "reset-new@e2e.test"],
+    ]);
   });
 
   test("create a team and delete it again", async ({ page }) => {

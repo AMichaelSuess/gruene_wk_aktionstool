@@ -1,7 +1,7 @@
 /** Generated passwords (src/lib/password.ts) */
 import { describe, expect, it } from "vitest";
 import { generatePassword } from "@/lib/password";
-import { userSchema } from "@/lib/validators";
+import { passwordLinkSchema } from "@/lib/validators";
 
 describe("generatePassword", () => {
   it("four groups of characters that can't be mixed up, different every time", () => {
@@ -11,7 +11,6 @@ describe("generatePassword", () => {
   });
 
   it("meets the password rules", () => {
-    const user = { name: "Erna", email: "erna@example.org", role: "EXPERT", password: generatePassword() };
-    expect(userSchema.safeParse(user).success).toBe(true);
+    expect(passwordLinkSchema.safeParse({ token: "t", newPassword: generatePassword() }).success).toBe(true);
   });
 });

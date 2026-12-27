@@ -41,6 +41,7 @@ function schemaFor(name: SchemaName): ZodType {
     case "user": return validators.userSchema;
     case "userUpdate": return validators.userUpdateSchema;
     case "account": return validators.accountSchema;
+    case "passwordLink": return validators.passwordLinkSchema;
     case "passwordChange": return validators.passwordChangeSchema;
     case "team": return validators.teamSchema;
     case "excelRow": return validators.excelRowSchema;

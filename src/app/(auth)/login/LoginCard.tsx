@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
+import Button from "@/components/ui/Button";
 
 /** Frame of the login pages: logo, chapter, a card with `title`, link back */
 export default function LoginCard({ title, children }: { title: string; children: ReactNode }) {
@@ -38,5 +39,26 @@ export function LoginError({ children }: { children: ReactNode }) {
     <div role="alert" className="bg-white rounded-control border-ui border-danger text-ink p-3 text-sm font-bold">
       {children}
     </div>
+  );
+}
+
+/** While a page behind an email link asks the server about its token */
+export function LinkLoading() {
+  return (
+    <LoginCard title="Anmelden">
+      <p className="text-ink">Lade…</p>
+    </LoginCard>
+  );
+}
+
+/** The server could not be asked, which says nothing about the link */
+export function LinkError({ onRetry }: { onRetry: () => Promise<unknown> }) {
+  return (
+    <LoginCard title="Das hat nicht geklappt">
+      <p className="text-ink">Bitte warte einen Moment und versuche es dann noch einmal.</p>
+      <Button className="mt-6 w-full" onClick={onRetry}>
+        Noch einmal versuchen
+      </Button>
+    </LoginCard>
   );
 }

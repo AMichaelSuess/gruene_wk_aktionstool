@@ -104,8 +104,22 @@ describe("Golden master: emails", () => {
     await expectGoldenEmail("login-link", t.loginLinkEmail(`https://actions.example.org/login/confirm#token=${TOKEN_A}`));
   });
 
-  it("notice about a password set by an admin", async () => {
-    await expectGoldenEmail("password-reset", t.passwordResetEmail("Erna <Kontakt>"));
+  it("invitation to choose a password", async () => {
+    await expectGoldenEmail(
+      "invitation",
+      t.invitationEmail("Erna <Kontakt>", "https://actions.example.org/login/set-password#token=0123456789abcdef"),
+    );
+  });
+
+  it("link for a new password", async () => {
+    await expectGoldenEmail(
+      "password-link",
+      t.passwordLinkEmail("Erna <Kontakt>", "https://actions.example.org/login/set-password#token=0123456789abcdef"),
+    );
+  });
+
+  it("notice about a new password", async () => {
+    await expectGoldenEmail("password-changed", t.passwordChangedEmail("Erna <Kontakt>"));
   });
 
   it("notice about a changed email address", async () => {

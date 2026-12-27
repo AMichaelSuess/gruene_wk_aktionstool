@@ -45,7 +45,6 @@ describe("EXPERT may not access the admin user management", () => {
     const req = createJsonRequest("/api/users", {
       name: "Hacker",
       email: "hacker@test.de",
-      password: "password123",
       role: "ADMIN",
     });
     const res = await POST(req);

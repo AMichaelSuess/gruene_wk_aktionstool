@@ -16,13 +16,16 @@ import type { POST as postImport } from "@/app/api/actions/import/route";
 import type { GET as getDistricts } from "@/app/api/districts/route";
 import type { POST as postLoginLinks } from "@/app/api/login-links/route";
 import type { POST as postLoginLinkLookup } from "@/app/api/login-links/lookup/route";
+import type { POST as postPasswordLinkLookup } from "@/app/api/password-links/lookup/route";
+import type { POST as postPasswordLinkRedeem } from "@/app/api/password-links/redeem/route";
 import type { GET as getMe } from "@/app/api/me/route";
 import type { GET as getMyTeams } from "@/app/api/me/teams/route";
 import type { POST as postSignups } from "@/app/api/signups/route";
 import type { POST as postSignupLookup } from "@/app/api/signups/lookup/route";
 import type { GET as getStatistics } from "@/app/api/statistics/route";
 import type { GET as getTeams } from "@/app/api/teams/route";
-import type { GET as getUsers } from "@/app/api/users/route";
+import type { GET as getUsers, POST as postUsers } from "@/app/api/users/route";
+import type { POST as postUserPasswordLink } from "@/app/api/users/[id]/password-link/route";
 import type { ApiErrorBody } from "@/lib/api-errors";
 
 /** What JSON.stringify makes of a value: dates become ISO strings. */
@@ -82,6 +85,8 @@ export type AdminTeam = Extract<TeamBody, { _count: unknown }>;
 // Login
 export type LoginStep = ApiData<typeof postLoginLinks>;
 export type LoginLinkInfo = ApiData<typeof postLoginLinkLookup>;
+export type PasswordLinkInfo = ApiData<typeof postPasswordLinkLookup>;
+export type PasswordLinkRedeemed = ApiData<typeof postPasswordLinkRedeem>;
 
 // Users and own account
 export type MyTeam = ApiData<typeof getMyTeams>[number];
@@ -89,6 +94,8 @@ export type MyTeam = ApiData<typeof getMyTeams>[number];
 type UserBody = ApiData<typeof getUsers>[number];
 export type TeamMember = Exclude<UserBody, { _count: unknown }>;
 export type AdminUser = Extract<UserBody, { _count: unknown }>;
+export type CreatedUser = ApiData<typeof postUsers>;
+export type PasswordLinkSent = ApiData<typeof postUserPasswordLink>;
 export type Me = ApiData<typeof getMe>;
 export type Statistics = ApiData<typeof getStatistics>;
 

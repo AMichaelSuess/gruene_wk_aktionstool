@@ -45,8 +45,8 @@
   - checkbox "Team Mitte" [checked]
   - text: Team Mitte
   - paragraph: Passwort
-  - paragraph: Hat die Person ihr Passwort vergessen? Dann gib ihr ein neues. Prüfe vorher, ob die Bitte wirklich von ihr kommt, zum Beispiel mit einem Anruf.
-  - button "Neues Passwort erzeugen"
+  - paragraph: Hat die Person ihr Passwort vergessen? Dann schicke ihr einen Link, mit dem sie ein neues wählt.
+  - button "Link schicken"
   - button "Speichern"
   - button "Abbrechen"
 - region "Benachrichtigungen alt+T"

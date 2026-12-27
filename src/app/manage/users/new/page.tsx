@@ -8,9 +8,10 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
-import PasswordGenerator from "@/components/PasswordGenerator";
-import { readJson, type ErrorBody, type Team } from "@/lib/api";
+import { toast } from "@/components/ui/Toaster";
+import { readJson, type CreatedUser, type ErrorBody, type Team } from "@/lib/api";
 import { apiErrorText } from "@/lib/error-text";
+import { INVITATION_DAYS } from "@/lib/login-link-config";
 
 export default function NewUserPage() {
   const router = useRouter();
@@ -21,7 +22,6 @@ export default function NewUserPage() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: "",
     role: "EXPERT",
     teamIds: [] as string[],
   });
@@ -43,10 +43,6 @@ export default function NewUserPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.password) {
-      setError("Bitte klicke zuerst auf „Neues Passwort erzeugen“.");
-      return;
-    }
     setLoading(true);
     setError("");
 
@@ -58,6 +54,14 @@ export default function NewUserPage() {
     });
 
     if (res.ok) {
+      const user = await readJson<CreatedUser>(res);
+      if (user.invitationSent) {
+        toast.success(`${user.name} wurde angelegt. Die Einladung ist unterwegs.`);
+      } else {
+        toast.warning(`${user.name} wurde angelegt, aber die Einladung konnte nicht verschickt werden.`, {
+          description: "Du kannst sie unter „Bearbeiten“ noch einmal schicken.",
+        });
+      }
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
@@ -90,17 +94,6 @@ export default function NewUserPage() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
-          <div>
-            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">Passwort</p>
-            <PasswordGenerator
-              value={form.password}
-              onChange={(password) => {
-                setForm({ ...form, password });
-                setError("");
-              }}
-              saveLabel="Erstellen"
-            />
-          </div>
           <Select
             label="Rolle"
             value={form.role}
@@ -136,6 +129,11 @@ export default function NewUserPage() {
             )}
           </div>
 
+          <p className="text-sm text-gray-600">
+            Die Person bekommt eine E-Mail mit einem Link und wählt damit ihr Passwort. Der Link
+            gilt {INVITATION_DAYS} Tage.
+          </p>
+
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-600 rounded-lg p-3 text-sm">
               {error}
@@ -144,7 +142,7 @@ export default function NewUserPage() {
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Erstellen
+              Erstellen und einladen
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
               Abbrechen

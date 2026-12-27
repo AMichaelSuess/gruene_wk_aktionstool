@@ -36,6 +36,7 @@ enum EmailType {
   REMINDER
   LOGIN_LINK
   ACCOUNT_NOTICE
+  PASSWORD_LINK
 }
 
 model User {
@@ -48,8 +49,10 @@ model User {
   // Incremented on every change of password or email address; sessions and
   // trusted browsers with an older version end
   sessionVersion     Int        @default(0)
-  // Set when an admin sets the password, cleared when the person changes it
+  // The person has not chosen a password of their own yet: invited, or it was
+  // set by the emergency script. Cleared when they choose one
   mustChangePassword Boolean    @default(false)
+  passwordTokens     PasswordToken[]
   teams              UserTeam[]
   actions            Action[]
   createdAt          DateTime   @default(now()) @db.Timestamptz(3)
@@ -70,6 +73,23 @@ model LoginToken {
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("login_tokens")
+}
+
+// Link to choose a password, sent by an admin (src/lib/password-link.ts). A
+// table of its own, so a login link can never set a password or the reverse.
+model PasswordToken {
+  id             String   @id @default(cuid())
+  // SHA-256 of the token; the token itself is only in the email
+  tokenHash      String   @unique
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // As it was when the link was sent: a new password or address ends the link
+  sessionVersion Int
+  expiresAt      DateTime @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("password_tokens")
 }
 
 model Team {

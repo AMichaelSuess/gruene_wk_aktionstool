@@ -12,7 +12,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import type { Role } from "@prisma/client";
 import { db, expect, test } from "./test";
 import { ADMIN } from "./fixtures";
-import { login, loginLink, submitPassword } from "./login";
+import { login, loginLink, passwordLink, submitPassword } from "./login";
 
 const PASSWORD = "e2e-login-password";
 const COULD_NOT_LOG_IN = "Die Anmeldung hat nicht geklappt.";
@@ -210,7 +210,58 @@ test.describe("Login: trusted browser", () => {
   });
 });
 
-test.describe("Login: password set by an admin", () => {
+test.describe("Login: choosing a password with a link", () => {
+  test.use({ allowedErrors: [NOT_FOUND] });
+  const own = "my-own-password-2";
+  const newPassword = (page: Page) => page.getByLabel(/^Neues Passwort(?! wiederholen)/);
+
+  test("an invited person chooses a password and is logged in", async ({ page }) => {
+    const { email } = await createAccount("invited", { mustChangePassword: true });
+    const link = await passwordLink(email);
+    await page.goto(link);
+    await expect(page.getByText(email)).toBeVisible();
+    await newPassword(page).fill(own);
+    await page.getByLabel("Neues Passwort wiederholen").fill("something-else-1");
+    await page.getByRole("button", { name: "Speichern und anmelden" }).click();
+    await expect(page.getByText("Die beiden Passwörter stimmen nicht überein.")).toBeVisible();
+
+    await page.getByLabel("Neues Passwort wiederholen").fill(own);
+    await page.getByRole("button", { name: "Speichern und anmelden" }).click();
+    // Straight to the start page, without the forced change
+    await expect(page).toHaveURL("/manage/actions");
+    expect(JSON.stringify(await page.context().cookies())).not.toContain(tokenOf(link));
+
+    // The link worked once; the password works from now on
+    await page.goto("about:blank");
+    await page.goto(link);
+    await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
+    await page.context().clearCookies();
+    await login(page, { email, password: own });
+    await expect(page).toHaveURL("/manage/actions");
+  });
+
+  test("a new password ends the trust of other browsers", async ({ page, browser, baseURL }) => {
+    const account = await createAccount("forgot");
+    const other = await browser.newContext({ baseURL });
+    const otherPage = await other.newPage();
+    await otherPage.goto(await loginLink(account.email));
+    await otherPage.getByLabel(TRUST).check();
+    await submitPassword(otherPage, account.password);
+    await expect(otherPage).toHaveURL("/manage/actions");
+
+    await page.goto(await passwordLink(account.email));
+    await newPassword(page).fill(own);
+    await page.getByLabel("Neues Passwort wiederholen").fill(own);
+    await page.getByRole("button", { name: "Speichern und anmelden" }).click();
+    await expect(page).toHaveURL("/manage/actions");
+
+    await requestLink(otherPage, account.email);
+    await expect(otherPage.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
+    await other.close();
+  });
+});
+
+test.describe("Login: password set by the emergency script", () => {
   test("must be changed before anything else", async ({ page }) => {
     const account = await createAccount("temporary", { mustChangePassword: true });
     await login(page, account);
@@ -258,6 +309,13 @@ test.describe("Login: narrow screens", () => {
     await page.goto("/login/confirm");
     await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
     await expectFits("used link");
+    await page.goto(await passwordLink(email));
+    await expect(page.getByRole("heading", { name: "Passwort wählen" })).toBeVisible();
+    await expectFits("choose a password");
+    await page.goto("about:blank");
+    await page.goto("/login/set-password");
+    await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
+    await expectFits("used password link");
     await page.goto("/privacy");
     await expectFits("privacy page");
   });

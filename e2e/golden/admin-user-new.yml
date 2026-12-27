@@ -31,8 +31,6 @@
   - textbox "Name"
   - text: E-Mail
   - textbox "E-Mail"
-  - paragraph: Passwort
-  - button "Neues Passwort erzeugen"
   - text: Rolle
   - combobox "Rolle":
     - option "Expert*in" [selected]
@@ -42,7 +40,8 @@
   - text: Bezirksteam BVV
   - checkbox "Team Mitte"
   - text: Team Mitte
-  - button "Erstellen"
+  - paragraph: Die Person bekommt eine E-Mail mit einem Link und wählt damit ihr Passwort. Der Link gilt 7 Tage.
+  - button "Erstellen und einladen"
   - button "Abbrechen"
 - region "Benachrichtigungen alt+T"
 - alert

@@ -185,15 +185,15 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 
-  it("PUT with a too short password is rejected (400)", async () => {
+  it("PUT ignores a password: only the person sets it, with a link", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
-    const req = createJsonRequest("/api/users/user-1", { password: "abc" }, "PUT");
+    const req = createJsonRequest("/api/users/user-1", { name: "Neuer Name", password: "a-long-password" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
-    expect(res.status).toBe(400);
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ name: "Neuer Name" });
   });
 
   it("PUT with an invalid role is rejected (400)", async () => {
@@ -394,16 +394,20 @@ describe("input validation: limits of the public signup", () => {
 
 describe("password rules for managed accounts", () => {
   it("fewer than 12 characters, more than 72 bytes → rejected; 12 characters → ok", async () => {
-    const { userSchema, userUpdateSchema } = await import("@/lib/validators");
-    const base = { name: "Test", email: "t@test.de", role: "EXPERT" as const };
+    const { passwordLinkSchema, passwordChangeSchema } = await import("@/lib/validators");
+    const accepts = (newPassword: string) => {
+      const results = [
+        passwordLinkSchema.safeParse({ token: "t", newPassword }).success,
+        passwordChangeSchema.safeParse({ currentPassword: "current", newPassword }).success,
+      ];
+      expect(results[0]).toBe(results[1]);
+      return results[0];
+    };
 
-    expect(userSchema.safeParse({ ...base, password: "a".repeat(11) }).success).toBe(false);
-    expect(userSchema.safeParse({ ...base, password: "a".repeat(12) }).success).toBe(true);
-    expect(userSchema.safeParse({ ...base, password: "a".repeat(73) }).success).toBe(false);
+    expect(accepts("a".repeat(11))).toBe(false);
+    expect(accepts("a".repeat(12))).toBe(true);
+    expect(accepts("a".repeat(73))).toBe(false);
     // 37 umlauts = 74 bytes: bcrypt would ignore the rest
-    expect(userSchema.safeParse({ ...base, password: "ä".repeat(37) }).success).toBe(false);
-
-    expect(userUpdateSchema.safeParse({ id: "u1", password: "short1234" }).success).toBe(false);
-    expect(userUpdateSchema.safeParse({ id: "u1" }).success).toBe(true);
+    expect(accepts("ä".repeat(37))).toBe(false);
   });
 });

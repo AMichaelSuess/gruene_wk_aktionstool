@@ -62,7 +62,6 @@ export const loginLinkSchema = z.object({
 export const userSchema = z.object({
   name: singleLine(2, 100),
   email: emailSchema(),
-  password: passwordSchema,
   role: z.enum(["ADMIN", "EXPERT"]),
   teamIds: teamIdsSchema.optional().default([]),
 });
@@ -71,7 +70,6 @@ export const userUpdateSchema = z.object({
   id: z.string().min(1, rule("missing")),
   name: singleLine(2, 100).optional(),
   email: emailSchema().optional(),
-  password: passwordSchema.optional(),
   role: z.enum(["ADMIN", "EXPERT"]).optional(),
   active: z.boolean().optional(),
   teamIds: teamIdsSchema.optional(),
@@ -82,6 +80,12 @@ export type UserUpdateInput = z.infer<typeof userUpdateSchema>;
 // Change your own name (all logged-in roles)
 export const accountSchema = z.object({
   name: singleLine(2, 100),
+});
+
+// Choose a password with the link from an invitation or reset
+export const passwordLinkSchema = z.object({
+  token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
+  newPassword: passwordSchema,
 });
 
 // Change your own password (all logged-in roles)

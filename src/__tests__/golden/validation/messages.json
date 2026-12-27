@@ -111,12 +111,6 @@
   "user: email invalid": [
     "Bitte gib eine gültige E-Mail-Adresse ein"
   ],
-  "user: password too short": [
-    "Passwort muss mindestens 12 Zeichen lang sein"
-  ],
-  "user: password too long in bytes": [
-    "Passwort darf höchstens 72 Zeichen lang sein"
-  ],
   "user: role unknown": [
     "Rolle ist ungültig"
   ],
@@ -134,6 +128,12 @@
   ],
   "account: name with line break": [
     "Name darf keine Zeilenumbrüche enthalten"
+  ],
+  "passwordLink: password too short": [
+    "Passwort muss mindestens 12 Zeichen lang sein"
+  ],
+  "passwordLink: password too long in bytes": [
+    "Passwort darf höchstens 72 Zeichen lang sein"
   ],
   "passwordChange: current password missing": [
     "Bitte gib dein aktuelles Passwort ein"

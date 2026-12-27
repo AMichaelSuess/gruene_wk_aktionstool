@@ -33,7 +33,7 @@ const SIGNUP = {
   privacy: true,
 };
 
-const USER = { name: "Anna Beispiel", email: "anna@example.org", password: "a-long-password", role: "EXPERT" };
+const USER = { name: "Anna Beispiel", email: "anna@example.org", role: "EXPERT" };
 
 const EXCEL_ROW = {
   title: "Infostand am Markt",
@@ -57,6 +57,7 @@ export type SchemaName =
   | "user"
   | "userUpdate"
   | "account"
+  | "passwordLink"
   | "passwordChange"
   | "team"
   | "excelRow"
@@ -124,8 +125,6 @@ export const VALIDATION_CASES: ValidationCase[] = [
   ...cases("user", USER, {
     "name too short": { name: "A" },
     "email invalid": { email: "anna" },
-    "password too short": { password: "short" },
-    "password too long in bytes": { password: "ä".repeat(40) },
     "role unknown": { role: "OWNER" },
   }),
   ...cases("userUpdate", { id: "user-1" }, {
@@ -136,6 +135,10 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "name too short": { name: "A" },
     "name too long": { name: long(101) },
     "name with line break": { name: "An\nna" },
+  }),
+  ...cases("passwordLink", { token: "abc", newPassword: "new-password-1" }, {
+    "password too short": { newPassword: "short" },
+    "password too long in bytes": { newPassword: "ä".repeat(40) },
   }),
   ...cases("passwordChange", { currentPassword: "old-password-1", newPassword: "new-password-1" }, {
     "current password missing": { currentPassword: "" },

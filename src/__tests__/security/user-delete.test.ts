@@ -109,7 +109,6 @@ describe("Admins have no team memberships", () => {
       createJsonRequest("/api/users", {
         name: "Neue Admin",
         email: "new@test.de",
-        password: "long-password-123",
         role: "ADMIN",
         teamIds: ["team-a"],
       })
@@ -173,14 +172,3 @@ describe("Admin accounts: no locking yourself out", () => {
     expect(res.status).toBe(200);
   });
 });
-
-describe("Password reset by an admin", () => {
-  it("ends all sessions of the person", async () => {
-    await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.update.mockResolvedValueOnce({ id: "user-x", password: "x", teams: [] });
-    const res = await put({ id: "user-x", password: "brand-new-password" });
-    expect(res.status).toBe(200);
-    expect(mockPrisma.user.update.mock.calls[0][0].data.sessionVersion).toEqual({ increment: 1 });
-  });
-});
-

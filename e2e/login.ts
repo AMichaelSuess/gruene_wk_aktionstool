@@ -16,6 +16,21 @@ export async function loginLink(email: string, expiresAt = new Date(Date.now() +
   return `/login/confirm#token=${token}`;
 }
 
+/** Path of a link to choose a password, like the one in an invitation or reset */
+export async function passwordLink(email: string): Promise<string> {
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  const token = randomBytes(32).toString("hex");
+  await db.passwordToken.create({
+    data: {
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      userId: user.id,
+      sessionVersion: user.sessionVersion,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+  return `/login/set-password#token=${token}`;
+}
+
 export async function submitPassword(page: Page, password: string) {
   await page.getByLabel("Passwort", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Anmelden" }).click();

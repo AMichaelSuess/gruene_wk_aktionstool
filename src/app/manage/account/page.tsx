@@ -117,7 +117,7 @@ export default function AccountPage() {
         <div role="status" className="rounded-card border-ui border-primary bg-white text-ink p-4 space-y-1">
           <p className="font-bold">Bitte wähle zuerst ein eigenes Passwort.</p>
           <p className="text-sm">
-            Dein jetziges Passwort hast du von einem Admin bekommen. Danach kannst du alle Seiten nutzen.
+            Dein jetziges Passwort ist nur vorläufig. Danach kannst du alle Seiten nutzen.
           </p>
         </div>
       )}
@@ -160,7 +160,7 @@ export default function AccountPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="Aktuelles Passwort"
-            hint={mustChangePassword ? "das Passwort vom Admin" : undefined}
+            hint={mustChangePassword ? "das vorläufige Passwort" : undefined}
             type="password"
             autoComplete="current-password"
             value={form.currentPassword}

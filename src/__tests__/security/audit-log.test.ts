@@ -80,7 +80,7 @@ describe("audit log", () => {
     expect(raw).not.toContain("Muster");
   });
 
-  it("account change → field names and new role, but never password, name or email", async () => {
+  it("account change → field names and new role, but never name or email", async () => {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.user.findUnique.mockResolvedValue({ email: "old@test.de", role: "EXPERT", active: true });
     mockPrisma.user.update.mockResolvedValue({
@@ -97,7 +97,6 @@ describe("audit log", () => {
       createJsonRequest("/api/users/user-9", {
         name: "Neuer Name",
         email: "new@test.de",
-        password: "SecretPassword123",
         role: "ADMIN",
       }, "PUT"),
       { params: Promise.resolve({ id: "user-9" }) }
@@ -106,9 +105,8 @@ describe("audit log", () => {
     const lines = auditLines();
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ event: "USER_UPDATED", userId: "user-9", role: "ADMIN" });
-    expect(lines[0].fields).toEqual(expect.arrayContaining(["name", "email", "password", "role"]));
+    expect(lines[0].fields).toEqual(expect.arrayContaining(["name", "email", "role"]));
     const raw = JSON.stringify(lines[0]);
-    expect(raw).not.toContain("SecretPassword123");
     expect(raw).not.toContain("$2a$12$hash");
     expect(raw).not.toContain("new@test.de");
     expect(raw).not.toContain("Neuer Name");

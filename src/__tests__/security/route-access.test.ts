@@ -60,6 +60,8 @@ const ACCESS: Record<string, Access> = {
   "PUT /api/me/password": "user",
   "GET /api/me/teams": "staff",
   "POST /api/signups": "public",
+  "POST /api/password-links/lookup": "public",
+  "POST /api/password-links/redeem": "public",
   "GET /api/signups/export": "staff",
   "POST /api/signups/lookup": "public",
   "POST /api/signups/send-overview": "public",
@@ -74,6 +76,7 @@ const ACCESS: Record<string, Access> = {
   "POST /api/users": "admin",
   "PUT /api/users/[id]": "admin",
   "DELETE /api/users/[id]": "admin",
+  "POST /api/users/[id]/password-link": "admin",
 };
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(), handlers: { GET: vi.fn(), POST: vi.fn() } }));

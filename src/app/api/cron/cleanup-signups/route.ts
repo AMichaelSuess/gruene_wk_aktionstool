@@ -102,6 +102,8 @@ export async function POST(req: NextRequest) {
     where: { expiresAt: { lt: now } },
   });
 
+  await prisma.passwordToken.deleteMany({ where: { expiresAt: { lt: now } } });
+
   return NextResponse.json({
     message: `Cleaned up ${processed} actions, deleted ${deleted} signups, ${emailLogsDeleted} email log entries and ${loginTokensDeleted} login links`,
     processed,

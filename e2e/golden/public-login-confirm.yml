@@ -1,3 +1,4 @@
+- alert
 - img "Sonnenblume"
 - heading "B90/GRÜNE Berlin-Mitte" [level=1]
 - paragraph: Wahlkampf-Aktionsportal
@@ -11,8 +12,7 @@
 - text: Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen
 - paragraph: Bitte nur auf deinem eigenen Gerät ankreuzen, nicht an einem gemeinsam genutzten Computer.
 - button "Anmelden"
-- paragraph: Passwort vergessen? Ein Admin kann dir ein neues geben.
+- paragraph: Passwort vergessen? Ein Admin kann dir einen Link schicken, mit dem du ein neues wählst.
 - paragraph: Nur für Wahlkampfexpert*innen und Administrator*innen.
 - link "← Zurück zur Übersicht":
   - /url: /
-- alert

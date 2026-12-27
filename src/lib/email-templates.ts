@@ -1,7 +1,7 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { districtConfig } from "@/lib/district-config";
-import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
+import { INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
 import { theme } from "@/lib/theme";
 
 interface ActionInfo {
@@ -324,14 +324,49 @@ export function loginLinkEmail(link: string): { subject: string; html: string } 
 const unexpectedNotice = () =>
   `<p><strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <a href="mailto:${e(districtConfig.contactEmail)}">${e(districtConfig.contactEmail)}</a></p>`;
 
-/** After an admin set a new password. Never contains the password. */
-export function passwordResetEmail(name: string): { subject: string; html: string } {
-  const subject = `Dein Passwort wurde neu gesetzt – ${districtConfig.orgShortName}`;
+/** To someone an admin has created an account for. The link opens a page to choose a password. */
+export function invitationEmail(name: string, link: string): { subject: string; html: string } {
+  const subject = `Dein Konto für den internen Bereich – ${districtConfig.orgShortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(name)},</p>
-    <p>ein Admin hat für dein Konto ein neues Passwort gesetzt. Dein altes Passwort gilt nicht mehr, und du wurdest überall abgemeldet.</p>
-    <p>Das neue Passwort bekommst du direkt vom Admin, zum Beispiel über Signal. Es steht aus Sicherheitsgründen nicht in dieser E-Mail.</p>
+    <p>für dich gibt es jetzt ein Konto im internen Bereich unserer Aktionskoordination. Dort kannst du Aktionen anlegen und verwalten.</p>
+    <p>Bitte öffne diesen Link und wähle ein Passwort:</p>
+    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Passwort wählen →</a></p>
+    <p>Danach bist du gleich angemeldet. Der Link gilt ${INVITATION_DAYS} Tage. Wenn er abgelaufen ist, kann dir ein Admin einen neuen schicken.</p>
+    <hr class="section-divider" />
+    <p>Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.</p>
+    ${unexpectedNotice()}
+  `;
+
+  return { subject, html: baseLayout(content) };
+}
+
+/** Sent by an admin to someone who forgot their password. */
+export function passwordLinkEmail(name: string, link: string): { subject: string; html: string } {
+  const subject = `Wähle ein neues Passwort – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <p class="greeting">Hallo ${e(name)},</p>
+    <p>du brauchst ein neues Passwort? Ein Admin hat diesen Link für dich angefordert:</p>
+    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Neues Passwort wählen →</a></p>
+    <p>Danach bist du gleich angemeldet. Der Link gilt ${RESET_LINK_HOURS} Stunden. Bis du ein neues Passwort gewählt hast, gilt dein altes weiter.</p>
+    <hr class="section-divider" />
+    <p>Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.</p>
+    ${unexpectedNotice()}
+  `;
+
+  return { subject, html: baseLayout(content) };
+}
+
+/** After someone chose a new password with a link. */
+export function passwordChangedEmail(name: string): { subject: string; html: string } {
+  const subject = `Dein Passwort wurde geändert – ${districtConfig.orgShortName}`;
+
+  const content = `
+    <p class="greeting">Hallo ${e(name)},</p>
+    <p>für dein Konto wurde gerade ein neues Passwort gewählt. Dein altes Passwort gilt nicht mehr, und du wurdest auf allen anderen Geräten abgemeldet.</p>
+    <p>Du warst das selbst? Dann musst du nichts tun.</p>
     <hr class="section-divider" />
     ${unexpectedNotice()}
   `;
