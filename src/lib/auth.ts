@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { Role } from "@prisma/client";
 import { prisma } from "./db";
+import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
 
 // Maximum duration of a session from login. Auth.js extends the cookie on
@@ -23,6 +24,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     strategy: "jwt",
     maxAge: 24 * 60 * 60, // 24 hours
   },
+  logger: { error: logAuthError },
   pages: {
     signIn: "/login",
   },
