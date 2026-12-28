@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { formatDate } from "@/lib/dates";
 import { getPageSettings } from "@/lib/page-settings";
 import { platformConfig } from "@/lib/platform-config";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections";
@@ -5,10 +7,7 @@ import { AccountCookies, AccountRetention, AccountSections } from "./account-sec
 export default async function PrivacyPage() {
   const chapter = await getPageSettings();
   const platform = platformConfig();
-  // The first of the month, stored in UTC
-  const privacyPolicyDate = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    chapter.privacyPolicyDate
-  );
+  const privacyPolicyDate = formatDate(await getLocale(), chapter.privacyPolicyDate, "month");
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">

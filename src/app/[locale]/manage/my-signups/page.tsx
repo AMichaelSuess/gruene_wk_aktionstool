@@ -1,10 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import LoadError from "@/components/LoadError";
 import PageHeader from "@/components/PageHeader";
 import Badge from "@/components/ui/Badge";
@@ -20,6 +19,7 @@ type OpenDialog = { kind: "edit" | "unsubscribe"; signup: MySignup };
 
 function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: OpenDialog) => void }) {
   const { action } = signup;
+  const locale = useLocale();
   const status = useTranslations("enums.actionStatus");
   const common = useTranslations("common");
   const t = useTranslations("manage");
@@ -32,7 +32,7 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
         {action.status === "CHANGED" && <Badge variant="warning">{status("CHANGED")}</Badge>}
       </div>
       <p className="mt-1 text-ink">
-        <strong>{format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}</strong>
+        <strong>{formatDate(locale, action.date, "weekdayAndDate")}</strong>
         <br />
         {common("timeRange", { start: action.startTime, end: action.endTime })}
       </p>

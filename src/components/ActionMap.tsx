@@ -5,8 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import { useChapter } from "@/components/ChapterProvider";
 import { localMapAttribution } from "@/lib/map-config";
 import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
@@ -154,7 +153,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
               <div className="min-w-[200px]">
                 <h3 className="font-bold text-primary mb-1">{action.title}</h3>
                 <p className="text-sm text-gray-600">
-                  📅 {format(new Date(action.date), "d. MMMM yyyy", { locale: de })}
+                  📅 {formatDate(locale, action.date, "date")}
                 </p>
                 <p className="text-sm text-gray-600">
                   🕐 {common("timeRange", { start: action.startTime, end: action.endTime })}

@@ -1,12 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import SignupForm, {
   AccountOffer,
   AlreadySignedUpNotice,
@@ -45,6 +44,7 @@ function useAccount(): Me | null | undefined {
 }
 
 function SignupPageContent() {
+  const locale = useLocale();
   const t = useTranslations("public.signup");
   const form = useTranslations("signupForm");
   const common = useTranslations("common");
@@ -142,7 +142,7 @@ function SignupPageContent() {
                       <p className="font-bold text-ink">{action?.title ?? t("action")}</p>
                       {action && (
                         <p className="text-ink text-sm mt-1">
-                          {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })} ·{" "}
+                          {formatDate(locale, action.date, "weekdayAndDate")} ·{" "}
                           {common("timeRange", { start: action.startTime, end: action.endTime })}
                         </p>
                       )}

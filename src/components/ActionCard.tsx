@@ -1,10 +1,9 @@
 "use client";
 
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import Badge from "@/components/ui/Badge";
 import { useLabels } from "@/components/useLabels";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ActionStatus } from "@prisma/client";
 
 interface ActionCardProps {
@@ -29,10 +28,10 @@ interface ActionCardProps {
 
 export default function ActionCard({ action, selected, onToggle }: ActionCardProps) {
   const { categoryLabel, formatDistrictWithLabel } = useLabels();
+  const locale = useLocale();
   const status = useTranslations("enums.actionStatus");
   const common = useTranslations("common");
   const t = useTranslations("public.card");
-  const date = new Date(action.date);
   const isFull =
     action.maxParticipants !== null &&
     action._count.signups >= action.maxParticipants;
@@ -99,7 +98,7 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
           <p>
             📅{" "}
             <span className="font-bold">
-              {format(date, "EEEE, d. MMMM", { locale: de })}
+              {formatDate(locale, action.date, "weekdayAndDay")}
             </span>{" "}
             · {common("timeRange", { start: action.startTime, end: action.endTime })}
           </p>

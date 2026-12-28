@@ -1,11 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import { readJson, type SignupLookup } from "@/lib/api";
 
 type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";
@@ -14,6 +13,7 @@ type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";
 // happens when a person clicks the button, never just by opening the link
 // (mail scanners open every link in a mail).
 function ConfirmContent() {
+  const locale = useLocale();
   const t = useTranslations("public");
   const common = useTranslations("common");
   const searchParams = useSearchParams();
@@ -96,7 +96,7 @@ function ConfirmContent() {
               <p className="text-ink mt-2">
                 <strong>{action.title}</strong>
                 <br />
-                {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}, {common("time", { time: action.startTime })}
+                {formatDate(locale, action.date, "weekdayAndDate")}, {common("time", { time: action.startTime })}
               </p>
             )}
             <p className="text-ink mt-4 mb-6">

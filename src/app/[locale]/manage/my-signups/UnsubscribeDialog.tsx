@@ -1,9 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { formatDate } from "@/lib/dates";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -17,6 +16,7 @@ interface UnsubscribeDialogProps {
 }
 
 export default function UnsubscribeDialog({ signup, onClose, onDone }: UnsubscribeDialogProps) {
+  const locale = useLocale();
   const t = useTranslations("manage.mySignups");
   const common = useTranslations("common");
   const { apiErrorText } = useErrorText();
@@ -44,7 +44,7 @@ export default function UnsubscribeDialog({ signup, onClose, onDone }: Unsubscri
         <p>
           <strong className="break-words">{action.title}</strong>
           <br />
-          {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}, {common("time", { time: action.startTime })}
+          {formatDate(locale, action.date, "weekdayAndDate")}, {common("time", { time: action.startTime })}
         </p>
         <p>{t("unsubscribeText")}</p>
       </div>

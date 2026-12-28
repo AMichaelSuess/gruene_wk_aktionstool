@@ -9,12 +9,11 @@ import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
 import { toast, useToastLift } from "@/components/ui/Toaster";
 import Select from "@/components/ui/Select";
-import { format } from "date-fns/format";
 import { isToday } from "date-fns/isToday";
 import { isTomorrow } from "date-fns/isTomorrow";
 import { isThisWeek } from "date-fns/isThisWeek";
-import { de } from "date-fns/locale/de";
-import { useTranslations } from "next-intl";
+import { formatDate } from "@/lib/dates";
+import { useLocale, useTranslations } from "next-intl";
 import { useLabels } from "@/components/useLabels";
 import { isCategoryValue, type CategoryValue } from "@/lib/categories";
 import PageHeader from "@/components/PageHeader";
@@ -96,6 +95,7 @@ function saveFilters(userId: string, filters: Filters) {
 }
 
 export default function DashboardPage() {
+  const locale = useLocale();
   const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { categoryLabel, categoryOptions } = useLabels();
@@ -471,7 +471,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="text-sm text-ink space-y-0.5">
                     <p>
-                      📅 {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })} · {action.startTime} – {action.endTime}
+                      📅 {formatDate(locale, action.date, "weekdayAndDate")} · {action.startTime} – {action.endTime}
                     </p>
                     <p>📍 {action.address}</p>
                     {action.teams.length > 0 && (
