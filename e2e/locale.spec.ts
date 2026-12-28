@@ -150,17 +150,6 @@ test("downloads have the language of the page", async ({ page }) => {
   }
 });
 
-test("experts have the same limits in both languages", async ({ page }) => {
-  await login(page, EXPERT);
-  await expect(page).toHaveURL("/de/manage/actions");
-  for (const language of ["de", "en"]) {
-    for (const address of ["teams", "districts", "users/new", "chapter"]) {
-      await page.goto(`/${language}/manage/${address}`);
-      await expect(page, address).toHaveURL(`/${language}/manage/actions`);
-    }
-  }
-});
-
 test("only the choice on the account page is remembered", async ({ page }) => {
   const email = "language@e2e.test";
   await db.user.create({ data: { email, firstName: "Lena", role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de) } });

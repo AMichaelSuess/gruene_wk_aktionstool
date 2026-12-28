@@ -13,7 +13,7 @@ import { FIRST_CHAPTER_ID, readChapterVariables, type Env } from "../src/lib/cha
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
 import { expectGoldenPage } from "./golden";
-import { expectFitsEveryWidth } from "./helpers";
+import { LOADING, expectFitsEveryWidth } from "./helpers";
 import { login } from "./login";
 import { db, expect, test } from "./test";
 
@@ -188,18 +188,25 @@ test.describe("the same build as Leipzig", () => {
     await expect(page).toHaveURL(`/en${EMBED_PATH}`);
   });
 
-  for (const path of ["/imprint", "/privacy", "/login", `/signup?actions=${ACTIONS.publicAction.id}`]) {
+  for (const [path, german, english] of [
+    ["/imprint", "Impressum", "Imprint"],
+    ["/privacy", "Datenschutzerklärung", "Privacy policy"],
+    ["/login", "Anmelden", "Log in"],
+    [`/signup?actions=${ACTIONS.publicAction.id}`, ACTIONS.publicAction.title, ACTIONS.publicAction.title],
+  ]) {
     test(`${path} names only Leipzig`, async ({ page }) => {
-      await page.goto(path);
-      await page.waitForLoadState("networkidle");
-      const text = await textOf(page);
-      expect(text).toContain("Leipzig");
-      expect(text).not.toMatch(/Wahlkreis|Berlin-Mitte/);
-      await page.goto(`/en${path}`);
-      await page.waitForLoadState("networkidle");
-      const english = await textOf(page);
-      expect(english).toContain("Leipzig");
-      expect(english).not.toMatch(/electoral district|Wahlkreis|Berlin-Mitte/i);
+      for (const [address, shown, foreign] of [
+        [path, german, /Wahlkreis|Berlin-Mitte/],
+        [`/en${path}`, english, /electoral district|Wahlkreis|Berlin-Mitte/i],
+      ] as const) {
+        await page.goto(address);
+        // Only a page that has loaded everything can be free of other names
+        await expect(page.getByText(shown).first()).toBeVisible();
+        await expect(page.getByText(LOADING)).toHaveCount(0);
+        const text = await textOf(page);
+        expect(text).toContain("Leipzig");
+        expect(text).not.toMatch(foreign);
+      }
     });
   }
 
@@ -216,8 +223,8 @@ test.describe("the same build as Leipzig", () => {
       await expect(heading.first()).toBeVisible();
 
       await page.goto("https://other.example/");
-      await expect.poll(() => page.frames().length).toBe(2);
-      await page.waitForLoadState("networkidle");
+      // Chromium's own page instead of the form: it refused to show it
+      await expect.poll(() => page.frames()[1]?.url()).toBe("chrome-error://chromewebdata/");
       await expect(heading).toHaveCount(0);
     });
   });

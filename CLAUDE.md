@@ -32,7 +32,7 @@ npm run db:check-settings                     # check .env the way the container
 
 Run a single test file:
 ```bash
-npx vitest run src/__tests__/security/auth-protection.test.ts
+npx vitest run src/__tests__/security/route-access.test.ts
 ```
 
 The app runs at `http://localhost:3200` (must match `NEXTAUTH_URL` in `.env`).

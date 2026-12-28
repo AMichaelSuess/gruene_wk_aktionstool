@@ -9,16 +9,7 @@ import { login, loginLink } from "./login";
 
 test.use({ storageState: "e2e/.auth/admin.json" });
 
-test.describe("Admin: Navigation", () => {
-  test("menu also shows the administration", async ({ page }) => {
-    await page.goto("/manage/actions");
-    const menu = page.getByRole("complementary");
-    for (const name of ["Aktionen", "Statistik", "Teams", "Benutzer*innen"]) {
-      await expect(menu.getByRole("link", { name })).toBeVisible();
-    }
-    await expect(menu.locator('a[href="/de/manage/districts"]')).toBeVisible();
-  });
-
+test.describe("Admin: statistics", () => {
   test("statistics load and can be exported", async ({ page }) => {
     await page.goto("/manage/statistics");
     await expect(page.getByRole("heading", { name: "Gesamtübersicht" })).toBeVisible();

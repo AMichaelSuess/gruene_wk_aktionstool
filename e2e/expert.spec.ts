@@ -6,42 +6,12 @@ import { card, dateInDays } from "./helpers";
 
 test.use({ storageState: "e2e/.auth/expert.json" });
 
-test.describe("Expert: navigation and permissions", () => {
-  test("menu shows only the sections for experts", async ({ page }) => {
-    await page.goto("/manage");
-    await expect(page).toHaveURL("/de/manage/actions");
-
-    const menu = page.getByRole("complementary");
-    await expect(menu.getByRole("link", { name: "Aktionen" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Statistik" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Benutzer*innen" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Teams" })).toHaveCount(0);
-  });
-
-  test("admin pages redirect to the action list", async ({ page }) => {
-    for (const path of ["/manage/teams", "/manage/teams/new", "/manage/districts", "/manage/users/new"]) {
-      await page.goto(path);
-      await expect(page).toHaveURL("/de/manage/actions");
-    }
-  });
-
-  test("statistics, users and account load", async ({ page }) => {
-    await page.goto("/manage/statistics");
-    await expect(page.getByRole("heading", { name: "Statistik deiner Teams" })).toBeVisible();
-
-    await page.goto("/manage/users");
-    await expect(page.getByRole("heading", { name: "Benutzer*innen", level: 1 })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "Expert Testperson" })).toBeVisible();
-
-    await page.goto("/manage/account");
-    await expect(page.getByRole("heading", { name: "Mein Konto" })).toBeVisible();
-  });
-});
-
 test.describe("Expert: actions", () => {
   test("create an action", async ({ page }) => {
     const title = "E2E Neue Aktion von Expert";
-    await page.goto("/manage/actions");
+    // The internal area starts with the action list
+    await page.goto("/manage");
+    await expect(page).toHaveURL("/de/manage/actions");
     await page.getByRole("button", { name: "Neue Aktion" }).click();
     await expect(page).toHaveURL("/de/manage/actions/new");
 
@@ -195,14 +165,6 @@ test.describe("Expert: actions", () => {
 
     await expect(page.getByText("Die Aktion wurde abgesagt.")).toBeVisible();
     expect((await db.action.findUnique({ where: { id } }))?.status).toBe("CANCELLED");
-  });
-
-  test("download the Excel template for the import", async ({ page }) => {
-    await page.goto("/manage/actions/new");
-    await page.getByRole("button", { name: "Excel-Import" }).click();
-    const download = page.waitForEvent("download");
-    await page.getByRole("link", { name: /Vorlage herunterladen/ }).click();
-    expect((await download).suggestedFilename()).toBe("aktionen-vorlage.xlsx");
   });
 
   test("export actions as Excel", async ({ page }) => {

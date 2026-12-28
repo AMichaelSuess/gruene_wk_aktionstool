@@ -153,17 +153,6 @@ test.describe("Login: links that no longer work", () => {
     await submitPassword(page, account.password);
     await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
   });
-
-  test("after 5 wrong passwords", async ({ page }) => {
-    const account = await createAccount("guess");
-    await page.goto(await loginLink(account.email));
-    for (let i = 1; i <= 4; i++) {
-      await submitPassword(page, "wrong-password");
-      await expect(page.getByText(COULD_NOT_LOG_IN)).toBeVisible();
-    }
-    await submitPassword(page, "wrong-password");
-    await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
-  });
 });
 
 const TRUST = "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen";

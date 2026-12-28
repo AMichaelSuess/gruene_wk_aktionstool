@@ -9,11 +9,12 @@
  */
 import { createHmac } from "crypto";
 import bcrypt from "bcryptjs";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import type { Prisma } from "@prisma/client";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";
+import { atEveryWidth } from "./helpers";
 import { accountLink, callCallback, login, loginAsVolunteer, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
 import { db, expect, test } from "./test";
 
@@ -658,18 +659,17 @@ test.describe("Volunteer: narrow screens", () => {
     const fits = async (step: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), step).toBe(0);
 
-    for (const width of [320, 900, 1280]) {
-      await page.setViewportSize({ width, height: 700 });
-      for (const [step, address] of [
-        ["volunteer with consent box", email],
-        ["expert with consent box", expert],
-        ["new account", `a-rather-long-address-without-an-account${DOMAIN}`],
-      ]) {
+    for (const [step, address] of [
+      ["volunteer with consent box", email],
+      ["expert with consent box", expert],
+      ["new account", `a-rather-long-address-without-an-account${DOMAIN}`],
+    ]) {
+      const open = async () => {
         await page.goto("about:blank");
         await page.goto(await loginLink(address));
         await expect(page.getByLabel(CONSENT)).toBeVisible();
-        await fits(`${step} at ${width}px`);
-      }
+      };
+      await atEveryWidth(page, open, (width) => fits(`${step} at ${width}px`));
     }
 
     await db.signup.create({
@@ -683,31 +683,44 @@ test.describe("Volunteer: narrow screens", () => {
     });
     await loginAsVolunteer(page, VOLUNTEER.email);
     await expect(page).toHaveURL("/de/manage/my-signups");
-    for (const width of [320, 900, 1280]) {
-      await page.setViewportSize({ width, height: 700 });
-      const dialog = page.getByRole("dialog");
-      for (const button of ["Angaben ändern", "Von der Aktion abmelden"]) {
+    const main = page.locator("main");
+    const dialog = page.getByRole("dialog");
+    const contentFits = async (content: Locator, step: string) =>
+      expect(await content.evaluate((e) => e.scrollWidth - e.clientWidth), step).toBe(0);
+
+    for (const button of ["Angaben ändern", "Von der Aktion abmelden"]) {
+      const open = async () => {
         await page.goto("/manage/my-signups");
         await page.getByRole("button", { name: button }).click();
+      };
+      await atEveryWidth(page, open, async (width) => {
         await fits(`my signups at ${width}px`);
-        const content = page.locator("main");
-        expect(await content.evaluate((e) => e.scrollWidth - e.clientWidth), `my signups at ${width}px`).toBe(0);
-        expect(await dialog.evaluate((e) => e.scrollWidth - e.clientWidth), `${button} at ${width}px`).toBe(0);
-      }
+        await contentFits(main, `my signups at ${width}px`);
+        await contentFits(dialog, `${button} at ${width}px`);
+      });
+    }
+
+    const openSignup = async () => {
       await page.goto(`/signup?actions=${ACTIONS.editAction.id}`);
       await expect(page.getByLabel(REMEMBER)).toBeVisible();
-      await fits(`signup form at ${width}px`);
+    };
+    await atEveryWidth(page, openSignup, (width) => fits(`signup form at ${width}px`));
+
+    const openKeepAccount = async () => {
       await page.goto("/login/keep-account#token=x");
       await expect(page.getByRole("button", { name: "Konto behalten" })).toBeVisible();
-      await fits(`keep account at ${width}px`);
+    };
+    await atEveryWidth(page, openKeepAccount, (width) => fits(`keep account at ${width}px`));
 
+    const openAccount = async () => {
       await page.goto("/manage/account");
       await expect(page.getByRole("heading", { name: "Konto löschen" })).toBeVisible();
+    };
+    await atEveryWidth(page, openAccount, async (width) => {
       await fits(`account at ${width}px`);
-      const main = page.locator("main");
-      expect(await main.evaluate((e) => e.scrollWidth - e.clientWidth), `content at ${width}px`).toBe(0);
-      await page.getByRole("button", { name: "Konto löschen" }).click();
-      expect(await dialog.evaluate((e) => e.scrollWidth - e.clientWidth), `dialog at ${width}px`).toBe(0);
-    }
+      await contentFits(main, `content at ${width}px`);
+    });
+    const openDialog = () => page.getByRole("button", { name: "Konto löschen" }).click();
+    await atEveryWidth(page, openDialog, (width) => contentFits(dialog, `dialog at ${width}px`));
   });
 });

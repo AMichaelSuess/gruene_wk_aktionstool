@@ -25,19 +25,36 @@ export function dateInDays(days: number): string {
 }
 
 /**
- * No internal content may be wider than its space: otherwise the page
- * scrolls sideways, or columns and buttons sit outside a box.
  * 320px = narrowest common phone, 900px = tablet with sidebar (where the
  * content is narrowest), 1280px = desktop. 320 instead of 375 leaves room, because fonts in real
  * browsers often run a little wider than in the test Chromium.
  */
+const WIDTHS = [320, 900, 1280];
+
+/** Opens something once and checks it at every width: loading it again for each one takes much longer */
+export async function atEveryWidth(page: Page, open: () => Promise<void>, check: (width: number) => Promise<void>) {
+  await page.setViewportSize({ width: WIDTHS[0], height: 800 });
+  await open();
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    // The header measures its new width and then renders again (HeaderRow.tsx)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await check(width);
+  }
+}
+
+/**
+ * No internal content may be wider than its space: otherwise the page
+ * scrolls sideways, or columns and buttons sit outside a box.
+ */
 export async function expectFitsEveryWidth(page: Page, paths: string[]) {
-  for (const width of [320, 900, 1280]) {
-    await page.setViewportSize({ width: width, height: 800 });
-    for (const path of paths) {
+  for (const path of paths) {
+    const open = async () => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
       await expect(page.getByText(LOADING), path).toHaveCount(0);
+    };
+    await atEveryWidth(page, open, async (width) => {
       const result = await page.evaluate(() => {
         const main = document.querySelector("main")!;
         // Visible boxes with their own scroll area whose content doesn't fit.
@@ -61,6 +78,6 @@ export async function expectFitsEveryWidth(page: Page, paths: string[]) {
         };
       });
       expect(result, `${path} at ${width}px`).toEqual({ page: 0, content: 0, tooWide: [], overflows: [] });
-    }
+    });
   }
 }

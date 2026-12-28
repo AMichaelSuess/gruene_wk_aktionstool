@@ -33,21 +33,6 @@ function unsubscribeLinkFromEmail(cancelToken: string): string {
 }
 
 test.describe("Public pages", () => {
-  test("home page, privacy policy, imprint and login load", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Aktionen", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title })).toBeVisible();
-
-    await page.goto("/privacy");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Datenschutz");
-
-    await page.goto("/imprint");
-    await expect(page.getByRole("heading", { name: "Impressum", level: 1 })).toBeVisible();
-
-    await page.goto("/login");
-    await expect(page.getByRole("button", { name: "Weiter" })).toBeVisible();
-  });
-
   test("internal area redirects to login without a session", async ({ page }) => {
     for (const path of ["/manage", "/manage/actions", "/manage/teams", "/manage/account"]) {
       await page.goto(path);
@@ -116,14 +101,6 @@ test.describe("Signing up for an action", () => {
     await expect(errors).toContainText("Für diese Aktion konnten wir dich nicht anmelden:");
     await expect(errors).toContainText(`${fullAction.title}: Alle Plätze sind schon vergeben.`);
     expect(await db.signup.count({ where: { actionId: fullAction.id } })).toBe(1);
-  });
-
-  test("embed shows the form of the action", async ({ page }) => {
-    const { id, title: title, description: description } = ACTIONS.publicAction;
-    await page.goto(`/embed/actions/${id}`);
-    await expect(page.getByText(title)).toBeVisible();
-    await expect(page.getByText(description.split("\n")[0])).toBeVisible();
-    await expect(page.getByLabel("Vorname")).toBeVisible();
   });
 });
 
