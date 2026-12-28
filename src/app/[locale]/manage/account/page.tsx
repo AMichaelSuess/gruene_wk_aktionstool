@@ -137,7 +137,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="max-w-lg space-y-6">
+    <div className="max-w-lg lg:max-w-5xl space-y-6">
       <PageHeader title={t("manage.myAccount")} />
 
       {mustChangePassword && (
@@ -149,111 +149,120 @@ export default function AccountPage() {
         </div>
       )}
 
-      {!mustChangePassword && <Card>
-        <CardHeader>
-          <CardTitle>{t("manage.account.details")}</CardTitle>
-        </CardHeader>
-        <form onSubmit={handleDetailsSubmit} className="space-y-4">
-          <p className="text-sm text-gray-600">
-            {t("manage.account.detailsHint")}
-          </p>
-          <Input
-            label={t("fields.firstName")}
-            autoComplete="given-name"
-            value={details.firstName}
-            onChange={(e) => updateDetails("firstName", e.target.value)}
-            required
-            minLength={2}
-            maxLength={100}
-          />
-          <Input
-            label={t("fields.lastName")}
-            autoComplete="family-name"
-            value={details.lastName}
-            onChange={(e) => updateDetails("lastName", e.target.value)}
-            maxLength={100}
-          />
-          <Input
-            label={t("fields.phone")}
-            hint={t("shared.contact.optional")}
-            type="tel"
-            autoComplete="tel"
-            value={details.phone}
-            onChange={(e) => updateDetails("phone", e.target.value)}
-          />
-          <Input
-            label={t("fields.signalName")}
-            hint={t("shared.contact.optional")}
-            value={details.signalName}
-            onChange={(e) => updateDetails("signalName", e.target.value)}
-            placeholder={t("shared.contact.signalPlaceholder")}
-          />
-          <p className="text-sm text-gray-600">
-            {t.rich("manage.account.email", { email, strong: (text) => <strong>{text}</strong> })}
-            <br />
-            {t.rich("manage.account.role", { role: roleInfo ? roleLabel(roleInfo) : "", strong: (text) => <strong>{text}</strong> })}
-            <br />
-            {t("manage.account.onlyAdmin")}
-          </p>
-
-          {detailsError && <FormError>{detailsError}</FormError>}
-          {detailsSuccess && <p className="text-sm font-bold text-success">{t("manage.mySignups.edited")}</p>}
-
-          <Button type="submit" disabled={detailsSaving}>
-            {detailsSaving ? t("manage.saving") : t("manage.account.saveDetails")}
-          </Button>
-        </form>
-      </Card>}
-
-      {staff && <Card>
-        <CardHeader>
-          <CardTitle>{t("manage.account.changePassword")}</CardTitle>
-        </CardHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label={t("fields.currentPassword")}
-            hint={mustChangePassword ? t("manage.account.temporaryPassword") : undefined}
-            type="password"
-            autoComplete="current-password"
-            value={form.currentPassword}
-            onChange={(e) => updateForm("currentPassword", e.target.value)}
-            required
-          />
-          <Input
-            label={t("shared.newPassword")}
-            hint={t("shared.newPasswordHint")}
-            type="password"
-            autoComplete="new-password"
-            value={form.newPassword}
-            onChange={(e) => updateForm("newPassword", e.target.value)}
-            required
-            minLength={12}
-          />
-          <Input
-            label={t("shared.repeatPassword")}
-            type="password"
-            autoComplete="new-password"
-            value={form.repeated}
-            onChange={(e) => updateForm("repeated", e.target.value)}
-            required
-          />
-
-          {error && <FormError>{error}</FormError>}
-          {success && (
-            <p className="text-sm font-bold text-success">
-              {t("manage.account.passwordChanged")}
+      {/* Wide screens: the details on the left, everything else on the right */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
+        {!mustChangePassword && <Card>
+          <CardHeader>
+            <CardTitle>{t("manage.account.details")}</CardTitle>
+          </CardHeader>
+          <form onSubmit={handleDetailsSubmit} className="space-y-4">
+            <p className="text-sm text-gray-600">
+              {t("manage.account.detailsHint")}
             </p>
-          )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 items-end gap-4">
+              <Input
+                label={t("fields.firstName")}
+                autoComplete="given-name"
+                value={details.firstName}
+                onChange={(e) => updateDetails("firstName", e.target.value)}
+                required
+                minLength={2}
+                maxLength={100}
+              />
+              <Input
+                label={t("fields.lastName")}
+                autoComplete="family-name"
+                value={details.lastName}
+                onChange={(e) => updateDetails("lastName", e.target.value)}
+                maxLength={100}
+              />
+              <Input
+                label={t("fields.phone")}
+                hint={t("shared.contact.optional")}
+                type="tel"
+                autoComplete="tel"
+                value={details.phone}
+                onChange={(e) => updateDetails("phone", e.target.value)}
+              />
+              <Input
+                label={t("fields.signalName")}
+                hint={t("shared.contact.optional")}
+                value={details.signalName}
+                onChange={(e) => updateDetails("signalName", e.target.value)}
+                placeholder={t("shared.contact.signalPlaceholder")}
+              />
+            </div>
+            <p className="text-sm text-gray-600">
+              {t.rich("manage.account.email", { email, strong: (text) => <strong>{text}</strong> })}
+              <br />
+              {t.rich("manage.account.role", { role: roleInfo ? roleLabel(roleInfo) : "", strong: (text) => <strong>{text}</strong> })}
+              <br />
+              {t("manage.account.onlyAdmin")}
+            </p>
 
-          <Button type="submit" disabled={saving}>
-            {saving ? t("manage.saving") : t("manage.account.changePassword")}
-          </Button>
-        </form>
-      </Card>}
+            {detailsError && <FormError>{detailsError}</FormError>}
+            {detailsSuccess && <p className="text-sm font-bold text-success">{t("manage.mySignups.edited")}</p>}
 
-      <LanguageCard />
+            <Button type="submit" disabled={detailsSaving}>
+              {detailsSaving ? t("manage.saving") : t("manage.account.saveDetails")}
+            </Button>
+          </form>
+        </Card>}
 
-      {!staff && <DeleteAccountCard />}
+        <div className="space-y-6">
+          {staff && <Card>
+            <CardHeader>
+              <CardTitle>{t("manage.account.changePassword")}</CardTitle>
+            </CardHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <Input
+                label={t("fields.currentPassword")}
+                hint={mustChangePassword ? t("manage.account.temporaryPassword") : undefined}
+                type="password"
+                autoComplete="current-password"
+                value={form.currentPassword}
+                onChange={(e) => updateForm("currentPassword", e.target.value)}
+                required
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 items-end gap-4">
+                <Input
+                  label={t("shared.newPassword")}
+                  hint={t("shared.newPasswordHint")}
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.newPassword}
+                  onChange={(e) => updateForm("newPassword", e.target.value)}
+                  required
+                  minLength={12}
+                />
+                <Input
+                  label={t("shared.repeatPassword")}
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.repeated}
+                  onChange={(e) => updateForm("repeated", e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && <FormError>{error}</FormError>}
+              {success && (
+                <p className="text-sm font-bold text-success">
+                  {t("manage.account.passwordChanged")}
+                </p>
+              )}
+
+              <Button type="submit" disabled={saving}>
+                {saving ? t("manage.saving") : t("manage.account.changePassword")}
+              </Button>
+            </form>
+          </Card>}
+
+          <LanguageCard />
+
+          {!staff && <DeleteAccountCard />}
+        </div>
+      </div>
     </div>
   );
 }
