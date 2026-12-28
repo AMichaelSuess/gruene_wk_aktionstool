@@ -11,7 +11,7 @@ export default defineConfig({
   globalSetup: "./e2e/smtp-sink.ts",
   // One server, one database and in-memory rate limits: every project runs one
   // test at a time, except golden-pages
-  workers: 4,
+  workers: 8,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -31,13 +31,14 @@ export default defineConfig({
     // that change it. If they fail, the other projects are skipped; run those
     // anyway with --no-deps.
     {
-      // They only read, so they are the only tests that run side by side
+      // They only read, so they are the only tests that run side by side.
+      // More than 8 at a time are not faster: they all wait for one server
       name: "golden-pages",
-      testMatch: /golden\.spec\.ts/,
+      testMatch: /(golden|widths)\.spec\.ts/,
       grepInvert: /@adds-signups/,
       dependencies: ["setup"],
       fullyParallel: true,
-      workers: 4,
+      workers: 8,
       snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
       use: { ...devices["Desktop Chrome"] },
     },

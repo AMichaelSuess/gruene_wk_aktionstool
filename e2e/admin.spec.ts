@@ -1,10 +1,9 @@
 /** Internal area as an admin. */
-import { LOCALES, localePath } from "../src/i18n/locales";
 import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
-import { card, expectFitsEveryWidth } from "./helpers";
+import { card } from "./helpers";
 import { login, loginLink } from "./login";
 
 test.use({ storageState: "e2e/.auth/admin.json" });
@@ -153,38 +152,5 @@ test.describe("Admin: administration", () => {
 
     await expect(page.getByText(`„${title}“ wurde gelöscht.`)).toBeVisible();
     expect(await db.action.findUnique({ where: { id } })).toBeNull();
-  });
-});
-
-test.describe("Admin: narrow screens", () => {
-  // The page of the settings needs another account: settings.spec.ts
-  for (const locale of LOCALES) test(`no internal page is too wide (${locale})`, async ({ page }) => {
-    const [action, team, user, volunteer, district] = await Promise.all([
-      db.action.findFirstOrThrow(),
-      db.team.findFirstOrThrow(),
-      db.user.findFirstOrThrow({ where: { role: "EXPERT" } }),
-      db.user.findFirstOrThrow({ where: { role: "VOLUNTEER" } }),
-      db.district.findFirstOrThrow(),
-    ]);
-    const paths = [
-      "/manage/actions",
-      "/manage/actions/new",
-      `/manage/actions/${action.id}`,
-      `/manage/actions/${action.id}/signups`,
-      "/manage/statistics",
-      "/manage/users",
-      "/manage/users/new",
-      `/manage/users/${user.id}`,
-      `/manage/users/${volunteer.id}`,
-      "/manage/teams",
-      "/manage/teams/new",
-      `/manage/teams/${team.id}`,
-      "/manage/districts",
-      `/manage/districts/${district.id}`,
-      "/manage/my-signups",
-      "/manage/account",
-    ];
-
-    await expectFitsEveryWidth(page, paths.map((path) => localePath(locale, path)));
   });
 });
