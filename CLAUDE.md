@@ -26,6 +26,8 @@ npx prisma migrate dev --name <n>             # Create migration
 npx prisma migrate reset                      # Reset DB + reseed
 npx prisma studio --port 3201                 # DB browser
 npm run db:login-link -- <email>              # print a login link (--reset-password also sets a new password)
+npm run db:platform-admin -- <email>          # let an admin change the settings of the chapter (--remove)
+npm run db:check-settings                     # check .env the way the container does before it starts
 ```
 
 Run a single test file:
@@ -52,7 +54,7 @@ Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub
 - `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…` (link in emails: to `/manage/my-signups` or the login), `/privacy`, `/imprint`
 - `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email: password for staff, a button for volunteers, "Konto anlegen" for everyone else), `/login/set-password#token=…` (link in an invitation or reset, chooses a password), `/login/create-account#token=…` ("Konto anlegen" in the confirmation of a signup), `/login/keep-account#token=…` ("Konto behalten" for an inactive volunteer account)
 - `src/app/embed/` — `/embed/actions/[id]`, sign-up form for iframes
-- `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users` for experts and admins; `/manage/my-signups` and `/manage/account` for everyone with an account, the only pages for volunteers; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only (enforced in `src/proxy.ts`)
+- `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users` for experts and admins; `/manage/my-signups` and `/manage/account` for everyone with an account, the only pages for volunteers; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only; `/manage/chapter` for platform admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
 API routes (English, resource-style; response fields follow the Prisma model, request bodies the schemas in `src/lib/validators.ts`):
@@ -69,12 +71,14 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 - `/api/users`, `/api/users/[id]` — list (experts: members of their teams; ADMIN: staff, volunteers with `?group=volunteers`), read/create/update/delete (ADMIN)
 - `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
 - `/api/districts`, `/api/districts/[id]` — public list (ADMIN also gets counts), update (ADMIN)
+- `/api/chapter` — settings of the chapter with the defaults, read and replace (platform admins)
 - `/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts`, `/api/cron/send-reminders` — cron jobs
 
 ### Data Model
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
-- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form
+- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form; `platformAdmin` may change the settings and only counts together with the role ADMIN
+- **Chapter** — the chapter with its settings (exactly one for now, `FIRST_CHAPTER_ID`; the first table with UUIDs as IDs), see "Settings of the chapter"
 - **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
 - **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once; holds the address
 - **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a user and ends with their `sessionVersion`
@@ -101,11 +105,24 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/validators.ts` — Zod schemas for all models
 - `src/lib/api.ts` — types of every API response, derived from the route handlers, and `readJson`
 - `src/lib/api-errors.ts` — error codes with their English messages and the validation rules (shared by routes and pages); `src/lib/api-response.ts` builds the error responses (`apiError`, `validationError`); `src/lib/error-text.ts` is the German text pages show for them
-- `src/lib/theme.ts` — active visual theme (from `NEXT_PUBLIC_THEME`): logo, campaign hero, map marker, email palette
+- `src/lib/chapter-settings.ts`, `chapter-import.ts`, `chapter-defaults.ts`, `chapter-schema.ts`, `platform-config.ts` — see "Settings of the chapter"
+- `src/lib/csp.ts` — Content Security Policy, set by `src/proxy.ts`
+- `src/lib/theme.ts` — `themeConfig(name)`, the visual themes: logo, campaign hero, map marker, email palette
+
+### Settings of the chapter
+
+Names, contact, imprint, map, theme, district type, data protection officer etc. are in the database and are read at runtime. Nothing is baked into the build, so one image serves every chapter. Full reference: `docs/configuration.md`.
+
+- **Order:** value of the chapter → platform default from the environment (only for settings that may stay empty) → neutral built-in value. A missing required value stops a production server; there is never a fallback to the values of another chapter.
+- **First start:** `prepareSettings()` (`src/lib/startup.ts`, called by `src/instrumentation-node.ts`) creates the first chapter from the variables. Existing settings are never overwritten. The container checks everything with `prisma/check-settings.ts` before the migrations.
+- **Reading them:** server code calls `getChapterSettings()` (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`district-label.ts`, `excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
+- **Server settings** (sender address, hosting and email provider, map tiles) stay in the environment: `platformConfig()`. Read variables named `NEXT_PUBLIC_*` only there and in `chapter-import.ts`, by a computed name: Next.js replaces a literal `process.env.NEXT_PUBLIC_…` during the build.
+- **New setting:** column in `Chapter`, `chapter-schema.ts` (its checks are security checks: values end up in links, email HTML and the CSP), `chapter-defaults.ts`, the field in `src/app/manage/chapter/fields.ts`, `docs/configuration.md`.
+- `npm test` and `npm run build` run in the Docker build and must work without a database: every page renders at request time.
 
 ### Theming
 
-The UI is themed. `NEXT_PUBLIC_THEME` (build time) selects `brutalist` (default, Soft Brutalism in Grüne CI) or `emerald` (Leipzig OBM campaign 2027). The root layout sets `<html data-theme>`; `src/app/globals.css` defines every visual value as a `--t-*` variable per theme and maps them to Tailwind tokens. Email templates read literal colors from `theme.email`. Full reference: `docs/design/theming.md`; per-theme docs: `docs/design/theme-brutalist.md`, `docs/design/theme-emerald.md`.
+The UI is themed. The setting `theme` selects `brutalist` (default, Soft Brutalism in Grüne CI) or `emerald` (Leipzig OBM campaign 2027). The root layout sets `<html data-theme>`; `src/app/globals.css` defines every visual value as a `--t-*` variable per theme and maps them to Tailwind tokens. Email templates read literal colors from `themeConfig(chapter.theme).email`. Full reference: `docs/design/theming.md`; per-theme docs: `docs/design/theme-brutalist.md`, `docs/design/theme-emerald.md`.
 
 ### Login
 
@@ -133,11 +150,12 @@ Role checks happen at the API route level and fail closed: a check names who is 
 - `requireUser()` — any logged-in person, volunteers included, only for their own data
 - `requireStaff()` — experts and admins (401 without login, 403 for other roles)
 - `requireAdmin()` — admins (401 for everyone else)
+- `requirePlatformAdmin()` — platform admins; asks the database on every call, not the session. Only they may change or delete the account of a platform admin (`mayManageAccount()`). The right is given with `prisma/platform-admin.ts`, never in the app
 - `staffSession()` — public routes that show staff more; `null` for everyone else (volunteers too), who get the public view
 
-The first three return the session or the error response: `if (session instanceof NextResponse) return session;`. `src/__tests__/security/route-access.test.ts` lists the access level of every handler and calls it as each role; a new handler missing from the list fails the test. `pageRedirect()` in `src/lib/roles.ts` decides which internal pages a role may open; a new page is closed to everyone but staff.
+All but the last return the session or the error response: `if (session instanceof NextResponse) return session;`. `src/__tests__/security/route-access.test.ts` lists the access level of every handler and calls it as each role; a new handler missing from the list fails the test. `pageRedirect()` in `src/lib/roles.ts` decides which internal pages a role may open; a new page is closed to everyone but staff.
 
-Experts can only access their own team's data (team isolation). The middleware at `src/proxy.ts` (exported as `middleware`) handles route protection — it proxies auth checks rather than directly importing NextAuth (due to Edge runtime constraints).
+Experts can only access their own team's data (team isolation). `src/proxy.ts` runs for every path but `/_next/`: it guards the internal pages, checks the origin of API requests that change data and sets the Content Security Policy. Only `/embed/…` may be framed, by the websites in the settings.
 
 ### API Response Types
 
@@ -160,7 +178,7 @@ Two layers:
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
   - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
 - **Migrations:** `src/__tests__/db/migrations.test.ts` pins the checksum of every applied migration (never edit one, add a new one), requires new migrations to sort after them, and fails on `DROP TABLE/COLUMN/TYPE`, `TRUNCATE` or `DELETE FROM` unless the migration has a line `-- data loss reviewed: <reason>`. `npm run db:check-migrations` fails when `schema.prisma` and the migrations differ. Before a migration that renames or moves data, compare `prisma/fingerprint.sql` (row count and checksum per table) before and after on a copy of the production database.
-- **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FAILED` in `EmailLog`), so tests log in with a token they write to the database (`e2e/login.ts`). A test fails on any browser console error; expected ones are allowed per test via `allowedErrors`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, so it runs on the built-in defaults (Berlin-Mitte, brutalist) on every machine.
+- **Playwright** (`e2e/`, `npm run e2e`, local only): the main flows in a browser against a production build. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FAILED` in `EmailLog`), so tests log in with a token they write to the database (`e2e/login.ts`). A test fails on any browser console error; expected ones are allowed per test via `allowedErrors`. `E2E_SKIP_BUILD=1` reuses the last build. The E2E server takes only the database URL from `.env` and blanks everything else, and `prepare-db.ts` imports the settings of Berlin-Mitte (`src/__tests__/chapter-fixtures.ts`), so it runs the same on every machine. `e2e/settings.spec.ts` runs last: it needs an account the golden masters must not count, and switches the running build to the settings of Leipzig and back.
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
 - `e2e/golden.spec.ts` (Playwright project `golden`, runs before the specs that change data): the accessibility tree of every page as public visitor, expert and admin, and every download (Excel/Signal exports, statistics export, import template, calendar), stored in `e2e/golden/`. Dates, weekdays, calendar weeks and generated IDs are replaced with placeholders (`e2e/golden.ts`); the E2E actions all fall into one calendar week so the statistics don't depend on the weekday. If `golden` fails, the other projects are skipped; `--no-deps` runs them anyway. New page or download → add it to the spec.
@@ -173,9 +191,9 @@ See `.env.example`. Key variables:
 - `DATABASE_URL` — PostgreSQL connection (local: `postgresql://postgres:<pw>@localhost:5432/gruene_aktionen`)
 - `NEXTAUTH_SECRET` — JWT signing key (min 32 chars)
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (local dev: Mailpit on `localhost:1025`, inbox at `http://localhost:8025`; production does not start without `SMTP_HOST`)
-- `EMAIL_FROM`, `EMAIL_FROM_NAME` — sender identity
+- `EMAIL_FROM` — sender address; `HOSTING_*`, `EMAIL_PROVIDER*` — named in the privacy policy, required in production
 - `CRON_SECRET` — bearer token for cron endpoints
-- `NEXT_PUBLIC_THEME` — visual theme, `brutalist` (default) or `emerald`; baked in at build time
+- Everything about the chapter is only read on the first start and as a platform default, see "Settings of the chapter"
 
 <!-- GSD:project-start source:PROJECT.md -->
 ## Project
@@ -193,7 +211,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 - **GDPR:** every change that touches personal data must stay GDPR-compliant
 - **Audience:** UI changes must be understandable for older, less tech-savvy users: no clever tricks, clear labels
 - **No double opt-in (deliberate):** signups count immediately, without a confirmation link, because an extra step would be a hurdle for the audience. Accepted risk: strangers can sign up someone else's email address. Mitigated by rate limiting, a honeypot and a uniform response that doesn't reveal existing signups
-- **CSP without nonces (deliberate, D-04):** in production the Content Security Policy allows `script-src 'self' 'unsafe-inline'`, because Next.js inserts its own inline scripts and nonces would force every page to render dynamically. Accepted as long as there is no XSS sink: no `dangerouslySetInnerHTML`/`innerHTML`, no `href`/`src` built from data, no rendering of stored HTML or Markdown. Whoever introduces one must revisit the decision (nonce CSP via `src/proxy.ts`), because an XSS bug in the dashboard would then have the full export rights of the logged-in person. `src/__tests__/security/csp-header.test.ts` records the current state
+- **CSP without nonces (deliberate, D-04):** in production the Content Security Policy allows `script-src 'self' 'unsafe-inline'`, because Next.js inserts its own inline scripts. The original reason against nonces, that they force every page to render dynamically, no longer applies: all pages do since the settings are read at runtime. Switching to nonces is an open follow-up. Accepted as long as there is no XSS sink: no `dangerouslySetInnerHTML`/`innerHTML`, no `href`/`src` built from data (exception: links from the settings, which only platform admins change and which must be `http(s)` URLs, see `chapter-schema.ts`), no rendering of stored HTML or Markdown. Whoever introduces one must revisit the decision (nonce CSP via `src/proxy.ts`), because an XSS bug in the dashboard would then have the full export rights of the logged-in person. `src/__tests__/security/csp-header.test.ts` records the current state
 <!-- GSD:project-end -->
 
 <!-- GSD:stack-start source:codebase/STACK.md -->
@@ -260,7 +278,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Language
 - UI text is German: page content, labels, form errors, emails, Excel headers
 - Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names
-- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `src/lib/error-text.ts`, which has German text for every code and rule; a new code without one is a compile error
+- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `useErrorText()` (`src/lib/error-text.ts`), which has German text for every code and rule; a new code without one is a compile error
 - Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
 - Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`
 - Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
@@ -300,7 +318,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 - `const [saving, setSaving] = useState(false)` — submit-specific loading
 - Render guard: `if (loading) return <div>Lade...</div>`
 - Client-side `useEffect` + `fetch` — no React Query or SWR
-- Read every response with `readJson<T>(res)` and a type from `src/lib/api.ts`, never `res.json()` (enforced by ESLint in pages and components); error bodies with `readJson<ErrorBody>(res)`, shown with `apiErrorText(data, "…")`
+- Read every response with `readJson<T>(res)` and a type from `src/lib/api.ts`, never `res.json()` (enforced by ESLint in pages and components); error bodies with `readJson<ErrorBody>(res)`, shown with `apiErrorText(data, "…")` from `useErrorText()`
 - Multiple parallel fetches: `Promise.all([fetch(...).then((r) => readJson<A>(r)), …])`
 ## Styling & Theming
 All UI must work in every theme. See `docs/design/theming.md` for the token table and component class patterns.
@@ -316,7 +334,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - **Internal pages fit every width:** the title row is always `PageHeader` (enforced by `src/__tests__/layout/manage-page-header.test.ts`); rows of buttons use `flex-wrap`; tables get a card layout for narrow widths. The e2e test "no internal page is too wide" checks every internal page at 320, 900 and 1280px — add new pages to its list.
 - **Contrast:** light accents (`accent`, `warning`, `highlight`, `cta` in emerald) are fills or text on dark surfaces, never text on white.
 - **New visual values** go into every theme block in `globals.css` (a missing `--t-*` silently falls back to brutalist); email colors go into `theme.email` in `src/lib/theme.ts`.
-- **Verify UI changes in both themes**, e.g. `NEXT_PUBLIC_THEME=emerald npm run build && NEXT_PUBLIC_THEME=emerald npx next start -p 3210`.
+- **Verify UI changes in both themes**: switch "Design" on the page "Kreisverband" (needs a platform admin, see "Development Commands").
 - **Fonts are self-hosted** in `public/fonts/` (DSGVO: no font CDNs).
 ## API Route Patterns
 ## Validation
@@ -421,6 +439,6 @@ This repository is a fork of `maassfm/gruene_wk_aktionstool` (remote `upstream`,
 - **Commit messages:** Conventional Commits in English (`feat:`, `fix:`, `docs:`, `chore:`, `build:`, `test:`, `refactor:` …), imperative subject, body explains why.
 - **Workflow:** trunk-based on `main`, no PRs. Pull upstream changes with `git fetch upstream && git merge upstream/main` (merge, never rebase).
 - **Upstream candidates:** keep general fixes (bugs, tests, features useful to other chapters) in separate commits from fork-specific changes, so they can be cherry-picked onto a branch from `upstream/main` for a PR.
-- **Keep the diff small:** configure the chapter via environment variables (`.env` locally, Coolify in production), never by changing code. Avoid repo-wide reformatting.
+- **Keep the diff small:** configure the chapter on the page "Kreisverband", never by changing code. Avoid repo-wide reformatting.
 - **Tests gate the Docker build:** `npm test` runs inside the image build, so a failing test blocks every deployment.
-- **Build-time variables:** `NEXT_PUBLIC_*` and `ALLOWED_EMBED_DOMAIN` are baked in at build time and must be declared as `ARG` in the `Dockerfile`; a new variable of that kind needs an `ARG` there too.
+- **No build-time variables:** the `Dockerfile` has no `ARG`, the environment counts when the container starts. Don't add one: the same image must run for every chapter.

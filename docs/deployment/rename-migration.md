@@ -114,6 +114,10 @@ rm before.txt after.txt
 
 ## 3. Rollback
 
+> The script below only works while these two migrations are the newest ones. If the release also contains later
+> migrations, restore the backup instead: see
+> [Release with the settings in the database](coolify-deployment.md#release-with-the-settings-in-the-database).
+
 An older image does not start against the renamed database: it looks for `aktionen`,
 `AKTIV` etc. Its cron jobs would also miss the English `SENT` entries and mail
 reminders a second time. Instead of restoring the backup (which loses every signup since

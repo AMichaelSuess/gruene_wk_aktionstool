@@ -20,7 +20,7 @@ list is `src/__tests__/naming/german-words.ts`.
 
 API error messages (`error`) are English, like any other API field, and come with a
 `code` (and for validation errors `issues`); the page that shows an error writes its
-own German text with `apiErrorText()` from `src/lib/error-text.ts`.
+own German text with `apiErrorText()` from `useErrorText()` (`src/lib/error-text.ts`).
 
 Comments may quote the UI: write the German text in quotes (`"Speichern"`), as the
 naming test ignores quoted text.
@@ -74,7 +74,7 @@ terms are for the code that still uses German names.
 | Nummer (des Wahlkreises) | number | Schema |
 | alle Wahlkreise | all districts | `districtId: null`. Schema |
 | Team | team | Schema |
-| Kreisverband (KV) | chapter | The local party organization running an instance |
+| Kreisverband (KV) | chapter | The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter` |
 
 ### People and accounts
 

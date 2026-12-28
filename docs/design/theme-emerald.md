@@ -1,6 +1,6 @@
 # Theme `emerald`: Leipzig OBM-Kampagne 2027
 
-Activated with `NEXT_PUBLIC_THEME=emerald`. Based on the design brief and the campaign manual ("Personenkampagne Manual", 2 Nov 2026) for the campaign of the Leipzig mayoral candidate in 2027 ("Einer wie Leipzig", agency: zitronengrau). Token mechanics and the shared component patterns are in [theming.md](theming.md).
+Activated with the design "Kampagne Leipzig 2027" on the page "Kreisverband". Based on the design brief and the campaign manual ("Personenkampagne Manual", 2 Nov 2026) for the campaign of the Leipzig mayoral candidate in 2027 ("Einer wie Leipzig", agency: zitronengrau). Token mechanics and the shared component patterns are in [theming.md](theming.md).
 
 ---
 

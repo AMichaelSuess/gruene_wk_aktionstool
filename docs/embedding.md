@@ -30,10 +30,6 @@ The script adjusts the height of the iframe to the form content, e.g. after subm
 
 ## Configuration
 
-The allowed domain is set at build time (declared as `ARG` in the `Dockerfile`):
+A platform admin enters the allowed websites under "Kreisverband" → "Anmeldeformular auf anderen Websites", one per line (`https://www.gruene-mitte.de`, or `https://*.gruene-mitte.de` for all subdomains). A change applies at once. On the first start, the list is imported from `ALLOWED_EMBED_DOMAIN`.
 
-```env
-ALLOWED_EMBED_DOMAIN=https://www.gruene-mitte.de
-```
-
-Without this variable, the app may only embed itself (`frame-ancestors 'self'`). With the variable set, the CSP header is `frame-ancestors 'self' https://www.gruene-mitte.de`; the browser blocks all other domains.
+Without an entry, the app may only embed itself (`frame-ancestors 'self'`). With one, the CSP header of `/embed/…` is `frame-ancestors 'self' https://www.gruene-mitte.de`; the browser blocks all other websites. `src/proxy.ts` sets the header. All other pages can never be embedded.

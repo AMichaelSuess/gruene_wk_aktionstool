@@ -196,8 +196,8 @@ CRON_SECRET=YOUR_CRON_SECRET
 NODE_ENV=production
 
 # ── Chapter configuration ────────────────────────────────────────────
-# All values are optional (defaults: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte).
-# For other chapters, set the matching values.
+# Imported into the database on the first start; there are no defaults. The
+# complete list, with the required values: docs/configuration.md
 
 # Organization & branding
 NEXT_PUBLIC_ORG_SHORT_NAME="B90/GRÜNE Berlin-Mitte"

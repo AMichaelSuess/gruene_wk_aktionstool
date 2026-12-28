@@ -133,7 +133,8 @@ to the address of the account:
   reset by mistake locks nobody out.
 
 With the link the person chooses a password and is logged in right away. All other sessions, trusted browsers
-and links of the account end. There is no reset without an admin.
+and links of the account end. There is no reset without an admin. Only a platform admin can send a link to another
+platform admin or change their address: otherwise every admin could take over that account and its rights.
 
 Every new password is announced by email, whether it was set with a reset link or under "Mein Konto". Only an
 invitation is not: there was no password before. The emergency script sends no email.

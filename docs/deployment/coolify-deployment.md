@@ -47,14 +47,16 @@ are assumed here: they are part of the Coolify instance, not of this app.
 ### What the container does
 
 1. **Build stage:** `npm ci`, `npm test` (a failing test aborts the build),
-   `npm run build`, bundling of the bootstrap script into `dist/bootstrap.js`.
+   `npm run build`, bundling of the scripts for the server into `dist/`. The build needs no variables
+   and no database: the same image runs for every chapter.
 2. **Runtime stage:** the standalone output of Next.js (`output: "standalone"`): the server
    with only the files of `node_modules` it loads, plus the Prisma CLI for migrations in
    `/opt/prisma-cli`. Runs as user `node`; only `.next/cache` is writable. OS packages
    are updated during the build; npm, npx, corepack and Yarn are removed
    ([image maintenance](image-maintenance.md)).
-3. **Start:** `prisma migrate deploy`, then `node server.js` on port 3000 (IPv4 and IPv6,
-   so `localhost` works for the wget of BusyBox). If a migration fails, the app does not
+3. **Start:** first `dist/check-settings.js` checks the configuration while the database is still
+   untouched, then `prisma migrate deploy`, then `node server.js` on port 3000 (IPv4 and IPv6,
+   so `localhost` works for the wget of BusyBox). If the check or a migration fails, the app does not
    start; Coolify then keeps the previous container running.
 
 The container deliberately runs in the **UTC** time zone (the Node default). Action dates are
@@ -227,12 +229,13 @@ Each variable has two switches in Coolify:
 - **Available at Buildtime**: the value is available during `docker build`
 - **Available at Runtime**: the value is available to the running container
 
-The tables below state which switches must be set.
+The app needs every variable at **runtime only**: nothing is baked into the image. So for all of them, set
+"Available at Runtime" and uncheck "Available at Buildtime". After a change, a **Restart** is enough.
 
 ### 5.1 Secrets: Runtime only
 
-⚠️ For these variables, **uncheck "Available at Buildtime"**. Build arguments end up in the
-image's metadata; secrets don't belong there.
+⚠️ For these variables, unchecking "Available at Buildtime" matters most: build arguments end up in the
+image's metadata, and secrets don't belong there.
 
 | Variable | Value |
 |---|---|
@@ -252,71 +255,54 @@ image's metadata; secrets don't belong there.
 | `SMTP_PORT` | `587` | |
 | `SMTP_SECURE` | `false` | `true` only for port 465. With `false` (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
-| `EMAIL_FROM` | `aktionen@<DOMAIN>` | must match the SMTP account |
-| `EMAIL_FROM_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | |
+| `EMAIL_FROM` | `aktionen@<DOMAIN>` | **Must be set.** Must match the SMTP account |
+| `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | see [5.5](#55-configuration-for-the-leipzig-mayoral-election-2027) | **Must be set.** Processor for hosting, named in the privacy policy: the provider of the Coolify server |
+| `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | `Verdigado eG` | **Must be set.** Processor for email, named in the privacy policy |
 | `BOOTSTRAP_ADMIN_EMAIL` | `first.last@example.org` | only for the initial setup |
 | `BOOTSTRAP_ADMIN_NAME` | `First Last` | optional, default `Admin` |
 
-### 5.3 Build variables: Buildtime **and** Runtime
+### 5.3 Settings of the chapter: Runtime, for the first start
 
-These values are baked into the application during the build. **After a change, a
-redeploy is needed** (rebuilding the image); a restart is not enough.
+The first start copies these values into the database. After that, a platform admin changes them on the page
+"Kreisverband", and the variables have no effect any more: the container log names those that differ. They can be
+deleted once the import has worked. How the import, the defaults and the check work is described in
+[configuration.md](../configuration.md#the-first-start).
 
-| Variable | Example | Effect |
-|---|---|---|
-| `NEXT_PUBLIC_ORG_SHORT_NAME` | `B90/GRÜNE Leipzig` | Short name: browser tab, email subjects, headers on narrow screens |
-| `NEXT_PUBLIC_ORG_FULL_NAME` | `BÜNDNIS 90/DIE GRÜNEN Leipzig` | Full name: headers, emails, footer, privacy policy, meta description (until November 2026 `ORG_FULL_NAME`) |
-| `NEXT_PUBLIC_MAP_CENTER` | `51.3397,12.3731` | Initial map view (latitude,longitude) |
-| `NEXT_PUBLIC_MAP_ZOOM` | `12` | Zoom level of the initial view |
-| `NEXT_PUBLIC_DISTRICT_LABEL` | `Stadtbezirk` | Name of the area unit (default "Wahlkreis"; here "Stadtbezirk") |
-| `NEXT_PUBLIC_DISTRICT_LABEL_PLURAL` | `Stadtbezirke` | |
-| `NEXT_PUBLIC_DISTRICT_LABEL_SHORT` | `Stadtbezirk` | |
-| `NEXT_PUBLIC_DISTRICT_NUMBERS` | `false` | Areas have no numbers: filters, map, lists and exports show only names (default: number and name) |
-| `NEXT_PUBLIC_THEME` | `emerald` | Visual theme: `brutalist` (default) or `emerald` (design of the 2027 mayoral campaign): colors, font, shapes, logo/wordmark, map markers and emails |
-| `ALLOWED_EMBED_DOMAIN` | `https://www.<chapter>.de` | Domain that may embed the sign-up form via `<iframe>`; empty = no embedding |
-
-The Dockerfile passes exactly these variables through to the build. If a new
-`NEXT_PUBLIC_*` variable is added, it must also be added there as an `ARG`.
-
-### 5.4 Chapter configuration: Runtime
-
-Controls the privacy policy, imprint, email texts and geocoding. These values are read at
-runtime; after a change, a **Restart** is enough.
-
-> ⚠️ **All values are optional and fall back to Berlin-Mitte.** A missing variable
-> therefore doesn't cause an error but **wrong information**, such as the Berlin
-> data protection officer in the privacy policy. So set all variables and, after the
-> deployment, check the privacy policy and imprint in the browser.
+If a required value is missing or unreadable, the container doesn't start, the database stays as it is, and the log
+names every problem. There are no values of another chapter to fall back on.
 
 | Variable(s) | Content |
 |---|---|
+| `NEXT_PUBLIC_ORG_SHORT_NAME`, `NEXT_PUBLIC_ORG_FULL_NAME` | short name (browser tab, email subjects, headers on narrow screens) and full name |
 | `ORG_LEGAL_NAME`, `ORG_RESPONSIBLE`, `ORG_SUBTITLE` | legal name, controller (responsible body), subtitle |
 | `ORG_TEAM_NAMES` | sign-off of the emails to volunteers |
+| `EMAIL_FROM_NAME` | sender name of all emails |
 | `CONTACT_EMAIL`, `WEBSITE_URL`, `IMPRINT_URL` | contact and website of the chapter |
 | `ADDRESS_STREET`, `ADDRESS_POSTAL_CODE`, `ADDRESS_CITY` | address of the chapter office |
-| `GEOCODING_CITY` | city appended to addresses during geocoding (default `ADDRESS_CITY`) |
-| `DPO_NAME`, `DPO_STREET`, `DPO_POSTAL_CODE`, `DPO_CITY`, `DPO_EMAIL`, `DPO_PHONE` | data protection officer (DPO) |
-| `DPO_CONTACT_URL` | contact form of the DPO (optional). If it is set, `DPO_EMAIL` and `DPO_PHONE` may be missing: they are then not shown instead of falling back to Berlin. |
+| `GEOCODING_CITY` | optional: city appended to addresses during geocoding (default `ADDRESS_CITY`) |
+| `NEXT_PUBLIC_MAP_CENTER`, `NEXT_PUBLIC_MAP_ZOOM` | initial map view (latitude,longitude) and zoom level |
+| `NEXT_PUBLIC_DISTRICT_LABEL`, `…_PLURAL`, `…_SHORT` | optional: "Wahlkreis" (default) or "Stadtbezirk"; any other label stops the start |
+| `NEXT_PUBLIC_DISTRICT_NUMBERS` | optional: `false` if the areas have no numbers |
+| `NEXT_PUBLIC_THEME` | optional: `brutalist` (default) or `emerald` (design of the 2027 mayoral campaign) |
+| `DPO_NAME`, `DPO_STREET`, `DPO_POSTAL_CODE`, `DPO_CITY`, `DPO_EMAIL`, `DPO_PHONE`, `DPO_CONTACT_URL` | data protection officer (DPO): the address and either an email address or a contact form |
 | `SUPERVISORY_AUTHORITY_NAME`, `SUPERVISORY_AUTHORITY_STREET`, `SUPERVISORY_AUTHORITY_POSTAL_CODE`, `SUPERVISORY_AUTHORITY_CITY`, `SUPERVISORY_AUTHORITY_PHONE`, `SUPERVISORY_AUTHORITY_EMAIL`, `SUPERVISORY_AUTHORITY_URL` | responsible data protection supervisory authority (differs per federal state) |
-| `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | processor for hosting: here the provider of the Coolify server, not the default Hetzner |
-| `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | processor for email |
-| `PRIVACY_POLICY_DATE` | date of the privacy policy version, e.g. `Oktober 2026` |
-| `DISTRICTS_JSON` | electoral districts or city districts as a JSON array, e.g. `[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]`: see the note below |
+| `PRIVACY_POLICY_DATE` | month of the privacy policy, e.g. `Oktober 2026` |
+| `ALLOWED_EMBED_DOMAIN` | optional: websites that may embed the sign-up form via `<iframe>`, separated by spaces |
 
-> ⚠️ **`DISTRICTS_JSON` is read in two places:** by the initial setup
-> ([section 7](#7-initial-setup-bootstrap)), which creates the city districts and teams from it, and
-> **at runtime** by the Excel template, which takes the examples in the "Stadtbezirk" column
-> from it. If the variable is missing, the template shows the Berlin electoral districts. So leave the
-> variable set permanently. The import itself matches the name or number to the city districts in the
-> database.
+### 5.4 Districts: Runtime, for the initial setup
 
-Example values and defaults are in [`.env.example`](../../.env.example), the concrete values
+`DISTRICTS_JSON` holds the electoral districts or city districts as a JSON array, e.g.
+`[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"}]`. Only the initial setup
+([section 7](#7-initial-setup-bootstrap)) reads it; the app itself uses the districts in the database.
+
+Example values are in [`.env.example`](../../.env.example), the concrete values
 for Leipzig in [section 5.5](#55-configuration-for-the-leipzig-mayoral-election-2027).
 
 ### Do not set
 
 | Variable | Reason |
 |---|---|
+| `ACCOUNT_DELETION_DATE` | no longer used |
 | `NODE_ENV` | is set to `production` in the Dockerfile; during the build, `production` would leave out the devDependencies (tests, TypeScript) |
 | `PORT` | is set to `3000` in the Dockerfile |
 | `TZ` | the container must run in UTC (see [section 1](#what-the-container-does)) |
@@ -329,7 +315,7 @@ development environment; only the domain, SMTP and the secrets differ.
 The mayoral election has no electoral districts. Instead, the app uses the **10 Leipzig
 city districts** and calls them "Stadtbezirk" throughout the user interface. The
 city districts have no numbers; with `NEXT_PUBLIC_DISTRICT_NUMBERS=false` the app shows only
-their names (the numbers 1–10 only set the order internally). Internally, the variables and database tables are called `DISTRICT…` and `districts`.
+their names (the numbers 1–10 only set the order internally).
 
 ```env
 # ── Secrets: Runtime only, uncheck "Available at Buildtime" ──
@@ -347,11 +333,17 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=aktionen@gruene-leipzig.de
 EMAIL_FROM=aktionen@gruene-leipzig.de
-EMAIL_FROM_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
+HOSTING_PROVIDER=netcup GmbH
+HOSTING_ADDRESS=Emmy-Noether-Straße 10, 76131 Karlsruhe
+HOSTING_LOCATION=Deutschland
+HOSTING_PRIVACY_URL=https://www.netcup.com/de/kontakt/datenschutzerklaerung
+EMAIL_PROVIDER=Verdigado eG
+EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 BOOTSTRAP_ADMIN_EMAIL=<email of the first admin>
 BOOTSTRAP_ADMIN_NAME=<first and last name>
 
-# ── Build variables: Buildtime AND Runtime ──
+# ── Settings of the chapter, for the first start ──
+EMAIL_FROM_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
 NEXT_PUBLIC_ORG_SHORT_NAME=B90/GRÜNE Leipzig
 NEXT_PUBLIC_ORG_FULL_NAME=BÜNDNIS 90/DIE GRÜNEN Leipzig
 NEXT_PUBLIC_MAP_CENTER=51.3397,12.3731
@@ -362,8 +354,6 @@ NEXT_PUBLIC_DISTRICT_LABEL_SHORT=Stadtbezirk
 NEXT_PUBLIC_DISTRICT_NUMBERS=false
 NEXT_PUBLIC_THEME=emerald
 # ALLOWED_EMBED_DOMAIN=https://gruene-leipzig.de   (only if forms are embedded)
-
-# ── Chapter configuration: Runtime ──
 ORG_LEGAL_NAME=BÜNDNIS 90/DIE GRÜNEN Kreisverband Leipzig
 ORG_RESPONSIBLE=Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Leipzig
 ORG_SUBTITLE=Wahlkampfteam
@@ -386,13 +376,9 @@ SUPERVISORY_AUTHORITY_CITY=Dresden
 SUPERVISORY_AUTHORITY_PHONE=+49 351 85471-101
 SUPERVISORY_AUTHORITY_EMAIL=post@sdtb.sachsen.de
 SUPERVISORY_AUTHORITY_URL=https://www.datenschutz.sachsen.de
-HOSTING_PROVIDER=netcup GmbH
-HOSTING_ADDRESS=Emmy-Noether-Straße 10, 76131 Karlsruhe
-HOSTING_LOCATION=Deutschland
-HOSTING_PRIVACY_URL=https://www.netcup.com/de/kontakt/datenschutzerklaerung
-EMAIL_PROVIDER=Verdigado eG
-EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
 PRIVACY_POLICY_DATE=Oktober 2026
+
+# ── Initial setup ──
 DISTRICTS_JSON=[{"number":1,"name":"Mitte"},{"number":2,"name":"Nordost"},{"number":3,"name":"Ost"},{"number":4,"name":"Südost"},{"number":5,"name":"Süd"},{"number":6,"name":"Südwest"},{"number":7,"name":"West"},{"number":8,"name":"Alt-West"},{"number":9,"name":"Nordwest"},{"number":10,"name":"Nord"}]
 ```
 
@@ -412,9 +398,12 @@ otherwise first do a release as in [section 10](#10-deploying-updates).
 3. After the start, the container log (**Logs**) must show:
 
    ```
+   Configuration complete.
+   ...
    All migrations have been successfully applied.
    ...
    ✓ Ready in ...
+   Configuration: The settings of the chapter were imported from the environment. From now on, the database counts.
    ```
 
 4. Check the health check:
@@ -434,7 +423,7 @@ The bootstrap script creates:
 
 - the city districts from `DISTRICTS_JSON`,
 - **one team per city district** named "Team <city district>" (e.g. "Team Alt-West"),
-- an admin account from `BOOTSTRAP_ADMIN_*`.
+- an admin account from `BOOTSTRAP_ADMIN_*`, who is also a platform admin and may change the settings.
 
 It creates **no** demo data.
 
@@ -463,7 +452,7 @@ It creates **no** demo data.
    ```
 
 3. **Delete `BOOTSTRAP_ADMIN_PASSWORD` in Coolify** (and optionally the other
-   `BOOTSTRAP_ADMIN_*` variables), then Restart. `DISTRICTS_JSON` stays set.
+   `BOOTSTRAP_ADMIN_*` variables and `DISTRICTS_JSON`), then Restart.
 4. Sign in with the admin account at `https://<DOMAIN>/login`: enter the address, open the link in the
    email, enter the password. **This needs working SMTP.** If no email arrives, see
    [Nobody can log in](#nobody-can-log-in-emergency-access); the reason is in the `email_logs` table.
@@ -481,8 +470,7 @@ The script can be run again safely:
   in the admin area stay unchanged. A deleted team, however, is created again by the script on
   the next run.
 - An existing account is **not** changed, not even its password.
-- If `DISTRICTS_JSON` is invalid, the script aborts instead of creating the Berlin-Mitte
-  defaults. If the variable is missing entirely, the defaults are used (with a warning).
+- If `DISTRICTS_JSON` is missing or invalid, the script aborts.
 
 ---
 
@@ -540,10 +528,11 @@ is skipped; if the task is still running, it responds with `409`.
 - [ ] **Privacy policy** (`/privacy`) shows the correct information: chapter,
       data protection officer, supervisory authority, hosting provider, email provider
 - [ ] **Imprint** (`/imprint`) is correct
-- [ ] Header and login page show the correct short name
+- [ ] Header and login page show the correct name
+- [ ] The page "Kreisverband" opens for the platform admin, and the other admins don't see it
 - [ ] Map starts over the correct place
 - [ ] Test signup done: the confirmation email arrives, the unsubscribe link leads to `<DOMAIN>`
-- [ ] All three Scheduled Tasks run once manually, response without errors
+- [ ] All four Scheduled Tasks run once manually, response without errors
 - [ ] Database backup run once manually (**Backup Now**) and visible in the S3 storage
 - [ ] Data processing agreement (DPA, German "AVV") with the hosting provider is in place
 
@@ -661,6 +650,50 @@ run anyway:
 
 3. When the new version runs again, set role and status back with the saved list, and `password` to `NULL`.
 
+### Release with the settings in the database
+
+For the release with the migrations `20261228120000_chapters` and `20261228130000_platform_admin`. It is meant
+to go out together with the releases described above and the renamed database
+([rename-migration.md](rename-migration.md)): nothing in between was ever deployed. So their steps apply as well.
+
+Before:
+
+1. **Switch all variables to "Available at Runtime"** in Coolify, above all the `NEXT_PUBLIC_*` ones and
+   `ALLOWED_EMBED_DOMAIN`, which so far were build variables. This is the most important step. A missing required value
+   stops the start, but the optional ones would silently get their default: Leipzig would appear in the wrong theme and
+   with "Wahlkreis". Uncheck "Available at Buildtime" only after the release, because an image built from the old
+   version still needs it.
+2. **Leave the German variable names as they are** (`DATENSCHUTZ_STAND`, `AUFSICHT_…`, `DSB_…`, …). The import reads
+   them, and the old version reads nothing else.
+3. Check that the values that used to be optional are set: everything in [5.2](#52-required-values-runtime), and in
+   [5.3](#53-settings-of-the-chapter-runtime-for-the-first-start) everything that isn't marked as optional.
+4. **Rehearse on a copy of the production database** on the server, as in
+   [rename-migration.md](rename-migration.md#1-rehearse-on-a-copy-on-the-server), but with all new migrations in the
+   order of their names. Compare `prisma/fingerprint.sql` before and after: every table must keep its row count, and
+   only new tables may be added. The checksums change where columns were added, renamed or translated.
+5. Take a backup (**Backup Now**) and keep it: it is the only way back to the old version.
+
+Deploy at a quiet time. In the log, `Configuration complete.` must come before the migrations, and
+`The settings of the chapter were imported from the environment` after them. If the log says
+`Configuration incomplete` instead, nothing has happened to the database and the old version keeps running: correct the
+values it names and redeploy.
+
+After:
+
+1. Appoint the platform admin: **Terminal** → `node dist/platform-admin.js <email>`.
+2. Open "Kreisverband" and compare every value with the variables, above all design, name of the areas, privacy date
+   and allowed websites.
+3. Look at the home page, `/privacy`, `/imprint` and a test email. If the sign-up form is embedded on a website, open
+   that page too.
+4. Restart once. The log must not name any differing variable.
+
+Later, when it is certain that nobody goes back: delete the variables from 5.3 (German and English names),
+`DISTRICTS_JSON`, `WAHLKREISE_JSON` and `ACCOUNT_DELETION_DATE` in Coolify. The code that reads the German names can then
+go with the next release.
+
+**Rollback:** the old version can't read the new database, because the tables have other names. Stop the application,
+restore the backup from step 5 and start the old image. Everything entered since the release is lost, so decide early.
+
 ### Keeping images up to date
 
 Image scanning in Coolify, deployments without build cache for OS security updates, the monthly
@@ -770,8 +803,9 @@ example with a call. A reset request is a classic trick.
 | All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
 | Links in emails point to the wrong domain | `NEXTAUTH_URL` is missing or wrong. |
 | No emails, or nobody gets a login link | SMTP server not reachable or credentials wrong. To log in anyway, see [below](#nobody-can-log-in-emergency-access). Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
-| Header, map or area name wrong | A build variable ([5.3](#53-build-variables-buildtime-and-runtime)) is missing or "Available at Buildtime" is not set: fix it and **Redeploy**. |
-| Privacy policy/imprint shows Berlin-Mitte | A variable from [5.4](#54-chapter-configuration-runtime) is missing: set it and Restart. |
+| Header, map, area name, privacy policy or imprint wrong | A platform admin corrects it on the page "Kreisverband". A changed variable has no effect after the first start; the log names it (`These variables differ from the settings in the database`). The hosting and email provider come from the variables in [5.2](#52-required-values-runtime): Restart after a change. |
+| Nobody sees "Kreisverband" | Only platform admins do. **Terminal** → `node dist/platform-admin.js <email>` for an existing admin; `--remove` takes it away again. The menu shows it within 5 minutes. |
+| Who changed the settings | Search the log for `SETTINGS_CHANGED`: account ID and names of the changed settings, never their values. |
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
 | Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
 | Suspected password guessing or attempts to access other people's actions | Failed logins (`LOGIN_FAILED`, with IP, reason and a short hash instead of the email address), login lockouts (`LOGIN_LOCKED`) and denied access (`ACCESS_DENIED`) are also in the log as `"audit":true` lines. Same hash = same email address. Reasons: `password` = wrong password, `noProof` = no valid link or trusted browser (the password was not checked), `noPassword` = link of an expert or admin without a password, `noConsent` = the person has not agreed to having an account, `locked` = attempt during a lockout (at most one line a minute). |
@@ -779,5 +813,5 @@ example with a call. A reset request is a classic trick.
 | Someone gets no login email | Search the log for `LOGIN_LINK_SENT` with their account ID: `"sent":true` means the mail server accepted it, so check the spam folder; `"sent":false` means it refused, the reason is in `EmailLog`. `LOGIN_LINK_LIMITED`: too many emails, `limit` says which limit (see [login.md](../implementation/login.md#limits)). `LOGIN_LINK_REFUSED` (search by the time of the attempt): `inactive` = the account is deactivated. |
 | An expert is offered "Konto anlegen", or sees no actions after the login | They used another address than the one of their account: the log shows `LOGIN_LINK_SENT` with `"newAddress":true`, or `ACCOUNT_CREATED`. They should log in with the right one. A volunteer account created by mistake can be deleted under "Mein Konto" or in the user administration. The address itself is never logged. |
 | The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
-| Container doesn't start, log shows `Configuration incomplete` | At startup, the app checks `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (at least 32 characters), `CRON_SECRET` (at least 32 characters) and `SMTP_HOST`. The missing values are in the log: set them in Coolify and redeploy. |
+| Container doesn't start, log shows `Configuration incomplete` | The log lists every missing or unreadable value from [5.1](#51-secrets-runtime-only), [5.2](#52-required-values-runtime) and, before the first import, [5.3](#53-settings-of-the-chapter-runtime-for-the-first-start). If a value is set in Coolify but reported as missing, "Available at Runtime" is unchecked. Correct it and redeploy. |
 | Signups are rejected with "Zu viele Anfragen" | Rate limiting counts per IP in the container's memory; a restart resets the counters. The IP used is the last entry in `X-Forwarded-For`, which Traefik appends. If another proxy or a CDN sits in front, all visitors land in one counter: then `clientIp()` in `src/lib/rate-limit.ts` must be adjusted. |

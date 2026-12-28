@@ -14,13 +14,13 @@ This document covers the mechanism, the token reference and the component patter
 ## 1. How it works
 
 ```
-NEXT_PUBLIC_THEME=emerald            (build time: .env locally, Coolify build variable in production)
+Chapter.theme                        (database, "Design" on the page "Kreisverband")
         │
         ▼
-src/lib/theme.ts                     parses the name → `theme` object (logo, campaign hero, map marker, email colors)
+src/lib/theme.ts                     themeConfig(name) → logo, campaign hero, map marker, email colors
         │
         ▼
-src/app/layout.tsx                   <html data-theme={theme.name}>
+src/app/layout.tsx                   <html data-theme={chapter.theme}>, passes it on via ChapterProvider
         │
         ▼
 src/app/globals.css                  :root { --t-* }                      ← brutalist values (default)
@@ -31,7 +31,7 @@ src/app/globals.css                  :root { --t-* }                      ← br
 Components                           bg-primary, border-ui, rounded-card, shadow-ui, case-ui, …
 ```
 
-- **Build-time only.** `NEXT_PUBLIC_THEME` is embedded during `next build` and declared as `ARG` in the `Dockerfile`. Changing it needs a rebuild (Coolify: redeploy), not a restart. Unknown or missing values fall back to `brutalist`.
+- **Read at runtime.** The theme is a setting of the chapter; a change applies from the next page load. An empty setting uses `NEXT_PUBLIC_THEME` as the platform default, then `brutalist`. Client components get it with `themeConfig(useChapter().theme)`.
 - **CSS tokens** live in [`src/app/globals.css`](../../src/app/globals.css). Every visual decision is a `--t-*` variable. The `@theme inline` block maps them to Tailwind utilities.
 - **Non-CSS settings** live in [`src/lib/theme.ts`](../../src/lib/theme.ts): logo images (or a text wordmark), the campaign hero on the start page, map marker colors and the email palette.
 - **Emails** cannot use CSS variables, so [`src/lib/email-templates.ts`](../../src/lib/email-templates.ts) reads literal values from `theme.email`.
@@ -124,7 +124,7 @@ Themes without the press effect need another clear hover signal, so every clicka
 1. **Only use tokens for anything theme-specific.** No hex colors, no `border-black`, no `border-2`, no `uppercase`, no `rounded-*` sizes, no arbitrary `shadow-[…]`.
 2. **Pick the role, not the look.** A container border is `border-line`. A form control border is `border-line-strong`. A header is `bg-chrome`, not `bg-primary`.
 3. **Every bordered surface needs a radius token** (`rounded-card`, `rounded-control`, `rounded-button` or `rounded-badge`). It is `0` in brutalist, so forgetting it only shows up in other themes.
-4. **Check both themes.** Build or run with `NEXT_PUBLIC_THEME=emerald` before considering UI work done.
+4. **Check both themes.** Switch "Design" on the page "Kreisverband" of the dev server before considering UI work done.
 5. **Contrast.** Light accents (`accent`, `warning`, `highlight`, `cta` in emerald) are backgrounds or text on dark surfaces only, never text on white. Text on them uses `ink`, `cta-ink` or `highlight-ink`.
 6. **Target audience.** Many volunteers are older and less tech-savvy. Keep labels clear, controls large (`min-h-[44px]` for touch targets) and focus outlines visible.
 7. **Dark surfaces set their focus color.** Put `focus-chrome` on any `bg-chrome` header or footer (and on the campaign hero), `focus-bar` on the selection bar. The default focus color would be invisible there in emerald.
@@ -213,7 +213,7 @@ Paste this block into `CLAUDE.md` (or a fork's) so generated UI follows the toke
 ```markdown
 ## Design system: themed tokens
 
-UI is themed (NEXT_PUBLIC_THEME = brutalist | emerald). See docs/design/theming.md.
+UI is themed (setting of the chapter: brutalist | emerald). See docs/design/theming.md.
 
 - Never hard-code theme-specific styling: no hex colors, border-black, border-2, uppercase,
   rounded-<size> or shadow-[…]. Use tokens instead:

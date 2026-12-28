@@ -29,7 +29,8 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 - On touch devices the map is moved with two fingers, so the page can be scrolled with one finger
 
 **Customizable without code changes**
-- Two themes via `NEXT_PUBLIC_THEME`: `brutalist` (Grüne CI, default) and `emerald` (Leipzig OBM campaign)
+- Settings page for platform admins: names, contact, imprint, map, privacy details and theme, effective at once
+- Two themes: `brutalist` (Grüne CI, default) and `emerald` (Leipzig OBM campaign)
 - Name of the areas ("Stadtbezirk" instead of "Wahlkreis"), areas without numbers, map section, tile server of the map, geocoding city
 - Contact form of the data protection officer instead of email and phone
 
@@ -46,15 +47,15 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 **Operations and quality**
 - Docker image for [Coolify](docs/deployment/coolify-deployment.md) with a health endpoint
 - Bootstrap script for new production databases (instead of the seed with demo accounts)
-- Required configuration is checked at startup
+- Required configuration is checked before the migrations run
 - Playwright end-to-end tests in addition to the Vitest tests; the tests run in the Docker build
 - REST-style API paths in English (`/api/actions`, `/api/signups`, …), current dependencies, Dependabot
 
 ## For other chapters
 
-Name, addresses, privacy details, districts, map section and theme are set through environment variables; the code stays unchanged. Without them, the values of Berlin-Mitte apply.
+Name, addresses, privacy details, map section and theme are settings in the database; the code and the Docker image stay unchanged. The first start imports them from environment variables, later a platform admin changes them on the page "Kreisverband". If a required value is missing, the server doesn't start and names it.
 
-- All variables: [docs/configuration.md](docs/configuration.md) and [`.env.example`](.env.example)
+- All settings and variables: [docs/configuration.md](docs/configuration.md) and [`.env.example`](.env.example)
 - Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (contains a complete example configuration for Leipzig)
 
 ## Local development
@@ -68,6 +69,7 @@ cp .env.example .env          # adjust DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_U
 npx prisma migrate dev        # create the database
 npx prisma db seed            # load test data and test accounts
 npm run dev -- -p 3200        # http://localhost:3200 (must match NEXTAUTH_URL)
+npm run db:platform-admin -- admin@gruene-mitte.de   # optional: open the page "Kreisverband"
 ```
 
 The login needs a link from an email. To see all emails locally, run [Mailpit](https://mailpit.axllent.org) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and an empty `SMTP_USER` and `SMTP_PASSWORD` in `.env`; the inbox is at http://localhost:8025, and nothing reaches real addresses:
@@ -99,7 +101,7 @@ npx prisma studio             # database browser
 
 ## Documentation
 
-- [Environment variables](docs/configuration.md)
+- [Settings and environment variables](docs/configuration.md)
 - [Login: factors per role, durations and limits](docs/implementation/login.md)
 - [Deployment on Coolify](docs/deployment/coolify-deployment.md)
 - [Iframe embedding](docs/embedding.md)
