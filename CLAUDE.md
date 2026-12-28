@@ -57,7 +57,7 @@ Every page has a language prefix, `/de/…` or `/en/…` (`src/app/[locale]/`); 
 
 - Pages and components take `Link`, `useRouter`, `usePathname` and `redirect` from `@/i18n/navigation` and log out with `useLogOut()` (enforced by ESLint); paths in the code have no prefix. Links outside of a page (emails) use `localePath()` from `src/i18n/locales.ts`.
 - Code that compares paths uses `splitPath()`. `isEmbedPath()` (`src/lib/csp.ts`) and the `X-Frame-Options` rule in `next.config.ts` must match the same paths: `csp-header.test.ts` checks both with one list.
-- Plan and progress: `docs/planning/i18n.md`.
+- Which text uses which language, and why it works this way: `docs/implementation/languages.md` (update it when that changes).
 
 - `src/app/[locale]/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…` (link in emails: to `/manage/my-signups` or the login), `/privacy`, `/imprint`; `[...missing]` shows `not-found.tsx` (status 404) for every address without a page
 - `src/app/[locale]/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email: password for staff, a button for volunteers, "Konto anlegen" for everyone else), `/login/set-password#token=…` (link in an invitation or reset, chooses a password), `/login/create-account#token=…` ("Konto anlegen" in the confirmation of a signup), `/login/keep-account#token=…` ("Konto behalten" for an inactive volunteer account)

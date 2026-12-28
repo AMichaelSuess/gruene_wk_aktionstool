@@ -22,7 +22,7 @@ There is one chapter today, and nobody knows how many will follow. So:
 
 | Stage | Content | When |
 |---|---|---|
-| A | Settings at runtime (fail-closed authorization is done) | Done: see [configuration.md](../configuration.md); [i18n.md](i18n.md) builds on it |
+| A | Settings at runtime (fail-closed authorization is done) | Done: see [configuration.md](../configuration.md); the [translation](../implementation/languages.md) builds on it |
 | B | `chapterId`, scoped database access | When a second chapter commits |
 | C | Hostnames, memberships, switcher, emails and cron per chapter | With B |
 | D | Platform area to manage chapters | With B |
@@ -48,7 +48,7 @@ Stage A built this, except for the parts marked below. A missing value no longer
   in `district-label.ts`, `excel.ts` and `email-templates.ts` get them as a parameter.
 - **Not built in stage A:** the operator, a sender address per chapter and Reply-To. They only matter
   with a second chapter.
-- The settings must work for several languages, because [i18n.md](i18n.md) comes next:
+- The settings must work for several languages, because the app is [translated](../implementation/languages.md):
   - **District type** instead of free-text labels: `ELECTORAL_DISTRICT` ("Wahlkreis") or `CITY_DISTRICT`
     ("Stadtbezirk"). Free text can't be translated or put into correct grammar. The words belong to
     the type, in the message files. Another term needs a new type.
@@ -211,15 +211,16 @@ Compare `prisma/fingerprint.sql` before and after on a copy of the production da
   mean staff in **any** chapter. "Meine Anmeldungen" shows the current chapter's signups.
 - Staff login (built, see [login.md](../implementation/login.md)): password resets by admins follow the rule above. Login
   links and trusted-browser cookies are bound to the chapter's domain.
-- [i18n.md](i18n.md): starts after stage A and uses its settings (default language, district type, hero
+- Translation (built, see [languages.md](../implementation/languages.md)): uses the settings of stage A (default language, district type, hero
   texts per language). The chapter comes from the hostname, so the language prefix in the path stays
-  free. Stages B to D can come before or after it.
+  free. With stage B, `Signup.locale` and all lookups by email
+  address must stay within the chapter.
 
 ## Order of work
 
 1. Stage A (done): the table `Chapter` with its settings, settings at runtime, fallbacks removed, a page to
-   change them for platform admins, fail-closed authorization (`8a442f0`). The translation work
-   ([i18n.md](i18n.md)) can start.
+   change them for platform admins, fail-closed authorization (`8a442f0`). The
+   [translation](../implementation/languages.md) followed.
 2. Stage B: `chapterId` with composite keys, scoped client, lint rule, isolation test.
 3. Stage C: hostnames and `ChapterDomain`, memberships and invitations, switcher, emails and cron.
 4. Stage D: platform area.

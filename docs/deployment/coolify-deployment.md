@@ -703,12 +703,15 @@ Release it on its own, after the releases described above have run without probl
 
 Before:
 
-1. **Have the legal texts reviewed.** The German text is the binding one, the English pages say so.
+1. **Have the English consent text checked** (`src/lib/consent.ts`). Its wording can't be changed once somebody has
+   agreed to it, only replaced by a new version, so this has to be finished before the release.
+   The other legal texts can go live before their review, because they can be corrected at any time. The German text
+   is the binding one, the English pages say so. To review:
    - German privacy policy: the new passages on the saved language, the cookie `language` and the language of emails
    - English privacy policy and imprint: `src/__tests__/golden/privacy/privacy-policy.en.txt` and `imprint.en.txt` have
      them as plain text
-   - **English consent text** in `src/lib/consent.ts`. Its wording can't be changed once somebody has agreed to it, only
-     replaced by a new version, so this one has to be finished before the release.
+   - Imprint: whether it has to name a person instead of the board as responsible for the content (§ 18 Abs. 2 MStV;
+     the setting is on the page "Kreisverband"), and the people who represent the chapter (§ 5 DDG)
 2. Tell the experts: visitors whose browser is set to English now see the pages in English and get their emails in
    English. What experts type in (titles, descriptions, team names) isn't translated. Everyone can choose their language
    under "Mein Konto".
