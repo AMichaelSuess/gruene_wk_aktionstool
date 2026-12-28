@@ -159,7 +159,10 @@ export async function POST(req: NextRequest) {
 
       const created = [];
       const geoCache = new Map<string, Awaited<ReturnType<typeof geocodeAddress>>>();
+      // Over the limit, so not looked up
       let withoutCoordinates = 0;
+      // Looked up, but the service doesn't know the address
+      const notFound: { id: string; title: string; address: string }[] = [];
       const chapter = await getChapterSettings();
 
       for (const { row, index, description } of validRows) {
@@ -211,12 +214,14 @@ export async function POST(req: NextRequest) {
         });
 
         created.push(action);
+        if (geo === null) notFound.push({ id: action.id, title: row.title, address: row.address });
       }
 
       audit("ACTIONS_IMPORTED", session.user.id, {
         count: created.length,
         rows: rows.length,
         withoutCoordinates,
+        notFound: notFound.length,
         teamIds: defaultTeamIds,
       });
 
@@ -225,6 +230,7 @@ export async function POST(req: NextRequest) {
         created: created.length,
         total: rows.length,
         withoutCoordinates,
+        notFound,
         geocodeLimit: MAX_GEOCODED_ADDRESSES,
       });
     }

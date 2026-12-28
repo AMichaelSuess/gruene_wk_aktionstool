@@ -149,6 +149,11 @@ describe("PUT /api/actions/[id]", () => {
     expect(mockPrisma.action.update.mock.calls[0][0].data.address).toBe("Rosenthaler Platz, 10119 Berlin");
   });
 
+  it("an address that is not found removes the map point of the old one", async () => {
+    await put(TODAY, { ...actionBody, address: "Rosentaler Plaz" });
+    expect(mockPrisma.action.update.mock.calls[0][0].data).toMatchObject({ latitude: null, longitude: null });
+  });
+
   it("corrects a past action without changing the date", async () => {
     const res = await put(YESTERDAY, { ...actionBody, date: YESTERDAY, title: "Infostand (korrigiert)" });
     expect(res.status).toBe(200);

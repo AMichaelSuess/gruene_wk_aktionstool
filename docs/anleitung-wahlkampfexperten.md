@@ -308,9 +308,9 @@ Mögliche Gründe:
 
 Als Wahlkampfexperte siehst du nur die Aktionen deiner Teams und die Aktionen, die du selbst angelegt hast. Für eine Übersicht aller Aktionen wende dich an die Administration.
 
-**Meine Adresse wird auf der Karte falsch angezeigt – was tun?**
+**Meine Adresse wird auf der Karte falsch oder gar nicht angezeigt – was tun?**
 
-Die App ermittelt die Kartenposition automatisch aus der eingegebenen Adresse. Achte darauf, eine vollständige und korrekte Adresse einzugeben, inkl. Hausnummer und Postleitzahl (z.B. "Karl-Marx-Allee 1, 10178 Berlin").
+Die App ermittelt die Kartenposition automatisch aus der eingegebenen Adresse. Achte darauf, eine vollständige und korrekte Adresse einzugeben, inkl. Hausnummer und Postleitzahl (z.B. "Karl-Marx-Allee 1, 10178 Berlin"). Findet die App die Adresse nicht, sagt sie dir das nach dem Speichern: Die Aktion ist dann angelegt, erscheint aber nicht auf der Karte. Prüfe in dem Fall die Schreibweise und speichere die Aktion noch einmal.
 
 **Was passiert, wenn ich eine Aktion absage?**
 

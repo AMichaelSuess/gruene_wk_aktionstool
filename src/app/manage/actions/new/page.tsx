@@ -18,7 +18,8 @@ import { districtIdForApi, districtOptions, districtWords } from "@/lib/district
 import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/TodayNotice";
-import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
+import { warnWithoutMapPoint } from "@/components/warnWithoutMapPoint";
+import { readJson, type District, type ErrorBody, type SavedAction, type Team } from "@/lib/api";
 
 export default function NewActionPage() {
   const { apiErrorText } = useErrorText();
@@ -96,6 +97,7 @@ export default function NewActionPage() {
     });
 
     if (res.ok) {
+      warnWithoutMapPoint(await readJson<SavedAction>(res));
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);

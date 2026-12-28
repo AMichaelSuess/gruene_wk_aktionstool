@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
@@ -49,6 +50,8 @@ export default function ExcelUpload({
   const [importing, setImporting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState("");
+  // Set only when the page stays open after the import, to list the addresses
+  const [done, setDone] = useState<ImportDone | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   async function handleFile(file: File) {
@@ -114,6 +117,12 @@ export default function ExcelUpload({
     if (res.ok) {
       // Notice when not all actions got a map point
       const data = await readJson<ImportDone>(res).catch(() => null);
+      if (data && data.notFound.length > 0) {
+        // Too much for a toast, and each one needs a correction
+        setDone(data);
+        setImporting(false);
+        return;
+      }
       if (!data) toast.success("Der Import ist abgeschlossen.");
       else if (data.withoutCoordinates > 0) toast.warning(importedText(data));
       else toast.success(importedText(data));
@@ -124,6 +133,38 @@ export default function ExcelUpload({
       toast.error("Der Import ist fehlgeschlagen.", { description: apiErrorText(data, "") || undefined });
     }
     setImporting(false);
+  }
+
+  if (done) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Import abgeschlossen</CardTitle>
+        </CardHeader>
+        <div role="status" className="space-y-3">
+          <p>{importedText(done)}</p>
+          <p>
+            <strong>Diese Aktionen erscheinen nicht auf der Karte</strong>, weil ihre Adresse nicht gefunden wurde.
+            Bitte prüfe die Schreibweise. Stimmt sie, speichere die Aktion später noch einmal.
+          </p>
+        </div>
+        <ul className="my-4 border-ui border-line rounded-card divide-y-ui divide-line">
+          {done.notFound.map((action) => (
+            <li key={action.id} className="p-3">
+              <Link
+                href={`/manage/actions/${action.id}`}
+                aria-label={`${action.title} bearbeiten`}
+                className="font-bold text-primary underline break-words"
+              >
+                {action.title}
+              </Link>
+              <p className="text-sm break-words">{action.address}</p>
+            </li>
+          ))}
+        </ul>
+        <Button onClick={() => router.push("/manage/actions")}>Zu den Aktionen</Button>
+      </Card>
+    );
   }
 
   const validCount = results.filter((r) => r.valid).length;

@@ -165,6 +165,45 @@ describe("POST /api/actions/import: limits", () => {
     expect(geocodeAddress).toHaveBeenCalledTimes(100);
     expect(body.withoutCoordinates).toBe(50);
     expect(body.geocodeLimit).toBe(100);
+    expect(body.notFound).toEqual([]);
+  });
+
+  it("import names every action whose address was not found, also when two share it", async () => {
+    const { POST } = await import("@/app/api/actions/import/route");
+    const { geocodeAddress } = await import("@/lib/geocoding");
+    mockPrisma.district.findMany.mockResolvedValue([{ id: "district-1", number: 1, name: "Mitte" }]);
+    mockPrisma.action.findFirst.mockResolvedValue(null);
+    for (const id of ["a", "b", "c"]) mockPrisma.action.create.mockResolvedValueOnce({ id });
+    vi.mocked(geocodeAddress).mockImplementation(async (_chapter, address) =>
+      address === "Known 1" ? { latitude: 52.5, longitude: 13.4, displayName: "" } : null
+    );
+    parseSpy.mockResolvedValue(
+      ["Known 1", "Typo 2", "Typo 2"].map((address, i) => ({
+        title: `Aktion ${i}`,
+        date: "01.06.2099",
+        startTime: "10:00",
+        endTime: "12:00",
+        address,
+        district: 1,
+        category: "INFO_STAND",
+        contactName: "Lara",
+        contactEmail: "lara@example.org",
+        contactPhone: "030123456",
+      }))
+    );
+
+    const form = await upload(await xlsxBuffer()).formData();
+    form.append("import", "true");
+    const res = await POST(new NextRequest("http://localhost:3000/api/actions/import", { method: "POST", body: form }));
+
+    expect(await jsonOf(res)).toMatchObject({
+      created: 3,
+      withoutCoordinates: 0,
+      notFound: [
+        { id: "b", title: "Aktion 1", address: "Typo 2" },
+        { id: "c", title: "Aktion 2", address: "Typo 2" },
+      ],
+    });
   });
 });
 

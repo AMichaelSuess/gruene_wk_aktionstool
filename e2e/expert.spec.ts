@@ -1,4 +1,5 @@
 /** Internal area as an expert (member of "Team Mitte"). */
+import ExcelJS from "exceljs";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card, dateInDays } from "./helpers";
@@ -58,6 +59,52 @@ test.describe("Expert: actions", () => {
     await expect(page).toHaveURL("/manage/actions");
     await expect(card(page, title)).toBeVisible();
     expect(await db.action.count({ where: { title: title } })).toBe(1);
+  });
+
+  test("an address that is not found: the action is saved, a notice says so", async ({ page }) => {
+    const { id } = ACTIONS.editAction;
+    const { address, latitude, longitude } = await db.action.findUniqueOrThrow({ where: { id } });
+    await page.goto(`/manage/actions/${id}`);
+    await page.getByLabel("Adresse").fill("Xqzvw-Gasse 99999");
+    await page.getByRole("button", { name: "Änderungen speichern" }).click();
+
+    await expect(page).toHaveURL("/manage/actions");
+    await expect(page.getByText("ist gespeichert, erscheint aber nicht auf der Karte.")).toBeVisible();
+    await expect(page.getByText("Die Adresse „Xqzvw-Gasse 99999“ wurde nicht gefunden.")).toBeVisible();
+    expect(await db.action.findUnique({ where: { id } })).toMatchObject({ latitude: null, longitude: null });
+    await db.action.update({ where: { id }, data: { address, latitude, longitude, status: "ACTIVE" } });
+  });
+
+  test("Excel import lists the actions whose address was not found", async ({ page }) => {
+    const title = "E2E Import ohne Kartenpunkt";
+    const book = new ExcelJS.Workbook();
+    const sheet = book.addWorksheet("Aktionen");
+    sheet.addRow([
+      "Titel", "Datum", "Startzeit", "Endzeit", "Adresse", "Wahlkreis", "Kategorie",
+      "Ansprechperson Name", "Ansprechperson E-Mail", "Ansprechperson Telefon",
+    ]);
+    const date = dateInDays(22).split("-").reverse().join(".");
+    sheet.addRow([title, date, "10:00", "12:00", "Xqzvw-Gasse 99999", "alle", "Infostand", "Erna Kontakt", "contact@e2e.test", "030 1234567"]);
+
+    await page.goto("/manage/actions/new");
+    await page.getByRole("button", { name: "Excel-Import" }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "import.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: Buffer.from(await book.xlsx.writeBuffer()),
+    });
+    await page.getByRole("button", { name: "1 Aktion importieren" }).click();
+
+    await expect(page.getByRole("heading", { name: "Import abgeschlossen" })).toBeVisible();
+    await expect(page.getByText("Xqzvw-Gasse 99999")).toBeVisible();
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    }
+    const action = await db.action.findFirstOrThrow({ where: { title } });
+    await page.getByRole("link", { name: `${title} bearbeiten` }).click();
+    await expect(page).toHaveURL(`/manage/actions/${action.id}`);
+    await db.action.delete({ where: { id: action.id } });
   });
 
   test("action for all districts appears under every district filter", async ({ page }) => {

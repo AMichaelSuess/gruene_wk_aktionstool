@@ -22,12 +22,14 @@ import {
 import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/TodayNotice";
+import { warnWithoutMapPoint } from "@/components/warnWithoutMapPoint";
 import {
   readJson,
   type ActionDetail,
   type District,
   type ErrorBody,
   type PublicActionDetail,
+  type SavedAction,
   type Team,
 } from "@/lib/api";
 
@@ -114,6 +116,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
     });
 
     if (res.ok) {
+      warnWithoutMapPoint(await readJson<SavedAction>(res));
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);

@@ -11,8 +11,8 @@
 import type { NextResponse } from "next/server";
 import type { POST as postAccountLookup } from "@/app/api/accounts/lookup/route";
 import type { POST as postAccounts } from "@/app/api/accounts/route";
-import type { GET as getActions } from "@/app/api/actions/route";
-import type { GET as getAction } from "@/app/api/actions/[id]/route";
+import type { GET as getActions, POST as postAction } from "@/app/api/actions/route";
+import type { GET as getAction, PUT as putAction } from "@/app/api/actions/[id]/route";
 import type { GET as getActionSignups } from "@/app/api/actions/[id]/signups/route";
 import type { POST as postImport } from "@/app/api/actions/import/route";
 import type { GET as getDistricts } from "@/app/api/districts/route";
@@ -69,6 +69,8 @@ export type PublicActionListItem = Exclude<ActionListBody, { createdById: unknow
 type ActionDetailBody = ApiData<typeof getAction>;
 export type ActionDetail = Extract<ActionDetailBody, { createdById: unknown }>;
 export type PublicActionDetail = Exclude<ActionDetailBody, { createdById: unknown }>;
+/** What creating and editing an action answer */
+export type SavedAction = ApiData<typeof postAction> | ApiData<typeof putAction>;
 export type ActionSignup = ApiData<typeof getActionSignups>[number];
 // Excel import: without the field "import" the route only validates (preview)
 type ImportBody = ApiData<typeof postImport>;

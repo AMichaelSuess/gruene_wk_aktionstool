@@ -117,10 +117,9 @@ export async function PUT(
     const withoutCoordinates = existing.latitude == null || existing.longitude == null;
     if ((validated.address !== existing.address || withoutCoordinates) && (!latitude || !longitude)) {
       const geo = await geocodeAddress(await getChapterSettings(), validated.address);
-      if (geo) {
-        latitude = geo.latitude;
-        longitude = geo.longitude;
-      }
+      // Not found: null, otherwise the map point of the old address would stay
+      latitude = geo?.latitude ?? null;
+      longitude = geo?.longitude ?? null;
     }
 
     // Track changes for notification
