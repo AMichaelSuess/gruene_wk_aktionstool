@@ -18,6 +18,44 @@ const NAVIGATION_WITHOUT_LANGUAGE = [
   { name: "next-auth/react", importNames: ["signOut"], message: "Use useLogOut(), which stays in the language of the page." },
 ];
 
+const SYNTAX_IN_PAGES = [
+  {
+    // `res.json()` is `any` and the lint rules for `any` miss it in `.then(setX)`
+    selector: "CallExpression[callee.property.name='json'][arguments.length=0]",
+    message: "Read responses with readJson<…>() and a type from src/lib/api.ts.",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='a'] > JSXAttribute[name.name='href'] > Literal[value=/^\\u002F(?!api\\u002F)/]",
+    message: "Use Link from @/i18n/navigation, which stays in the language of the page.",
+  },
+];
+
+// Text that people see must exist in every language. "Words" are two letters
+// in a row, so arrows, "×" and "–" are fine.
+const HARD_CODED = "Put the text into messages/de.json and messages/en.json and read it with useTranslations().";
+const WORDS = "/\\p{L}{2}/u";
+// A text by itself, or as one side of `a ? "x" : "y"`, `a && "x"`, `a ?? "x"`
+const texts = (parent) =>
+  ["", " > ConditionalExpression", " > LogicalExpression"].flatMap((inner) => [
+    `${parent}${inner} > Literal[value=${WORDS}]`,
+    `${parent}${inner} > TemplateLiteral > TemplateElement[value.raw=${WORDS}]`,
+  ]);
+const VISIBLE_ATTRIBUTES = "/^(aria-label|aria-description|alt|title|placeholder|label|hint|description|subtitle|confirmLabel)$/";
+const HARD_CODED_TEXT = [
+  `JSXText[value=${WORDS}]`,
+  ...texts(":matches(JSXElement, JSXFragment) > JSXExpressionContainer"),
+  ...texts(`JSXAttribute[name.name=${VISIBLE_ATTRIBUTES}]`),
+  ...texts(`JSXAttribute[name.name=${VISIBLE_ATTRIBUTES}] > JSXExpressionContainer`),
+  // `classNames={{ title: "text-sm" }}` names CSS classes
+  ...texts(`Property[key.name=${VISIBLE_ATTRIBUTES}]:not(Property[key.name='classNames'] Property)`),
+  ...texts("CallExpression[callee.name=/^set\\w*(Error|Message)$/]"),
+  ...texts("CallExpression[callee.object.name='toast']"),
+  // Anywhere else: German letters, or a sentence that isn't an exception for developers
+  "Literal[value=/[äöüßÄÖÜ„]/]",
+  "TemplateElement[value.raw=/[äöüßÄÖÜ„]/]",
+  ":not(NewExpression) > Literal[value=/^\\p{Lu}\\p{Ll}* \\p{L}/u]",
+].map((selector) => ({ selector, message: HARD_CODED }));
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -59,21 +97,18 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // `res.json()` is `any` and the lint rules above miss it in `.then(setX)`
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "CallExpression[callee.property.name='json'][arguments.length=0]",
-          message: "Read responses with readJson<…>() and a type from src/lib/api.ts.",
-        },
-        {
-          selector: "JSXOpeningElement[name.name='a'] > JSXAttribute[name.name='href'] > Literal[value=/^\\u002F(?!api\\u002F)/]",
-          message: "Use Link from @/i18n/navigation, which stays in the language of the page.",
-        },
-      ],
-    },
+    rules: { "no-restricted-syntax": ["error", ...SYNTAX_IN_PAGES, ...HARD_CODED_TEXT] },
+  },
+  {
+    // Without JSX, but with text for pages
+    files: ["src/app/\\[locale\\]/**/*.ts", "src/components/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", ...HARD_CODED_TEXT] },
+  },
+  {
+    // Legal texts have one component per language, see src/__tests__/config/legal-pages.test.ts
+    files: ["src/app/**/privacy/*.tsx", "src/app/**/imprint/*.tsx", "src/app/**/TranslationNote.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...SYNTAX_IN_PAGES] },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

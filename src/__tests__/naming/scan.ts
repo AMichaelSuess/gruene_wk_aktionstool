@@ -1,7 +1,8 @@
 /**
- * Collects everything German outside the user interface: declared
- * identifiers, file names, comments, test titles and paragraphs of the
- * developer docs. String literals are UI text and aren't looked at.
+ * Collects everything German that doesn't belong there: declared
+ * identifiers, file names, comments, test titles, paragraphs of the
+ * developer docs, and text in the code of the app. What people read is in
+ * messages/de.json and messages/en.json.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -18,6 +19,8 @@ export interface Findings {
   comments: Record<string, string[]>;
   /** Per file: German titles of describe/it/test */
   testTitles: Record<string, string[]>;
+  /** Per file in src/, without tests: German strings and JSX text */
+  texts: Record<string, string[]>;
   /** Per Markdown file: German paragraphs, headings, list items and table rows */
   docs: Record<string, string[]>;
 }
@@ -33,6 +36,18 @@ const EXEMPT = [
   /^prisma\/migrations\//, // applied migrations can't change
   /^public\/fonts\//, // third-party font names (`GrueneTypeNeue`)
   /^src\/__tests__\/naming\/german-words\.ts$/, // the word list itself
+];
+
+/** German on purpose: read, stored or versioned, but not a text of the UI that belongs in messages/. */
+const GERMAN_TEXTS = [
+  /-de\.tsx$/, // legal pages, one component per language
+  /^src\/lib\/consent\.ts$/, // versioned consent texts, one per language
+  /^src\/lib\/chapter-defaults\.ts$/, // hero texts per language, which a chapter can replace
+  /^src\/lib\/(chapter-import|initial-districts)\.ts$/, // old names of environment variables
+  /^src\/lib\/(categories|district-match)\.ts$/, // words people write in Excel files
+  /^src\/lib\/filter-params\.ts$/, // links shared before the English names
+  /^src\/app\/\[locale\]\/manage\/actions\/page\.tsx$/, // filters saved before the English names; ESLint checks its text
+  /^src\/lib\/anonymize\.ts$/, // stored name of deleted accounts, never shown
 ];
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".next-e2e", "test-results", "playwright-report", "dist", "coverage", ".git"]);
@@ -73,8 +88,8 @@ function walk(root: string, dir: string): string[] {
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 
 export function scan(root: string, files: string[]): Findings {
-  const findings: Findings = { files: [], identifiers: {}, comments: {}, testTitles: {}, docs: {} };
-  const add = (key: "comments" | "testTitles" | "docs", file: string, texts: string[]) => {
+  const findings: Findings = { files: [], identifiers: {}, comments: {}, testTitles: {}, texts: {}, docs: {} };
+  const add = (key: "comments" | "testTitles" | "texts" | "docs", file: string, texts: string[]) => {
     const german = texts.filter(isGermanProse).map((t) => t.replace(/\s+/g, " ").trim().slice(0, 100));
     if (german.length) findings[key][file] = german;
   };
@@ -88,6 +103,7 @@ export function scan(root: string, files: string[]): Findings {
       if (Object.keys(code.identifiers).length) findings.identifiers[file] = code.identifiers;
       add("comments", file, code.comments);
       add("testTitles", file, code.testTitles);
+      if (/^src\/(?!__tests__\/)/.test(file) && !GERMAN_TEXTS.some((e) => e.test(file))) add("texts", file, code.texts);
     } else if (file.endsWith(".md")) {
       add("docs", file, markdownBlocks(readFileSync(join(root, file), "utf8")));
     } else {
@@ -161,6 +177,7 @@ function scanCode(file: string, text: string) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
   const identifiers: Record<string, number> = {};
   const testTitles: string[] = [];
+  const texts: string[] = [];
   const commentStarts = new Set<number>();
   const ranges: ts.CommentRange[] = [];
 
@@ -169,6 +186,7 @@ function scanCode(file: string, text: string) {
   };
 
   const visit = (node: ts.Node) => {
+    if (ts.isJsxText(node) || ts.isStringLiteral(node) || ts.isTemplateLiteralToken(node)) texts.push(node.text);
     if (!ts.isJsxText(node)) {
       // Trailing: comments on the line of the previous token (`code(); // …`, `{/* … */}` in JSX)
       const found = [...(ts.getTrailingCommentRanges(text, node.pos) ?? []), ...(ts.getLeadingCommentRanges(text, node.pos) ?? [])];
@@ -235,7 +253,7 @@ function scanCode(file: string, text: string) {
     else comments.push(body);
     previous = range;
   }
-  return { identifiers, comments, testTitles };
+  return { identifiers, comments, testTitles, texts };
 }
 
 function isTestCall(callee: ts.Expression): boolean {

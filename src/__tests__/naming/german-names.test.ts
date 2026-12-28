@@ -1,8 +1,9 @@
 /**
  * Everything outside the user interface is English: identifiers, file
  * names, comments, test titles and developer docs (glossary of the domain
- * terms: docs/glossary.md). UI text sits in string literals and isn't
- * checked.
+ * terms: docs/glossary.md). The texts of the UI are in messages/, so German
+ * strings in the code of the app fail too; GERMAN_TEXTS in scan.ts lists the
+ * exceptions. ESLint finds hard-coded text of any language in pages.
  *
  * German-baseline.json records what is still German. The test fails on
  * anything German that isn't in it, and on entries that are gone, so the
@@ -23,11 +24,12 @@ interface Baseline {
   identifiers: Record<string, Record<string, number>>;
   comments: Record<string, number>;
   testTitles: Record<string, number>;
+  texts: Record<string, number>;
   docs: Record<string, number>;
 }
 
-type Prose = "comments" | "testTitles" | "docs";
-const PROSE: Record<Prose, string> = { comments: "comments", testTitles: "test titles", docs: "doc paragraphs" };
+type Prose = "comments" | "testTitles" | "texts" | "docs";
+const PROSE: Record<Prose, string> = { comments: "comments", testTitles: "test titles", texts: "texts in the code", docs: "doc paragraphs" };
 
 const ROOT = process.cwd();
 const BASELINE_PATH = join(ROOT, "src/__tests__/naming/german-baseline.json");
@@ -42,6 +44,7 @@ function toBaseline(f: Findings): Baseline {
     identifiers: sorted(Object.fromEntries(Object.entries(f.identifiers).map(([k, v]) => [k, sorted(v)]))),
     comments: counts(f.comments),
     testTitles: counts(f.testTitles),
+    texts: counts(f.texts),
     docs: counts(f.docs),
   };
 }
@@ -57,6 +60,7 @@ function totals(b: Baseline) {
     identifiers: Object.values(b.identifiers).reduce((a, r) => a + sum(r), 0),
     comments: sum(b.comments),
     "test titles": sum(b.testTitles),
+    "texts in the code": sum(b.texts),
     "doc paragraphs": sum(b.docs),
   };
 }
@@ -84,7 +88,7 @@ if (process.env.UPDATE_GERMAN_BASELINE) {
 } else {
   /** Without git (Docker build), e2e/ and docs/ aren't there: their entries can't be checked. */
   const checkable = (file: string) => git || existsSync(join(ROOT, file));
-  const base: Baseline = baseline ?? { files: [], identifiers: {}, comments: {}, testTitles: {}, docs: {} };
+  const base: Baseline = baseline ?? { files: [], identifiers: {}, comments: {}, testTitles: {}, texts: {}, docs: {} };
   const UPDATE = "npm run naming:baseline";
 
   describe("No German outside the user interface", { timeout: 30_000 }, () => {
