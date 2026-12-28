@@ -1,7 +1,7 @@
 # Imprint
 This is a translation. Only the German version is legally binding.
 
-## Information required by § 5 TMG
+## Information required by § 5 of the German Digital Services Act (Digitale-Dienste-Gesetz, DDG)
 BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
 Tegeler Straße 31
 13353 Berlin 
@@ -11,7 +11,7 @@ Tegeler Straße 31
 Email: info@gruene-mitte.de
 Website: www.gruene-mitte.de
 
-## Responsible for the content under § 55(2) RStV
+## Responsible for the content under § 18(2) of the German Interstate Media Treaty (Medienstaatsvertrag, MStV)
 Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
 Tegeler Straße 31
 13353 Berlin

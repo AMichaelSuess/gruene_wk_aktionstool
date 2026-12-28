@@ -14,7 +14,7 @@ export default function ImprintEn({ chapter }: { chapter: ChapterInfo }) {
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
-            Information required by § 5 TMG
+            Information required by § 5 of the German Digital Services Act (Digitale-Dienste-Gesetz, DDG)
           </h2>
           <p>
             {chapter.legalName}<br />
@@ -35,7 +35,7 @@ export default function ImprintEn({ chapter }: { chapter: ChapterInfo }) {
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
-            Responsible for the content under § 55(2) RStV
+            Responsible for the content under § 18(2) of the German Interstate Media Treaty (Medienstaatsvertrag, MStV)
           </h2>
           <p>
             {chapter.responsibleBody}<br />

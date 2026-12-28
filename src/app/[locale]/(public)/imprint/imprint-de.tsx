@@ -11,7 +11,7 @@ export default function ImprintDe({ chapter }: { chapter: ChapterInfo }) {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8 space-y-6 text-gray-700 leading-relaxed">
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
-            Angaben gemäß § 5 TMG
+            Angaben gemäß § 5 DDG
           </h2>
           <p>
             {chapter.legalName}<br />
@@ -32,7 +32,7 @@ export default function ImprintDe({ chapter }: { chapter: ChapterInfo }) {
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
-            Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV
+            Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
           </h2>
           <p>
             {chapter.responsibleBody}<br />
