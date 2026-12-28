@@ -18,32 +18,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # ── Stage 1: Build ──────────────────────────────────────────────────
 FROM base AS builder
 
-# Values baked in at build time. Coolify passes them as build arguments
-# when they are marked as "Build Variable" there.
-# After a change a redeploy (rebuild) is needed, not a restart.
-ARG NEXT_PUBLIC_ORG_SHORT_NAME
-ARG NEXT_PUBLIC_ORG_FULL_NAME
-ARG NEXT_PUBLIC_MAP_CENTER
-ARG NEXT_PUBLIC_MAP_ZOOM
-# Tile server of the map; next.config.ts adds its host to the CSP
-ARG NEXT_PUBLIC_MAP_TILE_URL
-ARG NEXT_PUBLIC_MAP_ATTRIBUTION
-ARG NEXT_PUBLIC_DISTRICT_LABEL
-ARG NEXT_PUBLIC_DISTRICT_LABEL_PLURAL
-ARG NEXT_PUBLIC_DISTRICT_LABEL_SHORT
-ARG NEXT_PUBLIC_DISTRICT_NUMBERS
-# Former names of the four above, still read until every instance has switched
-ARG NEXT_PUBLIC_WAHLKREIS_LABEL
-ARG NEXT_PUBLIC_WAHLKREIS_LABEL_PLURAL
-ARG NEXT_PUBLIC_WAHLKREIS_LABEL_SHORT
-ARG NEXT_PUBLIC_WAHLKREIS_NUMMERN
-# Visual theme: "brutalist" (default) or "emerald"
-ARG NEXT_PUBLIC_THEME
-# Texts in the campaign hero of the start page (theme "emerald" only)
-ARG NEXT_PUBLIC_HERO_TITLE
-ARG NEXT_PUBLIC_HERO_TEXT
-# Taken over by next.config.ts into the header rules (CSP frame-ancestors)
-ARG ALLOWED_EMBED_DOMAIN
+# No build arguments: the settings of the chapter are in the database and the
+# rest comes from the environment of the container, so the same image serves
+# every chapter. Next.js would bake a NEXT_PUBLIC_* variable into the bundle.
 
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
@@ -55,11 +32,11 @@ COPY . .
 RUN npm test
 RUN npm run build && rm -rf .next/cache
 
-# Bundle the scripts for initial setup and emergency login into JS files so
+# Bundle the scripts for initial setup, the check before the migrations and emergency login into JS files so
 # they run in the runtime image without tsx (devDependency). Everything but the Prisma client goes into the
 # bundle: the standalone node_modules only has what the server loads, and the
 # server bundles bcryptjs instead of loading it.
-RUN npx esbuild prisma/bootstrap.ts prisma/login-link.ts --bundle --platform=node --format=cjs \
+RUN npx esbuild prisma/bootstrap.ts prisma/check-settings.ts prisma/login-link.ts --bundle --platform=node --format=cjs \
     --external:@prisma/client --outdir=dist
 
 # The Prisma CLI for "migrate deploy" at startup, with exactly the packages it
@@ -107,5 +84,7 @@ EXPOSE 3000
 
 # No HEALTHCHECK: the health check is configured in Coolify (/api/health).
 
-# Run migrations before starting; if one fails, the app does not start
-CMD ["sh", "-c", "node /opt/prisma-cli/node_modules/prisma/build/index.js migrate deploy && exec node server.js"]
+# First the configuration, while the database is still untouched: if something
+# is missing, the version that is running keeps working. Then the migrations;
+# if one fails, the app does not start.
+CMD ["sh", "-c", "node dist/check-settings.js && node /opt/prisma-cli/node_modules/prisma/build/index.js migrate deploy && exec node server.js"]

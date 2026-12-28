@@ -5,8 +5,12 @@
  * A foreign site could otherwise use the cookie of a logged-in admin to
  * e.g. create an admin account with a text/plain POST.
  */
-import { describe, it, expect } from "vitest";
+import { NextRequest } from "next/server";
+import { describe, it, expect, vi } from "vitest";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
+
+vi.mock("@/lib/auth", () => ({ auth: (handler: unknown) => handler }));
+vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 const APP = "https://aktionen.gruene-mitte.de";
 
@@ -55,10 +59,18 @@ describe("appOrigin", () => {
 });
 
 describe("proxy.ts", () => {
-  it("checks all API routes", async () => {
-    const { readFileSync } = await import("fs");
-    const source = readFileSync("src/proxy.ts", "utf8");
-    expect(source).toMatch(/"\/api\/:path\*"/);
-    expect(source).toContain("isCrossOriginWrite");
+  async function send(method: string, path: string, origin: string) {
+    const { default: proxy } = await import("@/proxy");
+    return proxy(new NextRequest(`http://localhost:3000${path}`, { method, headers: { origin } }), {} as never);
+  }
+
+  it("refuses writing API requests from other sites", async () => {
+    vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
+    for (const path of ["/api/signups", "/api/me/password", "/api/actions/a1/cancel"]) {
+      expect((await send("POST", path, "https://evil.example.org")).status, path).toBe(403);
+      expect((await send("POST", path, "http://localhost:3000")).status, path).toBe(200);
+      expect((await send("GET", path, "https://evil.example.org")).status, path).toBe(200);
+    }
+    vi.unstubAllEnvs();
   });
 });
