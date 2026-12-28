@@ -12,3 +12,10 @@ vi.mock("next/server", async (importOriginal) => {
     }),
   };
 });
+
+// The settings come from the database, which tests don't have: every test runs
+// as Berlin-Mitte. Tests of the module itself use vi.importActual or vi.unmock.
+vi.mock("@/lib/chapter-settings", async () => {
+  const { BERLIN_MITTE } = await import("./chapter-fixtures");
+  return { getChapterSettings: vi.fn(async () => BERLIN_MITTE), forgetChapterSettings: vi.fn(), publicSettings: vi.fn() };
+});

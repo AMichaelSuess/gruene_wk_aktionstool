@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { districtWords } from "@/lib/district-label";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type Statistics } from "@/lib/api";
 
 type Stats = Statistics;
 
 export default function AdminPage() {
+  const chapter = useChapter();
   // Experts get the same page, the API returns only their teams
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
@@ -86,12 +88,12 @@ export default function AdminPage() {
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach {DISTRICT_LABEL}</CardTitle>
+            <CardTitle>Anmeldungen nach {districtWords(chapter).singular}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {signupsByDistrict.map((item) => (
               <div key={item.number ?? "alle"} className="flex items-center gap-3">
-                {SHOW_DISTRICT_NUMBERS && (
+                {chapter.showDistrictNumbers && (
                   <span className="text-sm font-bold text-primary w-6">
                     {item.number}
                   </span>

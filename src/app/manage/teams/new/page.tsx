@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { DISTRICT_LABEL, formatDistrict } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { districtWords, formatDistrict } from "@/lib/district-label";
 import { readJson, type District, type ErrorBody } from "@/lib/api";
-import { apiErrorText, TEAM_LABELS } from "@/lib/error-text";
+import { TEAM_LABELS } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function NewTeamPage() {
+  const { apiErrorText } = useErrorText();
+  const chapter = useChapter();
   const router = useRouter();
   const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
@@ -62,12 +66,12 @@ export default function NewTeamPage() {
             required
           />
           <Select
-            label={`${DISTRICT_LABEL} (optional)`}
+            label={`${districtWords(chapter).singular} (optional)`}
             value={form.districtId}
             onChange={(e) => setForm({ ...form, districtId: e.target.value })}
             options={districts.map((dist) => ({
               value: dist.id,
-              label: formatDistrict(dist),
+              label: formatDistrict(chapter, dist),
             }))}
             placeholder="– Bezirksweit –"
           />

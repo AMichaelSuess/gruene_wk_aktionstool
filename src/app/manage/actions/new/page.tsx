@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
@@ -12,14 +13,16 @@ import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
 import { CATEGORIES } from "@/lib/categories";
 import { DESCRIPTION_MAX } from "@/lib/description";
-import { DISTRICT_LABEL, districtIdForApi, districtOptions } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { districtIdForApi, districtOptions, districtWords } from "@/lib/district-label";
 import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/TodayNotice";
 import { readJson, type District, type ErrorBody, type Team } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 
 export default function NewActionPage() {
+  const { apiErrorText } = useErrorText();
+  const chapter = useChapter();
   const router = useRouter();
   const { data: session } = useSession();
   const [districts, setDistricts] = useState<District[]>([]);
@@ -187,10 +190,10 @@ export default function NewActionPage() {
             />
 
             <Select
-              label={DISTRICT_LABEL}
+              label={districtWords(chapter).singular}
               value={form.districtId}
               onChange={(e) => updateForm("districtId", e.target.value)}
-              options={districtOptions(districts)}
+              options={districtOptions(chapter, districts)}
               placeholder="Bitte wählen"
             />
 

@@ -7,6 +7,7 @@
  * A changed description does not trigger a change email.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import ExcelJS from "exceljs";
 import { mockAuth, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import { actionSchema, excelRowSchema } from "@/lib/validators";
@@ -17,7 +18,7 @@ import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 import { actionRow } from "../action-row";
-import { apiErrorText } from "@/lib/error-text";
+import { errorTexts } from "@/lib/error-text";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
@@ -128,7 +129,7 @@ describe("POST /api/actions: description", () => {
     expect(res.status).toBe(400);
     const body = await jsonOf(res);
     expect(body).toMatchObject({ code: "validation", issues: [{ field: "description", rule: "tooLong", limit: DESCRIPTION_MAX }] });
-    expect(apiErrorText(body, "")).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
+    expect(errorTexts(BERLIN_MITTE).apiErrorText(body, "")).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
     expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });
@@ -209,7 +210,7 @@ describe('Excel: column "Beschreibung"', () => {
 
   it("the template contains the column", async () => {
     const { createTemplateExcel, parseExcelFile } = await import("@/lib/excel");
-    const buffer = await createTemplateExcel();
+    const buffer = await createTemplateExcel(BERLIN_MITTE, [{ name: "Mitte" }]);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     const headers = workbook.worksheets[0].getRow(1).values as unknown[];
@@ -257,7 +258,7 @@ describe("confirmation email: description", () => {
   };
 
   it("shows the description escaped and with line breaks", () => {
-    const { html } = signupConfirmationEmail("Erika", null, [
+    const { html } = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [
       { ...action, description: "Klatschen\n<b>kluge</b> Fragen stellen" },
     ]);
     expect(html).toContain("Klatschen<br>&lt;b&gt;kluge&lt;/b&gt; Fragen stellen");
@@ -265,8 +266,8 @@ describe("confirmation email: description", () => {
   });
 
   it("leaves out the paragraph without a description", () => {
-    const withText = signupConfirmationEmail("Erika", null, [{ ...action, description: "x" }]).html;
-    const withoutText = signupConfirmationEmail("Erika", null, [{ ...action, description: null }]).html;
+    const withText = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [{ ...action, description: "x" }]).html;
+    const withoutText = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [{ ...action, description: null }]).html;
     expect(withText).toContain("overflow-wrap:anywhere");
     expect(withoutText).not.toContain("overflow-wrap:anywhere");
     expect(withoutText.match(/<p[ >]/g)!.length).toBe(withText.match(/<p[ >]/g)!.length - 1);

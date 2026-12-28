@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { wordmarkClass } from "@/components/BrandLogo";
+import { useChapter } from "@/components/ChapterProvider";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
-import { districtConfig } from "@/lib/district-config";
+import { themeConfig, wordmarkClass } from "@/lib/theme";
 
 export interface HeaderLink {
   href: string;
@@ -40,6 +40,8 @@ const LEVELS = [
  * the short name, and as a last resort an icon instead of the link label.
  */
 export default function HeaderRow({ className, start, brandHref, logo, nameClass, subtitle, link }: Props) {
+  const chapter = useChapter();
+  const brandClass = `${nameClass} ${wordmarkClass(themeConfig(chapter.theme))}`;
   const [level, setLevel] = useState(0);
   const rowRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLDivElement>(null);
@@ -91,8 +93,8 @@ export default function HeaderRow({ className, start, brandHref, logo, nameClass
         <Link href={brandHref} className="flex items-center gap-2">
           {logo}
           <div ref={nameRef}>
-            <span {...fit("full", `${nameClass} ${wordmarkClass}`)}>{districtConfig.orgFullName}</span>
-            <span {...fit("short", `${nameClass} ${wordmarkClass}`)}>{districtConfig.orgShortName}</span>
+            <span {...fit("full", brandClass)}>{chapter.fullName}</span>
+            <span {...fit("short", brandClass)}>{chapter.shortName}</span>
             {subtitle}
           </div>
         </Link>

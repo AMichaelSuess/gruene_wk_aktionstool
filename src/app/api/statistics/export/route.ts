@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
-import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
+import { getChapterSettings } from "@/lib/chapter-settings";
+import { allDistrictsLabel } from "@/lib/district-label";
 import { audit } from "@/lib/audit";
 import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";
@@ -11,6 +12,7 @@ export async function GET() {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
 
+  const chapter = await getChapterSettings();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -87,7 +89,7 @@ export async function GET() {
   // Actions for all districts: own row, only if there are signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
-    signupsByDistrict.push({ district: ALL_DISTRICTS_LABEL, number: null, count: allDistrictsCount });
+    signupsByDistrict.push({ district: allDistrictsLabel(chapter), number: null, count: allDistrictsCount });
   }
 
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();
@@ -144,7 +146,7 @@ export async function GET() {
     a.year !== b.year ? a.year - b.year : a.week - b.week
   );
 
-  const buffer = await createStatisticsExcel({
+  const buffer = await createStatisticsExcel(chapter, {
     totalActions,
     totalSignupsOverall: totalSignups + historicalSum,
     upcomingActions,

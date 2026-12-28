@@ -1,7 +1,7 @@
 /**
  * Visual theme of the app.
  *
- * NEXT_PUBLIC_THEME selects the theme at build time:
+ * The settings of the chapter select the theme, while the app runs:
  *   - "brutalist" (default) – Soft Brutalism in the Green party CI
  *   - "emerald"             – design of the Leipzig OBM campaign 2027
  *
@@ -160,10 +160,11 @@ const emerald: ThemeConfig = {
 
 const THEMES: Record<ThemeName, ThemeConfig> = { brutalist, emerald };
 
-export function parseThemeName(value: string | undefined): ThemeName {
-  const name = value?.trim().toLowerCase();
-  return THEME_NAMES.includes(name as ThemeName) ? (name as ThemeName) : "brutalist";
+export function themeConfig(name: ThemeName): ThemeConfig {
+  return THEMES[name];
 }
 
-// NEXT_PUBLIC_* variables must be referenced literally so that Next.js embeds them
-export const theme: ThemeConfig = THEMES[parseThemeName(process.env.NEXT_PUBLIC_THEME)];
+/** Classes for the organization name: without a logo it becomes the wordmark in the accent color. */
+export function wordmarkClass(theme: ThemeConfig): string {
+  return theme.logo ? "" : "text-accent";
+}

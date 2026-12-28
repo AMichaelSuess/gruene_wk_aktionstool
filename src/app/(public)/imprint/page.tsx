@@ -1,6 +1,8 @@
-import { districtConfig } from "@/lib/district-config";
+import { getPageSettings } from "@/lib/page-settings";
 
-export default function ImprintPage() {
+export default async function ImprintPage() {
+  const chapter = await getPageSettings();
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-8">
@@ -13,9 +15,9 @@ export default function ImprintPage() {
             Angaben gemäß § 5 TMG
           </h2>
           <p>
-            {districtConfig.orgLegalName}<br />
-            {districtConfig.addressStreet}<br />
-            {districtConfig.addressPostalCode} {districtConfig.addressCity} <br />
+            {chapter.legalName}<br />
+            {chapter.addressStreet}<br />
+            {chapter.addressPostalCode} {chapter.addressCity} <br />
           </p>
         </section>
 
@@ -24,8 +26,8 @@ export default function ImprintPage() {
             Kontakt
           </h2>
           <p>
-            E-Mail: {districtConfig.contactEmail}<br />
-            Website: {districtConfig.websiteUrl}
+            E-Mail: {chapter.contactEmail}<br />
+            Website: {chapter.websiteUrl}
           </p>
         </section>
 
@@ -34,9 +36,9 @@ export default function ImprintPage() {
             Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV
           </h2>
           <p>
-            {districtConfig.orgResponsible}<br />
-            {districtConfig.addressStreet}<br />
-            {districtConfig.addressPostalCode} {districtConfig.addressCity}
+            {chapter.responsibleBody}<br />
+            {chapter.addressStreet}<br />
+            {chapter.addressPostalCode} {chapter.addressCity}
           </p>
         </section>
 

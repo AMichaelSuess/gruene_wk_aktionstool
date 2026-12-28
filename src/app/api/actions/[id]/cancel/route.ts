@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { cancellationEmail } from "@/lib/email-templates";
 import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
@@ -40,8 +41,9 @@ export async function POST(
   });
 
   // Send cancellation email to all registrants
+  const chapter = await getChapterSettings();
   for (const signup of existing.signups) {
-    const emailData = cancellationEmail(signup.firstName, {
+    const emailData = cancellationEmail(chapter, signup.firstName, {
       title: existing.title,
       date: existing.date,
       startTime: existing.startTime,

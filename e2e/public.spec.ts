@@ -2,11 +2,13 @@
 import { readFile } from "fs/promises";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
+import { BERLIN_MITTE } from "../src/__tests__/chapter-fixtures";
 import { signupConfirmationEmail } from "../src/lib/email-templates";
 
 /** Path and query of the unsubscribe link in a real confirmation email. */
 function unsubscribeLinkFromEmail(cancelToken: string): string {
   const { html } = signupConfirmationEmail(
+    BERLIN_MITTE,
     "Abmelde",
     null,
     [

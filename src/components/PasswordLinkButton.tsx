@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type PasswordLinkSent } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "@/lib/login-link-config";
 
 interface PasswordLinkButtonProps {
@@ -20,6 +20,7 @@ interface PasswordLinkButtonProps {
 
 /** Emails someone a link to choose a password */
 export default function PasswordLinkButton({ userId, email, invited, blocked }: PasswordLinkButtonProps) {
+  const { apiErrorText } = useErrorText();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
 

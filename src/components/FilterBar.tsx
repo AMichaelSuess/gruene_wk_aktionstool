@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useChapter } from "@/components/ChapterProvider";
 import { CATEGORIES } from "@/lib/categories";
-import { DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
-import { theme } from "@/lib/theme";
+import { districtWords } from "@/lib/district-label";
+import { themeConfig } from "@/lib/theme";
 
 interface FilterState {
   /** IDs from a shared link ("Mit dir geteilt"); empty when no link was shared */
@@ -29,6 +30,8 @@ const TIMES_OF_DAY = [
 ];
 
 export default function FilterBar({ filters, onFilterChange, districts }: FilterBarProps) {
+  const chapter = useChapter();
+  const { showDistrictNumbers } = chapter;
   const [expanded, setExpanded] = useState(false);
 
   function toggleDistrict(number: number) {
@@ -89,7 +92,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
 
   // With a campaign hero, the home page has no sticky header above it
   return (
-    <div className={`bg-white border-b-ui border-line sticky z-40 ${theme.hero ? "top-0" : "top-[52px]"}`}>
+    <div className={`bg-white border-b-ui border-line sticky z-40 ${themeConfig(chapter.theme).hero ? "top-0" : "top-[52px]"}`}>
       <div className="max-w-7xl mx-auto px-4">
         {/* Header row on phone and tablet: expand/collapse, reset also when collapsed */}
         <div className="lg:hidden flex items-center gap-4">
@@ -173,7 +176,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               ))}
             </FilterRow>
 
-            <FilterRow label={DISTRICT_LABEL_SHORT}>
+            <FilterRow label={districtWords(chapter).short}>
               <Chip
                 active={filters.districts.length === 0}
                 onClick={() => onFilterChange({ ...filters, districts: [] })}
@@ -186,10 +189,10 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
                   active={filters.districts.includes(dist.number)}
                   onClick={() => toggleDistrict(dist.number)}
                   // Number chips stay compact (long Berlin names); the name is in the tooltip
-                  title={SHOW_DISTRICT_NUMBERS ? dist.name : undefined}
-                  compact={SHOW_DISTRICT_NUMBERS}
+                  title={showDistrictNumbers ? dist.name : undefined}
+                  compact={showDistrictNumbers}
                 >
-                  {SHOW_DISTRICT_NUMBERS ? dist.number : dist.name}
+                  {showDistrictNumbers ? dist.number : dist.name}
                 </Chip>
               ))}
             </FilterRow>

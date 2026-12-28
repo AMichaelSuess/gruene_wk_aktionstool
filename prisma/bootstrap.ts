@@ -1,13 +1,14 @@
 /**
  * One-time initial setup of a production database.
  *
- * Creates the districts (from DISTRICTS_JSON or district-config), one team per
+ * Creates the districts (from DISTRICTS_JSON), one team per
  * district ("Team <Name>") and an admin account, without the demo data from
  * seed.ts. Running it more than once is harmless: districts are updated by
  * number, a team is only created for districts without a team, an existing
  * account is not changed.
  *
  * Required environment variables:
+ *   DISTRICTS_JSON, e.g. [{"number": 1, "name": "Mitte"}, …]
  *   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD (min. 12 characters),
  *   BOOTSTRAP_ADMIN_NAME (optional, default "Admin")
  *
@@ -16,7 +17,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { districtConfig } from "../src/lib/district-config";
+import { initialDistricts } from "../src/lib/initial-districts";
 import { splitName } from "../src/lib/person-name";
 
 const prisma = new PrismaClient();
@@ -38,20 +39,9 @@ async function main() {
     fail("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters long");
   }
 
-  // district-config silently falls back to the Berlin-Mitte defaults on invalid
-  // JSON; here we want to abort instead.
-  const districtsJson = process.env.DISTRICTS_JSON || process.env.WAHLKREISE_JSON;
-  if (districtsJson) {
-    try {
-      JSON.parse(districtsJson);
-    } catch {
-      fail("DISTRICTS_JSON is not valid JSON");
-    }
-  } else {
-    console.warn("WARNING: DISTRICTS_JSON is not set, using the Berlin-Mitte defaults");
-  }
+  const districts = initialDistricts(process.env) ?? fail("DISTRICTS_JSON must be set");
 
-  for (const dist of districtConfig.districts) {
+  for (const dist of districts) {
     const district = await prisma.district.upsert({
       where: { number: dist.number },
       update: { name: dist.name },
@@ -71,7 +61,7 @@ async function main() {
     }
   }
 
-  const configured = new Set(districtConfig.districts.map((dist) => dist.number));
+  const configured = new Set(districts.map((dist) => dist.number));
   const extra = await prisma.district.findMany({
     where: { number: { notIn: [...configured] } },
   });

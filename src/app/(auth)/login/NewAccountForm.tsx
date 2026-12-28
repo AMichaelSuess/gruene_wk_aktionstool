@@ -2,12 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type AccountLinkInfo, type ErrorBody, type NewAccount } from "@/lib/api";
 import { CONSENT_VERSION } from "@/lib/consent";
-import { apiErrorText } from "@/lib/error-text";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logInWithLink, VOLUNTEER_START_PAGE } from "./linkLogin";
 
@@ -24,6 +24,7 @@ interface NewAccountFormProps {
 
 /** For an address without an account. Nothing is created before the button is pressed. */
 export default function NewAccountForm({ email, token, details, fromSignup = false, onRejected }: NewAccountFormProps) {
+  const { apiErrorText } = useErrorText();
   const router = useRouter();
   const [person, setPerson] = useState({
     firstName: details?.firstName ?? "",

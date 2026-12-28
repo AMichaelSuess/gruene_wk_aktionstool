@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { parseExcelFile, convertDateToISO, xlsxUncompressedSize } from "@/lib/excel";
 import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
 import { todayInBerlin } from "@/lib/action-time";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { normalizeTeamIds, teamsExist } from "@/lib/action-teams";
 import { findDistrict, isAllDistricts } from "@/lib/district-label";
@@ -159,6 +160,7 @@ export async function POST(req: NextRequest) {
       const created = [];
       const geoCache = new Map<string, Awaited<ReturnType<typeof geocodeAddress>>>();
       let withoutCoordinates = 0;
+      const chapter = await getChapterSettings();
 
       for (const { row, index, description } of validRows) {
         const teamIds = rowTeamIds.get(index) ?? defaultTeamIds;
@@ -174,7 +176,7 @@ export async function POST(req: NextRequest) {
         // beyond the limit, actions are saved without a map point
         if (!geoCache.has(row.address)) {
           if (geoCache.size < MAX_GEOCODED_ADDRESSES) {
-            geoCache.set(row.address, await geocodeAddress(row.address));
+            geoCache.set(row.address, await geocodeAddress(chapter, row.address));
           } else {
             withoutCoordinates++;
           }

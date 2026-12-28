@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { Role } from "@prisma/client";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
@@ -15,12 +16,12 @@ import PageHeader from "@/components/PageHeader";
 import PasswordLinkButton from "@/components/PasswordLinkButton";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminUserDetail, type ErrorBody, type Team, type UpdatedUser } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { canHaveTeams, isStaff, roleLabel } from "@/lib/roles";
 
 const ROLE_OPTIONS = (["EXPERT", "ADMIN", "VOLUNTEER"] as const).map((role) => ({ value: role, label: roleLabel({ role }) }));
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
+  const { apiErrorText } = useErrorText();
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();

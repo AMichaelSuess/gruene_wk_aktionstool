@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
@@ -11,10 +12,10 @@ import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
 import PageHeader from "@/components/PageHeader";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type CreatedUser, type ErrorBody, type Team } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { INVITATION_DAYS } from "@/lib/login-link-config";
 
 export default function NewUserPage() {
+  const { apiErrorText } = useErrorText();
   const router = useRouter();
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);

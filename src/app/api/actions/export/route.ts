@@ -14,6 +14,7 @@ import { endOfWeek } from "date-fns/endOfWeek";
 import { max } from "date-fns/max";
 import { de } from "date-fns/locale/de";
 import { TEAMS_INCLUDE, manageableActionWhere } from "@/lib/action-teams";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { formatDistrict } from "@/lib/district-label";
 import { isAdmin } from "@/lib/roles";
 
@@ -109,6 +110,7 @@ export async function GET(req: NextRequest) {
     count: actions.length,
   });
 
+  const chapter = await getChapterSettings();
   const exportData = actions.map((a) => ({
     title: a.title,
     description: a.description,
@@ -117,7 +119,7 @@ export async function GET(req: NextRequest) {
     startTime: a.startTime,
     endTime: a.endTime,
     address: a.address,
-    district: formatDistrict(a.district),
+    district: formatDistrict(chapter, a.district),
     category: categoryLabel(a.category),
     teams: a.teams.map((t) => t.team.name).join(", "),
     status: a.status,
@@ -136,7 +138,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const buffer = await createActionsExcel(exportData);
+  const buffer = await createActionsExcel(chapter, exportData);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -2,7 +2,9 @@
  * Environment variables of two chapters, as they were set before the settings
  * moved into the database. Tests run them through the real import.
  */
-import type { Env } from "@/lib/chapter-import";
+import type { ChapterInfo } from "@/lib/chapter";
+import { resolveSettings } from "@/lib/chapter-defaults";
+import { readChapterVariables, readPlatformDefaults, type Env } from "@/lib/chapter-import";
 
 /** What the app showed without any configuration until December 2026: the golden masters are recorded with it */
 export const BERLIN_MITTE_ENV = {
@@ -77,3 +79,26 @@ export const LEIPZIG_ENV = {
   SUPERVISORY_AUTHORITY_URL: "https://www.datenschutz.sachsen.de",
   PRIVACY_POLICY_DATE: "Oktober 2026",
 } satisfies Env;
+
+/** Hosting, email provider and sender, which stay in the environment of the server */
+export const PLATFORM_ENV = {
+  EMAIL_FROM: "aktionen@gruene-mitte.de",
+  HOSTING_PROVIDER: "Hetzner Online GmbH",
+  HOSTING_ADDRESS: "Industriestr. 25, 91710 Gunzenhausen",
+  HOSTING_LOCATION: "Deutschland",
+  HOSTING_PRIVACY_URL: "https://www.hetzner.com/de/legal/privacy-policy",
+  EMAIL_PROVIDER: "Verdigado eG",
+  EMAIL_PROVIDER_PRIVACY_URL: "https://www.verdigado.com/datenschutz",
+} satisfies Env;
+
+/** The settings as the app uses them, without any platform defaults */
+export function chapterFrom(env: Env): ChapterInfo {
+  const read = readChapterVariables(env);
+  if (!read.ok) throw new Error(read.problems.join("\n"));
+  const resolved = resolveSettings(read.settings, readPlatformDefaults({}).defaults);
+  if (!resolved.ok) throw new Error(`missing: ${resolved.missing.join(", ")}`);
+  return resolved.chapter;
+}
+
+export const BERLIN_MITTE = chapterFrom(BERLIN_MITTE_ENV);
+export const LEIPZIG = chapterFrom(LEIPZIG_ENV);

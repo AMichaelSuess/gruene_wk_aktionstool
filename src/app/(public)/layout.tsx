@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { auth } from "@/lib/auth";
-import { districtConfig } from "@/lib/district-config";
+import { getPageSettings } from "@/lib/page-settings";
 import PublicHeader from "./PublicHeader";
 import LogoutLink from "./LogoutLink";
 import Toaster from "@/components/ui/Toaster";
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const session = await auth();
+  const chapter = await getPageSettings();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -20,7 +21,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <footer className="bg-chrome text-white/70 focus-chrome text-sm border-t-ui-thick border-line">
         <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p className="font-bold case-ui tracking-ui">{districtConfig.orgFullName}</p>
+            <p className="font-bold case-ui tracking-ui">{chapter.fullName}</p>
             <div className="flex gap-4">
               {session ? (
                 <LogoutLink />
@@ -32,13 +33,13 @@ export default async function PublicLayout({ children }: { children: ReactNode }
               <Link href="/privacy" className="hover:text-white transition-colors case-ui tracking-ui font-bold">
                 Datenschutz
               </Link>
-              <Link href={districtConfig.imprintUrl} className="hover:text-white transition-colors case-ui tracking-ui font-bold">
+              <Link href={chapter.imprintUrl} className="hover:text-white transition-colors case-ui tracking-ui font-bold">
                 Impressum
               </Link>
             </div>
           </div>
           <p className="text-xs text-white/50 text-center">
-            Weiterentwickelt von Michael Süß für {districtConfig.orgFullName} (
+            Weiterentwickelt von Michael Süß für {chapter.fullName} (
             <a
               href="https://github.com/AMichaelSuess/gruene_wk_aktionstool"
               target="_blank"

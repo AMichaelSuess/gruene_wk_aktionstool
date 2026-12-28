@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { htmlToText } from "@/lib/plaintext";
 import { signupConfirmationEmail } from "@/lib/email-templates";
 
@@ -46,7 +47,7 @@ describe("htmlToText", () => {
 
   it("turns a real confirmation email into readable text", () => {
     const { html } = signupConfirmationEmail(
-      "Erika",
+      BERLIN_MITTE, "Erika",
       null,
       [
         {

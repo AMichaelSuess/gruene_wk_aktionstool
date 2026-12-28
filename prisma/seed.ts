@@ -1,13 +1,23 @@
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { consentFields } from "../src/lib/consent";
-import { districtConfig } from "../src/lib/district-config";
+import { initialDistricts } from "../src/lib/initial-districts";
 
 const prisma = new PrismaClient();
 
+// Real districts of Berlin-Mitte, for a database without DISTRICTS_JSON
+const DEMO_DISTRICTS = [
+  { number: 1, name: "Charité, Oranienburger Tor, Zionskirchplatz" },
+  { number: 2, name: "Alexanderplatz, Engelbecken, Leipziger Platz" },
+  { number: 3, name: "Südliches Moabit, Hansaviertel, Großer Tiergarten" },
+  { number: 4, name: "Nördliches Moabit, Westhafen" },
+  { number: 5, name: "Schillerpark, Rehberge" },
+  { number: 6, name: "Soldiner Straße, an der Panke entlang" },
+  { number: 7, name: "Humboldthain, Nettelbeckplatz" },
+];
+
 async function main() {
-  // Districts (from district-config)
-  const districts = districtConfig.districts;
+  const districts = initialDistricts(process.env) ?? DEMO_DISTRICTS;
 
   const createdDistricts = [];
   for (const dist of districts) {

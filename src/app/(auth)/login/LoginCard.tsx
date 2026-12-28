@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
+import { useChapter } from "@/components/ChapterProvider";
 import Button from "@/components/ui/Button";
 
 interface LoginCardProps {
@@ -12,13 +15,14 @@ interface LoginCardProps {
 
 /** Frame of the login pages: logo, chapter, a card with `title`, link back */
 export default function LoginCard({ title, children, wide = false }: LoginCardProps) {
+  const { shortName } = useChapter();
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
       <div className={`w-full ${wide ? "max-w-2xl" : "max-w-md"}`}>
         <div className={`text-center ${wide ? "mb-6" : "mb-8"}`}>
           <div className="mb-4 flex justify-center"><BrandLogo variant="onLight" size={64} /></div>
           <h1 className="font-headline text-3xl font-bold text-primary case-ui tracking-ui">
-            {process.env.NEXT_PUBLIC_ORG_SHORT_NAME || "B90/GRÜNE Berlin-Mitte"}
+            {shortName}
           </h1>
           <p className="text-gray-600 mt-2">Wahlkampf-Aktionsportal</p>
         </div>

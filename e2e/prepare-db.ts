@@ -9,6 +9,8 @@ import { execSync } from "child_process";
 import { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL } from "./env";
+import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
+import { importChapterSettings } from "../src/lib/chapter-import";
 import { consentFields } from "../src/lib/consent";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 
@@ -43,6 +45,9 @@ function inDays(days: number): Date {
 }
 
 async function main() {
+  const imported = await importChapterSettings(prisma, BERLIN_MITTE_ENV);
+  if (imported.result !== "imported") throw new Error("The settings of the chapter could not be imported");
+
   const expert = await prisma.user.findUniqueOrThrow({ where: { email: "expert@gruene-mitte.de" } });
   const district = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
 

@@ -5,11 +5,14 @@
  */
 import type { ApiErrorBody, ApiErrorCode, ValidationIssue, ValidationRule } from "@/lib/api-errors";
 import { CATEGORIES } from "@/lib/categories";
-import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL, formatDistrict } from "@/lib/district-label";
+import type { DistrictStyle } from "@/lib/chapter";
+import { allDistrictsLabel, districtWords, formatDistrict } from "@/lib/district-label";
 
 const RATE_LIMITED = "Zu viele Anfragen. Bitte versuche es später erneut.";
 
-export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) => string> = {
+type CodeText = (body: Partial<ApiErrorBody>, chapter: DistrictStyle) => string;
+
+export const API_ERROR_TEXT: Record<ApiErrorCode, CodeText> = {
   unauthorized: () => "Nicht autorisiert",
   forbidden: () => "Kein Zugriff",
   rateLimited: () => RATE_LIMITED,
@@ -46,7 +49,8 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) 
     "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.",
   removeForeignTeam: () =>
     "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.",
-  districtNumberTaken: () => `Diese Nummer ist bereits für einen anderen ${DISTRICT_LABEL} vergeben.`,
+  districtNumberTaken: (_, chapter) =>
+    `Diese Nummer ist bereits für einen anderen ${districtWords(chapter).singular} vergeben.`,
   noFile: () => "Keine Datei hochgeladen",
   fileTooLarge: () => "Datei zu groß (höchstens 5 MB)",
   notXlsx: () => "Bitte eine Excel-Datei im Format .xlsx hochladen",
@@ -56,7 +60,7 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, (body: Partial<ApiErrorBody>) 
   importFailed: () => "Fehler beim Verarbeiten der Datei",
 };
 
-/** Name of each field in a message, by its key in the request body */
+/** Name of each field in a message, by its key in the request body; districts are named by the chapter */
 const FIELD_LABELS: Record<string, string> = {
   title: "Titel",
   description: "Beschreibung",
@@ -64,8 +68,6 @@ const FIELD_LABELS: Record<string, string> = {
   startTime: "Startzeit",
   endTime: "Endzeit",
   address: "Adresse",
-  districtId: DISTRICT_LABEL,
-  district: DISTRICT_LABEL,
   category: "Kategorie",
   contactName: "Name der Ansprechperson",
   contactEmail: "E-Mail der Ansprechperson",
@@ -90,7 +92,7 @@ const FIELD_LABELS: Record<string, string> = {
   id: "ID",
 };
 
-type RuleText = (label: string, issue: ValidationIssue) => string;
+type RuleText = (label: string, issue: ValidationIssue, chapter: DistrictStyle) => string;
 
 const RULE_TEXT: Record<ValidationRule, RuleText> = {
   required: (label) => `${label} erforderlich`,
@@ -112,12 +114,12 @@ const RULE_TEXT: Record<ValidationRule, RuleText> = {
   phoneOrSignal: () => "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an",
   passwordUnchanged: () => "Das neue Passwort muss sich vom aktuellen unterscheiden",
   invalidCategory: () => `Kategorie fehlt oder ungültig (erlaubt: ${CATEGORIES.map((c) => c.label).join(", ")})`,
-  unknownDistrict: (_, { value, districts }) =>
+  unknownDistrict: (label, { value, districts }, chapter) =>
     value === undefined
-      ? `${DISTRICT_LABEL} fehlt oder ist unbekannt`
-      : `${DISTRICT_LABEL} „${value}“ unbekannt (möglich: ${[
-          ...(districts ?? []).map((d) => formatDistrict(d)),
-          ALL_DISTRICTS_LABEL,
+      ? `${label} fehlt oder ist unbekannt`
+      : `${label} „${value}“ unbekannt (möglich: ${[
+          ...(districts ?? []).map((d) => formatDistrict(chapter, d)),
+          allDistrictsLabel(chapter),
         ].join(", ")})`,
   unknownTeam: (_, { value }) => `Unbekanntes Team: ${value}`,
   invalidUrl: (label) => `${label} muss eine vollständige Web-Adresse sein, z. B. https://www.example.org`,
@@ -134,7 +136,7 @@ export const CONSENT_REQUIRED = "Bitte setze das Häkchen: Ohne deine Einwilligu
 const FIELD_RULE_TEXT: Record<string, RuleText> = {
   "password.required": () => "Bitte gib dein Passwort ein",
   "currentPassword.required": () => "Bitte gib dein aktuelles Passwort ein",
-  "districtId.required": () => `Bitte ${DISTRICT_LABEL} auswählen`,
+  "districtId.required": (label) => `Bitte ${label} auswählen`,
   "category.required": () => "Bitte wähle eine Art der Aktion",
   "consent.required": () => CONSENT_REQUIRED,
   "privacy.required": () => "Du musst der Datenschutzerklärung zustimmen",
@@ -161,32 +163,47 @@ export interface IssueTextOptions {
   labels?: Record<string, string>;
 }
 
-/** What is wrong with a field, as a sentence for the person who filled it in */
-export function issueText(issue: ValidationIssue, options: IssueTextOptions = {}): string {
+/** The texts with the words of the chapter. Components get them from useErrorText(). */
+export function errorTexts(chapter: DistrictStyle) {
+  return {
+    /** What is wrong with a field, as a sentence for the person who filled it in */
+    issueText: (issue: ValidationIssue, options?: IssueTextOptions) => issueText(chapter, issue, options),
+    /**
+     * German text for a failed request: the first rejected field of a validation
+     * error, the text for the error code, or `fallback` when the body has neither.
+     */
+    apiErrorText: (body: Partial<ApiErrorBody> | null | undefined, fallback: string, options?: IssueTextOptions) =>
+      apiErrorText(chapter, body, fallback, options),
+  };
+}
+
+function fieldLabel(chapter: DistrictStyle, field: string): string {
+  if (field === "districtId" || field === "district") return districtWords(chapter).singular;
+  return FIELD_LABELS[field] ?? field;
+}
+
+function issueText(chapter: DistrictStyle, issue: ValidationIssue, options: IssueTextOptions = {}): string {
   const field = issue.field.split(".")[0];
-  const label = options.labels?.[field] ?? FIELD_LABELS[field] ?? field;
+  const label = options.labels?.[field] ?? fieldLabel(chapter, field);
   const key = `${field}.${issue.rule}`;
   const text =
     (options.context === "excel" ? EXCEL_FIELD_RULE_TEXT[key] : undefined) ??
     FIELD_RULE_TEXT[key] ??
     RULE_TEXT[issue.rule];
-  return text(label, issue);
+  return text(label, issue, chapter);
 }
 
-/**
- * German text for a failed request: the first rejected field of a validation
- * error, the text for the error code, or `fallback` when the body has neither.
- */
-export function apiErrorText(
+function apiErrorText(
+  chapter: DistrictStyle,
   body: Partial<ApiErrorBody> | null | undefined,
   fallback: string,
   options: IssueTextOptions = {}
 ): string {
   if (!body?.code) return fallback;
   const firstIssue = body.issues?.[0];
-  if (body.code === "validation" && firstIssue) return issueText(firstIssue, options);
-  const text = API_ERROR_TEXT[body.code] as ((b: Partial<ApiErrorBody>) => string) | undefined;
-  return text ? text(body) : fallback;
+  if (body.code === "validation" && firstIssue) return issueText(chapter, firstIssue, options);
+  const text = API_ERROR_TEXT[body.code] as CodeText | undefined;
+  return text ? text(body, chapter) : fallback;
 }
 
 /** The part of an input, select or textarea that says what the browser finds wrong with it */

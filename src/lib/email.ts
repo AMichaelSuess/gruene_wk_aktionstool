@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
+import { getChapterSettings } from "./chapter-settings";
 import { prisma } from "./db";
+import { platformConfig } from "./platform-config";
 import { htmlToText } from "./plaintext";
 import { failedStatus, STATUS_SENT } from "./email-log";
 import type { EmailType } from "@prisma/client";
@@ -24,9 +26,6 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const FROM_EMAIL = process.env.EMAIL_FROM || "aktionen@gruene-mitte.de";
-const FROM_NAME = process.env.EMAIL_FROM_NAME || "Kreisvorstand B90/GRÜNE Berlin-Mitte";
-
 interface SendEmailParams {
   to: string;
   subject: string;
@@ -39,7 +38,8 @@ interface SendEmailParams {
 export async function sendEmail({ to, subject, html, type, actionId, attachments }: SendEmailParams) {
   try {
     await transporter.sendMail({
-      from: `${FROM_NAME} <${FROM_EMAIL}>`,
+      // As an object, so nodemailer quotes the name: it is free text
+      from: { name: (await getChapterSettings()).senderName, address: platformConfig().emailFrom },
       to,
       subject,
       html,

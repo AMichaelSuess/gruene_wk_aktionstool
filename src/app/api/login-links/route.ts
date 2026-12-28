@@ -6,6 +6,7 @@ import { apiError, validationError } from "@/lib/api-response";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { trustedAccount } from "@/lib/credentials";
 import { sendEmail } from "@/lib/email";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { loginLinkEmail, type LoginLinkRecipient } from "@/lib/email-templates";
 import { createLoginLink } from "@/lib/login-link";
 import { clientIp, createFailureCounter, createRateLimiter } from "@/lib/rate-limit";
@@ -74,7 +75,8 @@ async function sendLoginLink(email: string, ip: string): Promise<void> {
 
   // Only the wording: what the link opens is decided again when it is used
   const recipient: LoginLinkRecipient = !method ? "newAccount" : method === "password" ? "staff" : "volunteer";
-  const sent = await sendEmail({ to: email, ...loginLinkEmail(link, recipient), type: "LOGIN_LINK" });
+  const mail = loginLinkEmail(await getChapterSettings(), link, recipient);
+  const sent = await sendEmail({ to: email, ...mail, type: "LOGIN_LINK" });
   // sent: false = the mail server refused it, the reason is in the email log
   audit("LOGIN_LINK_SENT", null, { ...who, ip, sent });
 }

@@ -103,8 +103,8 @@ describe("public signup: no information about existing signups", () => {
       { actionId: "action-new", success: true },
       { actionId: "action-old", success: true },
     ]);
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-    const [, , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
+    const [, , , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
     expect(actions).toHaveLength(2);
     expect(tokens?.[1]).toBe("old");
   });
@@ -122,7 +122,7 @@ describe("public signup: no information about existing signups", () => {
 
     expect(res.status).toBe(200);
     expect(after).toHaveBeenCalledTimes(1);
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
   });
 
   it("sending runs via after(), not directly in the handler", async () => {

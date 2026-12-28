@@ -20,7 +20,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const sendEmail = vi.fn();
 vi.mock("@/lib/email", () => ({ sendEmail }));
 vi.mock("@/lib/email-templates", () => ({
-  cancellationEmail: vi.fn((firstName: string) => ({ subject: "Abgesagt", html: `Hallo ${firstName},` })),
+  cancellationEmail: vi.fn((_chapter: unknown, firstName: string) => ({ subject: "Abgesagt", html: `Hallo ${firstName},` })),
   changeEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
 import { sendEmail } from "@/lib/email";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { emailChangedEmail } from "@/lib/email-templates";
 import { activityFields } from "@/lib/account-cleanup";
 import { adminUser } from "@/lib/admin-user";
@@ -120,7 +121,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     after(async () => {
       try {
         if (emailChanged && current.active) {
-          await sendEmail({ to: current.email, ...emailChangedEmail(user.firstName), type: "ACCOUNT_NOTICE" });
+          const mail = emailChangedEmail(await getChapterSettings(), user.firstName);
+          await sendEmail({ to: current.email, ...mail, type: "ACCOUNT_NOTICE" });
         }
       } catch (error) {
         logServerError("PUT /api/users/[id]", error);

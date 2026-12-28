@@ -1,5 +1,4 @@
 import { DELETION_NOTICE_DAYS, DELETION_REMINDER_DAYS, INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
-import { districtConfig } from "@/lib/district-config";
 import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
 
 /**
@@ -9,15 +8,15 @@ import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOU
  */
 const HEADING = "font-headline text-xl font-bold text-primary case-ui mb-3";
 
-function ContactAddress() {
+function ContactAddress({ email }: { email: string }) {
   return (
-    <a href={`mailto:${districtConfig.contactEmail}`} className="text-primary underline">
-      {districtConfig.contactEmail}
+    <a href={`mailto:${email}`} className="text-primary underline">
+      {email}
     </a>
   );
 }
 
-export function AccountSections() {
+export function AccountSections({ contactEmail }: { contactEmail: string }) {
   return (
     <>
       <section>
@@ -73,7 +72,7 @@ export function AccountSections() {
         <p>
           Die Einwilligung ist freiwillig, und du kannst sie jederzeit widerrufen. Als Freiwillige*r löschst du dafür
           dein Konto selbst: unter „Mein Konto“ mit dem Knopf „Konto löschen“. Als Expert*in oder Admin schreibst du uns
-          an <ContactAddress />. Ohne Konto kannst du keine Aktionen mehr verwalten, aber weiter bei Aktionen
+          an <ContactAddress email={contactEmail} />. Ohne Konto kannst du keine Aktionen mehr verwalten, aber weiter bei Aktionen
           mitmachen. Bis zum Widerruf bleibt die Verarbeitung rechtmäßig (Art. 7 Abs. 3 DSGVO).
         </p>
       </section>

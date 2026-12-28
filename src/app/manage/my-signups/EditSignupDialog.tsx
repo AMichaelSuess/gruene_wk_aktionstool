@@ -9,11 +9,11 @@ import {
   type ContactErrors,
   type ContactValues,
 } from "@/components/ContactFields";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody, type MySignup } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 
 interface EditSignupDialogProps {
   signup: MySignup;
@@ -24,6 +24,7 @@ interface EditSignupDialogProps {
 }
 
 export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }: EditSignupDialogProps) {
+  const { apiErrorText } = useErrorText();
   const [form, setForm] = useState<ContactValues>({
     firstName: signup.firstName,
     lastName: signup.lastName,

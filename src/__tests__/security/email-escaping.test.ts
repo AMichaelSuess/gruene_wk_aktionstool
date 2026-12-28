@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import {
   escapeHtml,
   signupConfirmationEmail,
@@ -50,30 +51,30 @@ describe("escapeHtml", () => {
 describe("email templates escape user input", () => {
   it("signupConfirmationEmail", () => {
     for (const kind of ["create", "view"] as const) {
-      expectNoInjection(signupConfirmationEmail(EVIL, { kind, url: EVIL }, [action], ["tok"]).html);
+      expectNoInjection(signupConfirmationEmail(BERLIN_MITTE, EVIL, { kind, url: EVIL }, [action], ["tok"]).html);
     }
   });
 
   it("changeEmail", () => {
-    const { html } = changeEmail(EVIL, action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
+    const { html } = changeEmail(BERLIN_MITTE, EVIL, action, [{ field: "Adresse", oldValue: EVIL, newValue: EVIL }], "tok");
     expectNoInjection(html);
   });
 
   it("cancellationEmail", () => {
-    expectNoInjection(cancellationEmail(EVIL, action).html);
+    expectNoInjection(cancellationEmail(BERLIN_MITTE, EVIL, action).html);
   });
 
   it("accountDeletionEmail", () => {
-    expectNoInjection(accountDeletionEmail({ firstName: EVIL, day: "2028-01-26", link: EVIL, reminder: true }).html);
+    expectNoInjection(accountDeletionEmail(BERLIN_MITTE, { firstName: EVIL, day: "2028-01-26", link: EVIL, reminder: true }).html);
   });
 
   it("reminderEmail", () => {
-    expectNoInjection(reminderEmail(EVIL, [{ ...action, cancelToken: "tok" }]).html);
+    expectNoInjection(reminderEmail(BERLIN_MITTE, EVIL, [{ ...action, cancelToken: "tok" }]).html);
   });
 
   it("dailySummaryEmail", () => {
     const { html } = dailySummaryEmail(
-      EVIL,
+      BERLIN_MITTE, EVIL,
       new Date("2026-11-13"),
       [{ ...action, signups: [signup, { ...signup, signalName: EVIL }] }],
       [{ ...action, signups: [signup] }],
@@ -83,9 +84,9 @@ describe("email templates escape user input", () => {
   });
 
   it("encodes the cancel token in the unsubscribe URL", () => {
-    const { html } = cancellationEmail("Erika", action);
+    const { html } = cancellationEmail(BERLIN_MITTE, "Erika", action);
     expect(html).not.toContain("token=");
-    const mail = reminderEmail("Erika", [{ ...action, cancelToken: 'a"b&c' }]);
+    const mail = reminderEmail(BERLIN_MITTE, "Erika", [{ ...action, cancelToken: 'a"b&c' }]);
     expect(mail.html).toContain("token=a%22b%26c");
   });
 });

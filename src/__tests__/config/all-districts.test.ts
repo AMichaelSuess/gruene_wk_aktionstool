@@ -8,15 +8,14 @@
  * statistics.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { BERLIN_MITTE, LEIPZIG } from "../chapter-fixtures";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A } from "../security/helpers";
 import {
-  ALL_DISTRICTS_LABEL,
   ALL_DISTRICTS_VALUE,
   allDistrictsLabel,
   formatDistrict,
   formatDistrictWithLabel,
   isAllDistricts,
-  parseDistrictLabels,
   districtIdForApi,
   districtOptions,
 } from "@/lib/district-label";
@@ -50,22 +49,21 @@ beforeEach(() => {
 });
 
 describe("label", () => {
-  it("is derived from the plural", () => {
-    expect(allDistrictsLabel(parseDistrictLabels(undefined, undefined, undefined))).toBe("Alle Wahlkreise");
-    expect(allDistrictsLabel(parseDistrictLabels("Stadtbezirk", undefined, undefined))).toBe("Alle Stadtbezirke");
-    expect(allDistrictsLabel(parseDistrictLabels("Ortsteil", "Ortsteile", undefined))).toBe("Alle Ortsteile");
+  it("depends on the district type of the chapter", () => {
+    expect(allDistrictsLabel(BERLIN_MITTE)).toBe("Alle Wahlkreise");
+    expect(allDistrictsLabel(LEIPZIG)).toBe("Alle Stadtbezirke");
   });
 
   it("replaces district and label when an action has no district", () => {
-    expect(formatDistrict(null)).toBe(ALL_DISTRICTS_LABEL);
-    expect(formatDistrictWithLabel(null, "Stadtbezirk", false)).toBe(ALL_DISTRICTS_LABEL);
+    expect(formatDistrict(BERLIN_MITTE, null)).toBe("Alle Wahlkreise");
+    expect(formatDistrictWithLabel(LEIPZIG, null)).toBe("Alle Stadtbezirke");
   });
 });
 
 describe("select in the form", () => {
   it("offers the districts and, as the last option, all districts", () => {
-    const optionen = districtOptions([{ id: "district-1", number: 1, name: "Mitte" }]);
-    expect(optionen.at(-1)).toEqual({ value: ALL_DISTRICTS_VALUE, label: ALL_DISTRICTS_LABEL });
+    const optionen = districtOptions(BERLIN_MITTE, [{ id: "district-1", number: 1, name: "Mitte" }]);
+    expect(optionen.at(-1)).toEqual({ value: ALL_DISTRICTS_VALUE, label: "Alle Wahlkreise" });
     expect(optionen[0].value).toBe("district-1");
   });
 
@@ -125,7 +123,7 @@ describe("Excel import: district column", () => {
   it("recognizes 'alle' and the displayed label", () => {
     expect(isAllDistricts("alle")).toBe(true);
     expect(isAllDistricts("  Alle ")).toBe(true);
-    expect(isAllDistricts(ALL_DISTRICTS_LABEL.toUpperCase())).toBe(true);
+    expect(isAllDistricts("ALLE STADTBEZIRKE")).toBe(true);
     expect(isAllDistricts("Alle Wahlkreise")).toBe(true);
     expect(isAllDistricts("Mitte")).toBe(false);
     expect(isAllDistricts(1)).toBe(false);
@@ -210,7 +208,7 @@ describe("statistics: signups by district", () => {
 
     expect(data.signupsByDistrict).toEqual([
       { district: "Mitte", number: 1, count: 3 },
-      { district: ALL_DISTRICTS_LABEL, number: null, count: 6 },
+      { district: "Alle Wahlkreise", number: null, count: 6 },
     ]);
   });
 

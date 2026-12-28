@@ -1,4 +1,7 @@
-import { districtConfig } from "@/lib/district-config";
+import type { ChapterInfo } from "@/lib/chapter";
+
+/** The settings a search needs: the city, and who is asking */
+type GeocodingChapter = Pick<ChapterInfo, "shortName" | "websiteUrl" | "geocodingCity">;
 
 interface GeocodingResult {
   latitude: number;
@@ -19,13 +22,13 @@ const TIMEOUT_MS = 5000;
 
 // Nominatim's usage policy asks for an identifying User-Agent with a way to
 // reach the operator, e.g. "B90GRUeNELeipzig-CampaignActions/1.0 (+https://www.gruene-leipzig.de)".
-export function userAgent(): string {
+export function userAgent(chapter: GeocodingChapter): string {
   const name =
-    districtConfig.orgShortName
+    chapter.shortName
       .replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue")
       .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
       .replace(/[^a-zA-Z0-9]/g, "") || "GrueneActions";
-  const site = districtConfig.websiteUrl.trim();
+  const site = chapter.websiteUrl.trim();
   const contact = site ? ` (+${/^https?:\/\//.test(site) ? site : `https://${site}`})` : "";
   return `${name}-CampaignActions/1.0${contact}`;
 }
@@ -49,15 +52,16 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 export async function geocodeAddress(
+  chapter: GeocodingChapter,
   address: string
 ): Promise<GeocodingResult | null> {
-  return throttled(() => fetchGeocode(address));
+  return throttled(() => fetchGeocode(chapter, address));
 }
 
-async function fetchGeocode(address: string): Promise<GeocodingResult | null> {
+async function fetchGeocode(chapter: GeocodingChapter, address: string): Promise<GeocodingResult | null> {
   try {
     const params = new URLSearchParams({
-      q: `${address}, ${districtConfig.geocodingCity}, Germany`,
+      q: `${address}, ${chapter.geocodingCity}, Germany`,
       format: "json",
       limit: "1",
       addressdetails: "1",
@@ -66,7 +70,7 @@ async function fetchGeocode(address: string): Promise<GeocodingResult | null> {
     const response = await fetch(
       `https://nominatim.openstreetmap.org/search?${params}`,
       {
-        headers: { "User-Agent": userAgent() },
+        headers: { "User-Agent": userAgent(chapter) },
         // A hanging Nominatim response must not hang the create/edit/import request
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }
@@ -85,17 +89,4 @@ async function fetchGeocode(address: string): Promise<GeocodingResult | null> {
   } catch {
     return null;
   }
-}
-
-export async function geocodeAddresses(
-  addresses: string[]
-): Promise<(GeocodingResult | null)[]> {
-  const results: (GeocodingResult | null)[] = [];
-
-  for (const address of addresses) {
-    // geocodeAddress already keeps to 1 request per second
-    results.push(await geocodeAddress(address));
-  }
-
-  return results;
 }

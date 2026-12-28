@@ -2,9 +2,9 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
 import type { AccountLink } from "@/lib/account-link";
-import { districtConfig } from "@/lib/district-config";
+import type { ChapterInfo } from "@/lib/chapter";
 import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
-import { theme } from "@/lib/theme";
+import { themeConfig } from "@/lib/theme";
 
 interface ActionInfo {
   /** Set only where the card offers calendar links (confirmation email) */
@@ -57,13 +57,29 @@ function cancelUrl(token: string): string {
   return `${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
 }
 
-// Colors and shapes come from the active theme (src/lib/theme.ts)
-const t = theme.email;
-/** Letter spacing only with capitals – without uppercase, spacing looks wrong */
-const ls = (em: string) => (t.textTransform === "uppercase" ? em : "0");
-const ctaStyle = `display:inline-block;background-color:${t.primary};color:${t.primaryText};font-weight:700;text-transform:${t.textTransform};letter-spacing:${ls("0.08em")};font-size:14px;padding:12px 24px;text-decoration:none;border:${t.cardBorder};border-radius:${t.buttonRadius};box-shadow:${t.buttonShadow};margin-top:8px;`;
+/** Colors and shapes of the chapter's theme (src/lib/theme.ts) */
+function emailStyle(chapter: ChapterInfo) {
+  const { email: t, logo } = themeConfig(chapter.theme);
+  /** Letter spacing only with capitals – without uppercase, spacing looks wrong */
+  const ls = (em: string) => (t.textTransform === "uppercase" ? em : "0");
+  const ctaStyle = `display:inline-block;background-color:${t.primary};color:${t.primaryText};font-weight:700;text-transform:${t.textTransform};letter-spacing:${ls("0.08em")};font-size:14px;padding:12px 24px;text-decoration:none;border:${t.cardBorder};border-radius:${t.buttonRadius};box-shadow:${t.buttonShadow};margin-top:8px;`;
+  return { t, logo, ls, ctaStyle };
+}
 
-function baseLayout(content: string): string {
+/** Button that leads to `url` */
+function ctaButton(chapter: ChapterInfo, url: string, label: string): string {
+  return `<a href="${e(url)}" class="cta-button" style="${emailStyle(chapter).ctaStyle}">${label} →</a>`;
+}
+
+/** Closing of the emails that the team signs */
+function signature(chapter: ChapterInfo): string {
+  return `<p>Viele Grüße<br>
+    <strong>${e(chapter.teamNames)}</strong><br>
+    ${e(chapter.responsibleBody)}</p>`;
+}
+
+function baseLayout(chapter: ChapterInfo, content: string): string {
+  const { t, logo, ls, ctaStyle } = emailStyle(chapter);
   return `<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -113,12 +129,12 @@ function baseLayout(content: string): string {
       <div class="header">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
           <tr>
-            ${theme.logo ? `<td width="64" valign="middle" style="padding-right: 16px;">
-              <img src="${baseUrl}${theme.logo.onDark}" alt="Sonnenblume" width="48" height="48" style="display:block; border:0;" />
+            ${logo ? `<td width="64" valign="middle" style="padding-right: 16px;">
+              <img src="${baseUrl}${logo.onDark}" alt="Sonnenblume" width="48" height="48" style="display:block; border:0;" />
             </td>` : ""}
             <td valign="middle">
-              <p class="subtitle" style="color: ${t.headerSubtitle}; font-size: 16px; letter-spacing: ${ls("0.2em")}; text-transform: ${t.textTransform}; margin: 0 0 4px 0; font-weight: 700;">${districtConfig.orgSubtitle}</p>
-              <h1 style="color: ${t.headerText}; font-size: 20px; margin: 0; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.08em")}; line-height: 1.2;">${districtConfig.orgFullName}</h1>
+              <p class="subtitle" style="color: ${t.headerSubtitle}; font-size: 16px; letter-spacing: ${ls("0.2em")}; text-transform: ${t.textTransform}; margin: 0 0 4px 0; font-weight: 700;">${e(chapter.subtitle)}</p>
+              <h1 style="color: ${t.headerText}; font-size: 20px; margin: 0; font-weight: 700; text-transform: ${t.textTransform}; letter-spacing: ${ls("0.08em")}; line-height: 1.2;">${e(chapter.fullName)}</h1>
             </td>
           </tr>
         </table>
@@ -127,10 +143,10 @@ function baseLayout(content: string): string {
         ${content}
       </div>
       <div class="footer">
-        <p>${districtConfig.orgFullName}</p>
+        <p>${e(chapter.fullName)}</p>
         <p>Diese E-Mail wurde automatisch versendet. Bitte antworte nicht auf diese E-Mail.</p>
         <div class="footer-links">
-          <a href="${baseUrl}/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${districtConfig.imprintUrl}">Impressum</a>
+          <a href="${baseUrl}/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${e(chapter.imprintUrl)}">Impressum</a>
         </div>
       </div>
     </div>
@@ -167,8 +183,8 @@ function formatActionCard(action: ActionInfo, cancelLink?: string): string {
 }
 
 /** Button in the confirmation of a signup, see accountLinkFor() in account-link.ts */
-function accountOffer({ kind, url }: AccountLink): string {
-  const button = (label: string) => `<p><a href="${e(url)}" class="cta-button" style="${ctaStyle}">${label} →</a></p>`;
+function accountOffer(chapter: ChapterInfo, { kind, url }: AccountLink): string {
+  const button = (label: string) => `<p>${ctaButton(chapter, url, label)}</p>`;
   if (kind === "view") {
     return `<p>In deinem Konto kannst du alle deine Anmeldungen ansehen, ändern und absagen.</p>
     ${button("Meine Anmeldungen ansehen")}`;
@@ -179,23 +195,22 @@ function accountOffer({ kind, url }: AccountLink): string {
 }
 
 export function signupConfirmationEmail(
+  chapter: ChapterInfo,
   firstName: string,
   account: AccountLink | null,
   actions: ActionInfo[],
   cancelTokens?: string[]
 ): { subject: string; html: string } {
-  const subject = `Deine Anmeldung bei ${districtConfig.orgShortName} – ${actions.length} Aktion${actions.length > 1 ? "en" : ""}`;
+  const subject = `Deine Anmeldung bei ${chapter.shortName} – ${actions.length} Aktion${actions.length > 1 ? "en" : ""}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>vielen Dank für deine Anmeldung und deine Unterstützung im Wahlkampf.</p>
     <p>Wenn sich deine Pläne ändern, kannst du dich jederzeit über den Link in der jeweiligen Aktion von der Teilnahme abmelden.</p>
     <p>Wir freuen uns auf dich! 💚</p>
-    <p>Viele Grüße<br>
-    <strong>${districtConfig.orgTeamNames}</strong><br>
-    ${districtConfig.orgResponsible}</p>
+    ${signature(chapter)}
     <hr class="section-divider" />
-    ${account ? `${accountOffer(account)}
+    ${account ? `${accountOffer(chapter, account)}
     <hr class="section-divider" />` : ""}
     <p>Du hast dich für ${actions.length > 1 ? "folgende Aktionen" : "folgende Aktion"} angemeldet:</p>
     <p>Im Anhang dieser E-Mail ${actions.length > 1 ? "findest du jede Aktion als Kalendereintrag" : "findest du die Aktion als Kalendereintrag"} (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“.</p>
@@ -207,10 +222,11 @@ export function signupConfirmationEmail(
   }).join("")}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 export function changeEmail(
+  chapter: ChapterInfo,
   firstName: string,
   action: ActionInfo,
   changes: { field: string; oldValue: string; newValue: string }[],
@@ -245,10 +261,14 @@ export function changeEmail(
     <p>Bei Fragen wende dich bitte an die Ansprechperson der Aktion.</p>
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
-export function cancellationEmail(firstName: string, action: ActionInfo): { subject: string; html: string } {
+export function cancellationEmail(
+  chapter: ChapterInfo,
+  firstName: string,
+  action: ActionInfo
+): { subject: string; html: string } {
   const dateStr = format(action.date, "d. MMMM yyyy", { locale: de });
   const subject = `Absage: ${action.title} am ${dateStr}`;
 
@@ -262,14 +282,15 @@ export function cancellationEmail(firstName: string, action: ActionInfo): { subj
     <p>Wir bedauern die Unannehmlichkeiten. Schau gerne auf <a href="${baseUrl}">unserer Seite</a> nach weiteren Aktionen, bei denen du mitmachen kannst!</p>
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 export function reminderEmail(
+  chapter: ChapterInfo,
   firstName: string,
   actions: (ActionInfo & { cancelToken?: string | null })[],
 ): { subject: string; html: string } {
-  const subject = `Erinnerung: Deine Aktionen morgen – ${districtConfig.orgShortName}`;
+  const subject = `Erinnerung: Deine Aktionen morgen – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
@@ -282,21 +303,22 @@ export function reminderEmail(
   }).join("")}
     <hr class="section-divider" />
     <p>Falls du doch nicht kommen kannst, melde dich bitte rechtzeitig über den Abmelde-Link in der jeweiligen Aktion ab und schreibe der Ansprechperson eine kurze Nachricht.</p>
-    <p>Viele Grüße<br>
-    <strong>${districtConfig.orgTeamNames}</strong><br>
-    ${districtConfig.orgResponsible}</p>
+    ${signature(chapter)}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 /** What the link in a login email will lead to, as far as known when it is sent */
 export type LoginLinkRecipient = "staff" | "volunteer" | "newAccount";
 
 /** Opening the link changes nothing yet: the page asks for the password or a click. */
-export function loginLinkEmail(link: string, recipient: LoginLinkRecipient): { subject: string; html: string } {
-  const button = (label: string) =>
-    `<p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">${label} →</a></p>`;
+export function loginLinkEmail(
+  chapter: ChapterInfo,
+  link: string,
+  recipient: LoginLinkRecipient
+): { subject: string; html: string } {
+  const button = (label: string) => `<p>${ctaButton(chapter, link, label)}</p>`;
   const notYou = "<p><strong>Du wolltest dich nicht anmelden?</strong> Dann kannst du diese E-Mail ignorieren.</p>";
 
   const texts: Record<LoginLinkRecipient, { subject: string; content: string }> = {
@@ -340,75 +362,75 @@ export function loginLinkEmail(link: string, recipient: LoginLinkRecipient): { s
     },
   };
   const { subject, content } = texts[recipient];
-  return { subject: `${subject} – ${districtConfig.orgShortName}`, html: baseLayout(content) };
+  return { subject: `${subject} – ${chapter.shortName}`, html: baseLayout(chapter, content) };
 }
 
-const unexpectedNotice = () =>
-  `<p><strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <a href="mailto:${e(districtConfig.contactEmail)}">${e(districtConfig.contactEmail)}</a></p>`;
+const unexpectedNotice = (chapter: ChapterInfo) =>
+  `<p><strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <a href="mailto:${e(chapter.contactEmail)}">${e(chapter.contactEmail)}</a></p>`;
 
 /** To someone an admin has created an account for. The link opens a page to choose a password. */
-export function invitationEmail(firstName: string, link: string): { subject: string; html: string } {
-  const subject = `Dein Konto für den internen Bereich – ${districtConfig.orgShortName}`;
+export function invitationEmail(chapter: ChapterInfo, firstName: string, link: string): { subject: string; html: string } {
+  const subject = `Dein Konto für den internen Bereich – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>für dich gibt es jetzt ein Konto im internen Bereich unserer Aktionskoordination. Dort kannst du Aktionen anlegen und verwalten.</p>
     <p>Bitte öffne diesen Link und wähle ein Passwort:</p>
-    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Passwort wählen →</a></p>
+    <p>${ctaButton(chapter, link, "Passwort wählen")}</p>
     <p>Danach bist du gleich angemeldet. Der Link gilt ${INVITATION_DAYS} Tage. Wenn er abgelaufen ist, kann dir ein Admin einen neuen schicken.</p>
     <hr class="section-divider" />
     <p>Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.</p>
-    ${unexpectedNotice()}
+    ${unexpectedNotice(chapter)}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 /** Sent by an admin to someone who forgot their password. */
-export function passwordLinkEmail(firstName: string, link: string): { subject: string; html: string } {
-  const subject = `Wähle ein neues Passwort – ${districtConfig.orgShortName}`;
+export function passwordLinkEmail(chapter: ChapterInfo, firstName: string, link: string): { subject: string; html: string } {
+  const subject = `Wähle ein neues Passwort – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>du brauchst ein neues Passwort? Ein Admin hat diesen Link für dich angefordert:</p>
-    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Neues Passwort wählen →</a></p>
+    <p>${ctaButton(chapter, link, "Neues Passwort wählen")}</p>
     <p>Danach bist du gleich angemeldet. Der Link gilt ${RESET_LINK_HOURS} Stunden. Bis du ein neues Passwort gewählt hast, gilt dein altes weiter.</p>
     <hr class="section-divider" />
     <p>Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.</p>
-    ${unexpectedNotice()}
+    ${unexpectedNotice(chapter)}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 /** After a new password was set, with a link or on the account page. */
-export function passwordChangedEmail(firstName: string): { subject: string; html: string } {
-  const subject = `Dein Passwort wurde geändert – ${districtConfig.orgShortName}`;
+export function passwordChangedEmail(chapter: ChapterInfo, firstName: string): { subject: string; html: string } {
+  const subject = `Dein Passwort wurde geändert – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>für dein Konto wurde gerade ein neues Passwort gewählt. Dein altes Passwort gilt nicht mehr, und du wurdest auf allen anderen Geräten abgemeldet.</p>
     <p>Du warst das selbst? Dann musst du nichts tun.</p>
     <hr class="section-divider" />
-    ${unexpectedNotice()}
+    ${unexpectedNotice(chapter)}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 /** To the old address, after an admin changed the email address of an account. */
-export function emailChangedEmail(firstName: string): { subject: string; html: string } {
-  const subject = `Die E-Mail-Adresse deines Kontos wurde geändert – ${districtConfig.orgShortName}`;
+export function emailChangedEmail(chapter: ChapterInfo, firstName: string): { subject: string; html: string } {
+  const subject = `Die E-Mail-Adresse deines Kontos wurde geändert – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>ein Admin hat die E-Mail-Adresse deines Kontos geändert. Mit dieser Adresse kannst du dich nicht mehr anmelden, und du wurdest überall abgemeldet.</p>
     <p>Bitte melde dich ab jetzt mit deiner neuen Adresse an. Dein Passwort hat sich dadurch nicht geändert.</p>
     <hr class="section-divider" />
-    ${unexpectedNotice()}
+    ${unexpectedNotice(chapter)}
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 interface DailySignup {
@@ -446,31 +468,30 @@ interface DailyUnsubscribe {
  * An inactive volunteer account will be deleted on `day` ("YYYY-MM-DD"): the
  * first notice, or the reminder shortly before.
  */
-export function accountDeletionEmail({ firstName, day, link, reminder }: {
-  firstName: string;
-  day: string;
-  link: string;
-  reminder: boolean;
-}): { subject: string; html: string } {
+export function accountDeletionEmail(
+  chapter: ChapterInfo,
+  { firstName, day, link, reminder }: { firstName: string; day: string; link: string; reminder: boolean }
+): { subject: string; html: string } {
   const date = format(new Date(`${day}T00:00:00`), "d. MMMM yyyy", { locale: de });
-  const subject = `${reminder ? "Erinnerung: " : ""}Möchtest du dein Konto behalten? – ${districtConfig.orgShortName}`;
+  const subject = `${reminder ? "Erinnerung: " : ""}Möchtest du dein Konto behalten? – ${chapter.shortName}`;
 
   const content = `
     <p class="greeting">Hallo ${e(firstName)},</p>
     <p>du hast ein Konto bei unserer Aktionskoordination, es aber seit über ${INACTIVE_MONTHS} Monaten nicht mehr benutzt. Konten, die niemand mehr benutzt, löschen wir.</p>
     <p><strong>${reminder ? "Wir haben noch nichts von dir gehört. Deshalb löschen wir" : "Wenn wir nichts von dir hören, löschen wir"} dein Konto am ${date}.</strong></p>
     <p>Möchtest du es behalten? Dann öffne diesen Link und bestätige es dort. Dein Konto bleibt dann weitere ${INACTIVE_MONTHS} Monate bestehen.</p>
-    <p><a href="${e(link)}" class="cta-button" style="${ctaStyle}">Konto behalten →</a></p>
+    <p>${ctaButton(chapter, link, "Konto behalten")}</p>
     <p>Möchtest du es nicht behalten? Dann musst du nichts tun.</p>
     <p>Bei Aktionen kannst du auch ohne Konto mitmachen.</p>
     <hr class="section-divider" />
     <p>Bei Fragen wende dich gerne an uns.</p>
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }
 
 export function dailySummaryEmail(
+  chapter: ChapterInfo,
   expertName: string,
   date: Date,
   actions: DailyAction[],
@@ -552,8 +573,8 @@ export function dailySummaryEmail(
     ${newSignupsHtml && unsubscribesHtml ? '<hr class="section-divider" />' : ""}
     ${unsubscribesHtml}
     <hr class="section-divider" />
-    <p><a href="${baseUrl}/manage/actions" class="cta-button" style="${ctaStyle}">Zum internen Bereich →</a></p>
+    <p>${ctaButton(chapter, `${baseUrl}/manage/actions`, "Zum internen Bereich")}</p>
   `;
 
-  return { subject, html: baseLayout(content) };
+  return { subject, html: baseLayout(chapter, content) };
 }

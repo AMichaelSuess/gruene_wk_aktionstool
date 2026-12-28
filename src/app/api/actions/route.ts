@@ -7,6 +7,7 @@ import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
 import { actionSchema, bulkCategorySchema } from "@/lib/validators";
 import { isCategoryValue } from "@/lib/categories";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { hasStarted } from "@/lib/action-time";
 import { parseActionIds } from "@/lib/filter-params";
@@ -174,7 +175,7 @@ export async function POST(req: NextRequest) {
     let latitude = validated.latitude;
     let longitude = validated.longitude;
     if (!latitude || !longitude) {
-      const geo = await geocodeAddress(validated.address);
+      const geo = await geocodeAddress(await getChapterSettings(), validated.address);
       if (geo) {
         latitude = geo.latitude;
         longitude = geo.longitude;

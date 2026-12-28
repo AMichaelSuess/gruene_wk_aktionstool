@@ -4,11 +4,11 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type PasswordLinkInfo, type PasswordLinkRedeemed } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { CONSENT_VERSION } from "@/lib/consent";
 import ConsentCheckbox from "../ConsentCheckbox";
 import FixedAddress from "../FixedAddress";
@@ -27,6 +27,7 @@ interface NewPasswordFormProps {
 }
 
 function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordFormProps) {
+  const { apiErrorText } = useErrorText();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [repeated, setRepeated] = useState("");

@@ -2,14 +2,14 @@
  * Environment of the E2E server and of the test helpers.
  *
  * Takes only the database URL from the local .env. Everything else in it
- * (organisation, theme, districts, legal texts) is blanked, so the app runs
- * on its built-in defaults (Berlin-Mitte, brutalist theme) on every machine
- * and the golden masters in e2e/golden.spec.ts don't depend on how this
- * machine is configured. Always points at a separate database and never at
+ * is blanked, so the golden masters in e2e/golden.spec.ts don't depend on how
+ * this machine is configured: e2e/prepare-db.ts writes the settings of
+ * Berlin-Mitte into the database. Always points at a separate database and never at
  * a real mail server.
  */
 import { existsSync, readFileSync } from "fs";
 import { parseEnv } from "util";
+import { PLATFORM_ENV } from "../src/__tests__/chapter-fixtures";
 
 const localVariables: Record<string, string | undefined> = existsSync(".env")
   ? parseEnv(readFileSync(".env", "utf8"))
@@ -22,7 +22,7 @@ for (const name of KEPT_FROM_ENV) {
 }
 
 // An empty value hides the .env entry from Next.js (it never overrides a set
-// variable), and every setting treats an empty value as "use the default".
+// variable), and an empty value counts as not set.
 const hidden = Object.fromEntries(
   Object.keys(localVariables)
     .filter((name) => !KEPT_FROM_ENV.includes(name))
@@ -53,6 +53,7 @@ if (!new URL(E2E_DATABASE_URL).pathname.endsWith("_e2e")) {
 
 export const e2eEnv: Record<string, string> = {
   ...hidden,
+  ...PLATFORM_ENV,
   DATABASE_URL: E2E_DATABASE_URL,
   NEXTAUTH_URL: E2E_BASE_URL,
   AUTH_TRUST_HOST: "true",

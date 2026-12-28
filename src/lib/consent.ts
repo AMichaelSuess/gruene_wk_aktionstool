@@ -1,5 +1,3 @@
-import { districtConfig } from "./district-config";
-
 /**
  * Consent to having an account: it shows that someone supports the party,
  * which is a political opinion (Art. 9 GDPR). Everyone is asked once, whatever
@@ -19,7 +17,8 @@ const CONSENT_TEXTS = {
 
 export const CONSENT_VERSION = "2026-12" satisfies keyof typeof CONSENT_TEXTS;
 
-export const consentText = () => CONSENT_TEXTS[CONSENT_VERSION](districtConfig.orgFullName);
+/** `fullName` is the name of the chapter: whoever changes it changes the text people see */
+export const consentText = (fullName: string) => CONSENT_TEXTS[CONSENT_VERSION](fullName);
 
 /** Fields to store when someone has just agreed */
 export const consentFields = () => ({ consentAt: new Date(), consentVersion: CONSENT_VERSION });

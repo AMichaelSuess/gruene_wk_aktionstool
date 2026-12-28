@@ -7,6 +7,7 @@ import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { signupSchema } from "@/lib/validators";
 import { accountLinkFor } from "@/lib/account-link";
 import { sendEmail } from "@/lib/email";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { signupConfirmationEmail } from "@/lib/email-templates";
 import { icsFile, icsFileName } from "@/lib/calendar";
 import { logServerError } from "@/lib/audit";
@@ -85,6 +86,7 @@ type Confirmed = Array<{ action: ActionWithCount; cancelToken: string }>;
 async function sendConfirmation({ firstName, email }: { firstName: string; email: string }, confirmed: Confirmed) {
   const actions = confirmed.map(({ action }) => action);
   const { subject, html } = signupConfirmationEmail(
+    await getChapterSettings(),
     firstName,
     await accountLinkFor(email),
     actions,

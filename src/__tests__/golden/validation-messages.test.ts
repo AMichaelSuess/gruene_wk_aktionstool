@@ -8,6 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { IMPORT_TIMEOUT, importPinned, unpinEnv } from "./pinned-env";
 import { IMPORT_ROW_ISSUES, VALIDATION_CASES, type SchemaName } from "./validation-cases";
 
@@ -59,13 +60,13 @@ describe("validation messages golden master", () => {
       const result = schemaFor(c.schema).safeParse(c.input);
       messages[c.name] = result.success
         ? []
-        : apiResponse.toIssues(result.error).map((issue) => errorText.issueText(issue, optionsFor(c.schema)));
+        : apiResponse.toIssues(result.error).map((issue) => errorText.errorTexts(BERLIN_MITTE).issueText(issue, optionsFor(c.schema)));
     }
     await expect(JSON.stringify(messages, null, 2) + "\n").toMatchFileSnapshot("./validation/messages.json");
   });
 
   it("shows the same text for the errors the import route adds to a row", async () => {
-    const messages = IMPORT_ROW_ISSUES.map((issue) => errorText.issueText(issue, { context: "excel" }));
+    const messages = IMPORT_ROW_ISSUES.map((issue) => errorText.errorTexts(BERLIN_MITTE).issueText(issue, { context: "excel" }));
     await expect(JSON.stringify(messages, null, 2) + "\n").toMatchFileSnapshot("./validation/import-row-messages.json");
   });
 });

@@ -6,6 +6,7 @@ import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
 import { actionUpdateSchema } from "@/lib/validators";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { sendEmail } from "@/lib/email";
 import { audit, logServerError } from "@/lib/audit";
@@ -115,7 +116,7 @@ export async function PUT(
     // New address, or no map point yet (e.g. from a large import)
     const withoutCoordinates = existing.latitude == null || existing.longitude == null;
     if ((validated.address !== existing.address || withoutCoordinates) && (!latitude || !longitude)) {
-      const geo = await geocodeAddress(validated.address);
+      const geo = await geocodeAddress(await getChapterSettings(), validated.address);
       if (geo) {
         latitude = geo.latitude;
         longitude = geo.longitude;
@@ -202,8 +203,10 @@ export async function PUT(
 
     // Send change notification to all registrants
     if (changes.length > 0 && existing.signups.length > 0) {
+      const chapter = await getChapterSettings();
       for (const signup of existing.signups) {
         const emailData = changeEmail(
+          chapter,
           signup.firstName,
           {
             title: action.title,

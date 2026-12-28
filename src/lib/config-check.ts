@@ -1,15 +1,16 @@
+import { platformProblems } from "@/lib/platform-config";
+
 /**
  * Configuration checked once at server start (see src/instrumentation.ts).
  *
- * Returns the problems that must stop a production server from starting,
- * and warnings that are only logged. Missing values would otherwise fail
+ * Returns the problems that must stop a production server from starting. The
+ * settings of the chapter are checked in src/lib/startup.ts. Missing values would otherwise fail
  * silently or dangerously: without NEXTAUTH_URL, unsubscribe links (with
  * valid tokens) would point to another server; without CRON_SECRET the cron
  * endpoints are locked; without SMTP_HOST nobody gets a login link.
  */
-export function checkConfig(env: Record<string, string | undefined> = process.env) {
+export function checkConfig(env: Record<string, string | undefined> = process.env): string[] {
   const errors: string[] = [];
-  const warnings: string[] = [];
 
   if (!env.DATABASE_URL) errors.push("DATABASE_URL is missing");
 
@@ -36,7 +37,5 @@ export function checkConfig(env: Record<string, string | undefined> = process.en
   // Every login starts with an email, so without a mail server nobody gets in
   if (!env.SMTP_HOST) errors.push("SMTP_HOST is missing (nobody could log in without the login email)");
 
-  if (!env.EMAIL_FROM) warnings.push("EMAIL_FROM is missing, the default sender is used");
-
-  return { errors, warnings };
+  return [...errors, ...platformProblems(env)];
 }

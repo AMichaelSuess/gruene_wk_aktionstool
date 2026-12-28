@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { parseCategory } from "@/lib/categories";
-import { districtConfig } from "@/lib/district-config";
-import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import type { DistrictStyle } from "@/lib/chapter";
+import { DISTRICT_WORDS, districtWords } from "@/lib/district-label";
 import { DESCRIPTION_MAX } from "@/lib/description";
 import type { ActionStatus } from "@prisma/client";
 
@@ -74,9 +74,8 @@ const COLUMN_MAP: Record<string, keyof ExcelRow> = {
   "Startzeit": "startTime",
   "Endzeit": "endTime",
   "Adresse": "address",
-  // The previous column name stays valid so older templates can be imported
-  "Wahlkreis": "district",
-  [DISTRICT_LABEL]: "district",
+  // Every word stays valid, so templates from before a changed setting can be imported
+  ...Object.fromEntries(Object.values(DISTRICT_WORDS).map(({ singular }) => [singular, "district" as const])),
   "Kategorie": "category",
   "Ansprechperson Name": "contactName",
   "Ansprechperson E-Mail": "contactEmail",
@@ -268,7 +267,7 @@ const STATUS_LABELS: Record<ActionStatus, string> = {
   CHANGED: "GEAENDERT",
 };
 
-export async function createActionsExcel(actions: ActionExport[]): Promise<Buffer> {
+export async function createActionsExcel(chapter: DistrictStyle, actions: ActionExport[]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Aktionen");
 
@@ -279,7 +278,7 @@ export async function createActionsExcel(actions: ActionExport[]): Promise<Buffe
     { header: "Startzeit", key: "startTime", width: 10 },
     { header: "Endzeit", key: "endTime", width: 10 },
     { header: "Adresse", key: "address", width: 40 },
-    { header: DISTRICT_LABEL, key: "district", width: 25 },
+    { header: districtWords(chapter).singular, key: "district", width: 25 },
     { header: "Kategorie", key: "category", width: 12 },
     { header: "Teams", key: "teams", width: 30 },
     { header: "Status", key: "status", width: 12 },
@@ -325,7 +324,7 @@ export interface StatisticsExportData {
   byCalendarWeek: { week: number; year: number; infoStands: number; signups: number }[];
 }
 
-export async function createStatisticsExcel(data: StatisticsExportData): Promise<Buffer> {
+export async function createStatisticsExcel(chapter: DistrictStyle, data: StatisticsExportData): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
 
   // Sheet 1: summary ("Zusammenfassung")
@@ -344,10 +343,11 @@ export async function createStatisticsExcel(data: StatisticsExportData): Promise
 
   // Sheet 2: signups by district
   // Excel allows at most 31 characters per sheet name
-  const districtSheet = workbook.addWorksheet(`Anmeldungen nach ${DISTRICT_LABEL}`.slice(0, 31));
+  const { singular } = districtWords(chapter);
+  const districtSheet = workbook.addWorksheet(`Anmeldungen nach ${singular}`.slice(0, 31));
   districtSheet.columns = [
-    ...(SHOW_DISTRICT_NUMBERS ? [{ header: "Nr.", key: "number", width: 6 }] : []),
-    { header: DISTRICT_LABEL, key: "district", width: 30 },
+    ...(chapter.showDistrictNumbers ? [{ header: "Nr.", key: "number", width: 6 }] : []),
+    { header: singular, key: "district", width: 30 },
     { header: "Anmeldungen", key: "signups", width: 14 },
   ];
   for (const dist of data.signupsByDistrict) {
@@ -385,7 +385,9 @@ export async function createStatisticsExcel(data: StatisticsExportData): Promise
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-export async function createTemplateExcel(): Promise<Buffer> {
+/** `districts` in their order: the example row uses the first one */
+export async function createTemplateExcel(chapter: DistrictStyle, districts: { name: string }[]): Promise<Buffer> {
+  const { showDistrictNumbers } = chapter;
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Aktionen");
 
@@ -396,7 +398,7 @@ export async function createTemplateExcel(): Promise<Buffer> {
     { header: "Startzeit", key: "startTime", width: 10 },
     { header: "Endzeit", key: "endTime", width: 10 },
     { header: "Adresse", key: "address", width: 40 },
-    { header: DISTRICT_LABEL, key: "district", width: SHOW_DISTRICT_NUMBERS ? 10 : 20 },
+    { header: districtWords(chapter).singular, key: "district", width: showDistrictNumbers ? 10 : 20 },
     { header: "Kategorie", key: "category", width: 12 },
     { header: "Ansprechperson Name", key: "contactName", width: 20 },
     { header: "Ansprechperson E-Mail", key: "contactEmail", width: 25 },
@@ -405,11 +407,11 @@ export async function createTemplateExcel(): Promise<Buffer> {
     { header: TEAMS_COLUMN, key: "teams", width: 30 },
   ];
 
-  const exampleDistrict = districtConfig.districts[0];
+  const exampleDistrict = districts.at(0);
   sheet.getCell(1, sheet.getColumn("district").number).note =
-    (SHOW_DISTRICT_NUMBERS
+    (showDistrictNumbers
       ? `Nummer oder Name, z. B. „1“ oder „${exampleDistrict?.name ?? ""}“.`
-      : `Name, z. B. ${districtConfig.districts.map((dist) => `„${dist.name}“`).join(", ")}.`) +
+      : `Name, z. B. ${districts.map((dist) => `„${dist.name}“`).join(", ")}.`) +
     ` Für Aktionen, die alle betreffen: „alle“.`;
 
   sheet.getCell(1, sheet.getColumn("description").number).note =
@@ -431,7 +433,7 @@ export async function createTemplateExcel(): Promise<Buffer> {
     startTime: new Date(Date.UTC(1899, 11, 30, 10, 0)),
     endTime: new Date(Date.UTC(1899, 11, 30, 13, 0)),
     address: "Alexanderplatz 1, 10178 Berlin",
-    district: SHOW_DISTRICT_NUMBERS ? 1 : (exampleDistrict?.name ?? 1),
+    district: showDistrictNumbers ? 1 : (exampleDistrict?.name ?? 1),
     category: "Infostand",
     contactName: "Max Mustermann",
     contactEmail: "max@example.com",

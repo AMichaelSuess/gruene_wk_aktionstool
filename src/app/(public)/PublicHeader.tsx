@@ -3,16 +3,18 @@
 import { usePathname } from "next/navigation";
 import type { Session } from "next-auth";
 import BrandLogo from "@/components/BrandLogo";
+import { useChapter } from "@/components/ChapterProvider";
 import CampaignHero from "@/components/CampaignHero";
 import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
 import { isStaff } from "@/lib/roles";
-import { theme } from "@/lib/theme";
+import { themeConfig } from "@/lib/theme";
 
 /**
  * Header of the public pages. In themes with a campaign hero, the hero
  * replaces the header on the home page.
  */
 export default function PublicHeader({ session }: { session: Session | null }) {
+  const { hero } = themeConfig(useChapter().theme);
   const pathname = usePathname();
   // Logged-in users only see the switch to the internal area, as the counterpart
   // to "Oeffentliche Seite ansehen" in the internal area. Volunteers have none, only their own signups
@@ -22,8 +24,8 @@ export default function PublicHeader({ session }: { session: Session | null }) {
       ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
       : { href: "/manage/my-signups", label: "Meine Anmeldungen →", icon: "signups" };
 
-  if (theme.hero && pathname === "/") {
-    return <CampaignHero hero={theme.hero} link={link} />;
+  if (hero && pathname === "/") {
+    return <CampaignHero hero={hero} link={link} />;
   }
 
   return (

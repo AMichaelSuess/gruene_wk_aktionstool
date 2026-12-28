@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -9,13 +10,13 @@ import Input from "@/components/ui/Input";
 import DeleteAccountCard from "@/components/DeleteAccountCard";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { isStaff } from "@/lib/roles";
 
 const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
 const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
 
 export default function AccountPage() {
+  const { apiErrorText } = useErrorText();
   const { update } = useSession();
 
   // Name and contact details

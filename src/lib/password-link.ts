@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import type { User } from "@prisma/client";
 import { audit, logServerError } from "./audit";
+import { getChapterSettings } from "./chapter-settings";
 import { consentFields } from "./consent";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
@@ -41,7 +42,8 @@ export async function createPasswordToken(user: Recipient): Promise<string> {
 /** Tells someone that their password was changed, in case it wasn't them. Never throws. */
 export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName">): Promise<void> {
   try {
-    await sendEmail({ to: user.email, ...passwordChangedEmail(user.firstName), type: "ACCOUNT_NOTICE" });
+    const mail = passwordChangedEmail(await getChapterSettings(), user.firstName);
+    await sendEmail({ to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
   } catch (error) {
     logServerError("sendPasswordChangedNotice", error);
   }
@@ -55,7 +57,7 @@ export async function sendPasswordLink(user: Recipient, adminId: string): Promis
     const link = linkWithToken("/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings
     if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
-    const mail = (invitation ? invitationEmail : passwordLinkEmail)(user.firstName, link);
+    const mail = (invitation ? invitationEmail : passwordLinkEmail)(await getChapterSettings(), user.firstName, link);
     sent = await sendEmail({ to: user.email, ...mail, type: "PASSWORD_LINK" });
   } catch (error) {
     logServerError("sendPasswordLink", error);

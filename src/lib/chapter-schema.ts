@@ -55,65 +55,94 @@ const number = (min: number, max: number) =>
 const DPO_FIELDS = ["dpoName", "dpoStreet", "dpoPostalCode", "dpoCity", "dpoEmail", "dpoPhone", "dpoContactUrl"] as const;
 const DPO_ADDRESS = ["dpoName", "dpoStreet", "dpoPostalCode", "dpoCity"] as const;
 
-export const chapterSettingsSchema = z
-  .object({
-    shortName: line(80),
-    fullName: line(),
-    legalName: line(),
-    responsibleBody: line(),
-    subtitle: line(),
-    senderName: line(),
-    contactEmail: email(),
-    websiteUrl: website(),
-    imprintUrl: webUrl(),
+export const settingsFields = z.object({
+  shortName: line(80),
+  fullName: line(),
+  legalName: line(),
+  responsibleBody: line(),
+  subtitle: line(),
+  senderName: line(),
+  contactEmail: email(),
+  websiteUrl: website(),
+  imprintUrl: webUrl(),
 
-    addressStreet: line(),
-    addressPostalCode: line(20),
-    addressCity: line(),
-    geocodingCity: line(),
-    mapLatitude: number(-90, 90),
-    mapLongitude: number(-180, 180),
-    mapZoom: number(1, 19).int(rule("invalid")),
+  addressStreet: line(),
+  addressPostalCode: line(20),
+  addressCity: line(),
+  geocodingCity: line(),
+  mapLatitude: number(-90, 90),
+  mapLongitude: number(-180, 180),
+  mapZoom: number(1, 19).int(rule("invalid")),
 
-    supervisoryAuthorityName: line(),
-    supervisoryAuthorityStreet: line(),
-    supervisoryAuthorityPostalCode: line(20),
-    supervisoryAuthorityCity: line(),
-    supervisoryAuthorityPhone: line(50),
-    supervisoryAuthorityEmail: email(),
-    supervisoryAuthorityUrl: webUrl(),
+  supervisoryAuthorityName: line(),
+  supervisoryAuthorityStreet: line(),
+  supervisoryAuthorityPostalCode: line(20),
+  supervisoryAuthorityCity: line(),
+  supervisoryAuthorityPhone: line(50),
+  supervisoryAuthorityEmail: email(),
+  supervisoryAuthorityUrl: webUrl(),
 
-    dpoName: optional(line()),
-    dpoStreet: optional(line()),
-    dpoPostalCode: optional(line(20)),
-    dpoCity: optional(line()),
-    dpoEmail: optional(email()),
-    dpoPhone: optional(line(50)),
-    dpoContactUrl: optional(webUrl()),
+  dpoName: optional(line()),
+  dpoStreet: optional(line()),
+  dpoPostalCode: optional(line(20)),
+  dpoCity: optional(line()),
+  dpoEmail: optional(email()),
+  dpoPhone: optional(line(50)),
+  dpoContactUrl: optional(webUrl()),
 
-    teamNames: optional(line()),
-    theme: z.enum(["BRUTALIST", "EMERALD"]).nullish().transform((value) => value ?? null),
-    defaultLanguage: z.enum(["DE", "EN"]).nullish().transform((value) => value ?? null),
-    heroTitleDe: optional(line(100)),
-    heroTitleEn: optional(line(100)),
-    heroTextDe: optional(line(300)),
-    heroTextEn: optional(line(300)),
-    districtType: z.enum(["ELECTORAL_DISTRICT", "CITY_DISTRICT"]).nullish().transform((value) => value ?? null),
-    showDistrictNumbers: z.boolean().nullish().transform((value) => value ?? null),
-    privacyPolicyDate: z.union([month(), z.null()]).optional().transform((value) => value ?? null),
+  teamNames: optional(line()),
+  theme: z.enum(["BRUTALIST", "EMERALD"]).nullish().transform((value) => value ?? null),
+  defaultLanguage: z.enum(["DE", "EN"]).nullish().transform((value) => value ?? null),
+  heroTitleDe: optional(line(100)),
+  heroTitleEn: optional(line(100)),
+  heroTextDe: optional(line(300)),
+  heroTextEn: optional(line(300)),
+  districtType: z.enum(["ELECTORAL_DISTRICT", "CITY_DISTRICT"]).nullish().transform((value) => value ?? null),
+  showDistrictNumbers: z.boolean().nullish().transform((value) => value ?? null),
+  privacyPolicyDate: z.union([month(), z.null()]).optional().transform((value) => value ?? null),
 
-    embedDomains: z.array(embedDomain()).max(20, rule("tooMany")).default([]),
+  embedDomains: z.array(embedDomain()).max(20, rule("tooMany")).default([]),
+});
+
+type DpoValues = Record<(typeof DPO_FIELDS)[number], string | null>;
+
+/** The data protection officer is one block, so details of two people never mix */
+function checkDpo(settings: DpoValues, ctx: z.RefinementCtx) {
+  if (DPO_FIELDS.every((field) => settings[field] === null)) return;
+  for (const field of DPO_ADDRESS) {
+    if (settings[field] === null) ctx.addIssue({ code: "custom", path: [field], message: rule("required") });
+  }
+  if (settings.dpoEmail === null && settings.dpoContactUrl === null) {
+    ctx.addIssue({ code: "custom", path: ["dpoEmail"], message: rule("emailOrContactUrl") });
+  }
+}
+
+export const chapterSettingsSchema = settingsFields.superRefine(checkDpo);
+
+/** The settings a chapter may leave empty, because the platform has a default */
+export const platformDefaultsSchema = settingsFields
+  .pick({
+    dpoName: true,
+    dpoStreet: true,
+    dpoPostalCode: true,
+    dpoCity: true,
+    dpoEmail: true,
+    dpoPhone: true,
+    dpoContactUrl: true,
+    teamNames: true,
+    theme: true,
+    defaultLanguage: true,
+    heroTitleDe: true,
+    heroTitleEn: true,
+    heroTextDe: true,
+    heroTextEn: true,
+    districtType: true,
+    showDistrictNumbers: true,
+    privacyPolicyDate: true,
   })
-  .superRefine((settings, ctx) => {
-    // The data protection officer is one block, so details of two people never mix
-    if (DPO_FIELDS.every((field) => settings[field] === null)) return;
-    for (const field of DPO_ADDRESS) {
-      if (settings[field] === null) ctx.addIssue({ code: "custom", path: [field], message: rule("required") });
-    }
-    if (settings.dpoEmail === null && settings.dpoContactUrl === null) {
-      ctx.addIssue({ code: "custom", path: ["dpoEmail"], message: rule("emailOrContactUrl") });
-    }
-  });
+  .superRefine(checkDpo);
+
+export type PlatformDefaults = z.output<typeof platformDefaultsSchema>;
 
 /** What the form sends and the import builds from the variables */
 export type ChapterSettingsInput = z.input<typeof chapterSettingsSchema>;

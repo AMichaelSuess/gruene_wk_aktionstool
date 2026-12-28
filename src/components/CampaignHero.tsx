@@ -1,6 +1,8 @@
+"use client";
+
 import type { CSSProperties } from "react";
+import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
-import { districtConfig } from "@/lib/district-config";
 import type { HeroConfig } from "@/lib/theme";
 
 // Grid reaches far enough to the left for very wide screens
@@ -14,7 +16,7 @@ const VIEW_LEFT = -4000;
  * grid from the theme configuration continues the arrows in the photo seamlessly.
  */
 export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: HeaderLink }) {
-  const { heroTitle, heroText } = districtConfig;
+  const { heroTitle, heroText } = useChapter();
   const { photo, width, height, arrowPeriod, arrowTipX, arrowTipY } = hero;
   const stroke = hero.arrowBandWidth / Math.SQRT2;
   const arrowsLeftOfPhoto = Math.ceil(-VIEW_LEFT / arrowPeriod) + 1;

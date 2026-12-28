@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { roleLabel } from "@/lib/roles";
 
 // Experts get the members of their teams, admins every user with more fields
@@ -44,6 +44,7 @@ function StatusBadge({ user }: { user: User }) {
 }
 
 export default function UsersPage() {
+  const { apiErrorText } = useErrorText();
   // Experts only see the members of their teams here, without editing
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";

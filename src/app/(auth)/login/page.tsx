@@ -2,11 +2,11 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type LoginStep } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
 import LoginCard, { LinkLoading } from "./LoginCard";
 import PasswordForm from "./PasswordForm";
@@ -32,6 +32,7 @@ function Notice() {
 }
 
 function LoginSteps() {
+  const { apiErrorText } = useErrorText();
   const [step, setStep] = useState<"email" | LoginStep["step"]>("email");
   const [needsConsent, setNeedsConsent] = useState(false);
   const [email, setEmail] = useState(useSearchParams().get("email") ?? "");

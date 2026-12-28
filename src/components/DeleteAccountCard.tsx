@@ -3,15 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Dialog from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 
 /** "Konto löschen" in "Mein Konto", for volunteers */
 export default function DeleteAccountCard() {
+  const { apiErrorText } = useErrorText();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FieldError from "@/components/ui/FieldError";
 import FormError from "@/components/ui/FormError";
@@ -15,7 +16,6 @@ import {
 import Link from "next/link";
 import { readJson, type ErrorBody, type Me, type SignupResult } from "@/lib/api";
 import type { ApiErrorCode } from "@/lib/api-errors";
-import { apiErrorText } from "@/lib/error-text";
 
 // Shown on every success screen. The signup response deliberately does not say
 // whether someone was already registered (otherwise anyone could look that up).
@@ -68,6 +68,7 @@ export default function SignupForm({
   onSuccess,
   account,
 }: SignupFormProps) {
+  const { apiErrorText } = useErrorText();
   const [form, setForm] = useState({
     firstName: account?.firstName ?? "",
     lastName: account?.lastName ?? "",

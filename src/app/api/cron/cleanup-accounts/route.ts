@@ -11,6 +11,7 @@ import { apiError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { createRunGuard } from "@/lib/cron-guard";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { deleteAccount } from "@/lib/delete-account";
 import { sendEmail } from "@/lib/email";
@@ -121,7 +122,7 @@ async function notify(account: Account, kind: "notices" | "reminders"): Promise<
 
   const sentAt = new Date();
   const notice = account.deletionNoticeSentAt ?? sentAt;
-  const mail = accountDeletionEmail({
+  const mail = accountDeletionEmail(await getChapterSettings(), {
     firstName: account.firstName,
     day: deletionDay(notice, kind === "reminders" ? sentAt : undefined),
     link: keepAccountLink(account.id, notice),

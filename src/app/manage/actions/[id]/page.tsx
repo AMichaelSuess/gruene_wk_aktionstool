@@ -3,6 +3,7 @@
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
@@ -11,9 +12,10 @@ import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { CATEGORIES } from "@/lib/categories";
 import { DESCRIPTION_MAX } from "@/lib/description";
+import { useChapter } from "@/components/ChapterProvider";
 import {
   ALL_DISTRICTS_VALUE,
-  DISTRICT_LABEL,
+  districtWords,
   districtIdForApi,
   districtOptions,
 } from "@/lib/district-label";
@@ -28,9 +30,10 @@ import {
   type PublicActionDetail,
   type Team,
 } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 
 export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
+  const { apiErrorText } = useErrorText();
+  const chapter = useChapter();
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
@@ -183,10 +186,10 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
           />
 
           <Select
-            label={DISTRICT_LABEL}
+            label={districtWords(chapter).singular}
             value={form.districtId}
             onChange={(e) => updateForm("districtId", e.target.value)}
-            options={districtOptions(districts)}
+            options={districtOptions(chapter, districts)}
           />
 
           <Select

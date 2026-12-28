@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
+import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow from "@/components/HeaderRow";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, type ReactNode } from "react";
 import type { Role } from "@prisma/client";
-import { DISTRICT_LABEL_PLURAL } from "@/lib/district-label";
+import { districtWords, type DistrictLabels } from "@/lib/district-label";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
 import { isStaff, roleLabel } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
@@ -36,22 +37,22 @@ const account: NavItem = { href: "/manage/account", label: "Mein Konto", icon: "
 // Experts: statistics and users show only their own teams
 const expertSections: NavSection[] = [{ items: [actions, statistics, user] }];
 
-const adminSections: NavSection[] = [
+const adminSections = (words: DistrictLabels): NavSection[] => [
   { items: [actions, statistics] },
   {
     title: "Verwaltung",
     items: [
       { href: "/manage/teams", label: "Teams", icon: "teams", activePrefix: "/manage/teams/" },
-      { href: "/manage/districts", label: DISTRICT_LABEL_PLURAL, icon: "districts", activePrefix: "/manage/districts/" },
+      { href: "/manage/districts", label: words.plural, icon: "districts", activePrefix: "/manage/districts/" },
       user,
     ],
   },
 ];
 
-const SECTIONS: Record<Role, NavSection[]> = {
+const SECTIONS: Record<Role, (words: DistrictLabels) => NavSection[]> = {
   ADMIN: adminSections,
-  EXPERT: expertSections,
-  VOLUNTEER: [{ items: [mySignups] }],
+  EXPERT: () => expertSections,
+  VOLUNTEER: () => [{ items: [mySignups] }],
 };
 
 function isActive(item: NavItem, pathname: string) {
@@ -69,11 +70,12 @@ const idleItemClass = "text-ink border-transparent hover:border-line hover:shado
  * the bottom, for experts and admins also their own signups.
  */
 export default function DashboardShell({ children }: { children: ReactNode }) {
+  const words = districtWords(useChapter());
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
   // Nothing until the role is known, so nobody sees entries that aren't theirs
-  const sections = (session && SECTIONS[session.user.role]) ?? [];
+  const sections = (session && SECTIONS[session.user.role]?.(words)) ?? [];
   const staff = !!session && isStaff(session.user);
 
   const renderItem = (item: NavItem) => (

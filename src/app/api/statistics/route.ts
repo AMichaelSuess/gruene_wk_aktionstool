@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
-import { ALL_DISTRICTS_LABEL } from "@/lib/district-label";
+import { getChapterSettings } from "@/lib/chapter-settings";
+import { allDistrictsLabel } from "@/lib/district-label";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
@@ -118,7 +119,7 @@ export async function GET() {
   // Actions for all districts: own row, only if they have signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
-    signupsByDistrict.push({ district: ALL_DISTRICTS_LABEL, number: null, count: allDistrictsCount });
+    signupsByDistrict.push({ district: allDistrictsLabel(await getChapterSettings()), number: null, count: allDistrictsCount });
   }
 
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();

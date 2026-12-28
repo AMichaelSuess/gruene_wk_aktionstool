@@ -177,7 +177,7 @@ describe("Confirmation email", () => {
     const res = await POST(signup(["a1", "a2"]));
     expect(res.status).toBe(200);
 
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
     const { attachments, html } = vi.mocked(sendEmail).mock.calls[0][0];
     expect(attachments).toHaveLength(2);
     expect(attachments!.map((a) => a.filename)).toEqual([
@@ -208,7 +208,7 @@ describe("Confirmation email", () => {
     const res = await POST(signup(["a1"]));
 
     expect(res.status).toBe(200);
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
     expect(vi.mocked(sendEmail).mock.calls[0][0].attachments).toBeUndefined();
     errors.mockRestore();
   });

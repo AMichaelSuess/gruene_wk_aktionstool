@@ -5,6 +5,7 @@
  * the server down. Geocoding sticks to Nominatim's 1 request/second.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import ExcelJS from "exceljs";
 import { mockAuth, EXPERT_TEAM_A } from "./helpers";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -194,7 +195,7 @@ describe("Geocoding: at most 1 request per second", () => {
     );
     const { geocodeAddress } = await vi.importActual<typeof import("@/lib/geocoding")>("@/lib/geocoding");
 
-    const all = Promise.all([geocodeAddress("a"), geocodeAddress("b"), geocodeAddress("c")]);
+    const all = Promise.all([geocodeAddress(BERLIN_MITTE, "a"), geocodeAddress(BERLIN_MITTE, "b"), geocodeAddress(BERLIN_MITTE, "c")]);
     await vi.advanceTimersByTimeAsync(5_000);
     await all;
 
@@ -214,7 +215,7 @@ describe("Geocoding: timeout and User-Agent", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { geocodeAddress } = await vi.importActual<typeof import("@/lib/geocoding")>("@/lib/geocoding");
 
-    await geocodeAddress("Alexanderplatz 1");
+    await geocodeAddress(BERLIN_MITTE, "Alexanderplatz 1");
 
     const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
     expect(init.signal).toBeInstanceOf(AbortSignal);
@@ -231,6 +232,6 @@ describe("Geocoding: timeout and User-Agent", () => {
       })
     );
     const { geocodeAddress } = await vi.importActual<typeof import("@/lib/geocoding")>("@/lib/geocoding");
-    expect(await geocodeAddress("Irgendwo")).toBeNull();
+    expect(await geocodeAddress(BERLIN_MITTE, "Irgendwo")).toBeNull();
   });
 });

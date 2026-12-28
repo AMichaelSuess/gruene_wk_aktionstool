@@ -10,6 +10,7 @@
  * - invalid/missing tokens lead to an error
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -121,7 +122,7 @@ describe("self-service unsubscribe: the link from the email changes nothing", ()
     const { signupConfirmationEmail } =
       await vi.importActual<typeof import("@/lib/email-templates")>("@/lib/email-templates");
     const { html } = signupConfirmationEmail(
-      "Erika",
+      BERLIN_MITTE, "Erika",
       null,
       [
         {

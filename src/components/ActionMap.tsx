@@ -6,9 +6,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
-import { MAP_ATTRIBUTION, MAP_CENTER, MAP_TILE_URL, MAP_ZOOM } from "@/lib/map-config";
-import { theme } from "@/lib/theme";
-import { ALL_DISTRICTS_LABEL, DISTRICT_LABEL_SHORT, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
+import { allDistrictsLabel, districtWords } from "@/lib/district-label";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({
@@ -22,7 +22,7 @@ const DefaultIcon = L.icon({
 });
 
 // Marker in the theme colors, if the theme sets any
-function themedIcon(colors: NonNullable<typeof theme.mapMarker>) {
+function themedIcon(colors: NonNullable<ThemeConfig["mapMarker"]>) {
   return L.divIcon({
     className: "",
     html: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="40" viewBox="0 0 28 40" aria-hidden="true">
@@ -35,7 +35,10 @@ function themedIcon(colors: NonNullable<typeof theme.mapMarker>) {
   });
 }
 
-L.Marker.prototype.options.icon = theme.mapMarker ? themedIcon(theme.mapMarker) : DefaultIcon;
+function markerIcon(theme: ThemeName) {
+  const { mapMarker } = themeConfig(theme);
+  return mapMarker ? themedIcon(mapMarker) : DefaultIcon;
+}
 
 interface ActionMapProps {
   actions: {
@@ -78,6 +81,8 @@ const isTouchDevice = () =>
   typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 export default function ActionMap({ actions, onSelect }: ActionMapProps) {
+  const chapter = useChapter();
+  const icon = useMemo(() => markerIcon(chapter.theme), [chapter.theme]);
   // Memoized so that re-renders (e.g. the touch hint) don't re-run FitBounds and reset the view
   const geoActions = useMemo(
     () => actions.filter((a) => a.latitude && a.longitude),
@@ -124,18 +129,19 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
         </div>
       )}
       <MapContainer
-        center={MAP_CENTER}
-        zoom={MAP_ZOOM}
+        center={[chapter.mapLatitude, chapter.mapLongitude]}
+        zoom={chapter.mapZoom}
         dragging={!touch}
         className="h-full w-full"
       >
-        <TileLayer attribution={MAP_ATTRIBUTION} url={MAP_TILE_URL} />
+        <TileLayer attribution={chapter.mapAttribution} url={chapter.mapTileUrl} />
 
         <FitBounds actions={geoActions} />
 
         {geoActions.map((action) => (
           <Marker
             key={action.id}
+            icon={icon}
             position={[action.latitude!, action.longitude!]}
           >
             <Popup>
@@ -150,8 +156,8 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
                 <p className="text-sm text-gray-600">📍 {action.address}</p>
                 <p className="text-sm text-gray-600">
                   {action.district
-                    ? `${DISTRICT_LABEL_SHORT} ${SHOW_DISTRICT_NUMBERS ? action.district.number : action.district.name}`
-                    : ALL_DISTRICTS_LABEL}{" "}
+                    ? `${districtWords(chapter).short} ${chapter.showDistrictNumbers ? action.district.number : action.district.name}`
+                    : allDistrictsLabel(chapter)}{" "}
                   · 👤 {action.contactName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">

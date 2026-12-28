@@ -16,10 +16,10 @@ import {
 } from "@/lib/categories";
 import { excelRowSchema } from "@/lib/validators";
 import { createTemplateExcel, formatSignalInfo, parseExcelFile } from "@/lib/excel";
-import { districtConfig } from "@/lib/district-config";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { findDistrict } from "@/lib/district-label";
 import { toIssues } from "@/lib/api-response";
-import { issueText } from "@/lib/error-text";
+import { errorTexts } from "@/lib/error-text";
 
 const EXPECTED = [
   { value: "CANVASSING", label: "Haustür" },
@@ -130,7 +130,7 @@ describe("excelRowSchema: category", () => {
   it("rejects STRASSE and lists all allowed categories", () => {
     const result = excelRowSchema.safeParse({ ...row, category: "STRASSE" });
     expect(result.success).toBe(false);
-    const message = issueText(toIssues(result.error!)[0], { context: "excel" });
+    const message = errorTexts(BERLIN_MITTE).issueText(toIssues(result.error!)[0], { context: "excel" });
     expect(message).toBe(
       "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Diskussion, Sonstiges)"
     );
@@ -188,13 +188,14 @@ describe("Excel import: category column", () => {
   });
 
   it("the example row of the template is a valid info stand", async () => {
-    const template = await createTemplateExcel();
+    const districts = [{ number: 1, name: "Mitte" }];
+    const template = await createTemplateExcel(BERLIN_MITTE, districts);
     const rows = await parseExcelFile(new Uint8Array(template).buffer);
     expect(rows).toHaveLength(1);
     expect(rows[0].category).toBe("INFO_STAND");
     // As in the upload route: match the district name or number first.
-    // Depending on NEXT_PUBLIC_DISTRICT_NUMBERS the template contains "1" or a name.
-    const district = findDistrict(rows[0].district, districtConfig.districts);
+    // Depending on the settings the template contains "1" or a name.
+    const district = findDistrict(rows[0].district, districts);
     expect(district).toBeDefined();
     expect(excelRowSchema.safeParse({ ...rows[0], district: district?.number }).success).toBe(true);
   });

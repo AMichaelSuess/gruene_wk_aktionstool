@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody, type MySignup } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 
 interface UnsubscribeDialogProps {
   signup: MySignup;
@@ -16,6 +16,7 @@ interface UnsubscribeDialogProps {
 }
 
 export default function UnsubscribeDialog({ signup, onClose, onDone }: UnsubscribeDialogProps) {
+  const { apiErrorText } = useErrorText();
   const { action } = signup;
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);

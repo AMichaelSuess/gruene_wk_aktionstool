@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { DISTRICT_LABEL, DISTRICT_LABEL_PLURAL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { districtWords } from "@/lib/district-label";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminDistrict } from "@/lib/api";
 
 type District = AdminDistrict;
 
 export default function DistrictsPage() {
+  const chapter = useChapter();
+  const words = districtWords(chapter);
   const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,12 +26,12 @@ export default function DistrictsPage() {
   }, []);
 
   if (loading) {
-    return <div className="text-gray-500">Lade {DISTRICT_LABEL_PLURAL}...</div>;
+    return <div className="text-gray-500">Lade {words.plural}...</div>;
   }
 
   return (
     <div>
-      <PageHeader title={DISTRICT_LABEL_PLURAL} />
+      <PageHeader title={words.plural} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {districts.map((dist) => (
@@ -39,9 +42,9 @@ export default function DistrictsPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">
-                  {DISTRICT_LABEL} {SHOW_DISTRICT_NUMBERS ? dist.number : dist.name}
+                  {words.singular} {chapter.showDistrictNumbers ? dist.number : dist.name}
                 </h3>
-                {SHOW_DISTRICT_NUMBERS && <p className="text-sm text-gray-700 mt-1">{dist.name}</p>}
+                {chapter.showDistrictNumbers && <p className="text-sm text-gray-700 mt-1">{dist.name}</p>}
               </div>
               <Link href={`/manage/districts/${dist.id}`}>
                 <Button variant="outline" size="sm">Bearbeiten</Button>

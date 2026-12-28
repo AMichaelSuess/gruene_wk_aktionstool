@@ -1,7 +1,15 @@
-import { districtConfig } from "@/lib/district-config";
+import { getPageSettings } from "@/lib/page-settings";
+import { platformConfig } from "@/lib/platform-config";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections";
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const chapter = await getPageSettings();
+  const platform = platformConfig();
+  // The first of the month, stored in UTC
+  const privacyPolicyDate = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    chapter.privacyPolicyDate
+  );
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-2">
@@ -15,10 +23,10 @@ export default function PrivacyPage() {
             Verantwortliche Stelle
           </h2>
           <p>
-            {districtConfig.orgLegalName}<br />
-            {districtConfig.addressStreet}<br />
-            {districtConfig.addressPostalCode} {districtConfig.addressCity}<br />
-            E-Mail: {districtConfig.contactEmail}
+            {chapter.legalName}<br />
+            {chapter.addressStreet}<br />
+            {chapter.addressPostalCode} {chapter.addressCity}<br />
+            E-Mail: {chapter.contactEmail}
           </p>
         </section>
 
@@ -27,33 +35,33 @@ export default function PrivacyPage() {
             Datenschutzbeauftragte*r
           </h2>
           <p className="mb-2">
-            Den Datenschutzbeauftragten für {districtConfig.orgFullName} erreichst du unter:
+            Den Datenschutzbeauftragten für {chapter.fullName} erreichst du unter:
           </p>
           <p>
-            {districtConfig.dpoName}<br />
-            {districtConfig.dpoStreet}<br />
-            {districtConfig.dpoPostalCode} {districtConfig.dpoCity}
-            {districtConfig.dpoEmail && (
+            {chapter.dpo.name}<br />
+            {chapter.dpo.street}<br />
+            {chapter.dpo.postalCode} {chapter.dpo.city}
+            {chapter.dpo.email && (
               <>
                 <br />
                 E-Mail:{" "}
-                <a href={`mailto:${districtConfig.dpoEmail}`} className="text-primary underline">
-                  {districtConfig.dpoEmail}
+                <a href={`mailto:${chapter.dpo.email}`} className="text-primary underline">
+                  {chapter.dpo.email}
                 </a>
               </>
             )}
-            {districtConfig.dpoPhone && (
+            {chapter.dpo.phone && (
               <>
                 <br />
-                Tel.: {districtConfig.dpoPhone}
+                Tel.: {chapter.dpo.phone}
               </>
             )}
-            {districtConfig.dpoContactUrl && (
+            {chapter.dpo.contactUrl && (
               <>
                 <br />
                 Kontakt:{" "}
                 <a
-                  href={districtConfig.dpoContactUrl}
+                  href={chapter.dpo.contactUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline"
@@ -98,8 +106,8 @@ export default function PrivacyPage() {
           <p>
             Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen – formlos
             per E-Mail an{" "}
-            <a href={`mailto:${districtConfig.contactEmail}`} className="text-primary underline">
-              {districtConfig.contactEmail}
+            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+              {chapter.contactEmail}
             </a>{" "}
             oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Mit einem Konto geht das auch unter
             „Meine Anmeldungen“. Der Widerruf berührt nicht die
@@ -119,28 +127,28 @@ export default function PrivacyPage() {
           </p>
           <p className="font-bold mb-1">Hosting</p>
           <p className="mb-3">
-            {districtConfig.hostingProvider}<br />
-            {districtConfig.hostingAddress}<br />
-            Serverstandort: {districtConfig.hostingLocation}<br />
+            {platform.hostingProvider}<br />
+            {platform.hostingAddress}<br />
+            Serverstandort: {platform.hostingLocation}<br />
             <a
-              href={districtConfig.hostingPrivacyUrl}
+              href={platform.hostingPrivacyUrl}
               className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {districtConfig.hostingPrivacyUrl}
+              {platform.hostingPrivacyUrl}
             </a>
           </p>
           <p className="font-bold mb-1">E-Mail-Versand</p>
           <p>
-            {districtConfig.emailProvider}<br />
+            {platform.emailProvider}<br />
             <a
-              href={districtConfig.emailProviderPrivacyUrl}
+              href={platform.emailProviderPrivacyUrl}
               className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {districtConfig.emailProviderPrivacyUrl}
+              {platform.emailProviderPrivacyUrl}
             </a>
           </p>
         </section>
@@ -151,7 +159,7 @@ export default function PrivacyPage() {
           </h2>
           <p className="mb-3">
             Auf der Startseite zeigen wir die Orte der Aktionen auf einer Karte. Die Kartenbilder
-            lädt dein Browser direkt vom Kartendienst {districtConfig.mapTileProvider}. Dabei
+            lädt dein Browser direkt vom Kartendienst {platform.mapTileProvider}. Dabei
             erhält der Kartendienst deine IP-Adresse, Angaben zu deinem Browser, die Adresse
             unserer Website und den Zeitpunkt des Abrufs. Ohne diese Übermittlung kann die Karte
             nicht angezeigt werden. Der Kartendienst setzt keine Cookies.
@@ -163,12 +171,12 @@ export default function PrivacyPage() {
           </p>
           <p>
             <a
-              href={districtConfig.mapTileProviderPrivacyUrl}
+              href={platform.mapTileProviderPrivacyUrl}
               className="text-primary underline break-all"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {districtConfig.mapTileProviderPrivacyUrl}
+              {platform.mapTileProviderPrivacyUrl}
             </a>
           </p>
         </section>
@@ -203,7 +211,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <AccountSections />
+        <AccountSections contactEmail={chapter.contactEmail} />
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
@@ -284,8 +292,8 @@ export default function PrivacyPage() {
           </ul>
           <p>
             Zur Ausübung deiner Rechte wende dich an:{" "}
-            <a href={`mailto:${districtConfig.contactEmail}`} className="text-primary underline">
-              {districtConfig.contactEmail}
+            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+              {chapter.contactEmail}
             </a>
           </p>
         </section>
@@ -298,22 +306,22 @@ export default function PrivacyPage() {
             Du hast das Recht, dich bei der zuständigen Datenschutzaufsichtsbehörde zu beschweren:
           </p>
           <p>
-            {districtConfig.supervisoryAuthorityName}<br />
-            {districtConfig.supervisoryAuthorityStreet}<br />
-            {districtConfig.supervisoryAuthorityPostalCode} {districtConfig.supervisoryAuthorityCity}<br />
-            Telefon: {districtConfig.supervisoryAuthorityPhone}<br />
+            {chapter.supervisoryAuthorityName}<br />
+            {chapter.supervisoryAuthorityStreet}<br />
+            {chapter.supervisoryAuthorityPostalCode} {chapter.supervisoryAuthorityCity}<br />
+            Telefon: {chapter.supervisoryAuthorityPhone}<br />
             E-Mail:{" "}
-            <a href={`mailto:${districtConfig.supervisoryAuthorityEmail}`} className="text-primary underline">
-              {districtConfig.supervisoryAuthorityEmail}
+            <a href={`mailto:${chapter.supervisoryAuthorityEmail}`} className="text-primary underline">
+              {chapter.supervisoryAuthorityEmail}
             </a>
             <br />
             <a
-              href={districtConfig.supervisoryAuthorityUrl}
+              href={chapter.supervisoryAuthorityUrl}
               className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {districtConfig.supervisoryAuthorityUrl}
+              {chapter.supervisoryAuthorityUrl}
             </a>
           </p>
         </section>
@@ -324,14 +332,14 @@ export default function PrivacyPage() {
           </h2>
           <p>
             Bei Fragen zum Datenschutz wende dich an:{" "}
-            <a href={`mailto:${districtConfig.contactEmail}`} className="text-primary underline">
-              {districtConfig.contactEmail}
+            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+              {chapter.contactEmail}
             </a>
           </p>
         </section>
 
         <p className="text-sm text-gray-500 border-t-ui border-line pt-4">
-          {districtConfig.orgLegalName} · Stand: {districtConfig.privacyPolicyDate}
+          {chapter.legalName} · Stand: {privacyPolicyDate}
         </p>
       </div>
     </div>

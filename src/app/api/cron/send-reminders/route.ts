@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { reminderEmail } from "@/lib/email-templates";
 import { apiError } from "@/lib/api-response";
 
@@ -105,6 +106,7 @@ async function send() {
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
   const already = await alreadyNotified("REMINDER");
+  const chapter = await getChapterSettings();
   let emailsSent = 0;
   let first = true;
 
@@ -112,7 +114,7 @@ async function send() {
     if (already.has(email)) continue;
     if (!first) await randomDelay();
     first = false;
-    const emailData = reminderEmail(firstName, actions);
+    const emailData = reminderEmail(chapter, firstName, actions);
     await sendEmail({
       to: email,
       subject: emailData.subject,

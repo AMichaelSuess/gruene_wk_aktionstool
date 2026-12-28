@@ -1,29 +1,38 @@
 /**
  * Runs in the container before the migrations: stops the start while the
  * database is still untouched, so the version that is running keeps working.
- * Checks the server configuration and, as long as the first chapter has no
- * settings, the variables they are imported from (src/lib/chapter-import.ts).
+ * Checks the server configuration and the settings of the first chapter, or the
+ * variables they are imported from while it has none (src/lib/chapter-import.ts).
  *
  * Local:     npm run db:check-settings
  * Container: node dist/check-settings.js
  */
 import { PrismaClient } from "@prisma/client";
+import { settingsProblems } from "../src/lib/chapter-defaults";
 import { FIRST_CHAPTER_ID, readChapterVariables } from "../src/lib/chapter-import";
 import { checkConfig } from "../src/lib/config-check";
 
-async function hasSettings(prisma: PrismaClient): Promise<boolean> {
+async function storedSettings(prisma: PrismaClient) {
   // The table is missing until the migration has run
   const [{ found }] = await prisma.$queryRaw<{ found: boolean }[]>`SELECT to_regclass('chapters') IS NOT NULL AS found`;
-  return found && (await prisma.chapter.count({ where: { id: FIRST_CHAPTER_ID } })) > 0;
+  if (!found) return null;
+  return prisma.chapter.findUnique({
+    where: { id: FIRST_CHAPTER_ID },
+    // Only these: a column that a later migration adds doesn't exist yet
+    select: { dpoName: true, teamNames: true, privacyPolicyDate: true },
+  });
 }
 
 async function main() {
-  const problems = checkConfig().errors;
+  const problems = checkConfig();
   // Without a database URL there is nothing to ask
   if (process.env.DATABASE_URL) {
     const prisma = new PrismaClient();
     try {
-      if (!(await hasSettings(prisma))) {
+      const settings = await storedSettings(prisma);
+      if (settings) {
+        problems.push(...settingsProblems(settings, process.env));
+      } else {
         const read = readChapterVariables(process.env);
         if (!read.ok) problems.push(...read.problems);
       }

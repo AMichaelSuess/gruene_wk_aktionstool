@@ -4,6 +4,7 @@ import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { unsubscribedName } from "@/lib/email-log";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { dailySummaryEmail } from "@/lib/email-templates";
 import { apiError } from "@/lib/api-response";
 
@@ -150,6 +151,7 @@ async function send() {
   // Send one email per contact, skipping anyone who already got
   // today's summary from an earlier run
   const already = await alreadyNotified("DAILY_SUMMARY");
+  const chapter = await getChapterSettings();
   let emailsSent = 0;
   let first = true;
 
@@ -170,7 +172,7 @@ async function send() {
       })),
     }));
 
-    const emailData = dailySummaryEmail(name, todayUTC, actionsList, tomorrowList, unsubscribes);
+    const emailData = dailySummaryEmail(chapter, name, todayUTC, actionsList, tomorrowList, unsubscribes);
     await sendEmail({
       to: email,
       subject: emailData.subject,

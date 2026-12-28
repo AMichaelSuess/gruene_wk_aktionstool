@@ -1,3 +1,6 @@
+"use client";
+
+import { useChapter } from "@/components/ChapterProvider";
 import FieldError from "@/components/ui/FieldError";
 import { useFieldError } from "@/components/ui/useFieldError";
 import { consentText } from "@/lib/consent";
@@ -10,6 +13,7 @@ interface ConsentCheckboxProps {
 
 /** Consent to having an account (src/lib/consent.ts). Never ticked in advance. */
 export default function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
+  const { fullName } = useChapter();
   const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({
     requiredText: CONSENT_REQUIRED,
     onChange: (e) => onChange(e.target.checked),
@@ -24,7 +28,7 @@ export default function ConsentCheckbox({ checked, onChange }: ConsentCheckboxPr
           required
           className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
         />
-        <span className="text-sm text-ink">{consentText()}</span>
+        <span className="text-sm text-ink">{consentText(fullName)}</span>
       </label>
       {message && (
         <div className="ml-8">

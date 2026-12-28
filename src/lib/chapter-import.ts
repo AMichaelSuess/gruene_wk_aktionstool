@@ -7,12 +7,15 @@
  * `process.env.NEXT_PUBLIC_…` with the value from the build, also in server code.
  */
 import type { PrismaClient } from "@prisma/client";
-import { issueMessage } from "@/lib/api-errors";
+import { issueMessage, type ValidationIssue } from "@/lib/api-errors";
 import { toIssues } from "@/lib/api-response";
 import {
   chapterSettingsSchema,
+  platformDefaultsSchema,
+  settingsFields,
   type ChapterSettingsData,
   type ChapterSettingsInput,
+  type PlatformDefaults,
 } from "@/lib/chapter-schema";
 import { DISTRICT_WORDS } from "@/lib/district-label";
 
@@ -163,31 +166,27 @@ export type ReadResult =
   /** One line per problem, naming the variable but never its value */
   | { ok: false; problems: string[] };
 
-/** The settings the variables describe, or everything that is wrong with them */
-export function readChapterVariables(env: Env): ReadResult {
-  const problems: string[] = [];
-  const unreadable = new Set<string>();
-
-  /** The name that is set: the new one, or the former one while the new one is missing */
-  const nameOf = (name: string) =>
-    !env[name]?.trim() && FORMER_NAMES[name] && env[FORMER_NAMES[name]]?.trim() ? FORMER_NAMES[name] : name;
+/**
+ * The values of the variables, not yet checked by a schema, and what could not
+ * be read. `nameOf` says under which name a variable is set.
+ */
+function parseVariables(env: Env, nameOf: (name: string) => string) {
+  const unreadable = new Map<string, string>();
   const text = (name: string) => env[nameOf(name)]?.trim() || undefined;
-
-  function read<T>(name: string, parse: (value: string) => T): T | undefined {
-    const value = text(name);
-    if (value === undefined) return undefined;
-    return attempt(name, () => parse(value));
-  }
 
   function attempt<T>(name: string, parse: () => T): T | undefined {
     try {
       return parse();
     } catch (error) {
       if (!(error instanceof UnreadableValue)) throw error;
-      unreadable.add(name);
-      problems.push(`${nameOf(name)} ${error.message}`);
+      unreadable.set(name, `${nameOf(name)} ${error.message}`);
       return undefined;
     }
+  }
+
+  function read<T>(name: string, parse: (value: string) => T): T | undefined {
+    const value = text(name);
+    return value === undefined ? undefined : attempt(name, () => parse(value));
   }
 
   const center = read("NEXT_PUBLIC_MAP_CENTER", readMapCenter);
@@ -210,26 +209,86 @@ export function readChapterVariables(env: Env): ReadResult {
     privacyPolicyDate: read("PRIVACY_POLICY_DATE", readMonth),
     embedDomains: text("ALLOWED_EMBED_DOMAIN")?.split(/[\s,]+/).filter(Boolean),
   } satisfies Partial<Record<Field, unknown>>);
+  return { values, unreadable };
+}
+
+/** One line per variable with a problem; `unreadable` says it better than the schema */
+function describeProblems(issues: ValidationIssue[], unreadable: Map<string, string>, nameOf: (name: string) => string) {
+  const problems = new Map(unreadable);
+  for (const issue of issues) {
+    const name = SETTING_VARIABLES[issue.field.split(".")[0] as Field] ?? issue.field;
+    if (!problems.has(name)) problems.set(name, issueMessage({ ...issue, field: nameOf(name) }).replace(": ", " "));
+  }
+  return [...problems.values()];
+}
+
+/** The name that is set: the current one, or the former one while the current one is missing */
+const nameIn = (env: Env) => (name: string) =>
+  !env[name]?.trim() && FORMER_NAMES[name] && env[FORMER_NAMES[name]]?.trim() ? FORMER_NAMES[name] : name;
+
+/** The settings the variables describe, or everything that is wrong with them */
+export function readChapterVariables(env: Env): ReadResult {
+  const nameOf = nameIn(env);
+  const { values, unreadable } = parseVariables(env, nameOf);
 
   const parsed = chapterSettingsSchema.safeParse(values);
   const issues = parsed.success ? [] : toIssues(parsed.error);
-
   // Without these, legal texts and emails would name nobody or someone else
-  if (values.teamNames === undefined) issues.push({ field: "teamNames", rule: "required" });
-  if (values.privacyPolicyDate === undefined) issues.push({ field: "privacyPolicyDate", rule: "required" });
-  const dpoIsMissing = (Object.keys(values) as Field[]).every((field) => !field.startsWith("dpo") || values[field] === undefined);
-  if (dpoIsMissing) issues.push({ field: "dpoName", rule: "required" });
-
-  const seen = new Set<string>();
-  for (const issue of issues) {
-    const name = SETTING_VARIABLES[issue.field.split(".")[0] as Field] ?? issue.field;
-    if (unreadable.has(name) || seen.has(name)) continue;
-    seen.add(name);
-    problems.push(issueMessage({ ...issue, field: nameOf(name) }).replace(": ", " "));
+  for (const field of FIELDS_WITHOUT_BUILT_IN_DEFAULT) {
+    const missing =
+      field === "dpoName"
+        ? (Object.keys(values) as Field[]).every((name) => !name.startsWith("dpo") || values[name] === undefined)
+        : values[field] === undefined;
+    if (missing) issues.push({ field, rule: "required" });
   }
 
-  if (problems.length > 0 || !parsed.success) return { ok: false, problems };
-  return { ok: true, settings: parsed.data };
+  const problems = describeProblems(issues, unreadable, nameOf);
+  return problems.length > 0 || !parsed.success ? { ok: false, problems } : { ok: true, settings: parsed.data };
+}
+
+/** A chapter that leaves these empty needs a platform default; dpoName stands for the whole block */
+export const FIELDS_WITHOUT_BUILT_IN_DEFAULT = ["dpoName", "teamNames", "privacyPolicyDate"] as const;
+
+/**
+ * The platform defaults: the same variables, for the settings a chapter may
+ * leave empty. Only under their current names.
+ */
+export function readPlatformDefaults(env: Env): { defaults: PlatformDefaults; problems: string[] } {
+  const { values, unreadable } = parseVariables(env, (name) => name);
+  const parsed = platformDefaultsSchema.safeParse(values);
+  if (parsed.success) {
+    // Required settings are never a default, so problems with them don't matter here
+    const fields = new Set(Object.keys(parsed.data).map((field) => SETTING_VARIABLES[field as Field]));
+    return { defaults: parsed.data, problems: [...unreadable].filter(([name]) => fields.has(name)).map(([, text]) => text) };
+  }
+  return { defaults: platformDefaultsSchema.parse({}), problems: describeProblems(toIssues(parsed.error), unreadable, (name) => name) };
+}
+
+const comparable = (value: unknown) => (value instanceof Date ? value.toISOString() : JSON.stringify(value));
+
+/** Variables that say something else than the stored settings, which count. Someone may expect them to have an effect */
+export function differingVariables(env: Env, stored: ChapterSettingsData): string[] {
+  const nameOf = nameIn(env);
+  const { values, unreadable } = parseVariables(env, nameOf);
+  const names = new Set([...unreadable.keys()].map(nameOf));
+  for (const [field, name] of Object.entries(SETTING_VARIABLES) as [Field, string][]) {
+    // Without a stored value, the variable is the default and does have an effect
+    if (values[field] === undefined || stored[field] === null || !env[nameOf(name)]?.trim()) continue;
+    const parsed = settingsFields.shape[field].safeParse(values[field]);
+    if (!parsed.success || comparable(parsed.data) !== comparable(stored[field])) names.add(nameOf(name));
+  }
+  return [...names];
+}
+
+/** Variables that fill a setting the chapter left empty */
+export function defaultedVariables(env: Env, stored: ChapterSettingsData): string[] {
+  const { defaults } = readPlatformDefaults(env);
+  return (Object.keys(defaults) as (keyof PlatformDefaults)[]).flatMap((field) => {
+    const name = SETTING_VARIABLES[field];
+    // The officer's details are one block, see resolveSettings()
+    const ownValue = field.startsWith("dpo") ? stored.dpoName : stored[field];
+    return name && ownValue === null && defaults[field] !== null ? [name] : [];
+  });
 }
 
 type Client = Pick<PrismaClient, "chapter">;

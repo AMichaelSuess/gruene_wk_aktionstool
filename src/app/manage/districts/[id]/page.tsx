@@ -2,16 +2,20 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { DISTRICT_LABEL, SHOW_DISTRICT_NUMBERS } from "@/lib/district-label";
+import { useChapter } from "@/components/ChapterProvider";
+import { districtWords } from "@/lib/district-label";
 import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditDistrictPage({ params }: { params: Promise<{ id: string }> }) {
+  const { apiErrorText } = useErrorText();
+  const chapter = useChapter();
+  const words = districtWords(chapter);
   const { id } = use(params);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -66,22 +70,22 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">Lade {DISTRICT_LABEL}...</div>;
+    return <div className="text-gray-500">Lade {words.singular}...</div>;
   }
 
   return (
     <div className="max-w-xl">
-      <PageHeader title={`${DISTRICT_LABEL} bearbeiten`} />
+      <PageHeader title={`${words.singular} bearbeiten`} />
 
       <Card>
         <CardHeader>
-          <CardTitle>{DISTRICT_LABEL}-Daten ändern</CardTitle>
+          <CardTitle>{words.singular}-Daten ändern</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             // Without visible numbers it only determines the order in filters and lists
-            label={SHOW_DISTRICT_NUMBERS ? "Nummer" : "Position in der Reihenfolge"}
+            label={chapter.showDistrictNumbers ? "Nummer" : "Position in der Reihenfolge"}
             type="number"
             value={form.number}
             onChange={(e) => setForm({ ...form, number: e.target.value })}

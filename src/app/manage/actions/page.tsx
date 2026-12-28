@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
@@ -17,7 +18,6 @@ import { CATEGORIES, isCategoryValue, categoryLabel, type CategoryValue } from "
 import PageHeader from "@/components/PageHeader";
 import ShareLinkButton from "@/components/ShareLinkButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
-import { apiErrorText } from "@/lib/error-text";
 import type { ActionStatus } from "@prisma/client";
 
 type Action = ActionListItem;
@@ -101,6 +101,7 @@ function saveFilters(userId: string, filters: Filters) {
 }
 
 export default function DashboardPage() {
+  const { apiErrorText } = useErrorText();
   const { data: session, status: sessionStatus } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
   const userId = session?.user.id;
