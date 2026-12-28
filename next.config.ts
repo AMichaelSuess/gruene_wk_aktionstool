@@ -27,8 +27,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // No "X-Powered-By: Next.js": it only helps attackers pick exploits
   poweredByHeader: false,
-  // Don't let `next dev` write AGENTS.md when an AI agent starts it
+  // Don't let `next dev` write AGENTS.md: neither the rules for AI agents nor
+  // the reminders to upgrade Next.js
   agentRules: false,
+  experimental: { agentUpgrade: false },
   // Load unzipper (through exceljs) from node_modules instead of bundling it:
   // its S3 helper requires the optional @aws-sdk/client-s3, which the bundler
   // cannot resolve. The app never calls that helper.
