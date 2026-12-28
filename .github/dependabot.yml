@@ -19,5 +19,9 @@ updates:
       # typescript-eslint needs the compiler API that TypeScript 7 no longer has
       - dependency-name: typescript
         versions: [">=6.1"]
+      # The types belong to the Node.js version in .nvmrc and the Dockerfile:
+      # raise the major version by hand together with it
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build
