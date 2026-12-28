@@ -41,6 +41,7 @@ terms are for the code that still uses German names.
 | UI (German) | Code (English) | Notes |
 |---|---|---|
 | Aktion | action | `Action`, table `actions`. Schema |
+| Wahlkampfaktion | campaign action | Only in UI text, in code `action` |
 | Anmeldung, anmelden | signup, sign up | `Signup`, table `signups`, route `/signup`. Schema |
 | Abmeldung, abmelden | unsubscribe | Volunteer withdraws their own signup via the email link; `EmailType.UNSUBSCRIBE`, route `/unsubscribe`. Schema |
 | Absage, absagen, abgesagt | cancellation, cancel, cancelled | Action is cancelled for everyone; `ActionStatus.CANCELLED`, `EmailType.CANCELLATION`. Schema |
@@ -52,10 +53,10 @@ terms are for the code that still uses German names.
 | Ansprechperson | contact | `contactName`, `contactEmail`, `contactPhone`. Schema |
 | max. Teilnehmende | maxParticipants | Schema |
 | Kategorie | category | `ActionCategory`. Schema |
-| Haustür | CANVASSING | Schema |
-| Flyern | FLYERING | Schema |
+| Haustür | CANVASSING | English UI: "Door-to-door". Schema |
+| Flyern | FLYERING | English UI: "Handing out flyers". Schema |
 | Infostand, Stände | INFO_STAND, info stands | Schema (enum); `staende` in the statistics becomes `infoStands` |
-| Plakatieren | POSTERING | Schema |
+| Plakatieren | POSTERING | English UI: "Putting up posters". Schema |
 | Diskussion | DISCUSSION | Schema |
 | Sonstiges | OTHER | Schema |
 | Vorname, Nachname, Telefon | firstName, lastName, phone | Schema |
@@ -70,11 +71,11 @@ terms are for the code that still uses German names.
 
 | UI (German) | Code (English) | Notes |
 |---|---|---|
-| Wahlkreis, Stadtbezirk | district | Same entity, the UI label is configurable (`WAHLKREIS_LABEL` → `DISTRICT_LABEL`); `District`, table `districts`. Schema |
+| Wahlkreis, Stadtbezirk | district | Same entity, `Chapter.districtType` decides the UI label. English UI: "electoral district" (short: "District 3") and "city district". `District`, table `districts`. Schema |
 | Nummer (des Wahlkreises) | number | Schema |
 | alle Wahlkreise | all districts | `districtId: null`. Schema |
 | Team | team | Schema |
-| Kreisverband (KV) | chapter | The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter` |
+| Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter` |
 
 ### People and accounts
 
@@ -93,6 +94,7 @@ terms are for the code that still uses German names.
 | Rolle | role | Schema |
 | Konto, eigenes Konto | account | route `/manage/account` |
 | Passwort | password | Schema |
+| Interner Bereich | internal area | The pages under `/manage` |
 | Anmelden, Login (im internen Bereich) | log in, login | Not "sign up": that is a volunteer's signup for an action |
 | Anmelde-Link, "Link zum Anmelden" | login link | Link in the login email; its token is a `LoginToken`, table `login_tokens`. Schema |
 | "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen" | trusted browser, trust | `src/lib/trusted-browser.ts` |
