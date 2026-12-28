@@ -1,0 +1,6 @@
+GET /api/statistics/export?locale=en
+status: 401
+content-type: application/json
+content-disposition: 
+
+{"error":"Not signed in","code":"unauthorized"}

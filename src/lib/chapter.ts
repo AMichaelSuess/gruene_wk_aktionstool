@@ -33,14 +33,19 @@ export interface DistrictStyle {
   showDistrictNumbers: boolean;
 }
 
+export interface HeroTexts {
+  title: string;
+  text: string;
+}
+
 export interface ChapterInfo extends Pick<ChapterSettingsData, RequiredField>, DistrictStyle {
   dpo: DataProtectionOfficer;
   teamNames: string;
   theme: ThemeName;
   /** For everyone whose language is not known */
   defaultLocale: Locale;
-  heroTitle: string;
-  heroText: string;
+  /** In every language: if the chapter wrote only one, it is shown in all */
+  hero: Record<Locale, HeroTexts>;
   /** First day of the month */
   privacyPolicyDate: Date;
 }
@@ -49,8 +54,10 @@ export interface ChapterInfo extends Pick<ChapterSettingsData, RequiredField>, D
 export interface PublicChapterInfo
   extends Pick<
     ChapterInfo,
-    "shortName" | "fullName" | "theme" | "heroTitle" | "heroText" | "mapLatitude" | "mapLongitude" | "mapZoom" | keyof DistrictStyle
+    "shortName" | "fullName" | "theme" | "mapLatitude" | "mapLongitude" | "mapZoom" | keyof DistrictStyle
   > {
+  /** In the language of the page */
+  hero: HeroTexts;
   mapTileUrl: string;
   mapAttribution: string;
 }

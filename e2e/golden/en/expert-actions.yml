@@ -1,0 +1,167 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Logged in as Expert
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Actions" [level=1]
+  - link "Export to Excel":
+    - /url: /api/actions/export?format=xlsx&hidePast=true&locale=en
+    - button "Export to Excel"
+  - link "Signal text":
+    - /url: /api/actions/export?format=txt&hidePast=true&locale=en
+    - button "Signal text"
+  - link "New action":
+    - /url: /en/manage/actions/new
+    - button "New action"
+  - heading "Filters" [level=2]
+  - group "Period":
+    - text: Period
+    - button "All" [pressed]
+    - button "Today"
+    - button "Tomorrow"
+    - button "This week"
+  - group "Type":
+    - text: Type
+    - button "All" [pressed]
+    - button "Door-to-door"
+    - button "Handing out flyers"
+    - button "Info stand"
+    - button "Putting up posters"
+    - button "Discussion"
+    - button "Other"
+  - group "Hide":
+    - text: Hide
+    - checkbox "Cancelled"
+    - text: Cancelled
+    - checkbox "Past (more than 1 day ago)" [checked]
+    - text: Past (more than 1 day ago)
+    - checkbox "Created by others"
+    - text: Created by others
+  - checkbox "Select all"
+  - text: Select all
+  - checkbox "Select E2E Infostand am Markt"
+  - heading "E2E Infostand am Markt" [level=3]
+  - text: Active Info stand
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 signups / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-public/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-public
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Haustür Abmeldung"
+  - heading "E2E Haustür Abmeldung" [level=3]
+  - text: Active Door-to-door
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 signup / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-unsubscribe/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-unsubscribe
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Flyern zum Bearbeiten"
+  - heading "E2E Flyern zum Bearbeiten" [level=3]
+  - text: Active Handing out flyers
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 signups / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-edit/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-edit
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Plakatieren mit Anmeldung"
+  - heading "E2E Plakatieren mit Anmeldung" [level=3]
+  - text: Active Putting up posters
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 signup / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-signup-delete/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-signup-delete
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Infostand zum Absagen"
+  - heading "E2E Infostand zum Absagen" [level=3]
+  - text: Active Info stand
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 signups / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-cancel/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-cancel
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Aktion zum Löschen"
+  - heading "E2E Aktion zum Löschen" [level=3]
+  - text: Active Other
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 0 signups / 10 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-delete/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-delete
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+  - checkbox "Select E2E Haustür ohne freie Plätze"
+  - heading "E2E Haustür ohne freie Plätze" [level=3]
+  - text: Active Door-to-door
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - paragraph: Team Mitte
+  - paragraph: 👥 1 signup / 1 places
+  - link "Signups":
+    - /url: /en/manage/actions/e2e-action-full/signups
+    - button "Signups"
+  - link "Edit":
+    - /url: /en/manage/actions/e2e-action-full
+    - button "Edit"
+  - button "Share link"
+  - button "Cancel action"
+- region "Notifications alt+T"
+- alert

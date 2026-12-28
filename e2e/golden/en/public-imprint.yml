@@ -1,0 +1,38 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+- main:
+  - heading "Imprint" [level=1]
+  - paragraph:
+    - text: This is a translation. Only the
+    - link "German version":
+      - /url: /de/imprint
+    - text: is legally binding.
+  - heading "Information required by § 5 TMG" [level=2]
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte Tegeler Straße 31 13353 Berlin
+  - heading "Contact" [level=2]
+  - paragraph: "Email: info@gruene-mitte.de Website: www.gruene-mitte.de"
+  - heading "Responsible for the content under § 55(2) RStV" [level=2]
+  - paragraph: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Tegeler Straße 31 13353 Berlin
+  - heading "Disclaimer" [level=2]
+  - paragraph: Although we check content carefully, we accept no liability for the content of external links. Only the operators of the linked pages are responsible for the content of those pages.
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Log in":
+    - /url: /en/login
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

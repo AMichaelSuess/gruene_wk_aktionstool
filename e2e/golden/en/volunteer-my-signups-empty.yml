@@ -1,0 +1,25 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en/manage
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+  - link "To the actions":
+    - /url: /en
+    - text: To the actions →
+- complementary:
+  - navigation:
+    - link "My signups":
+      - /url: /en/manage/my-signups
+  - paragraph: Vera Freiwillig
+  - paragraph: Logged in as Volunteer
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "My signups" [level=1]
+  - text: All signups with the email address of your account.
+  - link "Sign up for more actions":
+    - /url: /en
+  - paragraph: You are not signed up for any upcoming action at the moment.
+- region "Notifications alt+T"
+- alert

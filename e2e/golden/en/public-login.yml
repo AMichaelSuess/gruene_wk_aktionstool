@@ -1,0 +1,12 @@
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "Log in" [level=2]
+- paragraph: Enter your email address. We will send you a link to continue, even if you don't have an account yet.
+- text: Email
+- textbox "Email"
+- button "Continue"
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en
+- alert

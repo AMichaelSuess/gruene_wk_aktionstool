@@ -1,0 +1,84 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Edit action" [level=1]
+  - heading "E2E Haustür Abmeldung" [level=3]
+  - text: Title
+  - textbox "Title": E2E Haustür Abmeldung
+  - text: Description optional, shown publicly with the action
+  - textbox "Description optional, shown publicly with the action":
+    - /placeholder: e.g. What happens at the action, and what should people bring?
+  - text: Date
+  - textbox "Date": <DATE>
+  - text: Start time
+  - textbox "Start time": 10:00
+  - text: End time
+  - textbox "End time": 12:00
+  - text: Address
+  - textbox "Address": Alexanderplatz 1
+  - text: Electoral district
+  - combobox "Electoral district":
+    - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz" [selected]'
+    - 'option "2: Alexanderplatz, Engelbecken, Leipziger Platz"'
+    - 'option "3: Südliches Moabit, Hansaviertel, Großer Tiergarten"'
+    - 'option "4: Nördliches Moabit, Westhafen"'
+    - 'option "5: Schillerpark, Rehberge"'
+    - 'option "6: Soldiner Straße, an der Panke entlang"'
+    - 'option "7: Humboldthain, Nettelbeckplatz"'
+    - option "All electoral districts"
+  - text: Type of action
+  - combobox "Type of action":
+    - option "Please choose"
+    - option "Door-to-door" [selected]
+    - option "Handing out flyers"
+    - option "Info stand"
+    - option "Putting up posters"
+    - option "Discussion"
+    - option "Other"
+  - group "Teams":
+    - text: Teams
+    - paragraph: You can choose several teams, for example your topic team and the local team. All members of these teams can edit the action and see the signups. If you choose none, only admins see the action.
+    - checkbox "Bezirksteam BVV"
+    - text: Bezirksteam BVV
+    - checkbox "Team Mitte" [checked]
+    - text: Team Mitte
+  - heading "Contact person" [level=3]
+  - text: Name
+  - textbox "Name": Erna Kontakt
+  - text: Email
+  - textbox "Email": contact@e2e.test
+  - text: Phone
+  - textbox "Phone": 030 1234567
+  - paragraph: Every day we send an overview with the names and contact details of everyone who signed up to this email address. Please check it carefully.
+  - text: Max. participants (optional)
+  - spinbutton "Max. participants (optional)": "10"
+  - button "Save changes"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

@@ -1,0 +1,170 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+- main:
+  - heading "Privacy policy" [level=1]
+  - paragraph:
+    - text: This is a translation. Only the
+    - link "German version":
+      - /url: /de/privacy
+    - text: is legally binding.
+  - heading "Who is responsible" [level=2]
+  - paragraph: "BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte Tegeler Straße 31 13353 Berlin Email: info@gruene-mitte.de"
+  - heading "Data protection officer" [level=2]
+  - paragraph: "You can reach the data protection officer for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte at:"
+  - paragraph:
+    - text: "SCO-CON:SULT Hauptstraße 27 53604 Bad Honnef Email:"
+    - link "datenschutz@gruene-berlin.de":
+      - /url: mailto:datenschutz@gruene-berlin.de
+    - text: "Phone: 02224/988290"
+  - heading "What data we collect and why" [level=2]
+  - paragraph: "When you sign up for campaign actions, we collect the following personal data and use it only to coordinate these actions:"
+  - list:
+    - listitem: First name and last name
+    - listitem: Email address
+    - listitem: Phone number (or a Signal username instead)
+    - listitem: Signal name (optional)
+    - listitem: Language of the page you sign up on (German or English), so that we can write to you in that language
+  - paragraph: "Specifically, we use the data to:"
+  - list:
+    - listitem: confirm your signup and remind you of it by email
+    - listitem: let you know when actions are changed or cancelled
+    - listitem: coordinate the actions through the contact persons in charge
+  - heading "Legal basis" [level=2]
+  - paragraph: We process the data on the basis of your consent under Art. 6(1)(a) GDPR, which you give by ticking the box in the signup form.
+  - paragraph:
+    - text: "You can withdraw your consent at any time with effect for the future: just send an email to"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+    - text: or use the link to cancel your signup in your confirmation email. With an account, you can also do this under “My signups”. The withdrawal does not affect the lawfulness of the processing up to that point (Art. 7(3) GDPR).
+  - heading "Recipients and processors" [level=2]
+  - paragraph: "We don't sell your data to third parties or pass it on for other purposes. To run this platform, we use the following service providers as processors. We have data processing agreements with them under Art. 28 GDPR:"
+  - paragraph: Hosting
+  - paragraph:
+    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Server location: Deutschland"
+    - link "https://www.hetzner.com/de/legal/privacy-policy":
+      - /url: https://www.hetzner.com/de/legal/privacy-policy
+  - paragraph: Sending emails
+  - paragraph:
+    - text: Verdigado eG
+    - link "https://www.verdigado.com/datenschutz":
+      - /url: https://www.verdigado.com/datenschutz
+  - heading "Map" [level=2]
+  - paragraph: On the home page we show the places of the actions on a map. Your browser loads the map images directly from the map service FOSSGIS e.V. (OpenStreetMap Germany), servers in Germany and Finland. The map service then receives your IP address, information about your browser, the address of our website and the time of the request. The map can't be shown without this. The map service doesn't set any cookies.
+  - paragraph: "The legal basis is our legitimate interest in showing clearly where the actions take place (Art. 6(1)(f) GDPR). The map service itself is responsible for the processing on its side. You can find out more in its privacy policy:"
+  - paragraph:
+    - link "https://www.fossgis.de/datenschutzerklärung/":
+      - /url: https://www.fossgis.de/datenschutzerklärung/
+  - heading "Calendar entry" [level=2]
+  - paragraph: After you sign up, and in the confirmation email, we offer to add an action to your calendar. Our server creates the calendar file (ending in .ics). It contains only information about the action (title, description, time, place; in the email also the contact details of the contact person) and nothing about you. No data is sent to third parties.
+  - paragraph:
+    - text: "If you tap “Google Calendar”, your browser opens Google's page (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland) and passes on the title, description, time and place of the action. We don't pass on your name or email address. However, Google receives your IP address and can link the event to your Google account; data may also be transferred to the USA. This only happens if you use this button yourself. Google is responsible for the processing at Google:"
+    - link "https://policies.google.com/privacy":
+      - /url: https://policies.google.com/privacy
+  - heading "Accounts for volunteers" [level=2]
+  - paragraph: You don't need an account to take part in an action. If you like, you can create one to see, change and cancel your signups. An account is only created if you tap “Create an account” yourself.
+  - paragraph: "In your account we store:"
+  - list:
+    - listitem: your name and your email address
+    - listitem: your phone number and your Signal username, if you enter them (optional)
+    - listitem: the language we write to you in (German or English)
+    - listitem: when you created the account and when you last logged in
+    - listitem: when you gave your consent, and to which text
+  - paragraph: We use your name, email address, phone number and Signal username to fill in the signup form for actions for you. Under “My account” you can change or remove these details at any time, except for the email address.
+  - paragraph: "In your account we show you the signups made with the same email address. We don't store which actions you took part in earlier: we still delete signups 72 hours after the end of the action."
+  - paragraph: You don't have a password. Each time you log in, we send you a link by email. Only our admins can see the name and email address of your account. Only you can see the phone number and the Signal username in the account. If you sign up for an action, the same applies to the details in the form as without an account.
+  - heading "Accounts for experts and admins" [level=2]
+  - paragraph: People who manage actions have an account with the same details, plus their role, their teams and a password, which is stored in encrypted form. When they log in, we ask for the password as well as the link from the email. We send a similar link when an account is created (it is valid for 7 days) or when someone needs a new password (24 hours). We also let the person know by email when the password or the email address of an account has been changed.
+  - heading "Consent to having an account" [level=2]
+  - paragraph: An account shows that you support our party. That is information about your political opinions, which has special protection. So we only store an account with your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). You give it by ticking the box when you create the account or the next time you log in. This applies to all accounts, including those of experts and admins.
+  - paragraph:
+    - text: "Your consent is voluntary, and you can withdraw it at any time. As a volunteer, you do this by deleting your account yourself: under “My account” with the button “Delete account”. As an expert or admin, write to us at"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+    - text: . Without an account you can no longer manage actions, but you can still take part in them. The processing up to the withdrawal remains lawful (Art. 7(3) GDPR).
+  - heading "Emails and logs when you log in" [level=2]
+  - paragraph: "Anyone who enters an email address on the page “Log in” gets a link sent to it, even if there is no account for that address yet. The link is valid for 15 minutes. For this we store the email address and a checksum of the link. We delete both when you log in, or else automatically after the link has expired. If someone else entered your address, you can ignore the email: no account is created."
+  - paragraph: If you sign up for an action without an account, the confirmation email also contains a link you can use to create one. It is valid for 24 hours, and we store the same data for it. When you open it, the details from your signup are already filled in. We only copy them to an account when you tap “Create an account”.
+  - paragraph: To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
+  - heading "Transfers to other countries" [level=2]
+  - paragraph: We don't transfer your data to countries outside the European Union or the European Economic Area. Only if you use the button “Google Calendar” yourself can Google transfer data to the USA (see “Calendar entry”).
+  - heading "How long we store data" [level=2]
+  - paragraph:
+    - text: The data from your signup (first name, last name, email address, phone number, Signal name, language) is
+    - strong: deleted automatically 72 hours after the end of the action
+    - text: . After that we only store anonymous totals (number of signups per action) for statistics. These numbers don't allow any conclusions about individual people.
+  - paragraph:
+    - text: For every email we send, we store a short log entry (email address, type of message, time; if you cancel a signup, also your name). These entries are
+    - strong: deleted automatically after 7 days
+    - text: .
+  - paragraph:
+    - strong: Your account as a volunteer
+    - text: is stored until you delete it. All details in it are then gone immediately. Your signups for actions stay in place until you cancel them or they are deleted 72 hours after the action. If you used to be an expert and created actions, those actions are kept without your name; if you are named there as the contact person, that entry stays. Write to us if you would like us to change it.
+  - paragraph:
+    - strong: We delete accounts that nobody uses any more.
+    - text: "This never happens without notice:"
+  - list:
+    - listitem: "If you haven't logged in for 12 months, we send you an email. It tells you the day on which we will delete your account: 30 days later."
+    - listitem: We remind you once more 7 days before that day.
+    - listitem: If you would like to keep the account, tap “Keep my account” in the email or simply log in. We then keep it for another 12 months.
+    - listitem: If we don't hear from you, we delete the account on the day we named.
+  - paragraph:
+    - strong: Your account as an expert or admin
+    - text: is deleted together with your team memberships as soon as you no longer manage actions with us, or earlier if you ask us to. Actions you created are kept without your name.
+  - heading "Automated decisions" [level=2]
+  - paragraph: There is no automated decision-making, including profiling, within the meaning of Art. 22 GDPR.
+  - heading "Cookies" [level=2]
+  - paragraph: This website doesn't use tracking cookies. If you take part without an account, we don't set any cookies at all.
+  - paragraph: "Only when you log in to your account do we set cookies that are technically necessary: a session cookie with your encrypted login and, while you are logging in, cookies that protect against forged requests. They are not used for tracking. The session cookie is kept even after you close the browser: you stay logged in for 7 days. When you log out, the cookie is deleted."
+  - paragraph: If you choose a language for this website under “My account”, we also remember it in a cookie. It contains only the language you chose and is kept for 12 months, even after you log out.
+  - paragraph: If you tick “On this device, ask only for the password for 30 days” when you log in, you get one more cookie. It contains the number of the account and an expiry date and is protected against forgery. For 30 days, you then don't need the email to log in on this device. The cookie stays after you log out, and stops working as soon as the password or the email address of the account is changed.
+  - paragraph: In the internal area, your browser also remembers the filters you chose (in the browser's local storage); this information is not sent to us.
+  - heading "Your rights" [level=2]
+  - paragraph: "You have the following rights towards us:"
+  - list:
+    - listitem: Access to your data (Art. 15 GDPR)
+    - listitem: Correction (Art. 16 GDPR)
+    - listitem: Erasure (Art. 17 GDPR)
+    - listitem: Restriction of processing (Art. 18 GDPR)
+    - listitem: Data portability (Art. 20 GDPR)
+    - listitem: Withdrawal of your consent (Art. 7(3) GDPR)
+    - listitem: Cancelling your signup yourself, with the link in the confirmation email or under “My signups”
+    - listitem: Complaint to a supervisory authority (Art. 77 GDPR)
+  - paragraph:
+    - text: "To use your rights, write to:"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+  - heading "Supervisory authority" [level=2]
+  - paragraph: "You have the right to complain to the data protection authority in charge:"
+  - paragraph:
+    - text: "Berliner Beauftragte für Datenschutz und Informationsfreiheit Alt-Moabit 59–61 10555 Berlin Phone: 030 / 138 89-0 Email:"
+    - link "mailbox@datenschutz-berlin.de":
+      - /url: mailto:mailbox@datenschutz-berlin.de
+    - link "https://www.datenschutz-berlin.de":
+      - /url: https://www.datenschutz-berlin.de
+  - heading "Questions about data protection" [level=2]
+  - paragraph:
+    - text: "If you have questions about data protection, write to:"
+    - link "info@gruene-mitte.de":
+      - /url: mailto:info@gruene-mitte.de
+  - paragraph: "BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte · Last updated: <MONTH>"
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Log in":
+    - /url: /en/login
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

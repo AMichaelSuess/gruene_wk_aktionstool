@@ -1,0 +1,47 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en/manage
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+  - link "To the actions":
+    - /url: /en
+    - text: To the actions →
+- complementary:
+  - navigation:
+    - link "My signups":
+      - /url: /en/manage/my-signups
+  - paragraph: Vera Freiwillig
+  - paragraph: Logged in as Volunteer
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "My signups" [level=1]
+  - text: All signups with the email address of your account.
+  - link "Sign up for more actions":
+    - /url: /en
+  - heading "E2E Infostand am Markt" [level=3]
+  - paragraph:
+    - strong: <WEEKDAY>, <DATE>
+    - text: 10:00 – 12:00
+  - paragraph: Alexanderplatz 1
+  - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+  - term: Contact person
+  - definition: Erna Kontakt 030 1234567 contact@e2e.test
+  - term: Your details
+  - definition: "Vera Freiwillig Phone: 0170 7777777"
+  - button "Change my details"
+  - button "Cancel my signup"
+  - heading "E2E Plakatieren mit Anmeldung" [level=3]
+  - paragraph:
+    - strong: <WEEKDAY>, <DATE>
+    - text: 10:00 – 12:00
+  - paragraph: Alexanderplatz 1
+  - term: Contact person
+  - definition: Erna Kontakt 030 1234567 contact@e2e.test
+  - term: Your details
+  - definition: "Vera Freiwillig Phone: 0170 7777777 Signal: vera.12"
+  - button "Change my details"
+  - button "Cancel my signup"
+- region "Notifications alt+T"
+- alert

@@ -24,10 +24,14 @@ untouched and the previous version can keep running. Check the local `.env` with
 ### Platform defaults
 
 These settings may stay empty in the database: data protection officer, team names, date of the privacy policy, theme,
-hero texts, district type and whether districts have numbers. While one is empty, the variable of the same setting
+default language, hero texts, district type and whether districts have numbers. While one is empty, the variable of the same setting
 counts, under its current name only. Without the variable, a neutral value applies (theme `brutalist`, "Wahlkreis",
-numbers shown, the general hero texts). There is no neutral value for the data protection officer, the team names and
+numbers shown, German, the general hero texts). There is no neutral value for the data protection officer, the team names and
 the date: one of the two sources must have them. The data protection officer is always taken from one source as a whole.
+
+The hero texts have a field per language. If only one is filled in, that text is shown in both. The default language
+decides where the language of a person is unknown: emails to people who never chose one, browsers that ask for neither
+German nor English, and embedded forms. It and the English hero texts have no variable, only the field on the page.
 
 An unreadable platform default (e.g. `NEXT_PUBLIC_THEME=emerlad`) stops the start as well.
 
@@ -153,7 +157,7 @@ production instance has imported its settings.
 | Variable                 | Description | Example |
 |--------------------------|--------------|----------|
 | `NEXT_PUBLIC_THEME`      | Optional. `brutalist` (default, Grüne CI) or `emerald` (Leipzig OBM campaign 2027), see [design/theming.md](design/theming.md) | `emerald` |
-| `NEXT_PUBLIC_HERO_TITLE` | Heading in the campaign header of the home page (`emerald` only), optional | `"Mach mit im Wahlkampf!"` |
+| `NEXT_PUBLIC_HERO_TITLE` | German heading in the campaign header of the home page (`emerald` only), optional | `"Mach mit im Wahlkampf!"` |
 | `NEXT_PUBLIC_HERO_TEXT`  | Text below it (`emerald` only), optional | `"Jede helfende Hand zählt."` |
 
 ### Data protection officer

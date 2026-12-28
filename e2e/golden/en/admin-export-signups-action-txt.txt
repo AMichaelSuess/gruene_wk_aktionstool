@@ -1,0 +1,6 @@
+GET /api/signups/export?format=txt&actionId=e2e-action-unsubscribe&locale=en
+status: 200
+content-type: text/plain; charset=utf-8
+content-disposition: attachment; filename="signups.txt"
+
+Abmelde Person – Phone: 0170 1111111

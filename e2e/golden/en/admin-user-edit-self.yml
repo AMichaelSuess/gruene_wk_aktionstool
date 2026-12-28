@@ -1,0 +1,59 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Edit user" [level=1]
+  - heading "Change details" [level=3]
+  - text: First name
+  - textbox "First name": Admin
+  - text: Last name
+  - textbox "Last name"
+  - text: Email
+  - textbox "Email": admin@gruene-mitte.de
+  - text: Role
+  - combobox "Role" [disabled]:
+    - option "Expert"
+    - option "Admin" [selected]
+    - option "Volunteer"
+  - text: Status
+  - combobox "Status" [disabled]:
+    - option "Active" [selected]
+    - option "Inactive"
+  - paragraph: Only another admin can change your own role and status.
+  - text: Teams
+  - paragraph: Admins automatically have access to all teams and actions. They don't need to be assigned to a team.
+  - paragraph: Password
+  - paragraph:
+    - text: You can change your own password under
+    - link "My account":
+      - /url: /en/manage/account
+    - text: .
+  - button "Save"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

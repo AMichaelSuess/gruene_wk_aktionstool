@@ -1,0 +1,15 @@
+GET /api/actions/export?format=txt&locale=en
+status: 200
+content-type: text/plain; charset=utf-8
+content-disposition: attachment; filename="actions.txt"
+
+📆 <DATE> (<WEEKDAY>): 10:00-13:00 ▶️ Infostand Alexanderplatz 📍Alexanderplatz 1, 10178 Berlin 👋 with Max Mustermann
+📆 <DATE> (<WEEKDAY>): 15:00-18:00 🚪 Haustürwahlkampf Moabit 📍Turmstraße 75, 10551 Berlin 👋 with Erika Musterfrau
+📆 <DATE> (<WEEKDAY>): 09:00-12:00 ▶️ Plakate kleben Wedding 📍Müllerstraße 56, 13349 Berlin 👋 with Max Mustermann
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 📢 E2E Infostand am Markt 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 🚪 E2E Haustür Abmeldung 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 📄 E2E Flyern zum Bearbeiten 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 🪧 E2E Plakatieren mit Anmeldung 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 📢 E2E Infostand zum Absagen 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 ▶️ E2E Aktion zum Löschen 📍Alexanderplatz 1 👋 with Erna Kontakt
+📆 <DATE> (<WEEKDAY>): 10:00-12:00 🚪 E2E Haustür ohne freie Plätze 📍Alexanderplatz 1 👋 with Erna Kontakt

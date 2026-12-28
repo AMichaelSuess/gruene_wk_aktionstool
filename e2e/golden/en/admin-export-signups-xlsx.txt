@@ -1,0 +1,10 @@
+GET /api/signups/export?format=xlsx&locale=en
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="signups.xlsx"
+
+## Sheet "Signups"
+1: First name | Last name | Email | Phone | Signal | Action | Date | Place | Signal info
+2: Volle | Liste | full@e2e.test | 0170 4444444 |  | E2E Haustür ohne freie Plätze | <DATE> | Alexanderplatz 1 | 📆 <DATE> (<WEEKDAY>): 10:00-12:00 ▶️ E2E Haustür ohne freie Plätze 📍Alexanderplatz 1 👋 with Erna Kontakt
+3: Erika | Löschmich | delete@e2e.test | 0170 2222222 |  | E2E Plakatieren mit Anmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (<WEEKDAY>): 10:00-12:00 ▶️ E2E Plakatieren mit Anmeldung 📍Alexanderplatz 1 👋 with Erna Kontakt
+4: Abmelde | Person | unsubscribe@e2e.test | 0170 1111111 |  | E2E Haustür Abmeldung | <DATE> | Alexanderplatz 1 | 📆 <DATE> (<WEEKDAY>): 10:00-12:00 ▶️ E2E Haustür Abmeldung 📍Alexanderplatz 1 👋 with Erna Kontakt

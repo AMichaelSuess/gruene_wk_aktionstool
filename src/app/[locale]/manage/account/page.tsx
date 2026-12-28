@@ -10,6 +10,7 @@ import FormError from "@/components/ui/FormError";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import DeleteAccountCard from "@/components/DeleteAccountCard";
+import LanguageCard from "@/components/LanguageCard";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
 import { useLabels } from "@/components/useLabels";
@@ -249,6 +250,8 @@ export default function AccountPage() {
           </Button>
         </form>
       </Card>}
+
+      <LanguageCard />
 
       {!staff && <DeleteAccountCard />}
     </div>

@@ -1,0 +1,54 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Edit user" [level=1]
+  - heading "Change details" [level=3]
+  - text: First name
+  - textbox "First name": Vera
+  - text: Last name
+  - textbox "Last name": Freiwillig
+  - text: Email
+  - textbox "Email": volunteer@e2e.test
+  - text: Role
+  - combobox "Role":
+    - option "Expert"
+    - option "Admin"
+    - option "Volunteer" [selected]
+  - text: Status
+  - combobox "Status":
+    - option "Active" [selected]
+    - option "Inactive"
+  - text: Teams
+  - paragraph: Volunteers don't belong to any team.
+  - paragraph: Password
+  - paragraph: Volunteers have no password. They log in only with the link from the email.
+  - button "Save"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

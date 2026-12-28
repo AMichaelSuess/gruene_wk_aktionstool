@@ -1,0 +1,47 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "New team" [level=1]
+  - heading "Create a team" [level=3]
+  - text: Team name
+  - textbox "Team name"
+  - text: Electoral district (optional)
+  - combobox "Electoral district (optional)":
+    - option "– Whole area –" [selected]
+    - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz"'
+    - 'option "2: Alexanderplatz, Engelbecken, Leipziger Platz"'
+    - 'option "3: Südliches Moabit, Hansaviertel, Großer Tiergarten"'
+    - 'option "4: Nördliches Moabit, Westhafen"'
+    - 'option "5: Schillerpark, Rehberge"'
+    - 'option "6: Soldiner Straße, an der Panke entlang"'
+    - 'option "7: Humboldthain, Nettelbeckplatz"'
+  - button "Create"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

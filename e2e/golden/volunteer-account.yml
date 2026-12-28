@@ -35,6 +35,11 @@
     - strong: Freiwillige*r
     - text: E-Mail-Adresse und Rolle kann nur ein Admin ändern.
   - button "Angaben speichern"
+  - heading "Sprache" [level=3]
+  - paragraph: In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.
+  - group "Sprache":
+    - button "Deutsch" [pressed]
+    - button "English"
   - heading "Konto löschen" [level=3]
   - paragraph: Du kannst dein Konto jederzeit löschen. Bei Aktionen kannst du auch ohne Konto mitmachen.
   - button "Konto löschen"

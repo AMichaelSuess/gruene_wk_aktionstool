@@ -1,0 +1,18 @@
+GET /api/actions/export?format=xlsx&locale=en
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="actions.xlsx"
+
+## Sheet "Actions"
+1: Title | Description | Date | Start time | End time | Address | Electoral district | Category | Teams | Status | Signups | Max. participants
+2: Infostand Alexanderplatz |  | <DATE> | 10:00 | 13:00 | Alexanderplatz 1, 10178 Berlin | 1: Charité, Oranienburger Tor, Zionskirchplatz | Other | Team Mitte | ACTIVE | 0 | 8
+3: Haustürwahlkampf Moabit |  | <DATE> | 15:00 | 18:00 | Turmstraße 75, 10551 Berlin | 2: Alexanderplatz, Engelbecken, Leipziger Platz | Door-to-door | Team Mitte | ACTIVE | 0 | 
+4: Plakate kleben Wedding |  | <DATE> | 09:00 | 12:00 | Müllerstraße 56, 13349 Berlin | 4: Nördliches Moabit, Westhafen | Other | Team Mitte | ACTIVE | 0 | 5
+5: E2E Infostand am Markt | Wir sprechen Leute am Stand an.
+Flyer liegen bereit. | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Info stand | Team Mitte | ACTIVE | 0 | 10
+6: E2E Haustür Abmeldung |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Door-to-door | Team Mitte | ACTIVE | 1 | 10
+7: E2E Flyern zum Bearbeiten |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Handing out flyers | Team Mitte | ACTIVE | 0 | 10
+8: E2E Plakatieren mit Anmeldung |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Putting up posters | Team Mitte | ACTIVE | 1 | 10
+9: E2E Infostand zum Absagen |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Info stand | Team Mitte | ACTIVE | 0 | 10
+10: E2E Aktion zum Löschen |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Other | Team Mitte | ACTIVE | 0 | 10
+11: E2E Haustür ohne freie Plätze |  | <DATE> | 10:00 | 12:00 | Alexanderplatz 1 | 1: Charité, Oranienburger Tor, Zionskirchplatz | Door-to-door | Team Mitte | ACTIVE | 1 | 1

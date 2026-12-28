@@ -1,0 +1,8 @@
+GET /api/signups/export?format=txt&locale=en
+status: 200
+content-type: text/plain; charset=utf-8
+content-disposition: attachment; filename="signups.txt"
+
+Volle Liste – Phone: 0170 4444444
+Erika Löschmich – Phone: 0170 2222222
+Abmelde Person – Phone: 0170 1111111

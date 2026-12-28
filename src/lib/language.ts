@@ -11,6 +11,8 @@ export function toLocale(language: Language | null | undefined): Locale | null {
 }
 
 /** null = the page didn't say its language, because it was opened before it could */
+export function toLanguage(locale: Locale): Language;
+export function toLanguage(locale: Locale | undefined): Language | null;
 export function toLanguage(locale: Locale | undefined): Language | null {
   return locale ? LANGUAGE_OF[locale] : null;
 }

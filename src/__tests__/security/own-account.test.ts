@@ -5,6 +5,7 @@
  * current password; the new password must meet the password rules;
  * failed attempts are limited per user; the person is told by email.
  * Change name and contact details (PATCH /api/me): only these, nothing else.
+ * Choose a language (PUT /api/me/language): saved in the account and a cookie.
  */
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
@@ -216,5 +217,34 @@ describe("splitting a name", () => {
   ])("%j", async (name, firstName, lastName) => {
     const { splitName } = await import("@/lib/person-name");
     expect(splitName(name)).toEqual({ firstName, lastName });
+  });
+});
+
+describe("choose a language", () => {
+  async function choose(body: unknown) {
+    const { PUT } = await import("@/app/api/me/language/route");
+    return PUT(createJsonRequest("/api/me/language", body, "PUT"));
+  }
+
+  it("saves it in the own account and in a cookie for a year", async () => {
+    vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
+    await mockAuth(EXPERT_TEAM_A);
+    const res = await choose({ locale: "en", id: "someone-else", role: "ADMIN" });
+    expect(res.status).toBe(200);
+    expect(mockPrisma.user.update.mock.calls).toEqual([[{ where: { id: EXPERT_TEAM_A.user.id }, data: { locale: "EN" } }]]);
+    const cookie = res.headers.get("set-cookie")!;
+    expect(cookie).toMatch(/^language=en; Path=\/; /);
+    for (const part of ["Max-Age=31536000", "Secure", "HttpOnly", "SameSite=lax"]) expect(cookie).toContain(part);
+    vi.unstubAllEnvs();
+  });
+
+  it("only one of our languages, and only with a login", async () => {
+    await mockAuth(EXPERT_TEAM_A);
+    for (const locale of ["fr", "", null, undefined, "EN"]) expect((await choose({ locale })).status).toBe(400);
+    await mockAuth(null);
+    const res = await choose({ locale: "en" });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
 });

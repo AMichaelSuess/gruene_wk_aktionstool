@@ -729,8 +729,8 @@
         "fullName": "Voller Name",
         "shortName": "Kurzer Name",
         "theme": "Design",
-        "heroTitleDe": "Überschrift der Startseite",
-        "heroTextDe": "Text der Startseite",
+        "heroTitleDe": "Überschrift der Startseite (Deutsch)",
+        "heroTextDe": "Text der Startseite (Deutsch)",
         "senderName": "Absendername",
         "subtitle": "Zeile über dem Namen",
         "teamNames": "Wer unterschreibt",
@@ -763,7 +763,10 @@
         "supervisoryAuthorityPhone": "Telefon der Aufsichtsbehörde",
         "supervisoryAuthorityEmail": "E-Mail der Aufsichtsbehörde",
         "supervisoryAuthorityUrl": "Website der Aufsichtsbehörde",
-        "embedDomains": "Erlaubte Websites"
+        "embedDomains": "Erlaubte Websites",
+        "heroTitleEn": "Überschrift der Startseite (Englisch)",
+        "heroTextEn": "Text der Startseite (Englisch)",
+        "defaultLanguage": "Standardsprache"
       },
       "hints": {
         "fullName": "Kopfzeile, Fußzeile, E-Mails",
@@ -783,7 +786,8 @@
         "dpoContactUrl": "mit https://",
         "privacyPolicyDate": "Jahr und Monat, z. B. 2026-10",
         "supervisoryAuthorityUrl": "mit https://",
-        "embedDomains": "eine pro Zeile, z. B. https://www.example.org"
+        "embedDomains": "eine pro Zeile, z. B. https://www.example.org",
+        "defaultLanguage": "wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare"
       },
       "sections": {
         "nameAndDesign": "Name und Aussehen",
@@ -801,7 +805,14 @@
         "designLeipzig": "Kampagne Leipzig 2027",
         "show": "Anzeigen",
         "hide": "Nicht anzeigen"
-      }
+      },
+      "otherLanguageApplies": "Leer gilt der Text der anderen Sprache: {value}"
+    },
+    "language": {
+      "title": "Sprache",
+      "hint": "In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.",
+      "saved": "Deine Sprache ist gespeichert.",
+      "failed": "Die Sprache konnte nicht gespeichert werden. Bitte versuche es erneut."
     }
   },
   "email": {

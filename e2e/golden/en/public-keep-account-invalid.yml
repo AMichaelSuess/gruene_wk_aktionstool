@@ -1,0 +1,12 @@
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "This link no longer works" [level=2]
+- paragraph: Maybe you have already confirmed that you want to keep your account, or you have logged in since. Then everything is fine.
+- paragraph: Not sure? Simply log in. That keeps your account, too.
+- link "To the login page":
+  - /url: /en/login
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en
+- alert

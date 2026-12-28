@@ -1,0 +1,21 @@
+- heading "Sign up E2E Infostand am Markt" [level=2]
+- paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+- text: First name Required
+- textbox "First name Required"
+- text: Last name Required
+- textbox "Last name Required"
+- text: Email Required
+- textbox "Email Required"
+- paragraph: Please enter at least a phone number OR a Signal username.
+- text: Phone number Or your Signal username
+- textbox "Phone number Or your Signal username"
+- text: Signal username Or your phone number
+- textbox "Signal username Or your phone number":
+  - /placeholder: e.g. name.123
+- checkbox "I agree that my data is processed to coordinate campaign actions. Privacy policy"
+- text: I agree that my data is processed to coordinate campaign actions.
+- link "Privacy policy":
+  - /url: /en/privacy
+- paragraph: Required
+- button "Sign up now"
+- alert

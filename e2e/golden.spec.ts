@@ -1,6 +1,6 @@
 /**
  * Golden masters: every page as it renders the E2E data, and every download
- * (exports, import template, calendar), see e2e/golden.ts.
+ * (exports, import template, calendar), in every language, see e2e/golden.ts.
  *
  * The pages run side by side, so a test here must not change what another one
  * shows. Runs before the other specs (see playwright.config.ts), so no test has
@@ -10,27 +10,38 @@
  */
 import type { Page } from "@playwright/test";
 import { test, db } from "./test";
+import { LOCALES, localePath, type Locale } from "../src/i18n/locales";
+import { downloadPath } from "../src/lib/download-locale";
 import { ACTIONS, ADMIN, EXPERT, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 import { expectGoldenDownload, expectGoldenPage } from "./golden";
 import { accountLink, loginLink, passwordLink } from "./login";
 
 const { publicAction, unsubscribeAction, deleteSignup, fullAction } = ACTIONS;
 
+/** In every language; a download without a language is German */
 function recordDownloads(downloads: [name: string, path: string][]) {
   for (const [name, path] of downloads) {
     test(name, async ({ page }) => {
       await expectGoldenDownload(page, path, name);
     });
+    test(`${name} in English`, async ({ page }) => {
+      await expectGoldenDownload(page, downloadPath("en", path), name);
+    });
   }
 }
 
-type GoldenPage = [name: string, path: string | (() => Promise<string>), prepare?: (page: Page) => Promise<void>];
+/** `button` is clicked first, e.g. to open a dialog */
+type GoldenPage = [name: string, path: string | (() => Promise<string>), button?: Record<Locale, string>];
 
 function record(pages: GoldenPage[]) {
-  for (const [name, path, prepare] of pages) {
-    test(name, async ({ page }) => {
-      await expectGoldenPage(page, typeof path === "string" ? path : await path(), name, prepare);
-    });
+  for (const [name, path, button] of pages) {
+    for (const locale of LOCALES) {
+      test(locale === "de" ? name : `${name} in English`, async ({ page }) => {
+        const address = typeof path === "string" ? path : await path();
+        const prepare = button && ((page: Page) => page.getByRole("button", { name: button[locale], exact: true }).first().click());
+        await expectGoldenPage(page, localePath(locale, address), name, prepare);
+      });
+    }
   }
 }
 
@@ -94,12 +105,12 @@ test.describe("volunteer", () => {
       [
         "volunteer-my-signups-edit",
         "/manage/my-signups",
-        (page) => page.getByRole("button", { name: "Angaben ändern" }).first().click(),
+        { de: "Angaben ändern", en: "Change my details" },
       ],
       [
         "volunteer-my-signups-unsubscribe",
         "/manage/my-signups",
-        (page) => page.getByRole("button", { name: "Von der Aktion abmelden" }).first().click(),
+        { de: "Von der Aktion abmelden", en: "Cancel my signup" },
       ],
     ]);
   });
@@ -111,7 +122,7 @@ test.describe("volunteer", () => {
     [
       "volunteer-account-delete",
       "/manage/account",
-      (page) => page.getByRole("button", { name: "Konto löschen" }).click(),
+      { de: "Konto löschen", en: "Delete account" },
     ],
   ]);
 });
@@ -145,7 +156,7 @@ test.describe("admin", () => {
     ["admin-action-signups-full", `/manage/actions/${fullAction.id}/signups`],
     ["admin-statistics", "/manage/statistics"],
     ["admin-users", "/manage/users"],
-    ["admin-users-volunteers", "/manage/users", (page) => page.getByRole("button", { name: "Freiwillige", exact: true }).click()],
+    ["admin-users-volunteers", "/manage/users", { de: "Freiwillige", en: "Volunteers" }],
     ["admin-user-new", "/manage/users/new"],
     ["admin-user-edit-volunteer", async () => `/manage/users/${await volunteerUserId()}`],
     ["admin-user-edit", async () => `/manage/users/${await expertUserId()}`],

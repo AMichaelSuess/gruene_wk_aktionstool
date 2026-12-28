@@ -41,14 +41,27 @@
     - option "Standard (Grünes Design)" [selected]
     - option "Grünes Design"
     - option "Kampagne Leipzig 2027"
-  - text: Überschrift der Startseite (optional) nur im Design „Kampagne Leipzig 2027“
-  - textbox "Überschrift der Startseite (optional) nur im Design „Kampagne Leipzig 2027“":
+  - text: Überschrift der Startseite (Deutsch) (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Überschrift der Startseite (Deutsch) (optional) nur im Design „Kampagne Leipzig 2027“":
     - /placeholder: Mach mit im Wahlkampf!
   - paragraph: "Leer gilt der Standard: Mach mit im Wahlkampf!"
-  - text: Text der Startseite (optional) nur im Design „Kampagne Leipzig 2027“
-  - textbox "Text der Startseite (optional) nur im Design „Kampagne Leipzig 2027“":
+  - text: Text der Startseite (Deutsch) (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Text der Startseite (Deutsch) (optional) nur im Design „Kampagne Leipzig 2027“":
     - /placeholder: "Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
   - paragraph: "Leer gilt der Standard: Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
+  - text: Überschrift der Startseite (Englisch) (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Überschrift der Startseite (Englisch) (optional) nur im Design „Kampagne Leipzig 2027“":
+    - /placeholder: Join our campaign!
+  - paragraph: "Leer gilt der Standard: Join our campaign!"
+  - text: Text der Startseite (Englisch) (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Text der Startseite (Englisch) (optional) nur im Design „Kampagne Leipzig 2027“":
+    - /placeholder: "Info stand, door-to-door or putting up posters: every helping hand counts. We look forward to meeting you!"
+  - paragraph: "Leer gilt der Standard: Info stand, door-to-door or putting up posters: every helping hand counts. We look forward to meeting you!"
+  - text: Standardsprache wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare
+  - combobox "Standardsprache wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare":
+    - option "Standard (Deutsch)" [selected]
+    - option "Deutsch"
+    - option "English"
   - heading "E-Mails" [level=3]
   - text: Absendername
   - textbox "Absendername": Kreisvorstand B90/GRÜNE Berlin-Mitte

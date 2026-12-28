@@ -1,0 +1,13 @@
+- alert
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "Log in" [level=2]
+- paragraph:
+  - text: You are logging in as
+  - strong: volunteer@e2e.test
+- button "Log in now"
+- paragraph: You stay logged in on this device for 7 days. On a shared computer, please log out afterwards.
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en

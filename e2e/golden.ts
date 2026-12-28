@@ -15,12 +15,17 @@
  */
 import type { Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { LOADING } from "./helpers";
 import { expect } from "./test";
 
 const WEEKDAYS = "Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag";
 const WEEKDAYS_SHORT = "Mo|Di|Mi|Do|Fr|Sa|So";
 const MONTHS = "Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember";
 const MONTHS_SHORT = "Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Sept|Okt|Nov|Dez";
+
+const ENGLISH_WEEKDAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday";
+const ENGLISH_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
+const ENGLISH_SHORT = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec";
 
 const REPLACEMENTS: [RegExp, string][] = [
   // Generated IDs (cuid), e.g. in link targets
@@ -35,7 +40,13 @@ const REPLACEMENTS: [RegExp, string][] = [
   [new RegExp(`\\b(${MONTHS}) \\d{4}\\b`, "g"), "<MONTH>"],
   [new RegExp(`\\b(${WEEKDAYS})\\b`, "g"), "<WEEKDAY>"],
   [new RegExp(`\\b(${WEEKDAYS_SHORT})(?=[.,] )`, "g"), "<WEEKDAY>"],
+  // "5 January 2027", "5 Jan", "January 2027"
+  [new RegExp(`\\b\\d{1,2} (${ENGLISH_MONTHS}|${ENGLISH_SHORT})\\b( \\d{4})?`, "g"), "<DATE>"],
+  [new RegExp(`\\b(${ENGLISH_MONTHS}) \\d{4}\\b`, "g"), "<MONTH>"],
+  [new RegExp(`\\b(${ENGLISH_WEEKDAYS})\\b`, "g"), "<WEEKDAY>"],
+  [/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?=[.,]? |\))/g, "<WEEKDAY>"],
   // Calendar weeks in the statistics
+  [/\bWeek \d{1,2}\b/g, "Week <WEEK>"],
   [/\bKW \d{1,2}\b/g, "KW <WEEK>"],
   // iCalendar and Google Calendar timestamps: 20270105T090000Z
   [/\b\d{8}T\d{6}Z?\b/g, "<DATETIME>"],
@@ -48,18 +59,21 @@ export function normalize(snapshot: string): string {
   return REPLACEMENTS.reduce((text, [pattern, placeholder]) => text.replace(pattern, placeholder), snapshot);
 }
 
+const goldenFile = (path: string, file: string) => (/^\/en(?![^/?#])|[?&]locale=en\b/.test(path) ? ["en", file] : [file]);
+
 /**
- * Opens `path`, waits until its data is loaded and compares it with e2e/golden/<name>.yml.
+ * Opens `path`, waits until its data is loaded and compares it with e2e/golden/<name>.yml,
+ * in the language of the path ("/en/…": e2e/golden/en/<name>.yml).
  * `prepare` brings the page into the state to record, e.g. opens a dialog.
  */
 export async function expectGoldenPage(page: Page, path: string, name: string, prepare?: (page: Page) => Promise<void>) {
   await page.goto(path);
   await page.waitForLoadState("networkidle");
   await prepare?.(page);
-  // Every page shows "Lade …" until its fetches are done
-  await expect(page.getByText(/^Lade\b/)).toHaveCount(0);
+  // Every page shows it until its fetches are done
+  await expect(page.getByText(LOADING)).toHaveCount(0);
   const snapshot = await page.locator("body").ariaSnapshot();
-  expect(normalize(snapshot)).toMatchSnapshot(`${name}.yml`);
+  expect(normalize(snapshot)).toMatchSnapshot(goldenFile(path, `${name}.yml`));
 }
 
 /**
@@ -83,7 +97,7 @@ export async function expectGoldenDownload(page: Page, path: string, name: strin
   else if (!headers.location) lines.push(await response.text());
   // Calendar files end lines with CRLF: made visible, so Git's line ending
   // conversion can't change the stored copy
-  expect(normalize(lines.join("\n")).replaceAll("\r", "<CR>")).toMatchSnapshot(`${name}.txt`);
+  expect(normalize(lines.join("\n")).replaceAll("\r", "<CR>")).toMatchSnapshot(goldenFile(path, `${name}.txt`));
 }
 
 async function xlsxAsText(content: Buffer): Promise<string> {
@@ -111,7 +125,7 @@ async function xlsxAsText(content: Buffer): Promise<string> {
   return lines.join("\n");
 }
 
-const WEEK_COLUMNS: Record<string, string> = { "KW": "<WEEK>", "Jahr": "<YEAR>" };
+const WEEK_COLUMNS: Record<string, string> = { "KW": "<WEEK>", "Jahr": "<YEAR>", "Week": "<WEEK>", "Year": "<YEAR>" };
 
 function cellAsText(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return "";

@@ -7,15 +7,21 @@
  */
 import { readdirSync } from "fs";
 import path from "path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
-import { LOCALES, localePath, splitPath } from "@/i18n/locales";
+import { LOCALES, localePath, splitPath, type Locale } from "@/i18n/locales";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { pageRedirect } from "@/lib/roles";
 import proxy from "@/proxy";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { ADMIN_SESSION, EXPERT_TEAM_A, UNKNOWN_ROLE, VOLUNTEER_SESSION } from "./helpers";
 
 vi.mock("@/lib/auth", () => ({ auth: (handler: (req: unknown) => unknown) => handler }));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
+
+afterEach(() => {
+  vi.mocked(getChapterSettings).mockResolvedValue(BERLIN_MITTE);
+});
 
 const ORIGIN = "http://localhost:3000";
 type User = (typeof ADMIN_SESSION)["user"] & { platformAdmin?: boolean };
@@ -117,6 +123,46 @@ describe("addresses without a prefix", () => {
     expect(res.status).toBe(307);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  describe("lead to the best language for the visitor", () => {
+    const SESSION = "authjs.session-token=x";
+    const loggedIn = (locale: Locale | null) => ({ ...EXPERT_TEAM_A.user, locale });
+    const languageOf = async (address: string, user: User | null, headers: Record<string, string>) =>
+      splitPath(new URL((await open(address, user, headers)).location!).pathname).locale;
+
+    // saved in the account, cookie, browser, default of the chapter → language
+    it.each<[Locale | null, string | null, string | null, Locale, Locale]>([
+      ["en", "de", "de", "de", "en"],
+      ["de", "en", "en", "en", "de"],
+      [null, "en", "de", "de", "en"],
+      [null, "de", "en", "en", "de"],
+      [null, null, "en-US,en;q=0.9", "de", "en"],
+      [null, null, "fr-FR,fr;q=0.9", "en", "en"],
+      [null, null, null, "en", "en"],
+      [null, null, null, "de", "de"],
+      [null, "fr", "xx", "de", "de"],
+      [null, "//evil.example", "//evil.example", "de", "de"],
+    ])("account %s, cookie %s, browser %s, chapter %s: %s", async (saved, cookie, browser, chapterDefault, expected) => {
+      vi.mocked(getChapterSettings).mockResolvedValue({ ...BERLIN_MITTE, defaultLocale: chapterDefault });
+      const cookies = [SESSION, ...(cookie ? [`language=${cookie}`] : [])].join("; ");
+      const headers = { cookie: cookies, ...(browser ? { "accept-language": browser } : {}) };
+      expect(await languageOf("/?actions=c1", loggedIn(saved), headers)).toBe(expected);
+      // The website around an embedded form decides, not the visitor
+      expect(await languageOf("/embed/actions/c1", loggedIn(saved), headers)).toBe(chapterDefault);
+    });
+
+    it("the session is only read if there is one: Auth.js would set cookies", async () => {
+      expect(await languageOf("/", loggedIn("en"), {})).toBe("de");
+      expect(await languageOf("/", loggedIn("en"), { cookie: "__Secure-authjs.session-token.0=x" })).toBe("en");
+    });
+
+    it("German while the settings can't be read", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(getChapterSettings).mockRejectedValue(new Error("no database"));
+      expect(await languageOf("/login", null, {})).toBe("de");
+      expect(await languageOf("/login", null, { "accept-language": "en" })).toBe("en");
+    });
   });
 
   it("the redirect never leaves our own site, whatever the request says", async () => {

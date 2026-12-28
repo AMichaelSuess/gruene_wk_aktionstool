@@ -1,0 +1,29 @@
+- alert
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "Create an account" [level=2]
+- paragraph:
+  - text: "With an account you can see, change and cancel your signups for actions. You don't need a password: each time you log in, we send a link to"
+  - strong: unsubscribe@e2e.test
+  - text: .
+- paragraph: Are these details still correct? We will also use them for your next signup.
+- text: First name
+- textbox "First name": Abmelde
+- text: Last name
+- textbox "Last name": Person
+- text: Phone number optional
+- textbox "Phone number optional": 0170 1111111
+- text: Signal username optional
+- textbox "Signal username optional":
+  - /placeholder: e.g. name.123
+- 'checkbox "Yes, I agree: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte may store my name, my email address and the time of my last login for my account, and also my phone number and Signal username if I enter them there. I understand: The account shows that I support the party. That is information about my political opinions, which has special protection (Art. 9 GDPR)."'
+- text: "Yes, I agree: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte may store my name, my email address and the time of my last login for my account, and also my phone number and Signal username if I enter them there. I understand: The account shows that I support the party. That is information about my political opinions, which has special protection (Art. 9 GDPR)."
+- paragraph:
+  - text: You can withdraw this at any time. We will then delete your account.
+  - link "Read more in the privacy policy":
+    - /url: /en/privacy
+- button "Create an account"
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en

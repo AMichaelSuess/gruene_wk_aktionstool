@@ -1,10 +1,12 @@
 import type { Prisma, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import type { Locale } from "@/i18n/locales";
 import { activityFields } from "./account-cleanup";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit";
 import { audit, emailPseudonym } from "./audit";
 import { consentFields, isCurrentConsent, type ConsentVersion } from "./consent";
+import { toLocale } from "./language";
 import { findLoginToken, redeemLoginToken, takeLoginAttempt } from "./login-link";
 import { fullName } from "./person-name";
 import { loginMethod } from "./roles";
@@ -31,6 +33,7 @@ export interface AuthorizedUser {
   sessionVersion: number;
   mustChangePassword: boolean;
   platformAdmin: boolean;
+  locale: Locale | null;
 }
 
 const WITH_TEAMS = { teams: { select: { teamId: true } } } satisfies Prisma.UserInclude;
@@ -211,5 +214,6 @@ function succeed(
     sessionVersion: user.sessionVersion,
     mustChangePassword: user.mustChangePassword,
     platformAdmin: user.platformAdmin,
+    locale: toLocale(user.locale),
   };
 }

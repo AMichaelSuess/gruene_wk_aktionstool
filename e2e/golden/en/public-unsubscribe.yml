@@ -1,0 +1,32 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+- main:
+  - paragraph: Cancel your signup?
+  - paragraph:
+    - strong: E2E Haustür Abmeldung
+    - text: <WEEKDAY>, <DATE>, 10:00
+  - paragraph: Please click the button to cancel your signup for this action.
+  - button "Cancel my signup now"
+  - link "Cancel":
+    - /url: /en
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Log in":
+    - /url: /en/login
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

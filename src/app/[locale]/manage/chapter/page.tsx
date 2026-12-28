@@ -13,7 +13,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type Settings } from "@/lib/api";
-import { settingsSections, type Field, type FieldName } from "./fields";
+import { OTHER_LANGUAGE, settingsSections, type Field, type FieldName } from "./fields";
 
 type Form = Partial<Record<FieldName, string>>;
 
@@ -115,7 +115,8 @@ export default function SettingsPage() {
 
   function renderField(field: Field) {
     const { name, label, kind, options, required } = field;
-    const standard = defaultText(field);
+    const otherLanguage = OTHER_LANGUAGE[name] && form[OTHER_LANGUAGE[name]]?.trim();
+    const standard = otherLanguage || defaultText(field);
     // Nothing to fall back on: the setting has to stay filled in
     const mustFill = required || (!field.optional && standard === null);
     const props = {
@@ -145,7 +146,7 @@ export default function SettingsPage() {
           />
         )}
         {!options && standard !== null && !form[name] && (
-          <p className="mt-1 text-sm text-gray-600">{t("manage.chapter.standardApplies", { value: standard })}</p>
+          <p className="mt-1 text-sm text-gray-600">{t(otherLanguage ? "manage.chapter.otherLanguageApplies" : "manage.chapter.standardApplies", { value: standard })}</p>
         )}
         {name === "fullName" && form.fullName !== loaded!.settings.fullName && (
           <p className="mt-1 text-sm font-bold text-ink">

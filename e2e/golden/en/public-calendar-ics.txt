@@ -1,0 +1,29 @@
+GET /api/actions/e2e-action-public/calendar?locale=en
+status: 200
+content-type: text/calendar; charset=utf-8
+content-disposition: attachment; filename="<DATE>-e2e-infostand-am-markt.ics"
+
+BEGIN:VCALENDAR<CR>
+VERSION:2.0<CR>
+PRODID:-//Aktionskoordination//EN<CR>
+CALSCALE:GREGORIAN<CR>
+METHOD:PUBLISH<CR>
+BEGIN:VEVENT<CR>
+UID:e2e-action-public@localhost<CR>
+DTSTAMP:<DATETIME><CR>
+LAST-MODIFIED:<DATETIME><CR>
+DTSTART:<DATETIME><CR>
+DTEND:<DATETIME><CR>
+SUMMARY:E2E Infostand am Markt<CR>
+LOCATION:Alexanderplatz 1<CR>
+GEO:52.5219;13.4132<CR>
+DESCRIPTION:Wir sprechen Leute am Stand an.\nFlyer liegen bereit.\n\nIf any<CR>
+ thing about the action changes or it is cancelled\, you will get an email.<CR>
+STATUS:CONFIRMED<CR>
+BEGIN:VALARM<CR>
+ACTION:DISPLAY<CR>
+DESCRIPTION:Tomorrow: E2E Infostand am Markt<CR>
+TRIGGER:-P1D<CR>
+END:VALARM<CR>
+END:VEVENT<CR>
+END:VCALENDAR<CR>

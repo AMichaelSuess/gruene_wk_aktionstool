@@ -8,6 +8,9 @@
 export const LOCALES = ["de", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
 
+/** Each in its own language, for the choice on the account page */
+export const LOCALE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };
+
 /** While nothing says otherwise */
 export const FALLBACK_LOCALE: Locale = "de";
 

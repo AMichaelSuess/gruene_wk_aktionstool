@@ -1,0 +1,48 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+- main:
+  - link "← Back to all actions":
+    - /url: /en
+  - heading "Sign up" [level=1]
+  - paragraph: "You have selected 1 action:"
+  - text: E2E Haustür ohne freie Plätze
+  - button "Remove E2E Haustür ohne freie Plätze": ×
+  - text: First name Required
+  - textbox "First name Required"
+  - text: Last name Required
+  - textbox "Last name Required"
+  - text: Email Required
+  - textbox "Email Required"
+  - paragraph: Please enter at least a phone number OR a Signal username.
+  - text: Phone number Or your Signal username
+  - textbox "Phone number Or your Signal username"
+  - text: Signal username Or your phone number
+  - textbox "Signal username Or your phone number":
+    - /placeholder: e.g. name.123
+  - checkbox "I agree that my data is processed to coordinate campaign actions. Privacy policy"
+  - text: I agree that my data is processed to coordinate campaign actions.
+  - link "Privacy policy":
+    - /url: /en/privacy
+  - paragraph: Required
+  - button "Sign up now"
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Log in":
+    - /url: /en/login
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

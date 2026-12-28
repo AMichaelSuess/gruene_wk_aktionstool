@@ -1,0 +1,8 @@
+GET /api/actions/e2e-action-public/calendar/google?locale=en
+status: 302
+content-type: 
+content-disposition: 
+location: https://calendar.google.com/calendar/render?action=TEMPLATE&text=E2E+Infostand+am+Markt&dates=<DATETIME>/<DATETIME>&location=Alexanderplatz+1&details=Wir+sprechen+Leute+am+Stand+an.
+Flyer+liegen+bereit.
+
+If+anything+about+the+action+changes+or+it+is+cancelled,+you+will+get+an+email.&ctz=Europe/Berlin

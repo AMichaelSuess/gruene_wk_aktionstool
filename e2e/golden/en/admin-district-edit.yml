@@ -1,0 +1,40 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Edit electoral district" [level=1]
+  - heading "Change the details of the electoral district" [level=3]
+  - text: Number
+  - spinbutton "Number": "1"
+  - text: Name
+  - textbox "Name": Charité, Oranienburger Tor, Zionskirchplatz
+  - text: 👥 1 team📋 8 actions
+  - button "Save"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

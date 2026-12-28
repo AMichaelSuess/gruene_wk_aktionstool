@@ -14,8 +14,11 @@ const BUILT_IN = {
   theme: "BRUTALIST",
   districtType: "ELECTORAL_DISTRICT",
   showDistrictNumbers: true,
-  heroTitle: "Mach mit im Wahlkampf!",
-  heroText: "Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!",
+  defaultLanguage: "DE",
+  heroTitleDe: "Mach mit im Wahlkampf!",
+  heroTextDe: "Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!",
+  heroTitleEn: "Join our campaign!",
+  heroTextEn: "Info stand, door-to-door or putting up posters: every helping hand counts. We look forward to meeting you!",
 } as const;
 
 const THEME_NAME: Record<NonNullable<ChapterSettingsData["theme"]>, ThemeName> = {
@@ -46,8 +49,12 @@ export function defaultSettings(defaults: PlatformDefaults) {
     theme: defaults.theme ?? BUILT_IN.theme,
     districtType: defaults.districtType ?? BUILT_IN.districtType,
     showDistrictNumbers: defaults.showDistrictNumbers ?? BUILT_IN.showDistrictNumbers,
-    heroTitleDe: defaults.heroTitleDe ?? BUILT_IN.heroTitle,
-    heroTextDe: defaults.heroTextDe ?? BUILT_IN.heroText,
+    defaultLanguage: defaults.defaultLanguage ?? BUILT_IN.defaultLanguage,
+    // A text in one language says more about the campaign than a general one
+    heroTitleDe: defaults.heroTitleDe ?? defaults.heroTitleEn ?? BUILT_IN.heroTitleDe,
+    heroTitleEn: defaults.heroTitleEn ?? defaults.heroTitleDe ?? BUILT_IN.heroTitleEn,
+    heroTextDe: defaults.heroTextDe ?? defaults.heroTextEn ?? BUILT_IN.heroTextDe,
+    heroTextEn: defaults.heroTextEn ?? defaults.heroTextDe ?? BUILT_IN.heroTextEn,
   };
 }
 
@@ -93,13 +100,20 @@ export function resolveSettings(
       dpo,
       teamNames,
       privacyPolicyDate,
-      defaultLocale: toLocale(settings.defaultLanguage) ?? FALLBACK_LOCALE,
+      defaultLocale: toLocale(settings.defaultLanguage ?? withDefaults.defaultLanguage) ?? FALLBACK_LOCALE,
       theme: THEME_NAME[settings.theme ?? withDefaults.theme],
       districtType: settings.districtType ?? withDefaults.districtType,
       showDistrictNumbers: settings.showDistrictNumbers ?? withDefaults.showDistrictNumbers,
-      // The English texts wait for the translation of the app
-      heroTitle: settings.heroTitleDe ?? withDefaults.heroTitleDe,
-      heroText: settings.heroTextDe ?? withDefaults.heroTextDe,
+      hero: {
+        de: {
+          title: settings.heroTitleDe ?? settings.heroTitleEn ?? withDefaults.heroTitleDe,
+          text: settings.heroTextDe ?? settings.heroTextEn ?? withDefaults.heroTextDe,
+        },
+        en: {
+          title: settings.heroTitleEn ?? settings.heroTitleDe ?? withDefaults.heroTitleEn,
+          text: settings.heroTextEn ?? settings.heroTextDe ?? withDefaults.heroTextEn,
+        },
+      },
     },
   };
 }

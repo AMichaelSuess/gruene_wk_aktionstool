@@ -28,7 +28,7 @@ const OTHER_PAGES = [
 ];
 
 async function headersFor(path: string) {
-  const res = await proxy(new NextRequest(`http://localhost:3000${path}`), event);
+  const res = await proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { "accept-language": "de" } }), event);
   return res.headers;
 }
 

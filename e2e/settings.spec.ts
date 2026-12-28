@@ -8,6 +8,7 @@
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../src/__tests__/chapter-fixtures";
+import { LOCALES } from "../src/i18n/locales";
 import { FIRST_CHAPTER_ID, readChapterVariables, type Env } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
@@ -41,7 +42,7 @@ async function asPlatformAdmin(browser: Browser, run: (page: Page) => Promise<vo
 /** The text of the page without the credit in the footer, which names the authors of the app in every chapter */
 async function textOf(page: Page): Promise<string> {
   const text = await page.locator("body").innerText();
-  return text.replace(/auf Basis des Aktionstools von .*/, "");
+  return text.replace(/(auf Basis des Aktionstools von|based on the action tool of) .*/, "");
 }
 
 test.describe.configure({ mode: "serial" });
@@ -89,7 +90,7 @@ test.describe("settings page", () => {
   test.use({ storageState: STATE });
 
   test("platform-admin-settings", async ({ page }) => {
-    await expectGoldenPage(page, "/manage/chapter", "platform-admin-settings");
+    for (const locale of LOCALES) await expectGoldenPage(page, `/${locale}/manage/chapter`, "platform-admin-settings");
   });
 
   test("the person is called platform admin everywhere", async ({ page }) => {
@@ -106,7 +107,7 @@ test.describe("settings page", () => {
 
   test("fits every width", async ({ page }) => {
     // The user list, too: "Plattform-Admin" is the longest badge in it
-    await expectFitsEveryWidth(page, ["/manage/chapter", "/manage/users", "/manage/account"]);
+    await expectFitsEveryWidth(page, ["/de", "/en"].flatMap((l) => [`${l}/manage/chapter`, `${l}/manage/users`, `${l}/manage/account`]));
   });
 
   test("a change shows at once and leaves the other settings alone", async ({ page }) => {
@@ -159,6 +160,34 @@ test.describe("the same build as Leipzig", () => {
     expect(text).not.toMatch(/Wahlkreis|Berlin-Mitte/);
   });
 
+  test("the same in English, with the English words for the districts", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "emerald");
+    await expect(page.getByText(ACTIONS.publicAction.title)).toBeVisible();
+    const text = await textOf(page);
+    expect(text).toContain("Join our campaign!");
+    expect(text).toMatch(/city district/i);
+    expect(text).not.toMatch(/electoral district|Wahlkreis|Stadtbezirk|Berlin-Mitte/i);
+  });
+
+  test("campaign text and default language from the settings page", async ({ browser, page }) => {
+    await asPlatformAdmin(browser, async (admin) => {
+      await admin.goto("/en/manage/chapter");
+      await admin.getByLabel("Heading of the home page (English)").fill("Hello Leipzig!");
+      await admin.getByLabel("Default language").selectOption("English");
+      await admin.getByRole("button", { name: "Save" }).click();
+      await expect(admin.getByText("The settings are saved.")).toBeVisible();
+    });
+    // Not translated: the same text is better than a general one
+    for (const locale of LOCALES) {
+      await page.goto(`/${locale}`);
+      await expect(page.getByText("Hello Leipzig!")).toBeVisible();
+    }
+    // The browser of the visitor is German, which doesn't count here
+    await page.goto(EMBED_PATH);
+    await expect(page).toHaveURL(`/en${EMBED_PATH}`);
+  });
+
   for (const path of ["/imprint", "/privacy", "/login", `/signup?actions=${ACTIONS.publicAction.id}`]) {
     test(`${path} names only Leipzig`, async ({ page }) => {
       await page.goto(path);
@@ -166,6 +195,11 @@ test.describe("the same build as Leipzig", () => {
       const text = await textOf(page);
       expect(text).toContain("Leipzig");
       expect(text).not.toMatch(/Wahlkreis|Berlin-Mitte/);
+      await page.goto(`/en${path}`);
+      await page.waitForLoadState("networkidle");
+      const english = await textOf(page);
+      expect(english).toContain("Leipzig");
+      expect(english).not.toMatch(/electoral district|Wahlkreis|Berlin-Mitte/i);
     });
   }
 

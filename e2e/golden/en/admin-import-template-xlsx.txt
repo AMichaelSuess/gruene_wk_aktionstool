@@ -1,0 +1,8 @@
+GET /api/actions/import-template?locale=en
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="actions-template.xlsx"
+
+## Sheet "Actions"
+1: Title | Description | Date | Start time | End time | Address | Electoral district | Category | Contact person name | Contact person email | Contact person phone | Max. participants | Teams
+2: Info stand Alexanderplatz |  | <DATE> | 10:00 | 13:00 | Alexanderplatz 1, 10178 Berlin | 1 | Info stand | Sam Sample | max@example.com | 030 1234567 |  | 

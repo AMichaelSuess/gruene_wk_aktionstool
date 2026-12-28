@@ -38,6 +38,24 @@ describe("defaults for empty settings", () => {
     expect(resolve({}, LEIPZIG_ENV)).toMatchObject({ ok: true, chapter: { teamNames: BERLIN_MITTE.teamNames, dpo: BERLIN_MITTE.dpo } });
   });
 
+  it("the default language is German until the chapter chooses another one", () => {
+    expect(resolve({}, {})).toMatchObject({ chapter: { defaultLocale: "de" } });
+    expect(resolve({ defaultLanguage: "EN" }, {})).toMatchObject({ chapter: { defaultLocale: "en" } });
+  });
+
+  it("a campaign text in only one language is shown in both", () => {
+    const platform = { ...LEIPZIG_ENV, NEXT_PUBLIC_HERO_TITLE: "Plattform" };
+    const titles = (changes: Partial<ChapterSettingsData>, env: Env) => {
+      const resolved = resolve(changes, env);
+      return resolved.ok && [resolved.chapter.hero.de.title, resolved.chapter.hero.en.title];
+    };
+    expect(titles({ heroTitleDe: "Hallo", heroTitleEn: "Hello" }, platform)).toEqual(["Hallo", "Hello"]);
+    expect(titles({ heroTitleDe: "Hallo" }, platform)).toEqual(["Hallo", "Hallo"]);
+    expect(titles({ heroTitleEn: "Hello" }, platform)).toEqual(["Hello", "Hello"]);
+    expect(titles({}, platform)).toEqual(["Plattform", "Plattform"]);
+    expect(titles({}, LEIPZIG_ENV)).toEqual(["Mach mit im Wahlkampf!", "Join our campaign!"]);
+  });
+
   it("an empty value takes the platform default", () => {
     expect(resolve({ teamNames: null, theme: null, districtType: null }, LEIPZIG_ENV)).toMatchObject({
       ok: true,

@@ -1,5 +1,6 @@
 import "next-auth";
 import type { Role } from "@prisma/client";
+import type { Locale } from "@/i18n/locales";
 
 declare module "next-auth" {
   interface User {
@@ -8,6 +9,7 @@ declare module "next-auth" {
     sessionVersion?: number;
     mustChangePassword?: boolean;
     platformAdmin?: boolean;
+    locale?: Locale | null;
   }
 
   interface Session {
@@ -21,12 +23,15 @@ declare module "next-auth" {
       mustChangePassword?: boolean;
       /** Only for menu and pages: the APIs ask the database, see requirePlatformAdmin() */
       platformAdmin?: boolean;
+      /** Chosen on the account page; null = never. Only for addresses without a language */
+      locale?: Locale | null;
     };
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
+    locale?: Locale | null;
     platformAdmin?: boolean;
     mustChangePassword?: boolean;
     role?: Role;

@@ -1,0 +1,52 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Signups" [level=1]
+  - text: E2E Haustür ohne freie Plätze
+  - button "Excel export"
+  - button "TXT (Signal)"
+  - heading "1 signup" [level=3]
+  - table:
+    - rowgroup:
+      - row "Name Email Phone Signal Actions":
+        - columnheader "Name"
+        - columnheader "Email"
+        - columnheader "Phone"
+        - columnheader "Signal"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "Volle Liste full@e2e.test 0170 4444444 – Delete":
+        - cell "Volle Liste"
+        - cell "full@e2e.test"
+        - cell "0170 4444444"
+        - cell "–"
+        - cell "Delete":
+          - button "Delete"
+- region "Notifications alt+T"
+- alert

@@ -1,0 +1,10 @@
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "Keep your account?" [level=2]
+- paragraph: Would you like to keep your account? Then tap the button. We will keep it for another 12 months.
+- button "Keep my account"
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en
+- alert

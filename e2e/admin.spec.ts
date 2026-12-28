@@ -1,4 +1,5 @@
 /** Internal area as an admin. */
+import { LOCALES, localePath } from "../src/i18n/locales";
 import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
@@ -166,7 +167,7 @@ test.describe("Admin: administration", () => {
 
 test.describe("Admin: narrow screens", () => {
   // The page of the settings needs another account: settings.spec.ts
-  test("no internal page is too wide", async ({ page }) => {
+  for (const locale of LOCALES) test(`no internal page is too wide (${locale})`, async ({ page }) => {
     const [action, team, user, volunteer, district] = await Promise.all([
       db.action.findFirstOrThrow(),
       db.team.findFirstOrThrow(),
@@ -193,6 +194,6 @@ test.describe("Admin: narrow screens", () => {
       "/manage/account",
     ];
 
-    await expectFitsEveryWidth(page, paths);
+    await expectFitsEveryWidth(page, paths.map((path) => localePath(locale, path)));
   });
 });

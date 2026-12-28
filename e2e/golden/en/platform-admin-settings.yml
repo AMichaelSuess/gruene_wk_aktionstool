@@ -1,0 +1,147 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+    - link "Local chapter":
+      - /url: /en/manage/chapter
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Settings of the local chapter" [level=1]
+  - text: Changes apply immediately to all pages and emails.
+  - heading "Name and appearance" [level=3]
+  - text: Full name Header, footer, emails
+  - textbox "Full name Header, footer, emails": BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - text: Short name on phones and in subject lines
+  - textbox "Short name on phones and in subject lines": B90/GRÜNE Berlin-Mitte
+  - text: Design Colors, font and logo of the pages and emails
+  - combobox "Design Colors, font and logo of the pages and emails":
+    - option "Default (Green design)" [selected]
+    - option "Green design"
+    - option "Leipzig 2027 campaign"
+  - text: Heading of the home page (German) (optional) only in the design “Leipzig 2027 campaign”
+  - textbox "Heading of the home page (German) (optional) only in the design “Leipzig 2027 campaign”":
+    - /placeholder: Mach mit im Wahlkampf!
+  - paragraph: "If empty, the default applies: Mach mit im Wahlkampf!"
+  - text: Text of the home page (German) (optional) only in the design “Leipzig 2027 campaign”
+  - textbox "Text of the home page (German) (optional) only in the design “Leipzig 2027 campaign”":
+    - /placeholder: "Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
+  - paragraph: "If empty, the default applies: Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
+  - text: Heading of the home page (English) (optional) only in the design “Leipzig 2027 campaign”
+  - textbox "Heading of the home page (English) (optional) only in the design “Leipzig 2027 campaign”":
+    - /placeholder: Join our campaign!
+  - paragraph: "If empty, the default applies: Join our campaign!"
+  - text: Text of the home page (English) (optional) only in the design “Leipzig 2027 campaign”
+  - textbox "Text of the home page (English) (optional) only in the design “Leipzig 2027 campaign”":
+    - /placeholder: "Info stand, door-to-door or putting up posters: every helping hand counts. We look forward to meeting you!"
+  - paragraph: "If empty, the default applies: Info stand, door-to-door or putting up posters: every helping hand counts. We look forward to meeting you!"
+  - text: Default language when we don't know a person's language, and for embedded forms
+  - combobox "Default language when we don't know a person's language, and for embedded forms":
+    - option "Default (Deutsch)" [selected]
+    - option "Deutsch"
+    - option "English"
+  - heading "Emails" [level=3]
+  - text: Sender name
+  - textbox "Sender name": Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - text: Line above the name at the top of every email
+  - textbox "Line above the name at the top of every email": Kreisvorstand
+  - text: Who signs below “Viele Grüße” (best regards)
+  - textbox "Who signs below “Viele Grüße” (best regards)": Annalena, Florian, Lara, Linus, Madlen und Timur
+  - heading "Contact and imprint" [level=3]
+  - text: Legal name Imprint, privacy policy
+  - textbox "Legal name Imprint, privacy policy": BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
+  - text: Responsible Imprint, signature in emails
+  - textbox "Responsible Imprint, signature in emails": Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - text: Street and number
+  - textbox "Street and number": Tegeler Straße 31
+  - text: Postal code
+  - textbox "Postal code": "13353"
+  - text: City
+  - textbox "City": Berlin
+  - text: Email address for questions
+  - textbox "Email address for questions": info@gruene-mitte.de
+  - text: Website
+  - textbox "Website": www.gruene-mitte.de
+  - text: Link to the imprint with https://
+  - textbox "Link to the imprint with https://": https://gruene-mitte.de/impressum
+  - heading "Map and areas" [level=3]
+  - text: Areas are called
+  - combobox "Areas are called":
+    - option "Default (Electoral district / Electoral districts)" [selected]
+    - option "Electoral district / Electoral districts"
+    - option "City district / City districts"
+  - text: Numbers of the areas
+  - combobox "Numbers of the areas":
+    - option "Default (Show)" [selected]
+    - option "Show"
+    - option "Don't show"
+  - text: City for the address search added to every address
+  - textbox "City for the address search added to every address": Berlin
+  - text: "Map center: latitude e.g. 51.3397"
+  - 'spinbutton "Map center: latitude e.g. 51.3397"': "52.5235"
+  - text: "Map center: longitude e.g. 12.3731"
+  - 'spinbutton "Map center: longitude e.g. 12.3731"': "13.4115"
+  - text: Zoom level of the map 1 to 19, about 12 for a city
+  - spinbutton "Zoom level of the map 1 to 19, about 12 for a city": "13"
+  - heading "Contact person for data protection" [level=3]
+  - paragraph: Either leave all fields empty or enter the full address, plus an email address or a contact form.
+  - text: Name of the data protection officer
+  - textbox "Name of the data protection officer": SCO-CON:SULT
+  - text: Street of the data protection officer (optional)
+  - textbox "Street of the data protection officer (optional)": Hauptstraße 27
+  - text: Postal code of the data protection officer (optional)
+  - textbox "Postal code of the data protection officer (optional)": "53604"
+  - text: City of the data protection officer (optional)
+  - textbox "City of the data protection officer (optional)": Bad Honnef
+  - text: Email of the data protection officer (optional)
+  - textbox "Email of the data protection officer (optional)": datenschutz@gruene-berlin.de
+  - text: Phone of the data protection officer (optional)
+  - textbox "Phone of the data protection officer (optional)": 02224/988290
+  - text: Contact form of the data protection officer (optional) with https://
+  - textbox "Contact form of the data protection officer (optional) with https://"
+  - heading "Privacy policy" [level=3]
+  - text: Date of the privacy policy Year and month, e.g. 2026-10
+  - textbox "Date of the privacy policy Year and month, e.g. 2026-10": 2026-03
+  - text: Name of the supervisory authority
+  - textbox "Name of the supervisory authority": Berliner Beauftragte für Datenschutz und Informationsfreiheit
+  - text: Street of the supervisory authority
+  - textbox "Street of the supervisory authority": Alt-Moabit 59–61
+  - text: Postal code of the supervisory authority
+  - textbox "Postal code of the supervisory authority": "10555"
+  - text: City of the supervisory authority
+  - textbox "City of the supervisory authority": Berlin
+  - text: Phone of the supervisory authority
+  - textbox "Phone of the supervisory authority": 030 / 138 89-0
+  - text: Email of the supervisory authority
+  - textbox "Email of the supervisory authority": mailbox@datenschutz-berlin.de
+  - text: Website of the supervisory authority with https://
+  - textbox "Website of the supervisory authority with https://": https://www.datenschutz-berlin.de
+  - heading "Signup form on other websites" [level=3]
+  - paragraph: Only these websites may embed the signup form of an action. The browser blocks all others.
+  - text: Allowed websites (optional) one per line, e.g. https://www.example.org
+  - textbox "Allowed websites (optional) one per line, e.g. https://www.example.org"
+  - button "Save"
+- region "Notifications alt+T"
+- alert

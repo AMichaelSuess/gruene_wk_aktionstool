@@ -1,0 +1,52 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Logged in as Expert
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Statistics of your teams" [level=1]
+  - text: Actions of your teams and actions you created yourself. 📋
+  - paragraph: "10"
+  - paragraph: Total actions
+  - text: 👥
+  - paragraph: "3"
+  - paragraph: Total signups
+  - text: 🗓️
+  - paragraph: "7"
+  - paragraph: Upcoming actions
+  - text: 📅
+  - paragraph: "3"
+  - paragraph: Past actions
+  - text: 🚫
+  - paragraph: "0"
+  - paragraph: Cancelled actions
+  - heading "Signups by electoral district" [level=3]
+  - text: 1 Charité, Oranienburger Tor, Zionskirchplatz 3 2 Alexanderplatz, Engelbecken, Leipziger Platz 0 3 Südliches Moabit, Hansaviertel, Großer Tiergarten 0 4 Nördliches Moabit, Westhafen 0 5 Schillerpark, Rehberge 0 6 Soldiner Straße, an der Panke entlang 0 7 Humboldthain, Nettelbeckplatz 0
+  - heading "Info stands by team" [level=3]
+  - text: Team Mitte 10
+  - heading "Signups by team" [level=3]
+  - text: Team Mitte 3
+  - heading "Info stands by calendar week" [level=3]
+  - text: Week <WEEK> 2 Week <WEEK> 1 Week <WEEK> 7
+  - heading "Signups by calendar week" [level=3]
+  - text: Week <WEEK> 0 Week <WEEK> 0 Week <WEEK> 3
+- region "Notifications alt+T"
+- alert

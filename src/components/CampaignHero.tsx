@@ -18,7 +18,7 @@ const VIEW_LEFT = -4000;
  */
 export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: HeaderLink }) {
   const t = useTranslations("common");
-  const { heroTitle, heroText } = useChapter();
+  const { title, text } = useChapter().hero;
   const { photo, width, height, arrowPeriod, arrowTipX, arrowTipY } = hero;
   const stroke = hero.arrowBandWidth / Math.SQRT2;
   const arrowsLeftOfPhoto = Math.ceil(-VIEW_LEFT / arrowPeriod) + 1;
@@ -79,8 +79,8 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
           link={link}
         />
         <div className="flex-1 pt-4 pb-8 flex flex-col justify-center gap-3 lg:max-w-[calc(100%-32rem)]">
-          <p className="font-headline font-black text-3xl md:text-5xl leading-none">{heroTitle}</p>
-          {heroText && <p className="text-base md:text-lg max-w-xl">{heroText}</p>}
+          <p className="font-headline font-black text-3xl md:text-5xl leading-none">{title}</p>
+          {text && <p className="text-base md:text-lg max-w-xl">{text}</p>}
         </div>
       </div>
     </header>

@@ -1,0 +1,74 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions":
+    - /url: /en
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+- main:
+  - group "Actions":
+    - text: Actions
+    - button "Shared with you" [pressed]
+  - group "Date":
+    - text: Date
+    - textbox "Date from"
+    - textbox "Date to"
+  - group "Time of day":
+    - text: Time of day
+    - button "All" [pressed]
+    - button "Morning"
+    - button "Daytime"
+    - button "Evening"
+  - group "Type":
+    - text: Type
+    - button "All" [pressed]
+    - button "Door-to-door"
+    - button "Handing out flyers"
+    - button "Info stand"
+    - button "Putting up posters"
+    - button "Discussion"
+    - button "Other"
+  - group "District":
+    - text: District
+    - button "All" [pressed]
+    - button "1"
+    - button "2"
+    - button "3"
+    - button "4"
+    - button "5"
+    - button "6"
+    - button "7"
+  - button "Reset filters"
+  - heading "Campaign actions" [level=1]
+  - button "List"
+  - button "Map"
+  - heading "E2E Infostand am Markt" [level=3]
+  - checkbox [checked]:
+    - img
+  - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Info stand 0 signups / 10 places"
+  - heading "E2E Haustür ohne freie Plätze" [level=3]
+  - checkbox
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
+  - paragraph: 📍 Alexanderplatz 1
+  - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Door-to-door 1 signup / 1 places Full 1 action selected E2E Infostand am Markt"
+  - button "Share link"
+  - button "Sign up now →"
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - link "Log in":
+    - /url: /en/login
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://gruene-mitte.de/impressum
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

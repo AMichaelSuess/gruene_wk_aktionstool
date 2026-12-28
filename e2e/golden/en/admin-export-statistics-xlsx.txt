@@ -1,0 +1,33 @@
+GET /api/statistics/export?locale=en
+status: 200
+content-type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+content-disposition: attachment; filename="statistics.xlsx"
+
+## Sheet "Summary"
+1: Metric | Value
+2: Total actions | 10
+3: Total signups | 3
+4: Upcoming actions | 7
+5: Past actions | 3
+6: Cancelled actions | 0
+
+## Sheet "Signups by electoral district"
+1: No. | Electoral district | Signups
+2: 1 | Charité, Oranienburger Tor, Zionskirchplatz | 3
+3: 2 | Alexanderplatz, Engelbecken, Leipziger Platz | 0
+4: 3 | Südliches Moabit, Hansaviertel, Großer Tiergarten | 0
+5: 4 | Nördliches Moabit, Westhafen | 0
+6: 5 | Schillerpark, Rehberge | 0
+7: 6 | Soldiner Straße, an der Panke entlang | 0
+8: 7 | Humboldthain, Nettelbeckplatz | 0
+
+## Sheet "By team"
+1: Team | Info stands | Signups
+2: Team Mitte | 10 | 3
+3: Bezirksteam BVV | 0 | 0
+
+## Sheet "By calendar week"
+1: Week | Year | Info stands | Signups
+2: <WEEK> | <YEAR> | 2 | 0
+3: <WEEK> | <YEAR> | 1 | 0
+4: <WEEK> | <YEAR> | 7 | 3

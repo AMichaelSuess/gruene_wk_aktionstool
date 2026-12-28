@@ -4,7 +4,9 @@ import type { Role } from "@prisma/client";
 import { prisma } from "./db";
 import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
+import { toLocale } from "./language";
 import { fullName } from "./person-name";
+import { isLocale } from "@/i18n/locales";
 
 // Duration of a session from login, without an inactivity limit. Auth.js
 // extends the cookie on every use, so `maxAge` alone would let a session run
@@ -43,6 +45,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.sessionVersion = user.sessionVersion;
         token.mustChangePassword = user.mustChangePassword;
         token.platformAdmin = user.platformAdmin;
+        token.locale = user.locale;
         token.loginAt = Date.now();
         token.lastChecked = Date.now();
       }
@@ -68,6 +71,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             sessionVersion: true,
             mustChangePassword: true,
             platformAdmin: true,
+            locale: true,
             teams: { select: { teamId: true } },
           },
         });
@@ -80,6 +84,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.name = fullName(dbUser);
         token.mustChangePassword = dbUser.mustChangePassword;
         token.platformAdmin = dbUser.platformAdmin;
+        token.locale = toLocale(dbUser.locale);
         token.teamIds = dbUser.teams.map((t) => t.teamId);
         token.lastChecked = Date.now();
       }
@@ -93,6 +98,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.teamIds = (token.teamIds as string[]) ?? [];
         session.user.mustChangePassword = token.mustChangePassword === true;
         session.user.platformAdmin = token.platformAdmin === true;
+        session.user.locale = isLocale(token.locale) ? token.locale : null;
       }
       return session;
     },

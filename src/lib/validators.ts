@@ -76,6 +76,9 @@ const nameFields = {
   lastName: singleLine(0, 100),
 };
 
+// The choice on the account page
+export const languageSchema = z.object({ locale: z.enum(LOCALES, { error: rule("invalid") }) });
+
 // Admins create only staff. Volunteers create their account themselves,
 // because it needs their consent
 export const userSchema = z.object({

@@ -1,0 +1,12 @@
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "This link no longer works" [level=2]
+- paragraph: Maybe you have already created your account. Then simply log in.
+- paragraph: No account yet? The link is only valid for 24 hours. We are happy to send you a new one. Your signup for the action is still valid.
+- link "Continue":
+  - /url: /en/login
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en
+- alert

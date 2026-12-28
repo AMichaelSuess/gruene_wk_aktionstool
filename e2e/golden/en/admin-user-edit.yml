@@ -1,0 +1,58 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Edit user" [level=1]
+  - heading "Change details" [level=3]
+  - text: First name
+  - textbox "First name": Expert
+  - text: Last name
+  - textbox "Last name": Testperson
+  - text: Email
+  - textbox "Email": expert@gruene-mitte.de
+  - text: Role
+  - combobox "Role":
+    - option "Expert" [selected]
+    - option "Admin"
+    - option "Volunteer"
+  - text: Status
+  - combobox "Status":
+    - option "Active" [selected]
+    - option "Inactive"
+  - text: Teams
+  - checkbox "Bezirksteam BVV"
+  - text: Bezirksteam BVV
+  - checkbox "Team Mitte" [checked]
+  - text: Team Mitte
+  - paragraph: Password
+  - paragraph: Has this person forgotten their password? Then send them a link to choose a new one.
+  - button "Send link"
+  - button "Save"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

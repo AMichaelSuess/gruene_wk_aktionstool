@@ -64,6 +64,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/me": "user",
   "PATCH /api/me": "user",
   "DELETE /api/me": "user",
+  "PUT /api/me/language": "user",
   "PUT /api/me/password": "user",
   "GET /api/me/signups": "user",
   "PATCH /api/me/signups/[signupId]": "user",

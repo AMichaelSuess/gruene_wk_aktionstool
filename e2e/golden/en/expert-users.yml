@@ -1,0 +1,46 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Expert Testperson
+  - paragraph: Logged in as Expert
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Users" [level=1]
+  - text: The members of your teams and the admins.
+  - table:
+    - rowgroup:
+      - row "Name Email Role Teams":
+        - columnheader "Name"
+        - columnheader "Email"
+        - columnheader "Role"
+        - columnheader "Teams"
+    - rowgroup:
+      - row "Admin admin@gruene-mitte.de Admin All teams":
+        - cell "Admin"
+        - cell "admin@gruene-mitte.de"
+        - cell "Admin"
+        - cell "All teams"
+      - row "Expert Testperson expert@gruene-mitte.de Expert Team Mitte":
+        - cell "Expert Testperson"
+        - cell "expert@gruene-mitte.de"
+        - cell "Expert"
+        - cell "Team Mitte"
+- region "Notifications alt+T"
+- alert

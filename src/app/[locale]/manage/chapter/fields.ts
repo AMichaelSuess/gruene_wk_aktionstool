@@ -1,7 +1,9 @@
 import type { DistrictType } from "@prisma/client";
 import type { Settings } from "@/lib/api";
 import type { Translate } from "@/i18n/messages";
+import { LOCALE_NAMES, LOCALES } from "@/i18n/locales";
 import { districtWords } from "@/lib/labels";
+import { toLanguage } from "@/lib/language";
 
 export type FieldName = keyof Settings["settings"];
 
@@ -31,6 +33,14 @@ function districtTypeOption(t: Translate, districtType: DistrictType) {
   return { value: districtType, label: `${singular} / ${plural}` };
 }
 
+/** A text that is written in only one language is shown in both */
+export const OTHER_LANGUAGE: Partial<Record<FieldName, FieldName>> = {
+  heroTitleDe: "heroTitleEn",
+  heroTitleEn: "heroTitleDe",
+  heroTextDe: "heroTextEn",
+  heroTextEn: "heroTextDe",
+};
+
 export const settingsSections = (t: Translate): Section[] => [
   {
     title: t("manage.chapter.sections.nameAndDesign"),
@@ -48,6 +58,15 @@ export const settingsSections = (t: Translate): Section[] => [
       },
       { name: "heroTitleDe", label: t("manage.chapter.labels.heroTitleDe"), hint: t("manage.chapter.hints.heroTitleDe"), wide: true },
       { name: "heroTextDe", label: t("manage.chapter.labels.heroTextDe"), hint: t("manage.chapter.hints.heroTextDe"), kind: "text-block", wide: true },
+      { name: "heroTitleEn", label: t("manage.chapter.labels.heroTitleEn"), hint: t("manage.chapter.hints.heroTitleDe"), wide: true },
+      { name: "heroTextEn", label: t("manage.chapter.labels.heroTextEn"), hint: t("manage.chapter.hints.heroTextDe"), kind: "text-block", wide: true },
+      {
+        name: "defaultLanguage",
+        label: t("manage.chapter.labels.defaultLanguage"),
+        hint: t("manage.chapter.hints.defaultLanguage"),
+        options: LOCALES.map((locale) => ({ value: toLanguage(locale), label: LOCALE_NAMES[locale] })),
+        wide: true,
+      },
     ],
   },
   {

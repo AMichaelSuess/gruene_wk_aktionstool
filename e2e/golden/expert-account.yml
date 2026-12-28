@@ -49,5 +49,10 @@
   - text: Neues Passwort wiederholen
   - textbox "Neues Passwort wiederholen"
   - button "Passwort ändern"
+  - heading "Sprache" [level=3]
+  - paragraph: In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.
+  - group "Sprache":
+    - button "Deutsch" [pressed]
+    - button "English"
 - region "Benachrichtigungen alt+T"
 - alert

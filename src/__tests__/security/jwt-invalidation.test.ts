@@ -109,6 +109,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
         sessionVersion: true,
         mustChangePassword: true,
         platformAdmin: true,
+        locale: true,
         teams: { select: { teamId: true } },
       },
     });

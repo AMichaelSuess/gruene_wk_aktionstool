@@ -75,6 +75,7 @@ describe("one step alone is not enough", () => {
       teamIds: ["t1"],
       sessionVersion: 4,
       mustChangePassword: false,
+      locale: null,
     });
   });
 

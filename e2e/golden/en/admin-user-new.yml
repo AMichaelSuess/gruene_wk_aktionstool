@@ -1,0 +1,51 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "New user" [level=1]
+  - heading "Add a user" [level=3]
+  - text: First name
+  - textbox "First name"
+  - text: Last name
+  - textbox "Last name"
+  - text: Email
+  - textbox "Email"
+  - text: Role
+  - combobox "Role":
+    - option "Expert" [selected]
+    - option "Admin"
+  - text: Teams
+  - checkbox "Bezirksteam BVV"
+  - text: Bezirksteam BVV
+  - checkbox "Team Mitte"
+  - text: Team Mitte
+  - paragraph: The person will get an email with a link to choose their password. The link is valid for 7 days.
+  - button "Add and invite"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

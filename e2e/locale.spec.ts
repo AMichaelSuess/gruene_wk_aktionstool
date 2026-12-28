@@ -2,8 +2,9 @@
  * Addresses with and without a language: old links still work, access rules
  * hold for every prefix, and links stay in the language of the page.
  */
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS, ADMIN, EXPERT } from "./fixtures";
-import { login, loginLink, submitPassword } from "./login";
+import { login, loginAsVolunteer, loginLink, submitPassword } from "./login";
 import { db, expect, test } from "./test";
 
 const { publicAction } = ACTIONS;
@@ -158,4 +159,59 @@ test("experts have the same limits in both languages", async ({ page }) => {
       await expect(page, address).toHaveURL(`/${language}/manage/actions`);
     }
   }
+});
+
+test("only the choice on the account page is remembered", async ({ page }) => {
+  const email = "language@e2e.test";
+  await db.user.create({ data: { email, firstName: "Lena", role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de) } });
+  await loginAsVolunteer(page, email);
+  await expect(page).toHaveURL("/de/manage/my-signups");
+  const savedLocale = async () => (await db.user.findUniqueOrThrow({ where: { email } })).locale;
+
+  // Opening an address in English changes nothing
+  await page.goto("/en/manage/account");
+  await expect(page.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+  expect(await savedLocale()).toBeNull();
+  await page.goto("/manage/account?x=1");
+  await expect(page).toHaveURL("/de/manage/account?x=1");
+
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page).toHaveURL("/en/manage/account?x=1");
+  await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(await savedLocale()).toBe("EN");
+  await page.goto("/");
+  await expect(page).toHaveURL("/en");
+
+  // From the account alone, as on another device
+  await page.context().clearCookies({ name: "language" });
+  await page.goto("/privacy");
+  await expect(page).toHaveURL("/en/privacy");
+  // Forms on a German website stay German
+  await page.goto(`/embed/actions/${publicAction.id}`);
+  await expect(page).toHaveURL(`/de/embed/actions/${publicAction.id}`);
+
+  // From the cookie alone, after logging out
+  await page.goto("/en/manage/account");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByText("Your language is saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/en");
+  await page.goto("/login");
+  await expect(page).toHaveURL("/en/login");
+  await db.user.delete({ where: { email } });
+});
+
+test.describe("a visitor with an English browser", () => {
+  test.use({ locale: "en-US" });
+
+  test("gets English and no cookie; an address in German stays German", async ({ page }) => {
+    await page.goto(`/?actions=${publicAction.id}`);
+    await expect(page).toHaveURL(`/en?actions=${publicAction.id}`);
+    await expect(page.getByRole("heading", { name: publicAction.title })).toBeVisible();
+    await page.goto("/de");
+    await expect(page).toHaveURL("/de");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("language");
+  });
 });

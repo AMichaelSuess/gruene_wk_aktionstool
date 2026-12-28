@@ -729,8 +729,8 @@
         "fullName": "Full name",
         "shortName": "Short name",
         "theme": "Design",
-        "heroTitleDe": "Heading of the home page",
-        "heroTextDe": "Text of the home page",
+        "heroTitleDe": "Heading of the home page (German)",
+        "heroTextDe": "Text of the home page (German)",
         "senderName": "Sender name",
         "subtitle": "Line above the name",
         "teamNames": "Who signs",
@@ -763,7 +763,10 @@
         "supervisoryAuthorityPhone": "Phone of the supervisory authority",
         "supervisoryAuthorityEmail": "Email of the supervisory authority",
         "supervisoryAuthorityUrl": "Website of the supervisory authority",
-        "embedDomains": "Allowed websites"
+        "embedDomains": "Allowed websites",
+        "heroTitleEn": "Heading of the home page (English)",
+        "heroTextEn": "Text of the home page (English)",
+        "defaultLanguage": "Default language"
       },
       "hints": {
         "fullName": "Header, footer, emails",
@@ -783,7 +786,8 @@
         "dpoContactUrl": "with https://",
         "privacyPolicyDate": "Year and month, e.g. 2026-10",
         "supervisoryAuthorityUrl": "with https://",
-        "embedDomains": "one per line, e.g. https://www.example.org"
+        "embedDomains": "one per line, e.g. https://www.example.org",
+        "defaultLanguage": "when we don't know a person's language, and for embedded forms"
       },
       "sections": {
         "nameAndDesign": "Name and appearance",
@@ -801,7 +805,14 @@
         "designLeipzig": "Leipzig 2027 campaign",
         "show": "Show",
         "hide": "Don't show"
-      }
+      },
+      "otherLanguageApplies": "If empty, the text in the other language applies: {value}"
+    },
+    "language": {
+      "title": "Language",
+      "hint": "We show you the pages and write emails to you in this language.",
+      "saved": "Your language is saved.",
+      "failed": "The language could not be saved. Please try again."
     }
   },
   "email": {

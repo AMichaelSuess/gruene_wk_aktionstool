@@ -1,0 +1,12 @@
+- img "Sunflower"
+- heading "B90/GRÜNE Berlin-Mitte" [level=1]
+- paragraph: Campaign action portal
+- heading "This link no longer works" [level=2]
+- paragraph: A link is valid for 15 minutes and for one login only. You can simply have a new one sent to you.
+- paragraph: Did you enter a wrong password five times? Then please wait 15 minutes before you try again with a new link.
+- link "Request a new link":
+  - /url: /en/login
+- paragraph: You don't need an account to take part in an action.
+- link "← Back to all actions":
+  - /url: /en
+- alert

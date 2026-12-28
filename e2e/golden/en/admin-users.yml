@@ -1,0 +1,70 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Administration
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Electoral districts":
+      - /url: /en/manage/districts
+    - link "Users":
+      - /url: /en/manage/users
+  - paragraph: Admin
+  - paragraph: Logged in as Admin
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - button "Log out"
+- main:
+  - heading "Users" [level=1]
+  - link "New user":
+    - /url: /en/manage/users/new
+    - button "New user"
+  - group "Who would you like to see?":
+    - button "Experts and admins" [pressed]
+    - button "Volunteers"
+  - table:
+    - rowgroup:
+      - row "Name Email Role Teams Status Actions":
+        - columnheader "Name"
+        - columnheader "Email"
+        - columnheader "Role"
+        - columnheader "Teams"
+        - columnheader "Status"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "Expert Testperson expert@gruene-mitte.de Expert Team Mitte Active Edit Deactivate Delete":
+        - cell "Expert Testperson"
+        - cell "expert@gruene-mitte.de"
+        - cell "Expert"
+        - cell "Team Mitte"
+        - cell "Active"
+        - cell "Edit Deactivate Delete":
+          - link "Edit":
+            - /url: /en/manage/users/<ID>
+            - button "Edit"
+          - button "Deactivate"
+          - button "Delete"
+      - row "Admin admin@gruene-mitte.de Admin All teams Active Edit":
+        - cell "Admin"
+        - cell "admin@gruene-mitte.de"
+        - cell "Admin"
+        - cell "All teams"
+        - cell "Active"
+        - cell "Edit":
+          - link "Edit":
+            - /url: /en/manage/users/<ID>
+            - button "Edit"
+- region "Notifications alt+T"
+- alert

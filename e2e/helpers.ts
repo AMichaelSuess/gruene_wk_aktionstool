@@ -14,6 +14,9 @@ export function card(page: Page, title: string, button = "Bearbeiten"): Locator 
     .last();
 }
 
+/** What pages show in either language until their data is there */
+export const LOADING = /^(Lade|Loading)\b/;
+
 /** Date input value (yyyy-mm-dd) a number of days from today. */
 export function dateInDays(days: number): string {
   const d = new Date();
@@ -34,7 +37,7 @@ export async function expectFitsEveryWidth(page: Page, paths: string[]) {
     for (const path of paths) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
-      await expect(page.getByText(/^Lade\b/), path).toHaveCount(0);
+      await expect(page.getByText(LOADING), path).toHaveCount(0);
       const result = await page.evaluate(() => {
         const main = document.querySelector("main")!;
         // Visible boxes with their own scroll area whose content doesn't fit.

@@ -91,6 +91,7 @@ describe("a volunteer", () => {
       teamIds: [],
       sessionVersion: 2,
       mustChangePassword: false,
+      locale: null,
     });
     expect(await login({ token })).toBeNull();
     expect(compare).not.toHaveBeenCalled();

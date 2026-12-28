@@ -3,6 +3,7 @@
  * exports and cron jobs. Pages use getPageSettings() instead.
  */
 import type { Chapter } from "@prisma/client";
+import type { Locale } from "@/i18n/locales";
 import type { ChapterInfo, PublicChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
 import { FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
@@ -49,15 +50,14 @@ export async function getChapterSettings(): Promise<ChapterInfo> {
   return resolved.chapter;
 }
 
-/** Only what the browser needs */
-export function publicSettings(chapter: ChapterInfo): PublicChapterInfo {
+/** Only what the browser needs, for a page in this language */
+export function publicSettings(chapter: ChapterInfo, locale: Locale): PublicChapterInfo {
   const { mapTileUrl, mapAttribution } = platformConfig();
   return {
     shortName: chapter.shortName,
     fullName: chapter.fullName,
     theme: chapter.theme,
-    heroTitle: chapter.heroTitle,
-    heroText: chapter.heroText,
+    hero: chapter.hero[locale],
     mapLatitude: chapter.mapLatitude,
     mapLongitude: chapter.mapLongitude,
     mapZoom: chapter.mapZoom,
