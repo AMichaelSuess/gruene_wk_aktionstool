@@ -26,6 +26,7 @@ are assumed here: they are part of the Coolify instance, not of this app.
 11. [Rollback](#11-rollback)
 12. [Database access and backups](#12-database-access-and-backups)
 13. [Troubleshooting](#13-troubleshooting)
+14. [Optional: staging environment](#14-optional-staging-environment)
 
 ---
 
@@ -33,9 +34,9 @@ are assumed here: they are part of the Coolify instance, not of this app.
 
 | Property | Value |
 |---|---|
-| **Environment** | Production only (a staging environment can be added later) |
+| **Environment** | Production. A staging environment is optional, see [section 14](#14-optional-staging-environment) |
 | **Branch** | `production` (already exists in the repository): Coolify deploys automatically on every push to this branch |
-| **Development** | on `main`; a push to `main` does **not** trigger a deployment |
+| **Development** | on `main`; a push to `main` does **not** deploy to production, only to [staging](#14-optional-staging-environment) if there is one |
 | **Build** | `Dockerfile` in the repository root (Node.js 24, Alpine) |
 | **Database** | PostgreSQL 17 as a Coolify resource, daily backup to S3 |
 | **Network** | its own destination `gruene-aktionstool-production` (Docker network `gruene-aktionstool-production-network`) |
@@ -540,8 +541,9 @@ is skipped; if the task is still running, it responds with `409`.
 
 ## 10. Deploying updates
 
-Development happens on `main`. A push to `main` deploys nothing; only merging into
-`production` triggers the deployment.
+Development happens on `main`. A push to `main` never deploys to production, only to
+[staging](#14-optional-staging-environment) if there is one; merging into `production` triggers the
+production deployment.
 
 ```bash
 # 1. Changes on main
@@ -815,3 +817,87 @@ example with a call. A reset request is a classic trick.
 | The app reports "Serverfehler" | Search the log for `"serverError":true`: route, error type, Prisma code and the first line of the message. |
 | Container doesn't start, log shows `Configuration incomplete` | The log lists every missing or unreadable value from [5.1](#51-secrets-runtime-only), [5.2](#52-required-values-runtime) and, before the first import, [5.3](#53-settings-of-the-chapter-runtime-for-the-first-start). If a value is set in Coolify but reported as missing, "Available at Runtime" is unchecked. Correct it and redeploy. |
 | Signups are rejected with "Zu viele Anfragen" | Rate limiting counts per IP in the container's memory; a restart resets the counters. The IP used is the last entry in `X-Forwarded-For`, which Traefik appends. If another proxy or a CDN sits in front, all visitors land in one counter: then `clientIp()` in `src/lib/rate-limit.ts` must be adjusted. |
+
+---
+
+## 14. Optional: staging environment
+
+A second instance for trying out changes before a release. It deploys from `main`, has its own
+database and network, and a password in front of the whole site.
+
+> This repository is public. Keep the real values of your staging system (address, basic auth login,
+> database port, test accounts) in the password manager, not in this document. The address is no
+> secret all the same: every certificate from Let's Encrypt appears in public logs. What keeps
+> strangers out is the password from step 5.
+
+### Setup
+
+The steps are those of production, with these differences:
+
+1. **DNS:** an A record (and an AAAA record, if any) for `<STAGING_DOMAIN>`. The name must start with
+   `staging.`, e.g. `staging.aktionen.<chapter>.de`: that is how the app recognizes staging and marks
+   every page and email with an orange bar and `[STAGING]`.
+2. **Destination** ([section 2](#2-create-the-project-and-database)): `gruene-aktionstool-staging` with
+   the network `gruene-aktionstool-staging-network`.
+3. **Environment and database:** add an environment `staging` to the project and create both resources
+   in it. Don't clone the production resources: a clone keeps the destination of production.
+   - PostgreSQL 17 in the **staging destination**, name `aktionskoordination-staging-db`, database name
+     `gruene_aktionen_staging`, access `Private`
+   - Port mapping `127.0.0.1:<STAGING_PORT>:5432` with a different port than production, only if you need
+     the SSH tunnel
+   - No scheduled backups: there is nothing in it worth keeping
+4. **Application** ([section 4](#4-create-the-application)) in the **staging destination**:
+   - **Branch:** `main`, with Auto Deploy. Every build runs all tests on the server; if that slows down
+     production on the same server, switch Auto Deploy off and deploy by hand.
+   - **Domain:** `https://<STAGING_DOMAIN>`
+   - **Health check:** as in production
+   - **Preview Deployments:** leave off. In a public repository, a pull request from a stranger could
+     otherwise run code on the server. If you ever need them, set **PR deployment access** to
+     **Repository members only**.
+5. **Password, before the first deployment:** **General** → **Security** → **Authentication** →
+   **HTTP Basic Authentication**, with a user name and a long password. Leave **Label management** on
+   "Managed by Coolify", otherwise Coolify doesn't add the password check. The
+   [request size limit](#request-size-limit) needs labels edited by hand, so leave it out here. Health
+   check and scheduled tasks are not affected by the password, because they run inside the container.
+6. **Environment variables** ([section 5](#5-environment-variables)): the same as in production, except:
+
+   ```env
+   DATABASE_URL=<internal Postgres URL of the STAGING database>
+   NEXTAUTH_SECRET=<a new one, never the one of production: it signs the login sessions>
+   CRON_SECRET=<a new one>
+   BOOTSTRAP_ADMIN_PASSWORD=<a new one, delete after the initial setup>
+   NEXTAUTH_URL=https://<STAGING_DOMAIN>
+   ```
+
+   SMTP is required here too, because every login starts with an email. Best use a separate mailbox:
+   its password can be revoked on its own, and test emails don't count towards the sending limits of
+   production.
+7. **Deploy**, then run the [bootstrap script](#7-initial-setup-bootstrap) and delete
+   `BOOTSTRAP_ADMIN_PASSWORD`.
+8. **Scheduled Tasks:** the same four as in production ([section 8](#8-scheduled-tasks-cron-jobs)).
+
+### Check
+
+```bash
+# Without the password: 401
+curl -s -o /dev/null -w "%{http_code}\n" https://<STAGING_DOMAIN>/api/health
+
+# With it (curl asks for the password): {"status":"ok"}
+curl -u <USER> https://<STAGING_DOMAIN>/api/health
+```
+
+- [ ] The orange bar is on the home page and on `/login`
+- [ ] The login email arrives, its subject starts with `[STAGING]`, and its link leads to `<STAGING_DOMAIN>`
+- [ ] All four Scheduled Tasks run once manually, response without errors
+
+### Test data
+
+Staging sends real emails, so every address in it must belong to someone who expects them.
+
+- **Never copy the production database.** It contains personal data of volunteers.
+- **Never run the seed.** The passwords of its accounts are in this public repository.
+- Create actions by hand or with the Excel import, and sign up only with your own addresses. Before
+  importing a file from a real campaign, replace the contacts in it: they receive the daily summary.
+
+Links in the emails ask for the basic auth login first. With the theme `brutalist`, the logo in emails
+is missing for the same reason; that is not a bug.
