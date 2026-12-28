@@ -30,7 +30,7 @@
   - heading "Team bearbeiten" [level=1]
   - heading "Team-Daten ändern" [level=3]
   - text: Teamname
-  - textbox "Teamname": Team Mitte
+  - textbox "Teamname" [required]: Team Mitte
   - text: Wahlkreis (optional)
   - combobox "Wahlkreis (optional)":
     - option "– Bezirksweit –"

@@ -30,19 +30,19 @@
   - heading "Aktion bearbeiten" [level=1]
   - heading "E2E Infostand am Markt" [level=3]
   - text: Titel
-  - textbox "Titel": E2E Infostand am Markt
+  - textbox "Titel" [required]: E2E Infostand am Markt
   - text: Beschreibung optional, wird öffentlich bei der Aktion angezeigt
   - textbox "Beschreibung optional, wird öffentlich bei der Aktion angezeigt":
     - /placeholder: z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?
     - text: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - text: Datum
-  - textbox "Datum": <DATE>
+  - textbox "Datum" [required]: <DATE>
   - text: Startzeit
-  - textbox "Startzeit": 10:00
+  - textbox "Startzeit" [required]: 10:00
   - text: Endzeit
-  - textbox "Endzeit": 12:00
+  - textbox "Endzeit" [required]: 12:00
   - text: Adresse
-  - textbox "Adresse": Alexanderplatz 1
+  - textbox "Adresse" [required]: Alexanderplatz 1
   - text: Wahlkreis
   - combobox "Wahlkreis":
     - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz" [selected]'
@@ -54,7 +54,7 @@
     - 'option "7: Humboldthain, Nettelbeckplatz"'
     - option "Alle Wahlkreise"
   - text: Art der Aktion
-  - combobox "Art der Aktion":
+  - combobox "Art der Aktion" [required]:
     - option "Bitte wählen"
     - option "Haustür"
     - option "Flyern"
@@ -71,11 +71,11 @@
     - text: Team Mitte
   - heading "Ansprechperson" [level=3]
   - text: Name
-  - textbox "Name": Erna Kontakt
+  - textbox "Name" [required]: Erna Kontakt
   - text: E-Mail
-  - textbox "E-Mail": contact@e2e.test
+  - textbox "E-Mail" [required]: contact@e2e.test
   - text: Telefon
-  - textbox "Telefon": 030 1234567
+  - textbox "Telefon" [required]: 030 1234567
   - paragraph: An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten aller Angemeldeten. Bitte prüfe sie genau.
   - text: Max. Teilnehmer (optional)
   - spinbutton "Max. Teilnehmer (optional)": "10"

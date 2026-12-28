@@ -32,19 +32,19 @@
   - button "Excel import"
   - heading "Create an action" [level=3]
   - text: Title
-  - textbox "Title":
+  - textbox "Title" [required]:
     - /placeholder: e.g. Info stand Alexanderplatz
   - text: Description optional, shown publicly with the action
   - textbox "Description optional, shown publicly with the action":
     - /placeholder: e.g. What happens at the action, and what should people bring?
   - text: Date
-  - textbox "Date"
+  - textbox "Date" [required]
   - text: Start time
-  - textbox "Start time"
+  - textbox "Start time" [required]
   - text: End time
-  - textbox "End time"
+  - textbox "End time" [required]
   - text: Address
-  - textbox "Address":
+  - textbox "Address" [required]:
     - /placeholder: Street and number, postal code Berlin
   - text: Electoral district
   - combobox "Electoral district":
@@ -58,7 +58,7 @@
     - 'option "7: Humboldthain, Nettelbeckplatz"'
     - option "All electoral districts"
   - text: Type of action
-  - combobox "Type of action":
+  - combobox "Type of action" [required]:
     - option "Please choose" [selected]
     - option "Door-to-door"
     - option "Handing out flyers"
@@ -75,11 +75,11 @@
     - text: Team Mitte
   - heading "Contact person" [level=3]
   - text: Name
-  - textbox "Name"
+  - textbox "Name" [required]
   - text: Email
-  - textbox "Email"
+  - textbox "Email" [required]
   - text: Phone
-  - textbox "Phone"
+  - textbox "Phone" [required]
   - paragraph: Every day we send an overview with the names and contact details of everyone who signed up to this email address. Please check it carefully.
   - text: Max. participants (optional)
   - spinbutton "Max. participants (optional)"

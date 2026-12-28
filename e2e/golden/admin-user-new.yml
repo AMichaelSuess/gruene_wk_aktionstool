@@ -30,11 +30,11 @@
   - heading "Neue*r Benutzer*in" [level=1]
   - heading "Benutzer*in anlegen" [level=3]
   - text: Vorname
-  - textbox "Vorname"
+  - textbox "Vorname" [required]
   - text: Nachname
   - textbox "Nachname"
   - text: E-Mail
-  - textbox "E-Mail"
+  - textbox "E-Mail" [required]
   - text: Rolle
   - combobox "Rolle":
     - option "Expert*in" [selected]

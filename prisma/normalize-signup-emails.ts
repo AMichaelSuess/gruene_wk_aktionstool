@@ -10,11 +10,11 @@
  * @@unique([actionId, email]) constraint really prevents duplicates from
  * now on).
  *
- * Usage: npx tsx prisma/normalize-signup-emails.ts
+ * Usage: npm run db:normalize-emails
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 function normalize(email: string): string {
   return email.trim().toLowerCase();

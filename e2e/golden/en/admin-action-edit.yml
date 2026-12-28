@@ -30,19 +30,19 @@
   - heading "Edit action" [level=1]
   - heading "E2E Infostand am Markt" [level=3]
   - text: Title
-  - textbox "Title": E2E Infostand am Markt
+  - textbox "Title" [required]: E2E Infostand am Markt
   - text: Description optional, shown publicly with the action
   - textbox "Description optional, shown publicly with the action":
     - /placeholder: e.g. What happens at the action, and what should people bring?
     - text: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - text: Date
-  - textbox "Date": <DATE>
+  - textbox "Date" [required]: <DATE>
   - text: Start time
-  - textbox "Start time": 10:00
+  - textbox "Start time" [required]: 10:00
   - text: End time
-  - textbox "End time": 12:00
+  - textbox "End time" [required]: 12:00
   - text: Address
-  - textbox "Address": Alexanderplatz 1
+  - textbox "Address" [required]: Alexanderplatz 1
   - text: Electoral district
   - combobox "Electoral district":
     - 'option "1: Charité, Oranienburger Tor, Zionskirchplatz" [selected]'
@@ -54,7 +54,7 @@
     - 'option "7: Humboldthain, Nettelbeckplatz"'
     - option "All electoral districts"
   - text: Type of action
-  - combobox "Type of action":
+  - combobox "Type of action" [required]:
     - option "Please choose"
     - option "Door-to-door"
     - option "Handing out flyers"
@@ -71,11 +71,11 @@
     - text: Team Mitte
   - heading "Contact person" [level=3]
   - text: Name
-  - textbox "Name": Erna Kontakt
+  - textbox "Name" [required]: Erna Kontakt
   - text: Email
-  - textbox "Email": contact@e2e.test
+  - textbox "Email" [required]: contact@e2e.test
   - text: Phone
-  - textbox "Phone": 030 1234567
+  - textbox "Phone" [required]: 030 1234567
   - paragraph: Every day we send an overview with the names and contact details of everyone who signed up to this email address. Please check it carefully.
   - text: Max. participants (optional)
   - spinbutton "Max. participants (optional)": "10"

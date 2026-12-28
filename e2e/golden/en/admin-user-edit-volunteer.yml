@@ -30,11 +30,11 @@
   - heading "Edit user" [level=1]
   - heading "Change details" [level=3]
   - text: First name
-  - textbox "First name": Vera
+  - textbox "First name" [required]: Vera
   - text: Last name
   - textbox "Last name": Freiwillig
   - text: Email
-  - textbox "Email": volunteer@e2e.test
+  - textbox "Email" [required]: volunteer@e2e.test
   - text: Role
   - combobox "Role":
     - option "Expert"

@@ -42,7 +42,7 @@ RUN npx esbuild prisma/bootstrap.ts prisma/check-settings.ts prisma/login-link.t
 
 # The Prisma CLI for "migrate deploy" at startup, with exactly the packages it
 # needs from the lockfile (overrides included). TypeScript is only an optional
-# peer of Prisma, for a prisma.config.ts this project does not have.
+# peer of Prisma, which reads prisma.config.ts without it.
 RUN npm query '#prisma, #prisma *' > /tmp/prisma-cli.json \
   && node -e 'const fs = require("fs"); \
     for (const { location } of JSON.parse(fs.readFileSync("/tmp/prisma-cli.json"))) \
@@ -74,6 +74,7 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./
 COPY --from=builder /prisma-cli/node_modules /opt/prisma-cli/node_modules
 COPY --from=builder /app/dist ./dist
 # Only the runtime cache must be writable, everything else stays read-only

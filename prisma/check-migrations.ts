@@ -13,7 +13,7 @@
  *   npm run db:check-migrations
  */
 import { spawnSync } from "child_process";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
 function shadowDatabaseUrl(): string {
   if (process.env.SHADOW_DATABASE_URL) return process.env.SHADOW_DATABASE_URL;
@@ -31,7 +31,7 @@ if (!new URL(shadowUrl).pathname.endsWith("_shadow")) {
 // Prisma doesn't create it for `migrate diff`
 async function ensureShadowDatabase() {
   const name = new URL(shadowUrl).pathname.replace(/^\//, "");
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient();
   try {
     const found = await prisma.$queryRaw<unknown[]>`SELECT 1 FROM pg_database WHERE datname = ${name}`;
     if (found.length === 0) await prisma.$executeRawUnsafe(`CREATE DATABASE "${name.replace(/"/g, '""')}"`);
@@ -50,14 +50,13 @@ async function main() {
       "diff",
       "--from-migrations",
       "prisma/migrations",
-      "--to-schema-datamodel",
+      "--to-schema",
       "prisma/schema.prisma",
-      "--shadow-database-url",
-      shadowUrl,
       "--script",
       "--exit-code",
     ],
-    { encoding: "utf8" }
+    // prisma.config.ts passes the shadow database on
+    { encoding: "utf8", env: { ...process.env, SHADOW_DATABASE_URL: shadowUrl } }
   );
 
   // --exit-code: 0 = no difference, 2 = difference, 1 = error

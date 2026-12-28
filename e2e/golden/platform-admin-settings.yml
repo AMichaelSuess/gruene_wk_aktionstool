@@ -33,9 +33,9 @@
   - text: Änderungen gelten sofort für alle Seiten und E-Mails.
   - heading "Name und Aussehen" [level=3]
   - text: Voller Name Kopfzeile, Fußzeile, E-Mails
-  - textbox "Voller Name Kopfzeile, Fußzeile, E-Mails": BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - textbox "Voller Name Kopfzeile, Fußzeile, E-Mails" [required]: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - text: Kurzer Name auf Handys und in Betreffzeilen
-  - textbox "Kurzer Name auf Handys und in Betreffzeilen": B90/GRÜNE Berlin-Mitte
+  - textbox "Kurzer Name auf Handys und in Betreffzeilen" [required]: B90/GRÜNE Berlin-Mitte
   - text: Design Farben, Schrift und Logo der Seiten und E-Mails
   - combobox "Design Farben, Schrift und Logo der Seiten und E-Mails":
     - option "Standard (Grünes Design)" [selected]
@@ -64,28 +64,28 @@
     - option "English"
   - heading "E-Mails" [level=3]
   - text: Absendername
-  - textbox "Absendername": Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - textbox "Absendername" [required]: Kreisvorstand B90/GRÜNE Berlin-Mitte
   - text: Zeile über dem Namen im Kopf jeder E-Mail
-  - textbox "Zeile über dem Namen im Kopf jeder E-Mail": Kreisvorstand
+  - textbox "Zeile über dem Namen im Kopf jeder E-Mail" [required]: Kreisvorstand
   - text: Wer unterschreibt unter „Viele Grüße“
-  - textbox "Wer unterschreibt unter „Viele Grüße“": Annalena, Florian, Lara, Linus, Madlen und Timur
+  - textbox "Wer unterschreibt unter „Viele Grüße“" [required]: Annalena, Florian, Lara, Linus, Madlen und Timur
   - heading "Kontakt und Impressum" [level=3]
   - text: Rechtlicher Name Impressum, Datenschutzerklärung
-  - textbox "Rechtlicher Name Impressum, Datenschutzerklärung": BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
+  - textbox "Rechtlicher Name Impressum, Datenschutzerklärung" [required]: BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
   - text: Verantwortlich Impressum, Unterschrift in E-Mails
-  - textbox "Verantwortlich Impressum, Unterschrift in E-Mails": Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - textbox "Verantwortlich Impressum, Unterschrift in E-Mails" [required]: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - text: Straße und Hausnummer
-  - textbox "Straße und Hausnummer": Tegeler Straße 31
+  - textbox "Straße und Hausnummer" [required]: Tegeler Straße 31
   - text: Postleitzahl
-  - textbox "Postleitzahl": "13353"
+  - textbox "Postleitzahl" [required]: "13353"
   - text: Ort
-  - textbox "Ort": Berlin
+  - textbox "Ort" [required]: Berlin
   - text: E-Mail-Adresse für Fragen
-  - textbox "E-Mail-Adresse für Fragen": info@gruene-mitte.de
+  - textbox "E-Mail-Adresse für Fragen" [required]: info@gruene-mitte.de
   - text: Website
-  - textbox "Website": www.gruene-mitte.de
+  - textbox "Website" [required]: www.gruene-mitte.de
   - text: Link zum Impressum mit https://
-  - textbox "Link zum Impressum mit https://": https://gruene-mitte.de/impressum
+  - textbox "Link zum Impressum mit https://" [required]: https://gruene-mitte.de/impressum
   - heading "Karte und Gebiete" [level=3]
   - text: Gebiete heißen
   - combobox "Gebiete heißen":
@@ -98,17 +98,17 @@
     - option "Anzeigen"
     - option "Nicht anzeigen"
   - text: Stadt für die Suche nach Adressen wird an jede Adresse angehängt
-  - textbox "Stadt für die Suche nach Adressen wird an jede Adresse angehängt": Berlin
+  - textbox "Stadt für die Suche nach Adressen wird an jede Adresse angehängt" [required]: Berlin
   - text: "Kartenmitte: Breitengrad z. B. 51.3397"
-  - 'spinbutton "Kartenmitte: Breitengrad z. B. 51.3397"': "52.5235"
+  - 'spinbutton "Kartenmitte: Breitengrad z. B. 51.3397" [required]': "52.5235"
   - text: "Kartenmitte: Längengrad z. B. 12.3731"
-  - 'spinbutton "Kartenmitte: Längengrad z. B. 12.3731"': "13.4115"
+  - 'spinbutton "Kartenmitte: Längengrad z. B. 12.3731" [required]': "13.4115"
   - text: Zoomstufe der Karte 1 bis 19, eine Stadt etwa 12
-  - spinbutton "Zoomstufe der Karte 1 bis 19, eine Stadt etwa 12": "13"
+  - spinbutton "Zoomstufe der Karte 1 bis 19, eine Stadt etwa 12" [required]: "13"
   - heading "Ansprechperson für Datenschutz" [level=3]
   - paragraph: Lass entweder alle Felder leer oder gib die ganze Adresse an, dazu eine E-Mail-Adresse oder ein Kontaktformular.
   - text: Name der*des Datenschutzbeauftragten
-  - textbox "Name der*des Datenschutzbeauftragten": SCO-CON:SULT
+  - textbox "Name der*des Datenschutzbeauftragten" [required]: SCO-CON:SULT
   - text: Straße der*des Datenschutzbeauftragten (optional)
   - textbox "Straße der*des Datenschutzbeauftragten (optional)": Hauptstraße 27
   - text: Postleitzahl der*des Datenschutzbeauftragten (optional)
@@ -123,21 +123,21 @@
   - textbox "Kontaktformular der*des Datenschutzbeauftragten (optional) mit https://"
   - heading "Datenschutzerklärung" [level=3]
   - text: Stand der Datenschutzerklärung Jahr und Monat, z. B. 2026-10
-  - textbox "Stand der Datenschutzerklärung Jahr und Monat, z. B. 2026-10": 2026-03
+  - textbox "Stand der Datenschutzerklärung Jahr und Monat, z. B. 2026-10" [required]: 2026-03
   - text: Name der Aufsichtsbehörde
-  - textbox "Name der Aufsichtsbehörde": Berliner Beauftragte für Datenschutz und Informationsfreiheit
+  - textbox "Name der Aufsichtsbehörde" [required]: Berliner Beauftragte für Datenschutz und Informationsfreiheit
   - text: Straße der Aufsichtsbehörde
-  - textbox "Straße der Aufsichtsbehörde": Alt-Moabit 59–61
+  - textbox "Straße der Aufsichtsbehörde" [required]: Alt-Moabit 59–61
   - text: Postleitzahl der Aufsichtsbehörde
-  - textbox "Postleitzahl der Aufsichtsbehörde": "10555"
+  - textbox "Postleitzahl der Aufsichtsbehörde" [required]: "10555"
   - text: Ort der Aufsichtsbehörde
-  - textbox "Ort der Aufsichtsbehörde": Berlin
+  - textbox "Ort der Aufsichtsbehörde" [required]: Berlin
   - text: Telefon der Aufsichtsbehörde
-  - textbox "Telefon der Aufsichtsbehörde": 030 / 138 89-0
+  - textbox "Telefon der Aufsichtsbehörde" [required]: 030 / 138 89-0
   - text: E-Mail der Aufsichtsbehörde
-  - textbox "E-Mail der Aufsichtsbehörde": mailbox@datenschutz-berlin.de
+  - textbox "E-Mail der Aufsichtsbehörde" [required]: mailbox@datenschutz-berlin.de
   - text: Website der Aufsichtsbehörde mit https://
-  - textbox "Website der Aufsichtsbehörde mit https://": https://www.datenschutz-berlin.de
+  - textbox "Website der Aufsichtsbehörde mit https://" [required]: https://www.datenschutz-berlin.de
   - heading "Anmeldeformular auf anderen Websites" [level=3]
   - paragraph: Nur diese Websites dürfen das Anmeldeformular einer Aktion einbetten. Alle anderen blockiert der Browser.
   - text: Erlaubte Websites (optional) eine pro Zeile, z. B. https://www.example.org

@@ -7,12 +7,12 @@
  */
 import { execSync } from "child_process";
 import net from "net";
-import { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
 import { importChapterSettings } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 
 const env = { ...process.env, ...e2eEnv };
@@ -32,7 +32,7 @@ function resetDatabase() {
   // Prisma refuses `migrate reset` when an AI agent runs it, unless this
   // variable holds the user's consent. Given only here: env.ts has already
   // made sure the target is a database whose name ends in "_e2e".
-  execSync("npx prisma migrate reset --force --skip-seed --skip-generate", {
+  execSync("npx prisma migrate reset --force", {
     env: {
       ...env,
       PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "Reset of the throwaway E2E test database (name ends in _e2e)",
@@ -42,7 +42,7 @@ function resetDatabase() {
   execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
 }
 
-const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
+const prisma = createPrismaClient(E2E_DATABASE_URL);
 
 /**
  * Date (UTC midnight) of the E2E actions: day 14 is the Monday of the week

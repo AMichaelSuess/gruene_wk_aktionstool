@@ -4,7 +4,7 @@
 - heading "Anmelden" [level=2]
 - paragraph: Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem es weitergeht, auch wenn du noch kein Konto hast.
 - text: E-Mail
-- textbox "E-Mail": unsubscribe@e2e.test
+- textbox "E-Mail" [required]: unsubscribe@e2e.test
 - button "Weiter"
 - paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
 - link "← Zurück zur Übersicht":

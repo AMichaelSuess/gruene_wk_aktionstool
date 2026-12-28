@@ -30,11 +30,11 @@
   - heading "Edit user" [level=1]
   - heading "Change details" [level=3]
   - text: First name
-  - textbox "First name": Expert
+  - textbox "First name" [required]: Expert
   - text: Last name
   - textbox "Last name": Testperson
   - text: Email
-  - textbox "Email": expert@gruene-mitte.de
+  - textbox "Email" [required]: expert@gruene-mitte.de
   - text: Role
   - combobox "Role":
     - option "Expert" [selected]

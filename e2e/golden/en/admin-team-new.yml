@@ -30,7 +30,7 @@
   - heading "New team" [level=1]
   - heading "Create a team" [level=3]
   - text: Team name
-  - textbox "Team name"
+  - textbox "Team name" [required]
   - text: Electoral district (optional)
   - combobox "Electoral district (optional)":
     - option "– Whole area –" [selected]

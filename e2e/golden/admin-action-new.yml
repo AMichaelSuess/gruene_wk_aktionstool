@@ -32,19 +32,19 @@
   - button "Excel-Import"
   - heading "Aktion anlegen" [level=3]
   - text: Titel
-  - textbox "Titel":
+  - textbox "Titel" [required]:
     - /placeholder: z.B. Infostand Alexanderplatz
   - text: Beschreibung optional, wird öffentlich bei der Aktion angezeigt
   - textbox "Beschreibung optional, wird öffentlich bei der Aktion angezeigt":
     - /placeholder: z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?
   - text: Datum
-  - textbox "Datum"
+  - textbox "Datum" [required]
   - text: Startzeit
-  - textbox "Startzeit"
+  - textbox "Startzeit" [required]
   - text: Endzeit
-  - textbox "Endzeit"
+  - textbox "Endzeit" [required]
   - text: Adresse
-  - textbox "Adresse":
+  - textbox "Adresse" [required]:
     - /placeholder: Straße Nr., PLZ Berlin
   - text: Wahlkreis
   - combobox "Wahlkreis":
@@ -58,7 +58,7 @@
     - 'option "7: Humboldthain, Nettelbeckplatz"'
     - option "Alle Wahlkreise"
   - text: Art der Aktion
-  - combobox "Art der Aktion":
+  - combobox "Art der Aktion" [required]:
     - option "Bitte wählen" [selected]
     - option "Haustür"
     - option "Flyern"
@@ -75,11 +75,11 @@
     - text: Team Mitte
   - heading "Ansprechperson" [level=3]
   - text: Name
-  - textbox "Name"
+  - textbox "Name" [required]
   - text: E-Mail
-  - textbox "E-Mail"
+  - textbox "E-Mail" [required]
   - text: Telefon
-  - textbox "Telefon"
+  - textbox "Telefon" [required]
   - paragraph: An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten aller Angemeldeten. Bitte prüfe sie genau.
   - text: Max. Teilnehmer (optional)
   - spinbutton "Max. Teilnehmer (optional)"

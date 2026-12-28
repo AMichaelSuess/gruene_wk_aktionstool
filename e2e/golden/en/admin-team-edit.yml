@@ -30,7 +30,7 @@
   - heading "Edit team" [level=1]
   - heading "Change team details" [level=3]
   - text: Team name
-  - textbox "Team name": Team Mitte
+  - textbox "Team name" [required]: Team Mitte
   - text: Electoral district (optional)
   - combobox "Electoral district (optional)":
     - option "– Whole area –"

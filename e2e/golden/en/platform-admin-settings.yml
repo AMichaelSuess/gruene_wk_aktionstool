@@ -33,9 +33,9 @@
   - text: Changes apply immediately to all pages and emails.
   - heading "Name and appearance" [level=3]
   - text: Full name Header, footer, emails
-  - textbox "Full name Header, footer, emails": BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - textbox "Full name Header, footer, emails" [required]: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - text: Short name on phones and in subject lines
-  - textbox "Short name on phones and in subject lines": B90/GRÜNE Berlin-Mitte
+  - textbox "Short name on phones and in subject lines" [required]: B90/GRÜNE Berlin-Mitte
   - text: Design Colors, font and logo of the pages and emails
   - combobox "Design Colors, font and logo of the pages and emails":
     - option "Default (Green design)" [selected]
@@ -64,28 +64,28 @@
     - option "English"
   - heading "Emails" [level=3]
   - text: Sender name
-  - textbox "Sender name": Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - textbox "Sender name" [required]: Kreisvorstand B90/GRÜNE Berlin-Mitte
   - text: Line above the name at the top of every email
-  - textbox "Line above the name at the top of every email": Kreisvorstand
+  - textbox "Line above the name at the top of every email" [required]: Kreisvorstand
   - text: Who signs below “Viele Grüße” (best regards)
-  - textbox "Who signs below “Viele Grüße” (best regards)": Annalena, Florian, Lara, Linus, Madlen und Timur
+  - textbox "Who signs below “Viele Grüße” (best regards)" [required]: Annalena, Florian, Lara, Linus, Madlen und Timur
   - heading "Contact and imprint" [level=3]
   - text: Legal name Imprint, privacy policy
-  - textbox "Legal name Imprint, privacy policy": BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
+  - textbox "Legal name Imprint, privacy policy" [required]: BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
   - text: Responsible Imprint, signature in emails
-  - textbox "Responsible Imprint, signature in emails": Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - textbox "Responsible Imprint, signature in emails" [required]: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - text: Street and number
-  - textbox "Street and number": Tegeler Straße 31
+  - textbox "Street and number" [required]: Tegeler Straße 31
   - text: Postal code
-  - textbox "Postal code": "13353"
+  - textbox "Postal code" [required]: "13353"
   - text: City
-  - textbox "City": Berlin
+  - textbox "City" [required]: Berlin
   - text: Email address for questions
-  - textbox "Email address for questions": info@gruene-mitte.de
+  - textbox "Email address for questions" [required]: info@gruene-mitte.de
   - text: Website
-  - textbox "Website": www.gruene-mitte.de
+  - textbox "Website" [required]: www.gruene-mitte.de
   - text: Link to the imprint with https://
-  - textbox "Link to the imprint with https://": https://gruene-mitte.de/impressum
+  - textbox "Link to the imprint with https://" [required]: https://gruene-mitte.de/impressum
   - heading "Map and areas" [level=3]
   - text: Areas are called
   - combobox "Areas are called":
@@ -98,17 +98,17 @@
     - option "Show"
     - option "Don't show"
   - text: City for the address search added to every address
-  - textbox "City for the address search added to every address": Berlin
+  - textbox "City for the address search added to every address" [required]: Berlin
   - text: "Map center: latitude e.g. 51.3397"
-  - 'spinbutton "Map center: latitude e.g. 51.3397"': "52.5235"
+  - 'spinbutton "Map center: latitude e.g. 51.3397" [required]': "52.5235"
   - text: "Map center: longitude e.g. 12.3731"
-  - 'spinbutton "Map center: longitude e.g. 12.3731"': "13.4115"
+  - 'spinbutton "Map center: longitude e.g. 12.3731" [required]': "13.4115"
   - text: Zoom level of the map 1 to 19, about 12 for a city
-  - spinbutton "Zoom level of the map 1 to 19, about 12 for a city": "13"
+  - spinbutton "Zoom level of the map 1 to 19, about 12 for a city" [required]: "13"
   - heading "Contact person for data protection" [level=3]
   - paragraph: Either leave all fields empty or enter the full address, plus an email address or a contact form.
   - text: Name of the data protection officer
-  - textbox "Name of the data protection officer": SCO-CON:SULT
+  - textbox "Name of the data protection officer" [required]: SCO-CON:SULT
   - text: Street of the data protection officer (optional)
   - textbox "Street of the data protection officer (optional)": Hauptstraße 27
   - text: Postal code of the data protection officer (optional)
@@ -123,21 +123,21 @@
   - textbox "Contact form of the data protection officer (optional) with https://"
   - heading "Privacy policy" [level=3]
   - text: Date of the privacy policy Year and month, e.g. 2026-10
-  - textbox "Date of the privacy policy Year and month, e.g. 2026-10": 2026-03
+  - textbox "Date of the privacy policy Year and month, e.g. 2026-10" [required]: 2026-03
   - text: Name of the supervisory authority
-  - textbox "Name of the supervisory authority": Berliner Beauftragte für Datenschutz und Informationsfreiheit
+  - textbox "Name of the supervisory authority" [required]: Berliner Beauftragte für Datenschutz und Informationsfreiheit
   - text: Street of the supervisory authority
-  - textbox "Street of the supervisory authority": Alt-Moabit 59–61
+  - textbox "Street of the supervisory authority" [required]: Alt-Moabit 59–61
   - text: Postal code of the supervisory authority
-  - textbox "Postal code of the supervisory authority": "10555"
+  - textbox "Postal code of the supervisory authority" [required]: "10555"
   - text: City of the supervisory authority
-  - textbox "City of the supervisory authority": Berlin
+  - textbox "City of the supervisory authority" [required]: Berlin
   - text: Phone of the supervisory authority
-  - textbox "Phone of the supervisory authority": 030 / 138 89-0
+  - textbox "Phone of the supervisory authority" [required]: 030 / 138 89-0
   - text: Email of the supervisory authority
-  - textbox "Email of the supervisory authority": mailbox@datenschutz-berlin.de
+  - textbox "Email of the supervisory authority" [required]: mailbox@datenschutz-berlin.de
   - text: Website of the supervisory authority with https://
-  - textbox "Website of the supervisory authority with https://": https://www.datenschutz-berlin.de
+  - textbox "Website of the supervisory authority with https://" [required]: https://www.datenschutz-berlin.de
   - heading "Signup form on other websites" [level=3]
   - paragraph: Only these websites may embed the signup form of an action. The browser blocks all others.
   - text: Allowed websites (optional) one per line, e.g. https://www.example.org

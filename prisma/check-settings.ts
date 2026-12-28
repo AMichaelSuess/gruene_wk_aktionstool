@@ -7,10 +7,11 @@
  * Local:     npm run db:check-settings
  * Container: node dist/check-settings.js
  */
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { settingsProblems } from "../src/lib/chapter-defaults";
 import { FIRST_CHAPTER_ID, readChapterVariables } from "../src/lib/chapter-import";
 import { checkConfig } from "../src/lib/config-check";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
 async function storedSettings(prisma: PrismaClient) {
   // The table is missing until the migration has run
@@ -27,7 +28,7 @@ async function main() {
   const problems = checkConfig();
   // Without a database URL there is nothing to ask
   if (process.env.DATABASE_URL) {
-    const prisma = new PrismaClient();
+    const prisma = createPrismaClient();
     try {
       const settings = await storedSettings(prisma);
       if (settings) {

@@ -30,11 +30,11 @@
   - heading "New user" [level=1]
   - heading "Add a user" [level=3]
   - text: First name
-  - textbox "First name"
+  - textbox "First name" [required]
   - text: Last name
   - textbox "Last name"
   - text: Email
-  - textbox "Email"
+  - textbox "Email" [required]
   - text: Role
   - combobox "Role":
     - option "Expert" [selected]

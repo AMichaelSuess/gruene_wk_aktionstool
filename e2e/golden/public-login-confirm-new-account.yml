@@ -11,10 +11,10 @@
   - strong: Bist du Expert*in oder Admin?
   - text: Dann lege hier bitte kein Konto an. Melde dich mit der Adresse an, die bei uns hinterlegt ist.
 - text: Vorname
-- textbox "Vorname"
+- textbox "Vorname" [required]
 - text: Nachname
 - textbox "Nachname"
-- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."'
+- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)." [required]'
 - text: "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."
 - paragraph:
   - text: Du kannst das jederzeit widerrufen, dann löschen wir dein Konto.

@@ -22,8 +22,8 @@ npm run typecheck                             # tsc --noEmit (vitest does not ty
 npm run lint                                  # ESLint, fails on any warning
 npm test                                      # Run all tests (vitest)
 npm run e2e                                   # End-to-end tests (Playwright, own DB and port 3300)
-npx prisma migrate dev --name <n>             # Create migration
-npx prisma migrate reset                      # Reset DB + reseed
+npx prisma migrate dev --name <n>             # Create migration, then run "npx prisma generate"
+npx prisma migrate reset                      # Empty the DB, then "npx prisma db seed" fills it
 npx prisma studio --port 3201                 # DB browser
 npm run db:login-link -- <email>              # print a login link (--reset-password also sets a new password)
 npm run db:platform-admin -- <email>          # let an admin change the settings of the chapter (--remove)
@@ -232,30 +232,30 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Technology Stack
 
 ## Languages
-- TypeScript 5.9.3 - All application code (strict mode enabled, `noEmit: true`, `isolatedModules: true`)
+- TypeScript 6.0.3 - All application code (strict mode enabled, `noEmit: true`, `isolatedModules: true`)
 - CSS - Tailwind utility classes compiled via PostCSS
 ## Runtime
 - Node.js >=20.9.0 (requirement from Next.js; local dev uses v25.8.1)
 - npm (lockfile version 3)
 - Lockfile: `package-lock.json` present and committed
 ## Frameworks
-- Next.js 16.4.6 - Full-stack React framework using App Router
-- React 19.2.3 / react-dom 19.2.3 - UI rendering
+- Next.js 16.5.3 - Full-stack React framework using App Router
+- React 19.3.1 / react-dom 19.3.1 - UI rendering
 - NextAuth.js 5.0.0-beta.32 (`next-auth`) - Session management with JWT strategy
 - Tailwind CSS 4.2.1 - Utility-first CSS via `@tailwindcss/postcss` plugin
 - PostCSS configured in `postcss.config.mjs`
-- Prisma 6.19.2 (client + CLI) - Schema-first ORM, auto-generated on `postinstall`
-- Vitest 4.1.0 - Test runner, `node` environment, no jsdom
+- Prisma 7.10.1 (client + CLI) - Schema-first ORM, client generated on `postinstall` only (not by `migrate dev`). `prisma.config.ts` configures the CLI; clients come from `createPrismaClient()` (`src/lib/prisma-client.ts`, driver `@prisma/adapter-pg`)
+- Vitest 5.1.2 - Test runner, `node` environment, no jsdom
 - Config: `vitest.config.ts`
-- `tsx` 4.21.0 - TypeScript execution for seed scripts (`prisma/seed.ts`)
-- ESLint 9 with `eslint-config-next` 16.4.6 (core-web-vitals + TypeScript presets)
+- `tsx` 4.23.16 - TypeScript execution for seed scripts (`prisma/seed.ts`)
+- ESLint 10 with `eslint-config-next` 16.5.3 (core-web-vitals + TypeScript presets)
 - Config: `eslint.config.mjs`
 ## Key Dependencies
 - `zod` 4.6.7 - Runtime validation and schema definition for all model inputs (`src/lib/validators.ts`)
 - `bcryptjs` 3.0.3 - Password hashing for credential authentication
 - `date-fns` 4.1.0 - Date formatting utilities
 - `exceljs` 4.4.0 - Excel import (parsing uploaded .xlsx files) and export (generating .xlsx reports)
-- `nodemailer` 10.6.0 - SMTP email delivery for registration confirmations, changes, reminders, and daily summaries
+- `nodemailer` 10.6.11 - SMTP email delivery for registration confirmations, changes, reminders, and daily summaries
 - `leaflet` 1.9.4 + `react-leaflet` 5.0.0 - Interactive map rendering for action locations
 ## TypeScript Configuration
 - `strict: true` — full strict mode

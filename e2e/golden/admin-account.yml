@@ -31,7 +31,7 @@
   - heading "Meine Angaben" [level=3]
   - paragraph: Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und Signal-Nutzername sind hier freiwillig.
   - text: Vorname
-  - textbox "Vorname": Admin
+  - textbox "Vorname" [required]: Admin
   - text: Nachname
   - textbox "Nachname"
   - text: Telefonnummer freiwillig
@@ -48,11 +48,11 @@
   - button "Angaben speichern"
   - heading "Passwort ändern" [level=3]
   - text: Aktuelles Passwort
-  - textbox "Aktuelles Passwort"
+  - textbox "Aktuelles Passwort" [required]
   - text: Neues Passwort mindestens 12 Zeichen
-  - textbox "Neues Passwort mindestens 12 Zeichen"
+  - textbox "Neues Passwort mindestens 12 Zeichen" [required]
   - text: Neues Passwort wiederholen
-  - textbox "Neues Passwort wiederholen"
+  - textbox "Neues Passwort wiederholen" [required]
   - button "Passwort ändern"
   - heading "Sprache" [level=3]
   - paragraph: In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.

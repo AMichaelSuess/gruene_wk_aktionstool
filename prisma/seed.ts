@@ -1,9 +1,10 @@
-import { PrismaClient, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { initialDistricts } from "../src/lib/initial-districts";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 // Real districts of Berlin-Mitte, for a database without DISTRICTS_JSON
 const DEMO_DISTRICTS = [

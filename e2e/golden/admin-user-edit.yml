@@ -30,11 +30,11 @@
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
   - text: Vorname
-  - textbox "Vorname": Expert
+  - textbox "Vorname" [required]: Expert
   - text: Nachname
   - textbox "Nachname": Testperson
   - text: E-Mail
-  - textbox "E-Mail": expert@gruene-mitte.de
+  - textbox "E-Mail" [required]: expert@gruene-mitte.de
   - text: Rolle
   - combobox "Rolle":
     - option "Expert*in" [selected]

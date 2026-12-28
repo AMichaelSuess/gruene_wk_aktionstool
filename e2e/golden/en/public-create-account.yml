@@ -9,7 +9,7 @@
   - text: .
 - paragraph: Are these details still correct? We will also use them for your next signup.
 - text: First name
-- textbox "First name": Abmelde
+- textbox "First name" [required]: Abmelde
 - text: Last name
 - textbox "Last name": Person
 - text: Phone number optional
@@ -17,7 +17,7 @@
 - text: Signal username optional
 - textbox "Signal username optional":
   - /placeholder: e.g. name.123
-- 'checkbox "Yes, I agree: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte may store my name, my email address and the time of my last login for my account, and also my phone number and Signal username if I enter them there. I understand: The account shows that I support the party. That is information about my political opinions, which has special protection (Art. 9 GDPR)."'
+- 'checkbox "Yes, I agree: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte may store my name, my email address and the time of my last login for my account, and also my phone number and Signal username if I enter them there. I understand: The account shows that I support the party. That is information about my political opinions, which has special protection (Art. 9 GDPR)." [required]'
 - text: "Yes, I agree: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte may store my name, my email address and the time of my last login for my account, and also my phone number and Signal username if I enter them there. I understand: The account shows that I support the party. That is information about my political opinions, which has special protection (Art. 9 GDPR)."
 - paragraph:
   - text: You can withdraw this at any time. We will then delete your account.

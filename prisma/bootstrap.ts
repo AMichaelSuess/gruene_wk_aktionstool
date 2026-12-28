@@ -12,15 +12,15 @@
  *   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD (min. 12 characters),
  *   BOOTSTRAP_ADMIN_NAME (optional, default "Admin")
  *
- * Local:     npx tsx prisma/bootstrap.ts
+ * Local:     npm run db:bootstrap
  * Container: node dist/bootstrap.js
  */
-import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { initialDistricts } from "../src/lib/initial-districts";
 import { splitName } from "../src/lib/person-name";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 function fail(message: string): never {
   console.error(`ERROR: ${message}`);

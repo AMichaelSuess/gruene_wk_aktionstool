@@ -7,7 +7,7 @@
   - text: Du meldest dich an als
   - strong: expert@gruene-mitte.de
 - text: Passwort
-- textbox "Passwort"
+- textbox "Passwort" [required]
 - checkbox "Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen"
 - text: Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen
 - paragraph: Bitte nur auf deinem eigenen Gerät ankreuzen, nicht an einem gemeinsam genutzten Computer.

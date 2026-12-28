@@ -95,7 +95,8 @@ npm test                      # Vitest
 npm run e2e                   # Playwright (own database, port 3300)
 npm run typecheck
 npm run lint
-npx prisma migrate reset      # reset the database and fill it again
+npx prisma generate           # after a change to schema.prisma or a new migration
+npx prisma migrate reset      # empty the database, then "npx prisma db seed" fills it again
 npx prisma studio             # database browser
 ```
 

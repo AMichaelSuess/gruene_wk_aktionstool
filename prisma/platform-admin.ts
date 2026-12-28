@@ -6,9 +6,9 @@
  * Local:     npm run db:platform-admin -- <email> [--remove]
  * Container: node dist/platform-admin.js <email> [--remove]
  */
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 class UsageError extends Error {}
 

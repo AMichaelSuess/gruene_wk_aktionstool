@@ -30,7 +30,7 @@
   - heading "Neues Team" [level=1]
   - heading "Team anlegen" [level=3]
   - text: Teamname
-  - textbox "Teamname"
+  - textbox "Teamname" [required]
   - text: Wahlkreis (optional)
   - combobox "Wahlkreis (optional)":
     - option "– Bezirksweit –" [selected]

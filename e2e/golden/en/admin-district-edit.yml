@@ -30,9 +30,9 @@
   - heading "Edit electoral district" [level=1]
   - heading "Change the details of the electoral district" [level=3]
   - text: Number
-  - spinbutton "Number": "1"
+  - spinbutton "Number" [required]: "1"
   - text: Name
-  - textbox "Name": Charité, Oranienburger Tor, Zionskirchplatz
+  - textbox "Name" [required]: Charité, Oranienburger Tor, Zionskirchplatz
   - text: 👥 1 team📋 8 actions
   - button "Save"
   - button "Cancel"

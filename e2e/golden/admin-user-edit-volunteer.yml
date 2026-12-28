@@ -30,11 +30,11 @@
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
   - text: Vorname
-  - textbox "Vorname": Vera
+  - textbox "Vorname" [required]: Vera
   - text: Nachname
   - textbox "Nachname": Freiwillig
   - text: E-Mail
-  - textbox "E-Mail": volunteer@e2e.test
+  - textbox "E-Mail" [required]: volunteer@e2e.test
   - text: Rolle
   - combobox "Rolle":
     - option "Expert*in"

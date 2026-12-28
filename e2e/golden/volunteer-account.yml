@@ -20,7 +20,7 @@
   - heading "Meine Angaben" [level=3]
   - paragraph: Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und Signal-Nutzername sind hier freiwillig.
   - text: Vorname
-  - textbox "Vorname": Vera
+  - textbox "Vorname" [required]: Vera
   - text: Nachname
   - textbox "Nachname": Freiwillig
   - text: Telefonnummer freiwillig

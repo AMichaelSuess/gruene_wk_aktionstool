@@ -12,5 +12,12 @@ updates:
       # Minor and patch updates in one pull request instead of dozens
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # A different ORM without @prisma/client: moving to it is a project of its own
+      - dependency-name: prisma
+        versions: [">=8"]
+      # typescript-eslint needs the compiler API that TypeScript 7 no longer has
+      - dependency-name: typescript
+        versions: [">=6.1"]
     commit-message:
       prefix: build

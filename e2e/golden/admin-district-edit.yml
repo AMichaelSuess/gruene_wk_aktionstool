@@ -30,9 +30,9 @@
   - heading "Wahlkreis bearbeiten" [level=1]
   - heading "Wahlkreis-Daten ändern" [level=3]
   - text: Nummer
-  - spinbutton "Nummer": "1"
+  - spinbutton "Nummer" [required]: "1"
   - text: Name
-  - textbox "Name": Charité, Oranienburger Tor, Zionskirchplatz
+  - textbox "Name" [required]: Charité, Oranienburger Tor, Zionskirchplatz
   - text: 👥 1 Teams📋 8 Aktionen
   - button "Speichern"
   - button "Abbrechen"

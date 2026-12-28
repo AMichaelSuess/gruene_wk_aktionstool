@@ -20,7 +20,7 @@
   - heading "My details" [level=3]
   - paragraph: We use these to fill in the form when you sign up for an action. Phone number and Signal username are optional here.
   - text: First name
-  - textbox "First name": Vera
+  - textbox "First name" [required]: Vera
   - text: Last name
   - textbox "Last name": Freiwillig
   - text: Phone number optional

@@ -26,7 +26,7 @@
   - heading "My details" [level=3]
   - paragraph: We use these to fill in the form when you sign up for an action. Phone number and Signal username are optional here.
   - text: First name
-  - textbox "First name": Expert
+  - textbox "First name" [required]: Expert
   - text: Last name
   - textbox "Last name": Testperson
   - text: Phone number optional
@@ -43,11 +43,11 @@
   - button "Save details"
   - heading "Change password" [level=3]
   - text: Current password
-  - textbox "Current password"
+  - textbox "Current password" [required]
   - text: New password at least 12 characters
-  - textbox "New password at least 12 characters"
+  - textbox "New password at least 12 characters" [required]
   - text: Repeat the new password
-  - textbox "Repeat the new password"
+  - textbox "Repeat the new password" [required]
   - button "Change password"
   - heading "Language" [level=3]
   - paragraph: We show you the pages and write emails to you in this language.

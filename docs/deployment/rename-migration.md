@@ -57,9 +57,9 @@ Before: only `ABMELDUNG`, `FEHLER` and `GESENDET`; after: only `FAILED`, `SENT` 
 It reads the schema only, no data:
 
 ```bash
-npx prisma migrate diff \
-  --from-url "postgresql://<USER>:<PASSWORD>@localhost:5440/<DB>_rehearsal" \
-  --to-schema-datamodel prisma/schema.prisma --script --exit-code
+DATABASE_URL="postgresql://<USER>:<PASSWORD>@localhost:5440/<DB>_rehearsal" npx prisma migrate diff \
+  --from-config-datasource \
+  --to-schema prisma/schema.prisma --script --exit-code
 ```
 
 Expected: `-- This is an empty migration.` and exit code 0.

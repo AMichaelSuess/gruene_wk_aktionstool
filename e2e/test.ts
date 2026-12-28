@@ -8,10 +8,10 @@
  * `allowedErrors`.
  */
 import { test as base, expect } from "@playwright/test";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { E2E_DATABASE_URL } from "./env";
 
-export const db = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
+export const db = createPrismaClient(E2E_DATABASE_URL);
 
 export const test = base.extend<{ allowedErrors: RegExp[]; browserErrors: string[] }>({
   allowedErrors: [[], { option: true }],

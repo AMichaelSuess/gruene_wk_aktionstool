@@ -30,11 +30,11 @@
   - heading "Benutzer*in bearbeiten" [level=1]
   - heading "Daten ändern" [level=3]
   - text: Vorname
-  - textbox "Vorname": Admin
+  - textbox "Vorname" [required]: Admin
   - text: Nachname
   - textbox "Nachname"
   - text: E-Mail
-  - textbox "E-Mail": admin@gruene-mitte.de
+  - textbox "E-Mail" [required]: admin@gruene-mitte.de
   - text: Rolle
   - combobox "Rolle" [disabled]:
     - option "Expert*in"

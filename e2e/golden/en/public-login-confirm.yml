@@ -7,7 +7,7 @@
   - text: You are logging in as
   - strong: expert@gruene-mitte.de
 - text: Password
-- textbox "Password"
+- textbox "Password" [required]
 - checkbox "On this device, ask only for the password for 30 days"
 - text: On this device, ask only for the password for 30 days
 - paragraph: Please tick this only on your own device, not on a shared computer.
