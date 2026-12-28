@@ -9,8 +9,9 @@ import { E2E_BASE_URL, E2E_DIST_DIR, E2E_PORT, e2eEnv } from "./e2e/env";
 export default defineConfig({
   testDir: "e2e",
   globalSetup: "./e2e/smtp-sink.ts",
-  // One server, one database and in-memory rate limits: run one test at a time
-  workers: 1,
+  // One server, one database and in-memory rate limits: every project runs one
+  // test at a time, except golden-pages
+  workers: 4,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -19,50 +20,52 @@ export default defineConfig({
     baseURL: E2E_BASE_URL,
     locale: "de-DE",
     timezoneId: "Europe/Berlin",
+    // Without it, a missing button or link holds up the run for the 30 s of the test
+    actionTimeout: 10_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "setup", testMatch: /auth\.setup\.ts/, workers: 1 },
     // Golden masters read the untouched E2E data, so they run before the specs
     // that change it. If they fail, the other projects are skipped; run those
     // anyway with --no-deps.
     {
-      name: "golden",
+      // They only read, so they are the only tests that run side by side
+      name: "golden-pages",
       testMatch: /golden\.spec\.ts/,
+      grepInvert: /@adds-signups/,
       dependencies: ["setup"],
+      fullyParallel: true,
+      workers: 4,
       snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      name: "public",
-      testMatch: /(public|login|locale)\.spec\.ts/,
+      // Depends on the others, so `--project=golden` runs all golden masters
+      name: "golden",
+      workers: 1,
+      testMatch: /golden\.spec\.ts/,
+      grep: /@adds-signups/,
+      dependencies: ["golden-pages"],
+      snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // One project, not one per role: projects that wait for the same one run
+      // side by side, and these specs share their data and the rate limits
+      name: "flows",
+      workers: 1,
+      testMatch: /(public|login|locale|volunteer|expert|admin)\.spec\.ts/,
       dependencies: ["golden"],
       use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "volunteer",
-      testMatch: /volunteer\.spec\.ts/,
-      dependencies: ["setup", "golden"],
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "expert",
-      testMatch: /expert\.spec\.ts/,
-      dependencies: ["setup", "golden"],
-      use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/expert.json" },
-    },
-    {
-      name: "admin",
-      testMatch: /admin\.spec\.ts/,
-      dependencies: ["setup", "golden"],
-      use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" },
     },
     // Changes the settings every page uses, so it runs after all others
     {
       name: "settings",
+      workers: 1,
       testMatch: /settings\.spec\.ts/,
-      dependencies: ["public", "volunteer", "expert", "admin"],
+      dependencies: ["flows"],
       snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
       use: { ...devices["Desktop Chrome"] },
     },
@@ -71,7 +74,11 @@ export default defineConfig({
     command: process.env.E2E_SKIP_BUILD
       ? `npx tsx e2e/prepare-db.ts && npx next start -p ${E2E_PORT}`
       : `npx tsx e2e/prepare-db.ts && npx next build && npx next start -p ${E2E_PORT}`,
-    url: `${E2E_BASE_URL}/api/health`,
+    // Not `url`: Playwright would first check that nothing answers there, and
+    // under WSL (mirrored networking) a closed port hangs for ~20 s instead of
+    // refusing. prepare-db.ts checks the port. Next.js prints this line once
+    // it listens; requests wait until src/instrumentation.ts is done.
+    wait: { stdout: /Ready in/ },
     env: { ...e2eEnv, NEXT_DIST_DIR: E2E_DIST_DIR },
     reuseExistingServer: false,
     timeout: 300_000,

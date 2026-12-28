@@ -6,6 +6,8 @@ import { ACTIONS } from "./fixtures";
 import { card, expectFitsEveryWidth } from "./helpers";
 import { login, loginLink } from "./login";
 
+test.use({ storageState: "e2e/.auth/admin.json" });
+
 test.describe("Admin: Navigation", () => {
   test("menu also shows the administration", async ({ page }) => {
     await page.goto("/manage/actions");

@@ -2,7 +2,8 @@
  * Golden masters: every page as it renders the E2E data, and every download
  * (exports, import template, calendar), see e2e/golden.ts.
  *
- * Runs before the other specs (see playwright.config.ts), so no test has
+ * The pages run side by side, so a test here must not change what another one
+ * shows. Runs before the other specs (see playwright.config.ts), so no test has
  * cancelled, edited or deleted anything yet. Only reads: opening a page or a
  * download never changes the actions or sends mail (exports only add an
  * audit log entry).
@@ -73,8 +74,9 @@ test.describe("volunteer", () => {
   test.use({ storageState: "e2e/.auth/volunteer.json" });
   record([["volunteer-my-signups-empty", "/manage/my-signups"]]);
 
-  test.describe("with signups", () => {
-    // Only for these pages, so the counts on the others stay as they are
+  // Only for these pages, so the counts on the others stay as they are: the tag
+  // makes them run after all others (playwright.config.ts)
+  test.describe("with signups", { tag: "@adds-signups" }, () => {
     test.beforeAll(async () => {
       const details = { email: VOLUNTEER.email, firstName: "Vera", lastName: "Freiwillig" };
       await db.signup.createMany({

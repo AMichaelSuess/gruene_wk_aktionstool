@@ -19,6 +19,9 @@ const sharedHeaders = [
 const nextConfig: NextConfig = {
   // E2E tests build into their own folder, so they don't disturb a running dev server
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // `npm run check` checks the types, so the build for the E2E tests doesn't.
+  // Every other build does, above all the one for production.
+  typescript: { ignoreBuildErrors: process.env.NEXT_DIST_DIR === ".next-e2e" },
   // The build also writes .next/standalone: the server with only the files it
   // loads, which the Docker image ships instead of the full node_modules
   output: "standalone",

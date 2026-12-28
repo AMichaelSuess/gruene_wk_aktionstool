@@ -6,9 +6,10 @@
  * Runs as the first step of the Playwright webServer command.
  */
 import { execSync } from "child_process";
+import net from "net";
 import { PrismaClient } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
-import { e2eEnv, E2E_DATABASE_URL } from "./env";
+import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
 import { importChapterSettings } from "../src/lib/chapter-import";
 import { consentFields } from "../src/lib/consent";
@@ -16,17 +17,30 @@ import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtur
 
 const env = { ...process.env, ...e2eEnv };
 
-// Prisma refuses `migrate reset` when an AI agent runs it, unless this
-// variable holds the user's consent. Given only here: env.ts has already
-// made sure the target is a database whose name ends in "_e2e".
-execSync("npx prisma migrate reset --force --skip-seed --skip-generate", {
-  env: {
-    ...env,
-    PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "Reset of the throwaway E2E test database (name ends in _e2e)",
-  },
-  stdio: "inherit",
-});
-execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
+/** Another run may be using the database: stop before wiping it. Listening fails at once, connecting can hang (WSL). */
+async function assertPortIsFree() {
+  await new Promise<void>((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", (error) =>
+      reject(new Error(`Port ${E2E_PORT} is in use, probably by another E2E run`, { cause: error })),
+    );
+    server.listen(E2E_PORT, () => server.close(() => resolve()));
+  });
+}
+
+function resetDatabase() {
+  // Prisma refuses `migrate reset` when an AI agent runs it, unless this
+  // variable holds the user's consent. Given only here: env.ts has already
+  // made sure the target is a database whose name ends in "_e2e".
+  execSync("npx prisma migrate reset --force --skip-seed --skip-generate", {
+    env: {
+      ...env,
+      PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION: "Reset of the throwaway E2E test database (name ends in _e2e)",
+    },
+    stdio: "inherit",
+  });
+  execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
+}
 
 const prisma = new PrismaClient({ datasourceUrl: E2E_DATABASE_URL });
 
@@ -45,6 +59,9 @@ function inDays(days: number): Date {
 }
 
 async function main() {
+  await assertPortIsFree();
+  resetDatabase();
+
   const imported = await importChapterSettings(prisma, BERLIN_MITTE_ENV);
   if (imported.result !== "imported") throw new Error("The settings of the chapter could not be imported");
 

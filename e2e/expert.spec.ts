@@ -4,6 +4,8 @@ import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card, dateInDays } from "./helpers";
 
+test.use({ storageState: "e2e/.auth/expert.json" });
+
 test.describe("Expert: navigation and permissions", () => {
   test("menu shows only the sections for experts", async ({ page }) => {
     await page.goto("/manage");
@@ -153,6 +155,7 @@ test.describe("Expert: actions", () => {
   test("edit an action", async ({ page }) => {
     const { id, title: title } = ACTIONS.editAction;
     const newTitle = `${title} (geändert)`;
+    const { description, status } = await db.action.findUniqueOrThrow({ where: { id } });
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Bearbeiten" }).click();
     await expect(page).toHaveURL(`/de/manage/actions/${id}`);
@@ -165,6 +168,8 @@ test.describe("Expert: actions", () => {
     await expect(card(page, newTitle)).toBeVisible();
     const action = await db.action.findUnique({ where: { id } });
     expect(action?.description).toBe("Erst Flyer abholen,\ndann verteilen.");
+    // Other specs look for the action by its title
+    await db.action.update({ where: { id }, data: { title, description, status } });
   });
 
   test("view signups and delete one", async ({ page }) => {
