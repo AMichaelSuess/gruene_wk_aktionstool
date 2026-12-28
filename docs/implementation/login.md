@@ -102,6 +102,10 @@ The database stores when someone agreed and to which version of the text (`conse
 else. The texts are in `src/lib/consent.ts`; one that was live must never be changed, only followed by a new version.
 A new version doesn't ask people again by itself.
 
+Each language has its own version (`2026-12` is German, `2026-12-en` English), so the database also shows in which
+language someone agreed. The form sends the version it showed, the server accepts the current version of every language
+and stores exactly the one it was sent. Someone who has agreed in one language is not asked again in the other.
+
 ## How long things last
 
 | What | Lasts | Ends early when | Set in |

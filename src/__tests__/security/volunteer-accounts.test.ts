@@ -102,6 +102,12 @@ describe("creating an account (POST /api/accounts)", () => {
     expect(JSON.stringify(auditLines())).not.toMatch(/new@example\.org|Vera/);
   });
 
+  it("stores the version of the consent text the page showed", async () => {
+    expect((await create({ ...BODY, token: await newToken(EMAIL), locale: "en", consent: "2026-12-en" })).status).toBe(201);
+    expect(mockPrisma.user.create.mock.calls[0][0].data).toMatchObject({ locale: "EN", consentVersion: "2026-12-en" });
+    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2026-12-en" }));
+  });
+
   it("address and role come from the link and the server, never from the request", async () => {
     const token = await newToken(EMAIL);
     await create({ ...BODY, token, email: "victim@example.org", role: "ADMIN", active: false, password: "x" });

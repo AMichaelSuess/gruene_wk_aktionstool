@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import { findAccountToken, redeemAccountToken } from "@/lib/account-link";
 import { apiError, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
-import { consentFields, CONSENT_VERSION } from "@/lib/consent";
+import { consentFields } from "@/lib/consent";
 import { prisma } from "@/lib/db";
 import { toLanguage } from "@/lib/language";
 import { createLoginToken, findLoginToken } from "@/lib/login-link";
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
           role: "VOLUNTEER",
           password: null,
           lastActiveAt: new Date(),
-          ...consentFields(),
+          ...consentFields(person.consent),
         },
         select: { id: true },
       });
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       return { user, loginToken: loginLink ? token : await createLoginToken(found.email, tx) };
     });
     audit("ACCOUNT_CREATED", user.id, { ip });
-    audit("CONSENT_GIVEN", user.id, { version: CONSENT_VERSION });
+    audit("CONSENT_GIVEN", user.id, { version: person.consent });
     return NextResponse.json({ message: "Account created", loginToken }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);

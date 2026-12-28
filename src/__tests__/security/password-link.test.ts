@@ -321,6 +321,16 @@ describe("choosing the password", () => {
     expect(await login({ token: loginToken, password: NEW_PASSWORD })).toMatchObject({ id: "u1" });
   });
 
+  it("stores the English consent, but never replaces an earlier one", async () => {
+    Object.assign(person, { consentAt: null, consentVersion: null });
+    expect((await redeem(await sentToken(), NEW_PASSWORD, "2026-12-en")).status).toBe(200);
+    expect(person.consentVersion).toBe("2026-12-en");
+    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2026-12-en" }));
+
+    expect((await redeem(await sentToken(), NEW_PASSWORD, "2026-12")).status).toBe(200);
+    expect(person.consentVersion).toBe("2026-12-en");
+  });
+
   it("a volunteer can't get or use one", async () => {
     const token = await sentToken();
     person.role = "VOLUNTEER";

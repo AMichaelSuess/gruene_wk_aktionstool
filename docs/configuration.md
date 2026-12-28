@@ -81,7 +81,7 @@ Optional. The attribution is HTML and therefore never comes from the database.
 |---|---|---|
 | `NEXT_PUBLIC_MAP_TILE_URL` | Tile server of the map, `https` only; the host is added to the CSP automatically (default: `https://tile.openstreetmap.de/{z}/{x}/{y}.png`, FOSSGIS e.V., servers in the EU) | `"https://sgx.geodatenzentrum.de/…/{z}/{y}/{x}.png"` |
 | `NEXT_PUBLIC_MAP_ATTRIBUTION` | Attribution below the map (HTML, required by the provider). Adjust it along with a custom tile server | `'© <a href="https://basemap.de">basemap.de</a> / BKG (CC BY 4.0)'` |
-| `MAP_TILE_PROVIDER` | Provider of the map tiles, for the privacy policy (default: FOSSGIS e.V.) | `"Bundesamt für Kartographie und Geodäsie (BKG), Frankfurt am Main"` |
+| `MAP_TILE_PROVIDER` | Provider of the map tiles, for the privacy policy (default: FOSSGIS e.V., named in the language of the page; an own value is shown as entered) | `"Bundesamt für Kartographie und Geodäsie (BKG), Frankfurt am Main"` |
 | `MAP_TILE_PROVIDER_PRIVACY_URL` | Privacy policy of the tile provider | `"https://www.bkg.bund.de/datenschutz"` |
 
 Whoever switches the tile server also checks whether the section "Übermittlung in Drittländer" of the privacy policy is still correct. A complete example (basemap.de) is in [`.env.example`](../.env.example).

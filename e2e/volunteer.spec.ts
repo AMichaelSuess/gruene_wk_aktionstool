@@ -11,7 +11,7 @@ import { createHmac } from "crypto";
 import bcrypt from "bcryptjs";
 import type { Browser, Page } from "@playwright/test";
 import type { Prisma } from "@prisma/client";
-import { CONSENT_VERSION, consentFields } from "../src/lib/consent";
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";
 import { accountLink, callCallback, login, loginAsVolunteer, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
@@ -31,7 +31,7 @@ const CONSENT = /^Ja, ich bin einverstanden/;
 async function createAccount(name: string, data: Partial<Prisma.UserUncheckedCreateInput> = {}) {
   const email = `${name}${DOMAIN}`;
   await db.user.deleteMany({ where: { email } });
-  await db.user.create({ data: { email, firstName: "Person", lastName: name, role: "VOLUNTEER", ...consentFields(), ...data } });
+  await db.user.create({ data: { email, firstName: "Person", lastName: name, role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de), ...data } });
   return { email, password: PASSWORD };
 }
 const staff = async (role: "EXPERT" | "ADMIN" = "EXPERT") => ({ role, password: await bcrypt.hash(PASSWORD, 4) });
@@ -100,7 +100,7 @@ test.describe("Volunteer: new account", () => {
       lastName: "von der Neu",
       role: "VOLUNTEER",
       password: null,
-      consentVersion: CONSENT_VERSION,
+      consentVersion: CONSENT_VERSIONS.de,
       lastActiveAt: expect.any(Date) as Date,
     });
 
@@ -116,7 +116,7 @@ test.describe("Volunteer: new account", () => {
 
   test("parallel requests create one account", async ({ request }) => {
     const email = `parallel${DOMAIN}`;
-    const data = { token: tokenOf(await loginLink(email)), firstName: "Paul", lastName: "Parallel", consent: CONSENT_VERSION };
+    const data = { token: tokenOf(await loginLink(email)), firstName: "Paul", lastName: "Parallel", consent: CONSENT_VERSIONS.de };
     const results = await Promise.all(Array.from({ length: 6 }, () => request.post("/api/accounts", { data })));
     expect(results.map((r) => r.status()).sort()).toEqual([201, 404, 404, 404, 404, 404]);
     expect(await db.user.count({ where: { email } })).toBe(1);
@@ -127,9 +127,9 @@ test.describe("Volunteer: new account", () => {
     const link = await loginLink(email);
     await page.goto(link);
     await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
-    const data = { token: tokenOf(link), firstName: "Ina", lastName: "Inaktiv", consent: CONSENT_VERSION };
+    const data = { token: tokenOf(link), firstName: "Ina", lastName: "Inaktiv", consent: CONSENT_VERSIONS.de };
     expect((await request.post("/api/accounts", { data })).status()).toBe(404);
-    expect(await callCallback(request, { token: tokenOf(link), consent: CONSENT_VERSION })).toBe(false);
+    expect(await callCallback(request, { token: tokenOf(link), consent: CONSENT_VERSIONS.de })).toBe(false);
     expect(await stored(email)).toMatchObject({ active: false, firstName: "Person", lastName: "inactive" });
   });
 
@@ -186,7 +186,7 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
       phone: "0170 5656565",
       signalName: "sina.42",
       role: "VOLUNTEER",
-      consentVersion: CONSENT_VERSION,
+      consentVersion: CONSENT_VERSIONS.de,
     });
     expect(await db.accountToken.count({ where: { email } })).toBe(0);
     expect(JSON.stringify(await page.context().cookies())).not.toContain(tokenOf(link));
@@ -205,8 +205,8 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
       const token = tokenOf(await accountLink(email));
       const before = await stored(email);
       const request = await playwright.request.newContext({ baseURL, extraHTTPHeaders: headersFor("10.20.0.3") });
-      expect(await callCallback(request, { token, password: PASSWORD, consent: CONSENT_VERSION })).toBe(false);
-      const body = { token, firstName: "Eva", lastName: "Evil", consent: CONSENT_VERSION };
+      expect(await callCallback(request, { token, password: PASSWORD, consent: CONSENT_VERSIONS.de })).toBe(false);
+      const body = { token, firstName: "Eva", lastName: "Evil", consent: CONSENT_VERSIONS.de };
       expect((await request.post("/api/accounts", { data: body })).status()).toBe(404);
       expect((await request.post("/api/accounts/lookup", { data: { token } })).status()).toBe(404);
       await request.dispose();
@@ -297,7 +297,7 @@ test.describe("Consent of people who were never asked", () => {
     await page.getByLabel(CONSENT).check();
     await submitPassword(page, PASSWORD);
     await expect(page).toHaveURL("/de/manage/actions");
-    expect(await stored(account.email)).toMatchObject({ consentVersion: CONSENT_VERSION });
+    expect(await stored(account.email)).toMatchObject({ consentVersion: CONSENT_VERSIONS.de });
 
     await page.context().clearCookies();
     await login(page, account);
@@ -317,7 +317,7 @@ test.describe("Consent of people who were never asked", () => {
     await page.getByLabel(CONSENT).check();
     await page.getByRole("button", { name: "Speichern und anmelden" }).click();
     await expect(page).toHaveURL("/de/manage/actions");
-    expect(await stored(email)).toMatchObject({ consentVersion: CONSENT_VERSION });
+    expect(await stored(email)).toMatchObject({ consentVersion: CONSENT_VERSIONS.de });
   });
 });
 

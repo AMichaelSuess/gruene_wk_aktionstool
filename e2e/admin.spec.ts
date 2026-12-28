@@ -1,7 +1,7 @@
 /** Internal area as an admin. */
 import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
-import { consentFields } from "../src/lib/consent";
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
 import { card, expectFitsEveryWidth } from "./helpers";
 import { login, loginLink } from "./login";
@@ -95,7 +95,7 @@ test.describe("Admin: administration", () => {
         lastName: "Move",
         password: await bcrypt.hash(password, 4),
         role: "EXPERT",
-        ...consentFields(),
+        ...consentFields(CONSENT_VERSIONS.de),
       },
     });
     await page.goto(`/manage/users/${user.id}`);

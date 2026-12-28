@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LOCALES } from "@/i18n/locales";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { rule, type ValidationRule } from "@/lib/api-errors";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSIONS } from "@/lib/consent";
 import { DESCRIPTION_MAX } from "@/lib/description";
 import { todayInBerlin } from "@/lib/action-time";
 
@@ -54,8 +54,8 @@ const multiLineOptional = (max: number) =>
     .nullable();
 
 // Consent to having an account: the version of the text the person has seen, so
-// a page from before a new wording can't agree to the new one
-const consentSchema = z.literal(CONSENT_VERSION, { error: rule("required") });
+// a page from before a new wording can't agree to the new one. The language doesn't matter
+const consentSchema = z.enum(CONSENT_VERSIONS, { error: rule("required") });
 
 // The language of the page, for the emails that follow. A page that was opened
 // before it could say so must keep working, so a missing or unknown one is no error

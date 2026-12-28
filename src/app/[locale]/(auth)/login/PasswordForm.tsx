@@ -1,13 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import FixedAddress from "./FixedAddress";
 
@@ -25,6 +25,7 @@ interface PasswordFormProps {
 
 /** Second step of the login: the password for an address that is already confirmed */
 export default function PasswordForm({ email, token, needsConsent, stillUsable }: PasswordFormProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -42,7 +43,7 @@ export default function PasswordForm({ email, token, needsConsent, stillUsable }
       const result = await signIn("credentials", {
         ...(token ? { token, trustBrowser: String(trustBrowser) } : { email }),
         password,
-        ...(consent ? { consent: CONSENT_VERSION } : {}),
+        ...(consent ? { consent: CONSENT_VERSIONS[locale] } : {}),
         redirect: false,
         // Otherwise Auth.js sends the current URL and keeps it in a cookie,
         // including the token in its fragment

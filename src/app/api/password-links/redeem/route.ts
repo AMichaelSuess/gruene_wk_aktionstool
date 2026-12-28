@@ -30,13 +30,14 @@ export async function POST(req: NextRequest) {
     // Checked before hashing, which is slow on purpose
     const user = await findPasswordToken(token);
     if (user && !user.consentAt && !consent) return validationIssues([{ field: "consent", rule: "required" }]);
-    if (!user || !(await redeemPasswordToken(token, user, await bcrypt.hash(newPassword, 12)))) {
+    const newConsent = user?.consentAt ? null : (consent ?? null);
+    if (!user || !(await redeemPasswordToken(token, user, await bcrypt.hash(newPassword, 12), newConsent))) {
       failures.recordFailure(ip);
       return apiError("invalidPasswordLink", 404);
     }
     const invitation = user.mustChangePassword;
     audit("PASSWORD_CHANGED", user.id, { ip, method: invitation ? "invitation" : "resetLink" });
-    if (!user.consentAt) audit("CONSENT_GIVEN", user.id, { version: consent });
+    if (newConsent) audit("CONSENT_GIVEN", user.id, { version: newConsent });
 
     // Not after an invitation: there was no password before
     if (!invitation) after(() => sendPasswordChangedNotice(user));

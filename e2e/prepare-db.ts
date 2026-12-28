@@ -12,7 +12,7 @@ import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
 import { importChapterSettings } from "../src/lib/chapter-import";
-import { consentFields } from "../src/lib/consent";
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 
 const env = { ...process.env, ...e2eEnv };
@@ -121,7 +121,7 @@ async function main() {
     },
   });
 
-  await prisma.user.create({ data: { ...VOLUNTEER, role: "VOLUNTEER", ...consentFields() } });
+  await prisma.user.create({ data: { ...VOLUNTEER, role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de) } });
   await prisma.user.create({ data: { ...VOLUNTEER_NOT_ASKED, role: "VOLUNTEER" } });
 
   console.log("Created the E2E actions and volunteers");

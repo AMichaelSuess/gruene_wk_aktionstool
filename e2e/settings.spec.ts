@@ -9,7 +9,7 @@ import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
 import { BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../src/__tests__/chapter-fixtures";
 import { FIRST_CHAPTER_ID, readChapterVariables, type Env } from "../src/lib/chapter-import";
-import { consentFields } from "../src/lib/consent";
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
 import { expectGoldenPage } from "./golden";
 import { expectFitsEveryWidth } from "./helpers";
@@ -55,7 +55,7 @@ test("log in as platform admin", async ({ page }) => {
       password: await bcrypt.hash(PLATFORM_ADMIN.password, 4),
       role: "ADMIN",
       platformAdmin: true,
-      ...consentFields(),
+      ...consentFields(CONSENT_VERSIONS.de),
     },
   });
   await login(page, PLATFORM_ADMIN);

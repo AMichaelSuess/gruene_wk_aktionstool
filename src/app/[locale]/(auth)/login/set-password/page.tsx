@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
@@ -9,7 +9,7 @@ import Button, { buttonClassName } from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type PasswordLinkInfo, type PasswordLinkRedeemed } from "@/lib/api";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "../ConsentCheckbox";
 import FixedAddress from "../FixedAddress";
 import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
@@ -27,6 +27,7 @@ interface NewPasswordFormProps {
 }
 
 function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordFormProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const router = useRouter();
@@ -50,7 +51,7 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
       const res = await fetch("/api/password-links/redeem", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, newPassword: password, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
+        body: JSON.stringify({ token, newPassword: password, ...(consent ? { consent: CONSENT_VERSIONS[locale] } : {}) }),
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));

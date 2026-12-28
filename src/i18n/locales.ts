@@ -11,6 +11,9 @@ export type Locale = (typeof LOCALES)[number];
 /** While nothing says otherwise */
 export const FALLBACK_LOCALE: Locale = "de";
 
+/** How long the browser keeps the language chosen on the account page. Named in the privacy policy. */
+export const LANGUAGE_COOKIE_MONTHS = 12;
+
 /** Actions take place in Germany, wherever the reader or the server is */
 export const TIME_ZONE = "Europe/Berlin";
 

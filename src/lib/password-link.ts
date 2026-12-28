@@ -2,7 +2,7 @@ import { randomBytes } from "crypto";
 import type { User } from "@prisma/client";
 import { audit, logServerError } from "./audit";
 import { getChapterSettings } from "./chapter-settings";
-import { consentFields } from "./consent";
+import { consentFields, type ConsentVersion } from "./consent";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
 import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
@@ -83,11 +83,16 @@ export async function findPasswordToken(token: string): Promise<Recipient | null
 
 /**
  * Uses up the link and sets the password, for someone who has agreed to having
- * an account (now or before, the route checks it). Raising the session
+ * an account (`newConsent` or before, the route checks it). Raising the session
  * version ends all sessions, trusted browsers and other links of the account.
  * Of several parallel requests only one gets true.
  */
-export async function redeemPasswordToken(token: string, user: Recipient, passwordHash: string): Promise<boolean> {
+export async function redeemPasswordToken(
+  token: string,
+  user: Recipient,
+  passwordHash: string,
+  newConsent: ConsentVersion | null
+): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const { count: redeemed } = await tx.passwordToken.deleteMany({
       where: { tokenHash: hashToken(token), userId: user.id, expiresAt: { gt: new Date() } },
@@ -100,7 +105,7 @@ export async function redeemPasswordToken(token: string, user: Recipient, passwo
         password: passwordHash,
         mustChangePassword: false,
         sessionVersion: { increment: 1 },
-        ...(user.consentAt ? {} : consentFields()),
+        ...(newConsent ? consentFields(newConsent) : {}),
       },
     });
     return updated === 1;

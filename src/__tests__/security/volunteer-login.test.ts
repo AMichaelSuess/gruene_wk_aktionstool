@@ -195,6 +195,15 @@ describe("consent", () => {
     expect(account(EXPERT.email)).toMatchObject({ consentAt: expect.any(Date) as Date, consentVersion: CONSENT });
   });
 
+  it("the version that was shown is stored, so the language is known too", async () => {
+    users = [{ ...VOLUNTEER, ...NOT_ASKED }];
+    expect(await login({ token: await newToken(VOLUNTEER.email), consent: "2026-12-en" })).not.toBeNull();
+    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2026-12-en" });
+    // Someone who has agreed keeps their version, whatever a later request says
+    expect(await login({ token: await newToken(VOLUNTEER.email), consent: CONSENT })).not.toBeNull();
+    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2026-12-en" });
+  });
+
   it("is asked once: later logins neither need nor change it", async () => {
     expect(await login({ token: await newToken(VOLUNTEER.email), consent: CONSENT })).not.toBeNull();
     expect(account(VOLUNTEER.email)).toMatchObject(CONSENTED);

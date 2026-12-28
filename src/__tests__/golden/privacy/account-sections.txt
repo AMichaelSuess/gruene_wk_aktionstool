@@ -3,6 +3,7 @@ Um bei einer Aktion mitzumachen, brauchst du kein Konto. Wenn du möchtest, kann
 In deinem Konto speichern wir:
 - deinen Namen und deine E-Mail-Adresse
 - deine Telefonnummer und deinen Signal-Nutzernamen, wenn du sie einträgst (freiwillig)
+- die Sprache, in der wir dir schreiben (Deutsch oder Englisch)
 - wann du das Konto angelegt und dich zuletzt angemeldet hast
 - wann du eingewilligt hast und in welchen Text
 
@@ -37,3 +38,4 @@ Dein Konto als Expert*in oder Admin löschen wir mit deinen Team-Zuordnungen, so
 
 Diese Website verwendet keine Tracking-Cookies. Wenn du ohne Konto mitmachst, setzen wir überhaupt keine Cookies.
 Nur wenn du dich bei deinem Konto anmeldest, setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Anmeldens, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Du bleibst 7 Tage angemeldet. Beim Abmelden wird das Cookie gelöscht.
+Wählst du unter „Mein Konto“ eine Sprache für diese Website, merken wir sie uns auch in einem Cookie. Es enthält nur die gewählte Sprache und bleibt 12 Monate erhalten, auch nach dem Abmelden.

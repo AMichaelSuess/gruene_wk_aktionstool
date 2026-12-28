@@ -1,10 +1,12 @@
+import { LANGUAGE_COOKIE_MONTHS } from "@/i18n/locales";
 import { DELETION_NOTICE_DAYS, DELETION_REMINDER_DAYS, INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
 import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
 
 /**
- * The parts of the privacy policy about accounts, used by page.tsx. In a file
- * of their own, so a test can record their text. Whoever changes what an
- * account stores, or a deadline, has to change them too.
+ * The parts of the privacy policy about accounts, used by
+ * privacy-policy-de.tsx. In a file of their own, so a test can record their
+ * text. Whoever changes what an account stores, or a deadline, has to change
+ * them too, in both languages.
  */
 const HEADING = "font-headline text-xl font-bold text-primary case-ui mb-3";
 
@@ -30,6 +32,7 @@ export function AccountSections({ contactEmail }: { contactEmail: string }) {
         <ul className="list-disc list-inside space-y-1 mb-3">
           <li>deinen Namen und deine E-Mail-Adresse</li>
           <li>deine Telefonnummer und deinen Signal-Nutzernamen, wenn du sie einträgst (freiwillig)</li>
+          <li>die Sprache, in der wir dir schreiben (Deutsch oder Englisch)</li>
           <li>wann du das Konto angelegt und dich zuletzt angemeldet hast</li>
           <li>wann du eingewilligt hast und in welchen Text</li>
         </ul>
@@ -147,6 +150,10 @@ export function AccountCookies() {
         verschlüsselten Anmeldung und, während des Anmeldens, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht
         zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Du bleibst 7 Tage
         angemeldet. Beim Abmelden wird das Cookie gelöscht.
+      </p>
+      <p className="mt-3">
+        Wählst du unter „Mein Konto“ eine Sprache für diese Website, merken wir sie uns auch in einem Cookie. Es enthält nur
+        die gewählte Sprache und bleibt {LANGUAGE_COOKIE_MONTHS} Monate erhalten, auch nach dem Abmelden.
       </p>
     </>
   );

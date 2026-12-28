@@ -12,7 +12,7 @@ import type { Page } from "@playwright/test";
 import type { Role } from "@prisma/client";
 import { db, expect, test } from "./test";
 import { ADMIN } from "./fixtures";
-import { consentFields } from "../src/lib/consent";
+import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { callCallback, login, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
 
 const PASSWORD = "e2e-login-password";
@@ -23,7 +23,7 @@ const NOT_FOUND = /status of 404/;
 /** A fresh account, so no test depends on another one */
 async function createAccount(name: string, data: { role?: Role; active?: boolean; mustChangePassword?: boolean } = {}) {
   const email = `${name}@login.e2e.test`;
-  const account = { firstName: "Login", lastName: name, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(), ...data };
+  const account = { firstName: "Login", lastName: name, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(CONSENT_VERSIONS.de), ...data };
   await db.user.deleteMany({ where: { email } });
   await db.loginToken.deleteMany({ where: { email } });
   await db.user.create({ data: { email, ...account } });

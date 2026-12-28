@@ -1,11 +1,11 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logInWithLink, VOLUNTEER_START_PAGE } from "./linkLogin";
 
@@ -20,6 +20,7 @@ interface LinkLoginFormProps {
 
 /** Login of volunteers: the link is enough, but only a click logs in, because mail scanners open links */
 export default function LinkLoginForm({ email, token, needsConsent, onRejected }: LinkLoginFormProps) {
+  const locale = useLocale();
   const t = useTranslations("login");
   const common = useTranslations("common");
   const router = useRouter();
@@ -32,7 +33,7 @@ export default function LinkLoginForm({ email, token, needsConsent, onRejected }
     setError("");
     setLoading(true);
     try {
-      if (await logInWithLink(token, consent ? CONSENT_VERSION : undefined)) {
+      if (await logInWithLink(token, consent ? CONSENT_VERSIONS[locale] : undefined)) {
         router.push(VOLUNTEER_START_PAGE);
         router.refresh();
         return;

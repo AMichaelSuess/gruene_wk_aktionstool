@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type AccountLinkInfo, type ErrorBody, type NewAccount } from "@/lib/api";
-import { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logInWithLink, VOLUNTEER_START_PAGE } from "./linkLogin";
 
@@ -50,7 +50,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
       const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, ...person, locale, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
+        body: JSON.stringify({ token, ...person, locale, ...(consent ? { consent: CONSENT_VERSIONS[locale] } : {}) }),
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));

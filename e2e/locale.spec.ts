@@ -105,6 +105,32 @@ test("a signup in English is remembered, and its calendar entry is English", asy
   expect(text).toContain("If anything about the action changes");
 });
 
+test("someone who creates an account in English agrees to the English text", async ({ page }) => {
+  const email = "english-account@e2e.test";
+  await page.goto(`/en${await loginLink(email)}`);
+  await page.getByLabel("First name").fill("Emma");
+  await page.getByLabel(/^Yes, I agree: BÜNDNIS 90/).check();
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page).toHaveURL("/en/manage/my-signups");
+  expect(await db.user.findUnique({ where: { email } })).toMatchObject({ locale: "EN", consentVersion: "2026-12-en" });
+  await db.user.delete({ where: { email } });
+});
+
+test("the legal pages are in the language of the address, and the English ones lead to the binding text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const [address, english, german] of [
+    ["privacy", "Privacy policy", "Datenschutzerklärung"],
+    ["imprint", "Imprint", "Impressum"],
+  ]) {
+    await page.goto(`/en/${address}`);
+    await expect(page.getByRole("heading", { name: english, level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), address).toBe(0);
+    await page.getByRole("link", { name: "German version" }).click();
+    await expect(page).toHaveURL(`/de/${address}`);
+    await expect(page.getByRole("heading", { name: german, level: 1 })).toBeVisible();
+  }
+});
+
 test("downloads have the language of the page", async ({ page }) => {
   await login(page, ADMIN);
   await expect(page).toHaveURL("/de/manage/actions");

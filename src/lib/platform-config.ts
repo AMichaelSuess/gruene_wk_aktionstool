@@ -49,8 +49,8 @@ export function platformConfig(env: Env = process.env) {
     // Leaflet inserts it as HTML. Comes only from the environment, never from
     // the database: nobody may be able to put HTML into the page
     mapAttribution: text("NEXT_PUBLIC_MAP_ATTRIBUTION") ?? DEFAULT_MAP_ATTRIBUTION,
-    mapTileProvider:
-      text("MAP_TILE_PROVIDER") ?? "FOSSGIS e.V. (OpenStreetMap Deutschland), Server in Deutschland und Finnland",
+    // Without a value, the privacy policy names the provider of the default map
+    mapTileProvider: text("MAP_TILE_PROVIDER"),
     mapTileProviderPrivacyUrl: text("MAP_TILE_PROVIDER_PRIVACY_URL") ?? "https://www.fossgis.de/datenschutzerklärung/",
   };
 }

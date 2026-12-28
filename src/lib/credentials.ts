@@ -4,7 +4,7 @@ import { activityFields } from "./account-cleanup";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit";
 import { audit, emailPseudonym } from "./audit";
-import { CONSENT_VERSION, consentFields } from "./consent";
+import { consentFields, isCurrentConsent, type ConsentVersion } from "./consent";
 import { findLoginToken, redeemLoginToken, takeLoginAttempt } from "./login-link";
 import { fullName } from "./person-name";
 import { loginMethod } from "./roles";
@@ -77,12 +77,12 @@ class LoginRejected extends Error {}
  * all or nothing. False if the account or the token changed in the meantime,
  * e.g. an admin just gave a volunteer another role.
  */
-async function completeLogin(user: Account, token: string): Promise<boolean> {
+async function completeLogin(user: Account, token: string, newConsent: ConsentVersion | null): Promise<boolean> {
   try {
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({
         where: { id: user.id, role: user.role, active: true, sessionVersion: user.sessionVersion },
-        data: { ...activityFields(), ...(user.consentAt ? {} : consentFields()) },
+        data: { ...activityFields(), ...(newConsent ? consentFields(newConsent) : {}) },
       });
       if (count !== 1 || (token && !(await redeemLoginToken(token, tx)))) throw new LoginRejected();
     });
@@ -135,7 +135,8 @@ export async function authorizeCredentials(
   }
 
   // Also for the link: the page never asks someone who has already agreed
-  const hasConsent = !!user.consentAt || credentials?.consent === CONSENT_VERSION;
+  const newConsent = !user.consentAt && isCurrentConsent(credentials?.consent) ? credentials.consent : null;
+  const hasConsent = !!user.consentAt || !!newConsent;
   const reject = (reason: "noPassword" | "noConsent") => {
     audit("LOGIN_FAILED", null, { ip, emailHash: emailPseudonym(user.email), method, reason });
     return null;
@@ -143,8 +144,8 @@ export async function authorizeCredentials(
 
   if (needs === "link") {
     if (!hasConsent) return reject("noConsent");
-    if (!(await completeLogin(user, token))) return null;
-    return succeed(user, { ip, method, trustBrowser: false });
+    if (!(await completeLogin(user, token, newConsent))) return null;
+    return succeed(user, { ip, method, trustBrowser: false }, newConsent);
   }
 
   // An account that needs a password, but only the link was sent
@@ -182,7 +183,7 @@ export async function authorizeCredentials(
   }
 
   if (!hasConsent) return reject("noConsent");
-  if (!(await completeLogin(user, token))) return null;
+  if (!(await completeLogin(user, token, newConsent))) return null;
 
   pairFailures.reset(pair);
   emailFailures.reset(account);
@@ -190,12 +191,16 @@ export async function authorizeCredentials(
   // Only after a login by link: a trusted browser doesn't extend its own trust
   const trustBrowser = !!token && credentials?.trustBrowser === "true";
   if (trustBrowser) await trustThisBrowser({ userId: user.id, sessionVersion: user.sessionVersion });
-  return succeed(user, { ip, method, trustBrowser });
+  return succeed(user, { ip, method, trustBrowser }, newConsent);
 }
 
-function succeed(user: Account, details: { ip: string; method: string; trustBrowser: boolean }): AuthorizedUser {
+function succeed(
+  user: Account,
+  details: { ip: string; method: string; trustBrowser: boolean },
+  newConsent: ConsentVersion | null
+): AuthorizedUser {
   audit("LOGIN_SUCCEEDED", user.id, details);
-  if (!user.consentAt) audit("CONSENT_GIVEN", user.id, { version: CONSENT_VERSION });
+  if (newConsent) audit("CONSENT_GIVEN", user.id, { version: newConsent });
 
   return {
     id: user.id,

@@ -21,6 +21,7 @@
     - listitem: E-Mail-Adresse
     - listitem: "Telefonnummer (alternativ: Signal-Nutzername)"
     - listitem: Signal-Name (optional)
+    - listitem: Sprache der Seite, auf der du dich anmeldest (Deutsch oder Englisch), damit wir dir in dieser Sprache schreiben
   - paragraph: "Die Daten werden konkret verwendet für:"
   - list:
     - listitem: Bestätigung und Erinnerung der Anmeldung per E-Mail
@@ -63,6 +64,7 @@
   - list:
     - listitem: deinen Namen und deine E-Mail-Adresse
     - listitem: deine Telefonnummer und deinen Signal-Nutzernamen, wenn du sie einträgst (freiwillig)
+    - listitem: die Sprache, in der wir dir schreiben (Deutsch oder Englisch)
     - listitem: wann du das Konto angelegt und dich zuletzt angemeldet hast
     - listitem: wann du eingewilligt hast und in welchen Text
   - paragraph: Mit deinem Namen, deiner E-Mail-Adresse, der Telefonnummer und dem Signal-Nutzernamen füllen wir das Anmeldeformular für Aktionen für dich aus. Unter „Mein Konto“ kannst du diese Angaben außer der E-Mail-Adresse jederzeit ändern oder entfernen.
@@ -85,7 +87,7 @@
   - paragraph: Eine Übermittlung deiner Daten in Länder außerhalb der Europäischen Union oder des Europäischen Wirtschaftsraums findet durch uns nicht statt. Nur wenn du selbst den Knopf „Google Kalender“ nutzt, kann Google Daten in die USA übermitteln (siehe „Kalendereintrag“).
   - heading "Speicherdauer und Löschung" [level=2]
   - paragraph:
-    - text: Deine Anmeldedaten (Vorname, Nachname, E-Mail-Adresse, Telefonnummer, Signal-Name) werden
+    - text: Deine Anmeldedaten (Vorname, Nachname, E-Mail-Adresse, Telefonnummer, Signal-Name, Sprache) werden
     - strong: 72 Stunden nach Ende der jeweiligen Aktion automatisch gelöscht
     - text: . Anschließend werden ausschließlich anonymisierte Gesamtzahlen (Anzahl der Anmeldungen pro Aktion) zu statistischen Zwecken gespeichert. Aus diesen Zahlen ist kein Rückschluss auf einzelne Personen möglich.
   - paragraph:
@@ -111,6 +113,7 @@
   - heading "Cookies" [level=2]
   - paragraph: Diese Website verwendet keine Tracking-Cookies. Wenn du ohne Konto mitmachst, setzen wir überhaupt keine Cookies.
   - paragraph: "Nur wenn du dich bei deinem Konto anmeldest, setzen wir technisch notwendige Cookies: ein Sitzungs-Cookie mit der verschlüsselten Anmeldung und, während des Anmeldens, Cookies zum Schutz vor gefälschten Anfragen. Sie werden nicht zur Verfolgung genutzt. Das Sitzungs-Cookie bleibt auch nach dem Schließen des Browsers erhalten: Du bleibst 7 Tage angemeldet. Beim Abmelden wird das Cookie gelöscht."
+  - paragraph: Wählst du unter „Mein Konto“ eine Sprache für diese Website, merken wir sie uns auch in einem Cookie. Es enthält nur die gewählte Sprache und bleibt 12 Monate erhalten, auch nach dem Abmelden.
   - paragraph: Wer beim Login „Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen“ ankreuzt, bekommt ein weiteres Cookie. Es enthält die Nummer des Kontos und ein Ablaufdatum und ist gegen Fälschung geschützt. Damit entfällt auf diesem Gerät 30 Tage lang die E-Mail beim Login. Es bleibt auch nach dem Abmelden erhalten und gilt nicht mehr, sobald das Passwort oder die E-Mail-Adresse des Kontos geändert wird.
   - paragraph: Im internen Bereich merkt sich dein Browser außerdem die gewählten Filter (im lokalen Speicher des Browsers); diese Angaben werden nicht an uns übertragen.
   - heading "Deine Rechte" [level=2]
