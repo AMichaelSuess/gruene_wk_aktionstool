@@ -2,15 +2,15 @@
 
 import { Link, usePathname } from "@/i18n/navigation";
 import BrandLogo from "@/components/BrandLogo";
-import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow from "@/components/HeaderRow";
 import { useSession } from "next-auth/react";
 import { useState, type ReactNode } from "react";
 import type { Role } from "@prisma/client";
-import { districtWords, type DistrictLabels } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
+import type { DistrictLabels } from "@/lib/labels";
 import { useLogOut } from "@/components/useLogOut";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
-import { isPlatformAdmin, isStaff, roleLabel } from "@/lib/roles";
+import { isPlatformAdmin, isStaff } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
 
 interface NavItem {
@@ -73,7 +73,7 @@ const idleItemClass = "text-ink border-transparent hover:border-line hover:shado
  * the bottom, for experts and admins also their own signups.
  */
 export default function DashboardShell({ children }: { children: ReactNode }) {
-  const words = districtWords(useChapter());
+  const { districtWords: words, roleLabel } = useLabels();
   const pathname = usePathname();
   const logOut = useLogOut();
   const [menuOpen, setMenuOpen] = useState(false);

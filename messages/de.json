@@ -2,5 +2,178 @@
   "common": {
     "pageTitle": "Wahlkampfaktionen – {chapter}",
     "pageDescription": "Koordination von Wahlkampfaktionen für {chapter}"
+  },
+  "enums": {
+    "category": {
+      "CANVASSING": "Haustür",
+      "FLYERING": "Flyern",
+      "INFO_STAND": "Infostand",
+      "POSTERING": "Plakatieren",
+      "DISCUSSION": "Diskussion",
+      "OTHER": "Sonstiges"
+    },
+    "actionStatus": {
+      "ACTIVE": "Aktiv",
+      "CHANGED": "Geändert",
+      "CANCELLED": "Abgesagt"
+    },
+    "accountStatus": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv"
+    },
+    "role": {
+      "ADMIN": "Admin",
+      "EXPERT": "Expert*in",
+      "VOLUNTEER": "Freiwillige*r",
+      "PLATFORM_ADMIN": "Plattform-Admin"
+    },
+    "district": {
+      "ELECTORAL_DISTRICT": {
+        "singular": "Wahlkreis",
+        "plural": "Wahlkreise",
+        "short": "WK",
+        "all": "Alle Wahlkreise"
+      },
+      "CITY_DISTRICT": {
+        "singular": "Stadtbezirk",
+        "plural": "Stadtbezirke",
+        "short": "Stadtbezirk",
+        "all": "Alle Stadtbezirke"
+      }
+    }
+  },
+  "fields": {
+    "title": "Titel",
+    "description": "Beschreibung",
+    "date": "Datum",
+    "startTime": "Startzeit",
+    "endTime": "Endzeit",
+    "address": "Adresse",
+    "category": "Kategorie",
+    "contactName": "Name der Ansprechperson",
+    "contactEmail": "E-Mail der Ansprechperson",
+    "maxParticipants": "Max. Teilnehmer",
+    "teams": "Teams",
+    "teamName": "Teamname",
+    "actions": "Aktionen",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "email": "E-Mail-Adresse",
+    "phone": "Telefonnummer",
+    "signalName": "Signal-Nutzername",
+    "name": "Name",
+    "password": "Passwort",
+    "consent": "Einwilligung",
+    "currentPassword": "Aktuelles Passwort",
+    "role": "Rolle",
+    "number": "Nummer",
+    "id": "ID"
+  },
+  "errors": {
+    "unauthorized": "Nicht autorisiert",
+    "forbidden": "Kein Zugriff",
+    "rateLimited": "Zu viele Anfragen. Bitte versuche es später erneut.",
+    "emailRateLimited": "Zu viele Anfragen für diese E-Mail-Adresse. Bitte versuche es später erneut.",
+    "passwordRateLimited": "Zu viele Fehlversuche. Bitte versuche es in 15 Minuten erneut.",
+    "bodyTooLarge": "Anfrage zu groß",
+    "invalidRequest": "Ungültige Anfrage",
+    "validation": "Validierungsfehler",
+    "serverError": "Serverfehler",
+    "alreadyRunning": "Läuft bereits",
+    "actionNotFound": "Aktion nicht gefunden",
+    "actionUnavailable": "Aktion nicht verfügbar",
+    "actionFull": "Aktion ist bereits voll",
+    "signupFailed": "Fehler bei der Anmeldung",
+    "signupNotFound": "Anmeldung nicht gefunden",
+    "signupLocked": "Die Aktion hat schon begonnen. Deine Angaben lassen sich nicht mehr ändern.",
+    "invalidUnsubscribeLink": "Ungültiger Abmelde-Link",
+    "invalidEmail": "Ungültige E-Mail-Adresse",
+    "invalidLoginLink": "Dieser Anmelde-Link funktioniert nicht mehr.",
+    "invalidPasswordLink": "Dieser Link funktioniert nicht mehr.",
+    "invalidKeepLink": "Dieser Link funktioniert nicht mehr.",
+    "userNotFound": "Benutzer*in nicht gefunden",
+    "noPasswordLogin": "Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.",
+    "staffCannotDeleteSelf": "Dieses Konto kann nur ein Admin löschen. Bitte wende dich an einen Admin.",
+    "userInactive": "Das Konto ist deaktiviert. Bitte aktiviere es zuerst.",
+    "cannotResetOwnPassword": "Dein eigenes Passwort änderst du unter „Mein Konto“.",
+    "emailTaken": "Es gibt schon ein Konto mit dieser E-Mail-Adresse. Schau auch in der Liste der Freiwilligen nach.",
+    "cannotChangeOwnRole": "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",
+    "cannotDeleteSelf": "Du kannst dich nicht selbst löschen.",
+    "platformAdminProtected": "Dieses Konto gehört einem Plattform-Admin. Nur ein anderer Plattform-Admin kann es ändern.",
+    "wrongPassword": "Das aktuelle Passwort ist falsch.",
+    "teamInUse": "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat.",
+    "unknownTeam": "Mindestens ein ausgewähltes Team existiert nicht.",
+    "keepOwnTeam": "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.",
+    "removeForeignTeam": "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.",
+    "districtNumberTaken": "Diese Nummer ist bereits für einen anderen {districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} vergeben.",
+    "noFile": "Keine Datei hochgeladen",
+    "fileTooLarge": "Datei zu groß (höchstens 5 MB)",
+    "notXlsx": "Bitte eine Excel-Datei im Format .xlsx hochladen",
+    "invalidXlsx": "Die Datei ist keine gültige Excel-Datei (.xlsx)",
+    "tooManyRows": "Zu viele Zeilen (höchstens {limit} pro Datei)",
+    "noValidRows": "Keine gültigen Zeilen",
+    "importFailed": "Fehler beim Verarbeiten der Datei"
+  },
+  "validation": {
+    "rules": {
+      "required": "{label} erforderlich",
+      "missing": "{label} fehlt",
+      "tooShort": "{label} muss mindestens {limit} Zeichen lang sein",
+      "tooLong": "{label} darf höchstens {limit} Zeichen lang sein",
+      "tooMany": "Höchstens {limit} {label}",
+      "lineBreaks": "{label} darf keine Zeilenumbrüche enthalten",
+      "invalidCharacters": "{label} enthält ungültige Zeichen",
+      "invalidEmail": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "emailTooLong": "E-Mail-Adresse ist zu lang",
+      "dateFormat": "{label} im Format JJJJ-MM-TT",
+      "timeFormat": "{label} im Format HH:MM",
+      "dateInPast": "Das Datum darf nicht in der Vergangenheit liegen",
+      "endBeforeStart": "Endzeit muss nach der Startzeit liegen",
+      "notPositive": "{label} muss eine positive ganze Zahl sein",
+      "invalidPhone": "Bitte gib eine gültige Telefonnummer ein",
+      "invalidSignalName": "Bitte gib deinen Signal-Nutzernamen ein (Format: name.123)",
+      "phoneOrSignal": "Bitte gib eine Telefonnummer oder einen Signal-Nutzernamen an",
+      "passwordUnchanged": "Das neue Passwort muss sich vom aktuellen unterscheiden",
+      "invalidCategory": "Kategorie fehlt oder ungültig (erlaubt: {categories})",
+      "unknownDistrict": "{label} „{value}“ unbekannt (möglich: {districts})",
+      "unknownTeam": "Unbekanntes Team: {value}",
+      "invalidUrl": "{label} muss eine vollständige Web-Adresse sein, z. B. https://www.example.org",
+      "invalidEmbedDomain": "Bitte gib nur die Domain an, z. B. https://www.example.org",
+      "monthFormat": "{label} im Format JJJJ-MM",
+      "emailOrContactUrl": "Bitte gib eine E-Mail-Adresse oder ein Kontaktformular an",
+      "duplicate": "Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits",
+      "invalid": "{label} ist ungültig"
+    },
+    "special": {
+      "password": "Bitte gib dein Passwort ein",
+      "currentPassword": "Bitte gib dein aktuelles Passwort ein",
+      "district": "Bitte {districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} auswählen",
+      "districtMissing": "{districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} fehlt oder ist unbekannt",
+      "category": "Bitte wähle eine Art der Aktion",
+      "consent": "Bitte setze das Häkchen: Ohne deine Einwilligung geht es nicht",
+      "privacy": "Du musst der Datenschutzerklärung zustimmen",
+      "actions": "Bitte wähle mindestens eine Aktion",
+      "tooManyActions": "Bitte wähle höchstens {limit} Aktionen auf einmal"
+    },
+    "import": {
+      "contactName": "Ansprechperson Name fehlt",
+      "contactEmail": "Ungültige E-Mail der Ansprechperson",
+      "contactPhone": "Telefon der Ansprechperson fehlt"
+    },
+    "browser": {
+      "number": "Bitte gib eine Zahl ein",
+      "date": "Bitte gib ein vollständiges Datum ein",
+      "time": "Bitte gib eine vollständige Uhrzeit ein",
+      "checkbox": "Bitte setze das Häkchen",
+      "select": "Bitte wähle etwas aus",
+      "empty": "Bitte fülle dieses Feld aus",
+      "email": "Bitte gib eine gültige E-Mail-Adresse ein",
+      "tooShort": "Bitte gib mindestens {limit} Zeichen ein",
+      "tooLong": "Bitte gib höchstens {limit} Zeichen ein",
+      "tooSmall": "Der kleinste mögliche Wert ist {limit}",
+      "tooLarge": "Der größte mögliche Wert ist {limit}",
+      "wholeNumber": "Bitte gib eine ganze Zahl ein",
+      "other": "Bitte prüfe deine Eingabe"
+    }
   }
 }

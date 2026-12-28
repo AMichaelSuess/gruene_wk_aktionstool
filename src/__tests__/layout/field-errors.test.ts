@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
+import { translator } from "@/i18n/messages";
 import { fieldErrorText, type CheckedField } from "@/lib/error-text";
 
 const SRC = path.join(process.cwd(), "src");
@@ -35,6 +36,6 @@ describe("field errors", () => {
     ["half a date", { type: "date", validity: { badInput: true, valueMissing: true } }, "Bitte gib ein vollständiges Datum ein"],
     ["anything else", { type: "text", validity: { patternMismatch: true } }, "Bitte prüfe deine Eingabe"],
   ])("text for: %s", (_, field, text) => {
-    expect(fieldErrorText(field)).toBe(text);
+    expect(fieldErrorText(translator("de"), field)).toBe(text);
   });
 });

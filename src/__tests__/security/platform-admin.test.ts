@@ -7,7 +7,10 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
-import { isPlatformAdmin, pageRedirect, roleLabel } from "@/lib/roles";
+import { translator } from "@/i18n/messages";
+import { labels } from "@/lib/labels";
+import { isPlatformAdmin, pageRedirect } from "@/lib/roles";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { ADMIN_SESSION, EXPERT_TEAM_A, UNKNOWN_ROLE, VOLUNTEER_SESSION, createJsonRequest, createRequest, mockAuth } from "./helpers";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { jsonOf } from "../response";
@@ -133,9 +136,12 @@ describe("settings page", () => {
     expect(pageRedirect({ ...EXPERT_TEAM_A.user, platformAdmin: true }, "/manage/chapter")).toBe("/manage/actions");
     expect(pageRedirect({ ...VOLUNTEER_SESSION.user, platformAdmin: true }, "/manage/chapter")).toBe("/manage/my-signups");
     expect(isPlatformAdmin({ ...UNKNOWN_ROLE.user, platformAdmin: true })).toBe(false);
+    const { roleLabel } = labels(translator("de"), BERLIN_MITTE);
     expect(roleLabel({ role: "ADMIN", platformAdmin: true })).toBe("Plattform-Admin");
     expect(roleLabel({ role: "ADMIN", platformAdmin: false })).toBe("Admin");
     // Counts only together with the role
     expect(roleLabel({ role: "EXPERT", platformAdmin: true })).toBe("Expert*in");
+    // A role this version doesn't know
+    expect(roleLabel(UNKNOWN_ROLE.user)).toBe("");
   });
 });

@@ -18,6 +18,7 @@ import type { MockRow, MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 import { actionRow } from "../action-row";
+import { translator } from "@/i18n/messages";
 import { errorTexts } from "@/lib/error-text";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
@@ -129,7 +130,7 @@ describe("POST /api/actions: description", () => {
     expect(res.status).toBe(400);
     const body = await jsonOf(res);
     expect(body).toMatchObject({ code: "validation", issues: [{ field: "description", rule: "tooLong", limit: DESCRIPTION_MAX }] });
-    expect(errorTexts(BERLIN_MITTE).apiErrorText(body, "")).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
+    expect(errorTexts(translator("de"), BERLIN_MITTE).apiErrorText(body, "")).toBe(`Beschreibung darf höchstens ${DESCRIPTION_MAX} Zeichen lang sein`);
     expect(mockPrisma.action.create).not.toHaveBeenCalled();
   });
 });

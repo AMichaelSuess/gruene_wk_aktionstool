@@ -2,5 +2,178 @@
   "common": {
     "pageTitle": "Campaign actions – {chapter}",
     "pageDescription": "Coordination of campaign actions for {chapter}"
+  },
+  "enums": {
+    "category": {
+      "CANVASSING": "Door-to-door",
+      "FLYERING": "Handing out flyers",
+      "INFO_STAND": "Info stand",
+      "POSTERING": "Putting up posters",
+      "DISCUSSION": "Discussion",
+      "OTHER": "Other"
+    },
+    "actionStatus": {
+      "ACTIVE": "Active",
+      "CHANGED": "Changed",
+      "CANCELLED": "Cancelled"
+    },
+    "accountStatus": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "role": {
+      "ADMIN": "Admin",
+      "EXPERT": "Expert",
+      "VOLUNTEER": "Volunteer",
+      "PLATFORM_ADMIN": "Platform admin"
+    },
+    "district": {
+      "ELECTORAL_DISTRICT": {
+        "singular": "Electoral district",
+        "plural": "Electoral districts",
+        "short": "District",
+        "all": "All electoral districts"
+      },
+      "CITY_DISTRICT": {
+        "singular": "City district",
+        "plural": "City districts",
+        "short": "City district",
+        "all": "All city districts"
+      }
+    }
+  },
+  "fields": {
+    "title": "Title",
+    "description": "Description",
+    "date": "Date",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "address": "Address",
+    "category": "Category",
+    "contactName": "Name of the contact person",
+    "contactEmail": "Email of the contact person",
+    "maxParticipants": "Max. participants",
+    "teams": "Teams",
+    "teamName": "Team name",
+    "actions": "Actions",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "signalName": "Signal username",
+    "name": "Name",
+    "password": "Password",
+    "consent": "Consent",
+    "currentPassword": "Current password",
+    "role": "Role",
+    "number": "Number",
+    "id": "ID"
+  },
+  "errors": {
+    "unauthorized": "You are not logged in",
+    "forbidden": "You don't have access to this",
+    "rateLimited": "Too many requests. Please try again later.",
+    "emailRateLimited": "Too many requests for this email address. Please try again later.",
+    "passwordRateLimited": "Too many failed attempts. Please try again in 15 minutes.",
+    "bodyTooLarge": "The request is too large",
+    "invalidRequest": "Invalid request",
+    "validation": "Some of the details are not valid",
+    "serverError": "Server error",
+    "alreadyRunning": "Already running",
+    "actionNotFound": "Action not found",
+    "actionUnavailable": "This action is not available",
+    "actionFull": "This action is already full",
+    "signupFailed": "Something went wrong with your signup",
+    "signupNotFound": "Signup not found",
+    "signupLocked": "The action has already started. You can no longer change your details.",
+    "invalidUnsubscribeLink": "This link for withdrawing your signup is not valid",
+    "invalidEmail": "Invalid email address",
+    "invalidLoginLink": "This login link no longer works.",
+    "invalidPasswordLink": "This link no longer works.",
+    "invalidKeepLink": "This link no longer works.",
+    "userNotFound": "User not found",
+    "noPasswordLogin": "Volunteers don't have a password. They log in with the link from the email only.",
+    "staffCannotDeleteSelf": "Only an admin can delete this account. Please contact an admin.",
+    "userInactive": "The account is deactivated. Please activate it first.",
+    "cannotResetOwnPassword": "You can change your own password under “My account”.",
+    "emailTaken": "There is already an account with this email address. Please check the list of volunteers, too.",
+    "cannotChangeOwnRole": "You can't remove your own admin role or deactivate your own account.",
+    "cannotDeleteSelf": "You can't delete your own account.",
+    "platformAdminProtected": "This account belongs to a platform admin. Only another platform admin can change it.",
+    "wrongPassword": "The current password is wrong.",
+    "teamInUse": "This team can't be deleted because it still has members or actions.",
+    "unknownTeam": "At least one of the selected teams doesn't exist.",
+    "keepOwnTeam": "At least one of your own teams must stay assigned to the action. Otherwise you can no longer edit it.",
+    "removeForeignTeam": "Only the person who created the action or an admin can remove teams you don't belong to.",
+    "districtNumberTaken": "Another {districtType, select, CITY_DISTRICT {city district} other {electoral district}} already has this number.",
+    "noFile": "No file uploaded",
+    "fileTooLarge": "The file is too large (5 MB at most)",
+    "notXlsx": "Please upload an Excel file in the .xlsx format",
+    "invalidXlsx": "This is not a valid Excel file (.xlsx)",
+    "tooManyRows": "Too many rows ({limit} per file at most)",
+    "noValidRows": "No valid rows",
+    "importFailed": "Something went wrong while processing the file"
+  },
+  "validation": {
+    "rules": {
+      "required": "“{label}” is required",
+      "missing": "“{label}” is missing",
+      "tooShort": "“{label}” must be at least {limit} characters long",
+      "tooLong": "“{label}” must be at most {limit} characters long",
+      "tooMany": "“{label}”: {limit} at most",
+      "lineBreaks": "“{label}” must not contain line breaks",
+      "invalidCharacters": "“{label}” contains invalid characters",
+      "invalidEmail": "Please enter a valid email address",
+      "emailTooLong": "The email address is too long",
+      "dateFormat": "“{label}” must have the format YYYY-MM-DD",
+      "timeFormat": "“{label}” must have the format HH:MM",
+      "dateInPast": "The date must not be in the past",
+      "endBeforeStart": "The end time must be after the start time",
+      "notPositive": "“{label}” must be a whole number above 0",
+      "invalidPhone": "Please enter a valid phone number",
+      "invalidSignalName": "Please enter your Signal username (format: name.123)",
+      "phoneOrSignal": "Please enter a phone number or a Signal username",
+      "passwordUnchanged": "The new password must be different from the current one",
+      "invalidCategory": "The category is missing or not valid (allowed: {categories})",
+      "unknownDistrict": "{label} “{value}” is unknown (possible: {districts})",
+      "unknownTeam": "Unknown team: {value}",
+      "invalidUrl": "“{label}” must be a complete web address, for example https://www.example.org",
+      "invalidEmbedDomain": "Please enter only the domain, for example https://www.example.org",
+      "monthFormat": "“{label}” must have the format YYYY-MM",
+      "emailOrContactUrl": "Please enter an email address or a contact form",
+      "duplicate": "Duplicate: there is already an action with this title, date and start time",
+      "invalid": "“{label}” is not valid"
+    },
+    "special": {
+      "password": "Please enter your password",
+      "currentPassword": "Please enter your current password",
+      "district": "Please select {districtType, select, CITY_DISTRICT {a city district} other {an electoral district}}",
+      "districtMissing": "The {districtType, select, CITY_DISTRICT {city district} other {electoral district}} is missing or unknown",
+      "category": "Please select a type of action",
+      "consent": "Please tick the box: we can't do this without your consent",
+      "privacy": "Please agree to the privacy policy",
+      "actions": "Please select at least one action",
+      "tooManyActions": "Please select at most {limit} actions at a time"
+    },
+    "import": {
+      "contactName": "The name of the contact person is missing",
+      "contactEmail": "The email address of the contact person is not valid",
+      "contactPhone": "The phone number of the contact person is missing"
+    },
+    "browser": {
+      "number": "Please enter a number",
+      "date": "Please enter a complete date",
+      "time": "Please enter a complete time",
+      "checkbox": "Please tick the box",
+      "select": "Please select something",
+      "empty": "Please fill in this field",
+      "email": "Please enter a valid email address",
+      "tooShort": "Please enter at least {limit} characters",
+      "tooLong": "Please enter at most {limit} characters",
+      "tooSmall": "The lowest possible value is {limit}",
+      "tooLarge": "The highest possible value is {limit}",
+      "wholeNumber": "Please enter a whole number",
+      "other": "Please check what you entered"
+    }
   }
 }

@@ -2,7 +2,7 @@
  * The errors the API sends. An error response is
  * `{ error: <English message>, code: <ApiErrorCode> }`; a validation error adds
  * `issues`, one per rejected field. The message is for developers and logs:
- * pages show their own German text for the code (src/lib/error-text.ts).
+ * pages show their own text for the code (src/lib/error-text.ts).
  *
  * Shared by route handlers and pages, so this module imports nothing from the
  * server.

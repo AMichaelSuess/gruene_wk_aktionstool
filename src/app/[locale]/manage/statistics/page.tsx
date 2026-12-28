@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { useChapter } from "@/components/ChapterProvider";
-import { districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type Statistics } from "@/lib/api";
 
@@ -12,6 +12,7 @@ type Stats = Statistics;
 
 export default function AdminPage() {
   const chapter = useChapter();
+  const { districtWords } = useLabels();
   // Experts get the same page, the API returns only their teams
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
@@ -88,17 +89,17 @@ export default function AdminPage() {
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach {districtWords(chapter).singular}</CardTitle>
+            <CardTitle>Anmeldungen nach {districtWords.singular}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {signupsByDistrict.map((item) => (
-              <div key={item.number ?? "alle"} className="flex items-center gap-3">
+              <div key={item.number ?? "all"} className="flex items-center gap-3">
                 {chapter.showDistrictNumbers && (
                   <span className="text-sm font-bold text-primary w-6">
                     {item.number}
                   </span>
                 )}
-                <span className="text-sm text-gray-600 w-40">{item.district}</span>
+                <span className="text-sm text-gray-600 w-40">{item.district ?? districtWords.all}</span>
                 <StatBar count={item.count} max={maxSignupsDistrict} fillClass="bg-success" inkClass="text-white" />
               </div>
             ))}

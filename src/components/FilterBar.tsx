@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useChapter } from "@/components/ChapterProvider";
-import { CATEGORIES } from "@/lib/categories";
-import { districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import { themeConfig } from "@/lib/theme";
 
 interface FilterState {
@@ -31,6 +30,7 @@ const TIMES_OF_DAY = [
 
 export default function FilterBar({ filters, onFilterChange, districts }: FilterBarProps) {
   const chapter = useChapter();
+  const { categoryOptions, districtWords } = useLabels();
   const { showDistrictNumbers } = chapter;
   const [expanded, setExpanded] = useState(false);
 
@@ -165,7 +165,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               >
                 Alle
               </Chip>
-              {CATEGORIES.map((cat) => (
+              {categoryOptions.map((cat) => (
                 <Chip
                   key={cat.value}
                   active={filters.categories.includes(cat.value)}
@@ -176,7 +176,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               ))}
             </FilterRow>
 
-            <FilterRow label={districtWords(chapter).short}>
+            <FilterRow label={districtWords.short}>
               <Chip
                 active={filters.districts.length === 0}
                 onClick={() => onFilterChange({ ...filters, districts: [] })}

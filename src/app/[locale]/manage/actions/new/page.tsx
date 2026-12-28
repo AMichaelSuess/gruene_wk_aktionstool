@@ -11,10 +11,9 @@ import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import ExcelUpload from "@/components/ExcelUpload";
-import { CATEGORIES } from "@/lib/categories";
+import { useLabels } from "@/components/useLabels";
 import { DESCRIPTION_MAX } from "@/lib/description";
-import { useChapter } from "@/components/ChapterProvider";
-import { districtIdForApi, districtOptions, districtWords } from "@/lib/district-label";
+import { districtIdForApi } from "@/lib/labels";
 import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/TodayNotice";
@@ -23,7 +22,7 @@ import { readJson, type District, type ErrorBody, type SavedAction, type Team } 
 
 export default function NewActionPage() {
   const { apiErrorText } = useErrorText();
-  const chapter = useChapter();
+  const { categoryOptions, districtOptions, districtWords } = useLabels();
   const router = useRouter();
   const { data: session } = useSession();
   const [districts, setDistricts] = useState<District[]>([]);
@@ -192,10 +191,10 @@ export default function NewActionPage() {
             />
 
             <Select
-              label={districtWords(chapter).singular}
+              label={districtWords.singular}
               value={form.districtId}
               onChange={(e) => updateForm("districtId", e.target.value)}
-              options={districtOptions(chapter, districts)}
+              options={districtOptions(districts)}
               placeholder="Bitte wählen"
             />
 
@@ -203,7 +202,7 @@ export default function NewActionPage() {
               label="Art der Aktion"
               value={form.category}
               onChange={(e) => updateForm("category", e.target.value)}
-              options={CATEGORIES}
+              options={categoryOptions}
               placeholder="Bitte wählen"
               required
             />

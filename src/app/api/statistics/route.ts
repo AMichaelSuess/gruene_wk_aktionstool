@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
-import { getChapterSettings } from "@/lib/chapter-settings";
-import { allDistrictsLabel } from "@/lib/district-label";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
@@ -108,7 +106,7 @@ export async function GET() {
     archivedByDistrict.map((r) => [r.districtId, r._sum.signupCount ?? 0])
   );
 
-  const signupsByDistrict: { district: string; number: number | null; count: number }[] =
+  const signupsByDistrict: { district: string | null; number: number | null; count: number }[] =
     districts.map((dist) => ({
       district: dist.name,
       number: dist.number,
@@ -116,10 +114,10 @@ export async function GET() {
         dist.actions.reduce((sum, a) => sum + a._count.signups, 0) +
         (archivedMap.get(dist.id) ?? 0),
     }));
-  // Actions for all districts: own row, only if they have signups
+  // Actions for all districts: own row without a name, only if they have signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
-    signupsByDistrict.push({ district: allDistrictsLabel(await getChapterSettings()), number: null, count: allDistrictsCount });
+    signupsByDistrict.push({ district: null, number: null, count: allDistrictsCount });
   }
 
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();

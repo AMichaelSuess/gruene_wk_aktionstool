@@ -1,9 +1,11 @@
+import type { DistrictType } from "@prisma/client";
 import type { Settings } from "@/lib/api";
-import { districtWords } from "@/lib/district-label";
+import type { Translate } from "@/i18n/messages";
+import { districtWords } from "@/lib/labels";
 
 export type FieldName = keyof Settings["settings"];
 
-interface Field {
+export interface Field {
   name: FieldName;
   label: string;
   hint?: string;
@@ -24,12 +26,12 @@ interface Section {
   fields: Field[];
 }
 
-const both = (type: "ELECTORAL_DISTRICT" | "CITY_DISTRICT") => {
-  const { singular, plural } = districtWords({ districtType: type });
-  return `${singular} / ${plural}`;
-};
+function districtTypeOption(t: Translate, districtType: DistrictType) {
+  const { singular, plural } = districtWords(t, { districtType });
+  return { value: districtType, label: `${singular} / ${plural}` };
+}
 
-export const SECTIONS: Section[] = [
+export const settingsSections = (t: Translate): Section[] => [
   {
     title: "Name und Aussehen",
     fields: [
@@ -72,7 +74,7 @@ export const SECTIONS: Section[] = [
   {
     title: "Karte und Gebiete",
     fields: [
-      { name: "districtType", label: "Gebiete heißen", options: (["ELECTORAL_DISTRICT", "CITY_DISTRICT"] as const).map((value) => ({ value, label: both(value) })) },
+      { name: "districtType", label: "Gebiete heißen", options: [districtTypeOption(t, "ELECTORAL_DISTRICT"), districtTypeOption(t, "CITY_DISTRICT")] },
       {
         name: "showDistrictNumbers",
         label: "Nummern der Gebiete",
@@ -121,6 +123,3 @@ export const SECTIONS: Section[] = [
     ],
   },
 ];
-
-export const FIELDS = SECTIONS.flatMap((section) => section.fields);
-export const FIELD_LABELS = Object.fromEntries(FIELDS.map(({ name, label }) => [name, label]));

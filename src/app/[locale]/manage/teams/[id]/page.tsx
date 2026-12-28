@@ -8,15 +8,15 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { useChapter } from "@/components/ChapterProvider";
-import { districtWords, formatDistrictWithLabel } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
+import { useTranslations } from "next-intl";
 import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
-import { TEAM_LABELS } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
-  const chapter = useChapter();
+  const t = useTranslations();
+  const { districtWords, formatDistrictWithLabel } = useLabels();
   const { id } = use(params);
   const router = useRouter();
   const [districts, setDistricts] = useState<District[]>([]);
@@ -61,7 +61,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
       router.push("/manage/teams");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Speichern", { labels: TEAM_LABELS }));
+      setError(apiErrorText(data, "Fehler beim Speichern", { labels: { name: t("fields.teamName") } }));
     }
 
     setLoading(false);
@@ -89,10 +89,10 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
             minLength={2}
           />
           <Select
-            label={`${districtWords(chapter).singular} (optional)`}
+            label={`${districtWords.singular} (optional)`}
             value={form.districtId}
             onChange={(e) => setForm({ ...form, districtId: e.target.value })}
-            options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(chapter, w, "singular") }))}
+            options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(w, "singular") }))}
             placeholder="– Bezirksweit –"
           />
 

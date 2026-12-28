@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { getChapterSettings } from "@/lib/chapter-settings";
-import { allDistrictsLabel } from "@/lib/district-label";
+import { districtWords } from "@/lib/labels";
+import { FALLBACK_LOCALE } from "@/i18n/locales";
+import { translator } from "@/i18n/messages";
 import { audit } from "@/lib/audit";
 import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";
@@ -89,7 +91,7 @@ export async function GET() {
   // Actions for all districts: own row, only if there are signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
-    signupsByDistrict.push({ district: allDistrictsLabel(chapter), number: null, count: allDistrictsCount });
+    signupsByDistrict.push({ district: districtWords(translator(FALLBACK_LOCALE), chapter).all, number: null, count: allDistrictsCount });
   }
 
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();

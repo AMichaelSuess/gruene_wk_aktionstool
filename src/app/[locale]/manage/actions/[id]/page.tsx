@@ -10,15 +10,9 @@ import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { CATEGORIES } from "@/lib/categories";
+import { useLabels } from "@/components/useLabels";
 import { DESCRIPTION_MAX } from "@/lib/description";
-import { useChapter } from "@/components/ChapterProvider";
-import {
-  ALL_DISTRICTS_VALUE,
-  districtWords,
-  districtIdForApi,
-  districtOptions,
-} from "@/lib/district-label";
+import { ALL_DISTRICTS_VALUE, districtIdForApi } from "@/lib/labels";
 import TeamSelection from "@/components/TeamSelection";
 import PageHeader from "@/components/PageHeader";
 import TodayNotice from "@/components/TodayNotice";
@@ -35,7 +29,7 @@ import {
 
 export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
-  const chapter = useChapter();
+  const { categoryOptions, districtOptions, districtWords } = useLabels();
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
@@ -189,17 +183,17 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
           />
 
           <Select
-            label={districtWords(chapter).singular}
+            label={districtWords.singular}
             value={form.districtId}
             onChange={(e) => updateForm("districtId", e.target.value)}
-            options={districtOptions(chapter, districts)}
+            options={districtOptions(districts)}
           />
 
           <Select
             label="Art der Aktion"
             value={form.category}
             onChange={(e) => updateForm("category", e.target.value)}
-            options={CATEGORIES}
+            options={categoryOptions}
             placeholder="Bitte wählen"
             required
           />

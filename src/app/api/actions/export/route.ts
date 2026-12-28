@@ -3,7 +3,7 @@ import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createActionsExcel, createActionsTxt } from "@/lib/excel";
-import { isCategoryValue, categoryLabel } from "@/lib/categories";
+import { isCategoryValue } from "@/lib/categories";
 import { format } from "date-fns/format";
 import { startOfDay } from "date-fns/startOfDay";
 import { endOfDay } from "date-fns/endOfDay";
@@ -15,7 +15,9 @@ import { max } from "date-fns/max";
 import { de } from "date-fns/locale/de";
 import { TEAMS_INCLUDE, manageableActionWhere } from "@/lib/action-teams";
 import { getChapterSettings } from "@/lib/chapter-settings";
-import { formatDistrict } from "@/lib/district-label";
+import { labels } from "@/lib/labels";
+import { FALLBACK_LOCALE } from "@/i18n/locales";
+import { translator } from "@/i18n/messages";
 import { isAdmin } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
@@ -111,6 +113,7 @@ export async function GET(req: NextRequest) {
   });
 
   const chapter = await getChapterSettings();
+  const { formatDistrict, categoryLabel } = labels(translator(FALLBACK_LOCALE), chapter);
   const exportData = actions.map((a) => ({
     title: a.title,
     description: a.description,
@@ -119,7 +122,7 @@ export async function GET(req: NextRequest) {
     startTime: a.startTime,
     endTime: a.endTime,
     address: a.address,
-    district: formatDistrict(chapter, a.district),
+    district: formatDistrict(a.district),
     category: categoryLabel(a.category),
     teams: a.teams.map((t) => t.team.name).join(", "),
     status: a.status,

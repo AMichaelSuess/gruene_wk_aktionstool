@@ -15,3 +15,16 @@ export const MESSAGES: Record<Locale, Messages> = { de, en };
 export function translator(locale: Locale) {
   return createTranslator({ locale, messages: MESSAGES[locale], timeZone: TIME_ZONE });
 }
+
+/**
+ * Looks up a text by its full key, e.g. t("errors.actionFull"): translator()
+ * on the server, useTranslations() in components. Functions in src/lib that
+ * build text for both take it as their first parameter.
+ */
+export type Translate = ReturnType<typeof translator>;
+
+/** The texts every page hands to the browser: labels, names of fields, errors */
+export function sharedMessages(locale: Locale) {
+  const { common, enums, fields, errors, validation } = MESSAGES[locale];
+  return { common, enums, fields, errors, validation };
+}

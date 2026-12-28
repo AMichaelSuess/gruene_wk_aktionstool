@@ -11,7 +11,8 @@ import Input from "@/components/ui/Input";
 import DeleteAccountCard from "@/components/DeleteAccountCard";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
-import { isStaff, roleLabel } from "@/lib/roles";
+import { useLabels } from "@/components/useLabels";
+import { isStaff } from "@/lib/roles";
 
 const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
 const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
@@ -19,6 +20,7 @@ const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: 
 export default function AccountPage() {
   const logOut = useLogOut();
   const { apiErrorText } = useErrorText();
+  const { roleLabel } = useLabels();
   const { update } = useSession();
 
   // Name and contact details
@@ -28,7 +30,7 @@ export default function AccountPage() {
   const [mustChangePassword, setMustChangePassword] = useState(false);
   // Experts and admins have a password; volunteers have none, but can delete their account
   const [staff, setStaff] = useState(false);
-  const [role, setRole] = useState("");
+  const [roleInfo, setRoleInfo] = useState<Pick<Me, "role" | "platformAdmin"> | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailsError, setDetailsError] = useState("");
   const [detailsSuccess, setDetailsSuccess] = useState(false);
@@ -52,7 +54,7 @@ export default function AccountPage() {
         });
         setEmail(data.email ?? "");
         setStaff(isStaff(data));
-        setRole(roleLabel(data));
+        setRoleInfo(data);
         setMustChangePassword(data.mustChangePassword === true);
         setLoading(false);
       });
@@ -187,7 +189,7 @@ export default function AccountPage() {
           <p className="text-sm text-gray-600">
             E-Mail-Adresse (Login): <strong>{email}</strong>
             <br />
-            Rolle: <strong>{role}</strong>
+            Rolle: <strong>{roleInfo && roleLabel(roleInfo)}</strong>
             <br />
             E-Mail-Adresse und Rolle kann nur ein Admin ändern.
           </p>

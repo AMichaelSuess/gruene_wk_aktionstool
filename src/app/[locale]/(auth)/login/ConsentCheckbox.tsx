@@ -5,7 +5,7 @@ import { useChapter } from "@/components/ChapterProvider";
 import FieldError from "@/components/ui/FieldError";
 import { useFieldError } from "@/components/ui/useFieldError";
 import { consentText } from "@/lib/consent";
-import { CONSENT_REQUIRED } from "@/lib/error-text";
+import { useTranslations } from "next-intl";
 
 interface ConsentCheckboxProps {
   checked: boolean;
@@ -14,9 +14,10 @@ interface ConsentCheckboxProps {
 
 /** Consent to having an account (src/lib/consent.ts). Never ticked in advance. */
 export default function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
+  const t = useTranslations("validation.special");
   const { fullName } = useChapter();
   const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({
-    requiredText: CONSENT_REQUIRED,
+    requiredText: t("consent"),
     onChange: (e) => onChange(e.target.checked),
   });
   return (

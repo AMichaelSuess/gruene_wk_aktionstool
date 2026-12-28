@@ -115,6 +115,6 @@ export type Statistics = ApiData<typeof getStatistics>;
 /**
  * Error body of any route, as pages read it: the code and the rejected
  * fields. The English `error` message is left out on purpose: pages show
- * German text from apiErrorText() in src/lib/error-text.ts.
+ * text from apiErrorText() in src/lib/error-text.ts.
  */
 export type ErrorBody = Partial<Omit<ApiErrorBody, "error">>;

@@ -10,6 +10,7 @@ import { labelled } from "@/lib/environment";
 import { getPageSettings } from "@/lib/page-settings";
 import { platformConfig } from "@/lib/platform-config";
 import { isLocale } from "@/i18n/locales";
+import { sharedMessages } from "@/i18n/messages";
 import Providers from "../providers";
 import "../globals.css";
 
@@ -52,8 +53,7 @@ export default async function RootLayout({
       <head />
       <body className="font-sans antialiased bg-canvas text-ink">
         {environment && <EnvironmentBar environment={environment} />}
-        {/* No texts yet: each part of the app passes its own to the browser */}
-        <NextIntlClientProvider messages={null}>
+        <NextIntlClientProvider messages={sharedMessages(locale)}>
           <ChapterProvider chapter={chapter}>
             <Providers>{children}</Providers>
           </ChapterProvider>

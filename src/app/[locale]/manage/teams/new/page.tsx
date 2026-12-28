@@ -8,15 +8,15 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { useChapter } from "@/components/ChapterProvider";
-import { districtWords, formatDistrict } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
+import { useTranslations } from "next-intl";
 import { readJson, type District, type ErrorBody } from "@/lib/api";
-import { TEAM_LABELS } from "@/lib/error-text";
 import PageHeader from "@/components/PageHeader";
 
 export default function NewTeamPage() {
   const { apiErrorText } = useErrorText();
-  const chapter = useChapter();
+  const t = useTranslations();
+  const { districtWords, formatDistrict } = useLabels();
   const router = useRouter();
   const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,7 @@ export default function NewTeamPage() {
       router.push("/manage/teams");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Erstellen", { labels: TEAM_LABELS }));
+      setError(apiErrorText(data, "Fehler beim Erstellen", { labels: { name: t("fields.teamName") } }));
     }
     setLoading(false);
   }
@@ -66,12 +66,12 @@ export default function NewTeamPage() {
             required
           />
           <Select
-            label={`${districtWords(chapter).singular} (optional)`}
+            label={`${districtWords.singular} (optional)`}
             value={form.districtId}
             onChange={(e) => setForm({ ...form, districtId: e.target.value })}
             options={districts.map((dist) => ({
               value: dist.id,
-              label: formatDistrict(chapter, dist),
+              label: formatDistrict(dist),
             }))}
             placeholder="– Bezirksweit –"
           />

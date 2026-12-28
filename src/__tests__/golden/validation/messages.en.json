@@ -1,0 +1,246 @@
+{
+  "action: title too short": [
+    "“Title” must be at least 3 characters long"
+  ],
+  "action: title too long": [
+    "“Title” must be at most 200 characters long"
+  ],
+  "action: title with line break": [
+    "“Title” must not contain line breaks"
+  ],
+  "action: description too long": [
+    "“Description” must be at most 500 characters long"
+  ],
+  "action: description with control character": [
+    "“Description” contains invalid characters"
+  ],
+  "action: date in wrong format": [
+    "“Date” must have the format YYYY-MM-DD",
+    "The date must not be in the past"
+  ],
+  "action: date in the past": [
+    "The date must not be in the past"
+  ],
+  "action: start time in wrong format": [
+    "“Start time” must have the format HH:MM"
+  ],
+  "action: end time in wrong format": [
+    "“End time” must have the format HH:MM"
+  ],
+  "action: end before start": [
+    "The end time must be after the start time"
+  ],
+  "action: address too short": [
+    "“Address” must be at least 5 characters long"
+  ],
+  "action: district missing": [
+    "Please select an electoral district"
+  ],
+  "action: district empty": [
+    "Please select an electoral district"
+  ],
+  "action: category missing": [
+    "Please select a type of action"
+  ],
+  "action: category unknown": [
+    "Please select a type of action"
+  ],
+  "action: contact name empty": [
+    "“Name of the contact person” is required"
+  ],
+  "action: contact name too long": [
+    "“Name of the contact person” must be at most 100 characters long"
+  ],
+  "action: contact email invalid": [
+    "Please enter a valid email address"
+  ],
+  "action: contact email too long": [
+    "The email address is too long"
+  ],
+  "action: contact phone empty": [
+    "“Phone number” is required"
+  ],
+  "action: max participants zero": [
+    "“Max. participants” must be a whole number above 0"
+  ],
+  "action: too many teams": [
+    "“Teams”: 50 at most"
+  ],
+  "actionUpdate: new date in the past": [
+    "The date must not be in the past"
+  ],
+  "signup: no action": [
+    "Please select at least one action"
+  ],
+  "signup: too many actions": [
+    "Please select at most 100 actions at a time"
+  ],
+  "signup: first name too short": [
+    "“First name” must be at least 2 characters long"
+  ],
+  "signup: first name too long": [
+    "“First name” must be at most 100 characters long"
+  ],
+  "signup: first name with line break": [
+    "“First name” must not contain line breaks"
+  ],
+  "signup: last name too short": [
+    "“Last name” must be at least 2 characters long"
+  ],
+  "signup: last name with line break": [
+    "“Last name” must not contain line breaks"
+  ],
+  "signup: email invalid": [
+    "Please enter a valid email address"
+  ],
+  "signup: phone invalid": [
+    "Please enter a valid phone number"
+  ],
+  "signup: signal name invalid": [
+    "Please enter your Signal username (format: name.123)"
+  ],
+  "signup: neither phone nor signal": [
+    "Please enter a phone number or a Signal username"
+  ],
+  "signup: privacy not accepted": [
+    "Please agree to the privacy policy"
+  ],
+  "user: first name too short": [
+    "“First name” must be at least 2 characters long"
+  ],
+  "user: last name too long": [
+    "“Last name” must be at most 100 characters long"
+  ],
+  "user: email invalid": [
+    "Please enter a valid email address"
+  ],
+  "user: role unknown": [
+    "“Role” is not valid"
+  ],
+  "userUpdate: id missing": [
+    "“ID” is missing"
+  ],
+  "userUpdate: first name too long": [
+    "“First name” must be at most 100 characters long"
+  ],
+  "account: first name too short": [
+    "“First name” must be at least 2 characters long"
+  ],
+  "account: first name with line break": [
+    "“First name” must not contain line breaks"
+  ],
+  "account: last name too long": [
+    "“Last name” must be at most 100 characters long"
+  ],
+  "account: phone invalid": [
+    "Please enter a valid phone number"
+  ],
+  "account: signal name without number": [
+    "Please enter your Signal username (format: name.123)"
+  ],
+  "mySignup: last name too short": [
+    "“Last name” must be at least 2 characters long"
+  ],
+  "mySignup: neither phone nor signal name": [
+    "Please enter a phone number or a Signal username"
+  ],
+  "newAccount: first name empty": [
+    "“First name” must be at least 2 characters long"
+  ],
+  "newAccount: first name too short": [
+    "“First name” must be at least 2 characters long"
+  ],
+  "newAccount: first name with line break": [
+    "“First name” must not contain line breaks"
+  ],
+  "newAccount: last name too long": [
+    "“Last name” must be at most 100 characters long"
+  ],
+  "newAccount: phone invalid": [
+    "Please enter a valid phone number"
+  ],
+  "newAccount: signal name without number": [
+    "Please enter your Signal username (format: name.123)"
+  ],
+  "newAccount: consent missing": [
+    "Please tick the box: we can't do this without your consent"
+  ],
+  "newAccount: consent to an older text": [
+    "Please tick the box: we can't do this without your consent"
+  ],
+  "passwordLink: password too short": [
+    "“Password” must be at least 12 characters long"
+  ],
+  "passwordLink: password too long in bytes": [
+    "“Password” must be at most 72 characters long"
+  ],
+  "passwordLink: consent not given": [
+    "Please tick the box: we can't do this without your consent"
+  ],
+  "passwordChange: current password missing": [
+    "Please enter your current password"
+  ],
+  "passwordChange: new password too short": [
+    "“Password” must be at least 12 characters long"
+  ],
+  "passwordChange: new password same as current": [
+    "The new password must be different from the current one"
+  ],
+  "team: name too short": [
+    "“Team name” must be at least 2 characters long"
+  ],
+  "team: name with line break": [
+    "“Team name” must not contain line breaks"
+  ],
+  "excelRow: title missing": [
+    "“Title” is missing"
+  ],
+  "excelRow: title too long": [
+    "“Title” must be at most 200 characters long"
+  ],
+  "excelRow: date missing": [
+    "“Date” is missing"
+  ],
+  "excelRow: start time in wrong format": [
+    "“Start time” must have the format HH:MM"
+  ],
+  "excelRow: end before start": [
+    "The end time must be after the start time"
+  ],
+  "excelRow: address missing": [
+    "“Address” is missing"
+  ],
+  "excelRow: category unknown": [
+    "The category is missing or not valid (allowed: Door-to-door, Handing out flyers, Info stand, Putting up posters, Discussion, Other)"
+  ],
+  "excelRow: contact name missing": [
+    "The name of the contact person is missing"
+  ],
+  "excelRow: contact name too long": [
+    "“Name of the contact person” must be at most 100 characters long"
+  ],
+  "excelRow: contact email invalid": [
+    "The email address of the contact person is not valid"
+  ],
+  "excelRow: contact phone missing": [
+    "The phone number of the contact person is missing"
+  ],
+  "excelRow: too many teams": [
+    "“Teams”: 50 at most"
+  ],
+  "bulkCategory: no action": [
+    "Please select at least one action"
+  ],
+  "bulkCategory: too many actions": [
+    "Please select at most 1000 actions at a time"
+  ],
+  "bulkCategory: category unknown": [
+    "Please select a type of action"
+  ],
+  "districtUpdate: name too short": [
+    "“Name” must be at least 2 characters long"
+  ],
+  "districtUpdate: number zero": [
+    "“Number” must be a whole number above 0"
+  ]
+}

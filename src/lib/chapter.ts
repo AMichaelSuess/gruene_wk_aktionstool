@@ -26,7 +26,7 @@ export interface DataProtectionOfficer {
   contactUrl: string | null;
 }
 
-/** What decides how districts are named and written, see src/lib/district-label.ts */
+/** What decides how districts are named and written, see src/lib/labels.ts */
 export interface DistrictStyle {
   districtType: DistrictType;
   showDistrictNumbers: boolean;

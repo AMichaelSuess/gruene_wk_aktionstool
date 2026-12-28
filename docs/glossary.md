@@ -29,7 +29,7 @@ naming test ignores quoted text.
 
 American English (`color`, `behavior`), except `cancelled`, which follows the
 `CANCELLED` status. Enum values are upper-case English; the UI shows German labels
-for them (`src/lib/categories.ts`, `STATUS_LABELS` in `src/lib/excel.ts`).
+for them (section `enums` in `messages/*.json`, `STATUS_LABELS` in `src/lib/excel.ts`).
 
 ## Terms
 

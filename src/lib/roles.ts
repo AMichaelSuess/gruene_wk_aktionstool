@@ -10,8 +10,6 @@ import type { Role } from "@prisma/client";
  */
 
 interface RoleRules {
-  /** Name of the role in the UI */
-  label: string;
   /** Manages actions and sees signups */
   staff: boolean;
   /** Can be a member of teams. Admins have access to all teams through their role */
@@ -22,13 +20,14 @@ interface RoleRules {
 
 // A new role in schema.prisma is a compile error here until it is decided
 const ROLES: Record<Role, RoleRules> = {
-  ADMIN: { label: "Admin", staff: true, teams: false, login: "password" },
-  EXPERT: { label: "Expert*in", staff: true, teams: true, login: "password" },
-  VOLUNTEER: { label: "Freiwillige*r", staff: false, teams: false, login: "link" },
+  ADMIN: { staff: true, teams: false, login: "password" },
+  EXPERT: { staff: true, teams: true, login: "password" },
+  VOLUNTEER: { staff: false, teams: false, login: "link" },
 };
 
 // A role from a token or the database may be one this version doesn't know
-const rulesOf = (role: Role): RoleRules | undefined => (Object.hasOwn(ROLES, role) ? ROLES[role] : undefined);
+export const isKnownRole = (role: Role): boolean => Object.hasOwn(ROLES, role);
+const rulesOf = (role: Role): RoleRules | undefined => (isKnownRole(role) ? ROLES[role] : undefined);
 
 /** For database queries that must only find experts and admins */
 export const STAFF_ROLES = (Object.keys(ROLES) as Role[]).filter((role) => ROLES[role].staff);
@@ -64,12 +63,6 @@ export function canHaveTeams(user: WithRole): boolean {
 /** What a login needs besides consent; null for a role that can't log in */
 export function loginMethod(user: WithRole): "password" | "link" | null {
   return rulesOf(user.role)?.login ?? null;
-}
-
-/** The role in the UI; names a platform admin as such where `platformAdmin` is known */
-export function roleLabel(user: WithRole & { platformAdmin?: boolean }): string {
-  if (isPlatformAdmin(user)) return "Plattform-Admin";
-  return rulesOf(user.role)?.label ?? "";
 }
 
 // Pages of the internal area that only admins may open. All others (actions,

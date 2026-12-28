@@ -15,12 +15,16 @@ import PageHeader from "@/components/PageHeader";
 import PasswordLinkButton from "@/components/PasswordLinkButton";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminUserDetail, type ErrorBody, type Team, type UpdatedUser } from "@/lib/api";
-import { canHaveTeams, isPlatformAdmin, isStaff, roleLabel } from "@/lib/roles";
+import { useLabels } from "@/components/useLabels";
+import { useTranslations } from "next-intl";
+import { canHaveTeams, isPlatformAdmin, isStaff } from "@/lib/roles";
 
 const ROLE_OPTIONS = ["EXPERT", "ADMIN", "VOLUNTEER"] as const;
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
+  const { roleLabel } = useLabels();
+  const accountStatus = useTranslations("enums.accountStatus");
   const { id } = use(params);
   const router = useRouter();
   const { data: session } = useSession();
@@ -206,8 +210,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             onChange={(e) => setForm({ ...form, active: e.target.value === "active" })}
             disabled={isSelf}
             options={[
-              { value: "active", label: "Aktiv" },
-              { value: "inactive", label: "Inaktiv" },
+              { value: "active", label: accountStatus("active") },
+              { value: "inactive", label: accountStatus("inactive") },
             ]}
           />
           {isSelf && (

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import PageHeader from "@/components/PageHeader";
 import { useErrorText } from "@/components/useErrorText";
@@ -12,18 +13,17 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type Settings } from "@/lib/api";
-import { FIELD_LABELS, FIELDS, SECTIONS, type FieldName } from "./fields";
+import { settingsSections, type Field, type FieldName } from "./fields";
 
 type Form = Partial<Record<FieldName, string>>;
-type Field = (typeof FIELDS)[number];
 
-/** Every field as the text of its input; "" = empty, the default applies */
+/** Every setting as the text of its input; "" = empty, the default applies */
 function toForm(settings: Settings["settings"]): Form {
   return Object.fromEntries(
-    FIELDS.map(({ name }) => {
-      const value = settings[name];
-      return [name, Array.isArray(value) ? value.join("\n") : value === null ? "" : String(value)];
-    })
+    Object.entries(settings).map(([name, value]) => [
+      name,
+      Array.isArray(value) ? value.join("\n") : value === null ? "" : String(value),
+    ])
   );
 }
 
@@ -36,7 +36,11 @@ function fromForm({ name, kind }: Field, text: string) {
 }
 
 export default function SettingsPage() {
+  const t = useTranslations();
   const { apiErrorText, issueText } = useErrorText();
+  const sections = useMemo(() => settingsSections(t), [t]);
+  const fields = sections.flatMap((section) => section.fields);
+  const fieldLabels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
   const router = useRouter();
   const [loaded, setLoaded] = useState<Settings | null>(null);
   const [form, setForm] = useState<Form>({});
@@ -68,7 +72,7 @@ export default function SettingsPage() {
     setError("");
     setFieldErrors({});
     // Settings without a field on this page keep their value
-    const body = { ...loaded.settings, ...Object.fromEntries(FIELDS.map((field) => [field.name, fromForm(field, form[field.name] ?? "")])) };
+    const body = { ...loaded.settings, ...Object.fromEntries(fields.map((field) => [field.name, fromForm(field, form[field.name] ?? "")])) };
     try {
       const res = await fetch("/api/chapter", {
         method: "PUT",
@@ -86,11 +90,11 @@ export default function SettingsPage() {
         const data = await readJson<ErrorBody>(res);
         const issues = data.issues ?? [];
         setFieldErrors(
-          Object.fromEntries(issues.map((issue) => [issue.field.split(".")[0], issueText(issue, { labels: FIELD_LABELS })]))
+          Object.fromEntries(issues.map((issue) => [issue.field.split(".")[0], issueText(issue, { labels: fieldLabels })]))
         );
         setError(
           issues.length > 0
-            ? `Nicht gespeichert. Bitte prüfe: ${[...new Set(issues.map(({ field }) => FIELD_LABELS[field.split(".")[0]] ?? field))].join(", ")}`
+            ? `Nicht gespeichert. Bitte prüfe: ${[...new Set(issues.map(({ field }) => fieldLabels[field.split(".")[0]] ?? field))].join(", ")}`
             : apiErrorText(data, "Die Einstellungen konnten nicht gespeichert werden.")
         );
       }
@@ -160,7 +164,7 @@ export default function SettingsPage() {
         <div className="text-gray-500">Lade Einstellungen...</div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
-          {SECTIONS.map(({ title, description, fields }) => (
+          {sections.map(({ title, description, fields }) => (
             <Card key={title}>
               <CardHeader>
                 <CardTitle>{title}</CardTitle>

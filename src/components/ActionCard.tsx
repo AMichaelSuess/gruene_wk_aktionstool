@@ -3,9 +3,8 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import Badge from "@/components/ui/Badge";
-import { categoryLabel } from "@/lib/categories";
-import { useChapter } from "@/components/ChapterProvider";
-import { formatDistrictWithLabel } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
+import { useTranslations } from "next-intl";
 import type { ActionStatus } from "@prisma/client";
 
 interface ActionCardProps {
@@ -29,7 +28,8 @@ interface ActionCardProps {
 }
 
 export default function ActionCard({ action, selected, onToggle }: ActionCardProps) {
-  const chapter = useChapter();
+  const { categoryLabel, formatDistrictWithLabel } = useLabels();
+  const status = useTranslations("enums.actionStatus");
   const date = new Date(action.date);
   const isFull =
     action.maxParticipants !== null &&
@@ -51,10 +51,10 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
           </h3>
           <div className="flex items-center gap-2 shrink-0">
             {action.status === "CHANGED" && (
-              <Badge variant="warning">Geändert</Badge>
+              <Badge variant="warning">{status("CHANGED")}</Badge>
             )}
             {action.status === "CANCELLED" && (
-              <Badge variant="danger">Abgesagt</Badge>
+              <Badge variant="danger">{status("CANCELLED")}</Badge>
             )}
             {/* Square brutalist checkbox */}
             <div
@@ -109,7 +109,7 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
           </div>
           <div className="pt-2 border-t border-gray-200 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold case-ui tracking-ui rounded-badge bg-ink text-white px-2 py-0.5 inline-block">
-              {formatDistrictWithLabel(chapter, action.district)}
+              {formatDistrictWithLabel(action.district)}
             </span>
             {action.category && (
               <Badge variant="info">{categoryLabel(action.category)}</Badge>

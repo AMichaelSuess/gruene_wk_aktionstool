@@ -5,8 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import { useChapter } from "@/components/ChapterProvider";
-import { formatDistrictWithLabel } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
@@ -15,7 +14,7 @@ type Team = AdminTeam;
 
 export default function TeamsPage() {
   const { apiErrorText } = useErrorText();
-  const chapter = useChapter();
+  const { formatDistrictWithLabel } = useLabels();
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<Team | null>(null);
@@ -69,7 +68,7 @@ export default function TeamsPage() {
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">{team.name}</h3>
                 <p className="text-sm text-gray-600 mt-1">
                   {team.district
-                    ? formatDistrictWithLabel(chapter, team.district, "singular")
+                    ? formatDistrictWithLabel(team.district, "singular")
                     : "Bezirksweit"}
                 </p>
               </div>

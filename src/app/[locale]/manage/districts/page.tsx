@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
 import { useChapter } from "@/components/ChapterProvider";
-import { districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminDistrict } from "@/lib/api";
 
@@ -12,7 +12,7 @@ type District = AdminDistrict;
 
 export default function DistrictsPage() {
   const chapter = useChapter();
-  const words = districtWords(chapter);
+  const { districtWords: words } = useLabels();
   const [districts, setDistricts] = useState<District[]>([]);
   const [loading, setLoading] = useState(true);
 

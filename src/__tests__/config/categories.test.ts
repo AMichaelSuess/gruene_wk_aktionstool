@@ -9,17 +9,19 @@ import { describe, it, expect } from "vitest";
 import ExcelJS from "exceljs";
 import { ActionCategory } from "@prisma/client";
 import {
-  CATEGORIES,
   CATEGORY_VALUES,
-  categoryLabel,
   parseCategory,
 } from "@/lib/categories";
 import { excelRowSchema } from "@/lib/validators";
 import { createTemplateExcel, formatSignalInfo, parseExcelFile } from "@/lib/excel";
 import { BERLIN_MITTE } from "../chapter-fixtures";
-import { findDistrict } from "@/lib/district-label";
+import { translator } from "@/i18n/messages";
+import { findDistrict } from "@/lib/district-match";
+import { labels } from "@/lib/labels";
 import { toIssues } from "@/lib/api-response";
 import { errorTexts } from "@/lib/error-text";
+
+const { categoryLabel, categoryOptions } = labels(translator("de"), BERLIN_MITTE);
 
 const EXPECTED = [
   { value: "CANVASSING", label: "Haustür" },
@@ -32,11 +34,7 @@ const EXPECTED = [
 
 describe("Category list", () => {
   it("contains exactly the six categories in display order", () => {
-    expect(CATEGORIES).toEqual(EXPECTED);
-  });
-
-  it("CATEGORY_VALUES matches CATEGORIES", () => {
-    expect([...CATEGORY_VALUES]).toEqual(CATEGORIES.map((k) => k.value));
+    expect(categoryOptions).toEqual(EXPECTED);
   });
 
   it("matches the Prisma enum ActionCategory", () => {
@@ -130,7 +128,7 @@ describe("excelRowSchema: category", () => {
   it("rejects STRASSE and lists all allowed categories", () => {
     const result = excelRowSchema.safeParse({ ...row, category: "STRASSE" });
     expect(result.success).toBe(false);
-    const message = errorTexts(BERLIN_MITTE).issueText(toIssues(result.error!)[0], { context: "excel" });
+    const message = errorTexts(translator("de"), BERLIN_MITTE).issueText(toIssues(result.error!)[0], { context: "excel" });
     expect(message).toBe(
       "Kategorie fehlt oder ungültig (erlaubt: Haustür, Flyern, Infostand, Plakatieren, Diskussion, Sonstiges)"
     );

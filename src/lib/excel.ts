@@ -1,7 +1,10 @@
 import ExcelJS from "exceljs";
 import { parseCategory } from "@/lib/categories";
 import type { DistrictStyle } from "@/lib/chapter";
-import { DISTRICT_WORDS, districtWords } from "@/lib/district-label";
+import { ALL_DISTRICT_WORDS } from "@/lib/district-match";
+import { districtWords } from "@/lib/labels";
+import { FALLBACK_LOCALE } from "@/i18n/locales";
+import { translator } from "@/i18n/messages";
 import { DESCRIPTION_MAX } from "@/lib/description";
 import type { ActionStatus } from "@prisma/client";
 
@@ -75,7 +78,7 @@ const COLUMN_MAP: Record<string, keyof ExcelRow> = {
   "Endzeit": "endTime",
   "Adresse": "address",
   // Every word stays valid, so templates from before a changed setting can be imported
-  ...Object.fromEntries(Object.values(DISTRICT_WORDS).map(({ singular }) => [singular, "district" as const])),
+  ...Object.fromEntries(ALL_DISTRICT_WORDS.map(({ singular }) => [singular, "district" as const])),
   "Kategorie": "category",
   "Ansprechperson Name": "contactName",
   "Ansprechperson E-Mail": "contactEmail",
@@ -278,7 +281,7 @@ export async function createActionsExcel(chapter: DistrictStyle, actions: Action
     { header: "Startzeit", key: "startTime", width: 10 },
     { header: "Endzeit", key: "endTime", width: 10 },
     { header: "Adresse", key: "address", width: 40 },
-    { header: districtWords(chapter).singular, key: "district", width: 25 },
+    { header: districtWords(translator(FALLBACK_LOCALE), chapter).singular, key: "district", width: 25 },
     { header: "Kategorie", key: "category", width: 12 },
     { header: "Teams", key: "teams", width: 30 },
     { header: "Status", key: "status", width: 12 },
@@ -343,7 +346,7 @@ export async function createStatisticsExcel(chapter: DistrictStyle, data: Statis
 
   // Sheet 2: signups by district
   // Excel allows at most 31 characters per sheet name
-  const { singular } = districtWords(chapter);
+  const { singular } = districtWords(translator(FALLBACK_LOCALE), chapter);
   const districtSheet = workbook.addWorksheet(`Anmeldungen nach ${singular}`.slice(0, 31));
   districtSheet.columns = [
     ...(chapter.showDistrictNumbers ? [{ header: "Nr.", key: "number", width: 6 }] : []),
@@ -398,7 +401,7 @@ export async function createTemplateExcel(chapter: DistrictStyle, districts: { n
     { header: "Startzeit", key: "startTime", width: 10 },
     { header: "Endzeit", key: "endTime", width: 10 },
     { header: "Adresse", key: "address", width: 40 },
-    { header: districtWords(chapter).singular, key: "district", width: showDistrictNumbers ? 10 : 20 },
+    { header: districtWords(translator(FALLBACK_LOCALE), chapter).singular, key: "district", width: showDistrictNumbers ? 10 : 20 },
     { header: "Kategorie", key: "category", width: 12 },
     { header: "Ansprechperson Name", key: "contactName", width: 20 },
     { header: "Ansprechperson E-Mail", key: "contactEmail", width: 25 },

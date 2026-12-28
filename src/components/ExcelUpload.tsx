@@ -7,9 +7,7 @@ import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import TeamSelection from "@/components/TeamSelection";
-import { categoryLabel } from "@/lib/categories";
-import { useChapter } from "@/components/ChapterProvider";
-import { districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
 
@@ -41,7 +39,7 @@ export default function ExcelUpload({
   isAdmin = false,
 }: ExcelUploadProps) {
   const { apiErrorText, issueText } = useErrorText();
-  const chapter = useChapter();
+  const { categoryLabel, districtWords } = useLabels();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [results, setResults] = useState<ValidationResult[]>([]);
@@ -243,7 +241,7 @@ export default function ExcelUpload({
                   <th className="text-left py-2 px-2">Titel</th>
                   <th className="text-left py-2 px-2">Datum</th>
                   <th className="text-left py-2 px-2">Adresse</th>
-                  <th className="text-left py-2 px-2">{districtWords(chapter).short}</th>
+                  <th className="text-left py-2 px-2">{districtWords.short}</th>
                   <th className="text-left py-2 px-2">Kategorie</th>
                   <th className="text-left py-2 px-2">Teams</th>
                   <th className="text-left py-2 px-2">Fehler</th>

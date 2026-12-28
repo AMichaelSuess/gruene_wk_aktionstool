@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { useLabels } from "@/components/useLabels";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
@@ -16,6 +17,7 @@ import { INVITATION_DAYS } from "@/lib/login-link-config";
 
 export default function NewUserPage() {
   const { apiErrorText } = useErrorText();
+  const { roleLabel } = useLabels();
   const router = useRouter();
   const [teams, setTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(false);
@@ -112,8 +114,8 @@ export default function NewUserPage() {
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
             options={[
-              { value: "EXPERT", label: "Expert*in" },
-              { value: "ADMIN", label: "Admin" },
+              { value: "EXPERT", label: roleLabel({ role: "EXPERT" }) },
+              { value: "ADMIN", label: roleLabel({ role: "ADMIN" }) },
             ]}
           />
 

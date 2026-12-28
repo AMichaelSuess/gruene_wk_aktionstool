@@ -1,34 +1,13 @@
 /**
- * Central configuration of the action categories.
- * The values match the Prisma enum `ActionCategory`.
+ * The action categories in display order, the same values as the Prisma enum
+ * `ActionCategory`. Their names are in messages/*.json, see src/lib/labels.ts.
  */
-
-export interface CategoryConfig {
-  value: string;
-  label: string;
-}
-
-export const CATEGORIES: CategoryConfig[] = [
-  { value: "CANVASSING", label: "Haustür" },
-  { value: "FLYERING", label: "Flyern" },
-  { value: "INFO_STAND", label: "Infostand" },
-  { value: "POSTERING", label: "Plakatieren" },
-  { value: "DISCUSSION", label: "Diskussion" },
-  { value: "OTHER", label: "Sonstiges" },
-];
-
 export const CATEGORY_VALUES = ["CANVASSING", "FLYERING", "INFO_STAND", "POSTERING", "DISCUSSION", "OTHER"] as const;
 
 export type CategoryValue = (typeof CATEGORY_VALUES)[number];
 
 export function isCategoryValue(value: unknown): value is CategoryValue {
   return CATEGORY_VALUES.some((k) => k === value);
-}
-
-export function categoryLabel(value: string | null | undefined): string {
-  if (!value) return "";
-  const found = CATEGORIES.find((k) => k.value === value);
-  return found ? found.label : value;
 }
 
 /**

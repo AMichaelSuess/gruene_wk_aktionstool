@@ -110,8 +110,9 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
 - `src/lib/api.ts` — types of every API response, derived from the route handlers, and `readJson`
-- `src/lib/api-errors.ts` — error codes with their English messages and the validation rules (shared by routes and pages); `src/lib/api-response.ts` builds the error responses (`apiError`, `validationError`); `src/lib/error-text.ts` is the German text pages show for them
+- `src/lib/api-errors.ts` — error codes with their English messages and the validation rules (shared by routes and pages); `src/lib/api-response.ts` builds the error responses (`apiError`, `validationError`); `src/lib/error-text.ts` builds the text pages show for them from the message files
 - `src/lib/chapter-settings.ts`, `chapter-import.ts`, `chapter-defaults.ts`, `chapter-schema.ts`, `platform-config.ts` — see "Settings of the chapter"
+- `messages/de.json`, `messages/en.json` — the UI texts; English defines the keys. `src/lib/labels.ts` has the names of categories, roles and districts (`useLabels()` in components, `labels(translator(locale), chapter)` on the server); functions in `src/lib` that build text take the translator `t` as their first parameter. Client components must not import `src/i18n/messages.ts` or `src/lib/district-match.ts` (all languages at once), only their types
 - `src/lib/csp.ts` — Content Security Policy, set by `src/proxy.ts`
 - `src/lib/theme.ts` — `themeConfig(name)`, the visual themes: logo, campaign hero, map marker, email palette
 
@@ -121,7 +122,7 @@ Names, contact, imprint, map, theme, district type, data protection officer etc.
 
 - **Order:** value of the chapter → platform default from the environment (only for settings that may stay empty) → neutral built-in value. A missing required value stops a production server; there is never a fallback to the values of another chapter.
 - **First start:** `prepareSettings()` (`src/lib/startup.ts`, called by `src/instrumentation-node.ts`) creates the first chapter from the variables. Existing settings are never overwritten. The container checks everything with `prisma/check-settings.ts` before the migrations.
-- **Reading them:** server code calls `getChapterSettings()` (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`district-label.ts`, `excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
+- **Reading them:** server code calls `getChapterSettings()` (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
 - **Server settings** (sender address, hosting and email provider, map tiles) stay in the environment: `platformConfig()`. Read variables named `NEXT_PUBLIC_*` only there and in `chapter-import.ts`, by a computed name: Next.js replaces a literal `process.env.NEXT_PUBLIC_…` during the build.
 - **New setting:** column in `Chapter`, `chapter-schema.ts` (its checks are security checks: values end up in links, email HTML and the CSP), `chapter-defaults.ts`, the field in `src/app/[locale]/manage/chapter/fields.ts`, `docs/configuration.md`.
 - `npm test` and `npm run build` run in the Docker build and must work without a database: every page renders at request time.
@@ -284,7 +285,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Language
 - UI text is German: page content, labels, form errors, emails, Excel headers
 - Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names
-- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `useErrorText()` (`src/lib/error-text.ts`), which has German text for every code and rule; a new code without one is a compile error
+- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `useErrorText()` (`src/lib/error-text.ts`), which has a text in `messages/*.json` for every code and rule; a new code without one is a compile error
 - Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
 - Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`
 - Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
@@ -345,7 +346,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 ## API Route Patterns
 ## Validation
 - One schema per entity: `loginLinkSchema`, `userSchema`, `teamSchema`, `actionSchema`, `signupSchema`, `excelRowSchema`
-- The message of every check is a validation rule, not text: `.min(2, rule("tooShort"))`. The route turns the issues into `{ field, rule, limit }` (`toIssues`), the page into German (`issueText`); a new wording goes into `src/lib/error-text.ts`, checked by the golden master `src/__tests__/golden/validation-messages.test.ts`
+- The message of every check is a validation rule, not text: `.min(2, rule("tooShort"))`. The route turns the issues into `{ field, rule, limit }` (`toIssues`), the page into text (`issueText`); a new wording goes into the section `validation` of `messages/*.json`, checked by the golden master `src/__tests__/golden/validation-messages.test.ts`
 - Inferred TypeScript types exported alongside schemas: `type ActionInput = z.infer<typeof actionSchema>`
 - Complex cross-field validation using `.refine()`: phone or signalName must be present
 ## Error Handling

@@ -17,7 +17,7 @@ import {
   type ChapterSettingsInput,
   type PlatformDefaults,
 } from "@/lib/chapter-schema";
-import { DISTRICT_WORDS } from "@/lib/district-label";
+import { GERMAN_DISTRICT_WORDS as DISTRICT_WORDS } from "@/lib/district-match";
 
 /** Fixed, so that every start and later migrations find the same chapter. All others get a random ID */
 export const FIRST_CHAPTER_ID = "0197a000-0000-7000-8000-000000000001";

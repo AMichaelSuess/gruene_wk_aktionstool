@@ -10,7 +10,8 @@ import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
-import { roleLabel } from "@/lib/roles";
+import { useLabels } from "@/components/useLabels";
+import { useTranslations } from "next-intl";
 
 // Experts get the members of their teams, admins every user with more fields
 type User = TeamMember | AdminUser;
@@ -28,6 +29,7 @@ function teamsText(user: User) {
 }
 
 function RoleBadge({ user }: { user: User }) {
+  const { roleLabel } = useLabels();
   return (
     <Badge variant={user.role === "ADMIN" ? "info" : "default"}>
       {roleLabel(user)}
@@ -36,9 +38,10 @@ function RoleBadge({ user }: { user: User }) {
 }
 
 function StatusBadge({ user }: { user: User }) {
+  const t = useTranslations("enums.accountStatus");
   return (
     <Badge variant={user.active ? "success" : "danger"}>
-      {user.active ? "Aktiv" : "Inaktiv"}
+      {t(user.active ? "active" : "inactive")}
     </Badge>
   );
 }

@@ -14,7 +14,9 @@ import { isToday } from "date-fns/isToday";
 import { isTomorrow } from "date-fns/isTomorrow";
 import { isThisWeek } from "date-fns/isThisWeek";
 import { de } from "date-fns/locale/de";
-import { CATEGORIES, isCategoryValue, categoryLabel, type CategoryValue } from "@/lib/categories";
+import { useTranslations } from "next-intl";
+import { useLabels } from "@/components/useLabels";
+import { isCategoryValue, type CategoryValue } from "@/lib/categories";
 import PageHeader from "@/components/PageHeader";
 import ShareLinkButton from "@/components/ShareLinkButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
@@ -81,7 +83,7 @@ function loadFilters(userId: string): Partial<Filters> {
     if (typeof data.hidePast === "boolean") result.hidePast = data.hidePast;
     if (Array.isArray(data.categoryFilter)) {
       result.categoryFilter = data.categoryFilter.filter(
-        (k: unknown): k is string => typeof k === "string" && CATEGORIES.some((cat) => cat.value === k)
+        (k: unknown): k is string => isCategoryValue(k)
       );
     }
     if (typeof data.teamFilter === "string") result.teamFilter = data.teamFilter;
@@ -102,6 +104,7 @@ function saveFilters(userId: string, filters: Filters) {
 
 export default function DashboardPage() {
   const { apiErrorText } = useErrorText();
+  const { categoryLabel, categoryOptions } = useLabels();
   const { data: session, status: sessionStatus } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
   const userId = session?.user.id;
@@ -380,7 +383,7 @@ export default function DashboardPage() {
             >
               Alle
             </Button>
-            {CATEGORIES.map((cat) => (
+            {categoryOptions.map((cat) => (
               <Button
                 key={cat.value}
                 variant={categoryFilter.includes(cat.value) ? "primary" : "outline"}
@@ -560,7 +563,7 @@ export default function DashboardPage() {
                 label="Art der Aktion ändern in"
                 value={bulkCategory}
                 onChange={(e) => setBulkCategory(isCategoryValue(e.target.value) ? e.target.value : "")}
-                options={CATEGORIES}
+                options={categoryOptions}
                 placeholder="Bitte wählen"
               />
             </div>
@@ -681,13 +684,14 @@ function FilterCheckbox({
 }
 
 function StatusBadge({ status }: { status: ActionStatus }) {
+  const t = useTranslations("enums.actionStatus");
   switch (status) {
     case "ACTIVE":
-      return <Badge variant="success">Aktiv</Badge>;
+      return <Badge variant="success">{t("ACTIVE")}</Badge>;
     case "CHANGED":
-      return <Badge variant="warning">Geändert</Badge>;
+      return <Badge variant="warning">{t("CHANGED")}</Badge>;
     case "CANCELLED":
-      return <Badge variant="danger">Abgesagt</Badge>;
+      return <Badge variant="danger">{t("CANCELLED")}</Badge>;
     default:
       return <Badge>{status}</Badge>;
   }

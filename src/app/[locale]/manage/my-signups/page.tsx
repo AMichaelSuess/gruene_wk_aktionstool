@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { format } from "date-fns/format";
@@ -19,13 +20,14 @@ type OpenDialog = { kind: "edit" | "unsubscribe"; signup: MySignup };
 
 function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: OpenDialog) => void }) {
   const { action } = signup;
+  const status = useTranslations("enums.actionStatus");
   const cancelled = action.status === "CANCELLED";
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 font-headline text-lg font-bold text-ink break-words">{action.title}</h3>
-        {cancelled && <Badge variant="danger">Abgesagt</Badge>}
-        {action.status === "CHANGED" && <Badge variant="warning">Geändert</Badge>}
+        {cancelled && <Badge variant="danger">{status("CANCELLED")}</Badge>}
+        {action.status === "CHANGED" && <Badge variant="warning">{status("CHANGED")}</Badge>}
       </div>
       <p className="mt-1 text-ink">
         <strong>{format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}</strong>

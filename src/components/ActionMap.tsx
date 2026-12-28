@@ -8,7 +8,7 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { useChapter } from "@/components/ChapterProvider";
 import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
-import { allDistrictsLabel, districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({
@@ -81,6 +81,7 @@ const isTouchDevice = () =>
   typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 export default function ActionMap({ actions, onSelect }: ActionMapProps) {
+  const { districtWords } = useLabels();
   const chapter = useChapter();
   const icon = useMemo(() => markerIcon(chapter.theme), [chapter.theme]);
   // Memoized so that re-renders (e.g. the touch hint) don't re-run FitBounds and reset the view
@@ -156,8 +157,8 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
                 <p className="text-sm text-gray-600">📍 {action.address}</p>
                 <p className="text-sm text-gray-600">
                   {action.district
-                    ? `${districtWords(chapter).short} ${chapter.showDistrictNumbers ? action.district.number : action.district.name}`
-                    : allDistrictsLabel(chapter)}{" "}
+                    ? `${districtWords.short} ${chapter.showDistrictNumbers ? action.district.number : action.district.name}`
+                    : districtWords.all}{" "}
                   · 👤 {action.contactName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">

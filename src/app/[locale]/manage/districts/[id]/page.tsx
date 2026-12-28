@@ -8,14 +8,14 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { useChapter } from "@/components/ChapterProvider";
-import { districtWords } from "@/lib/district-label";
+import { useLabels } from "@/components/useLabels";
 import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditDistrictPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
   const chapter = useChapter();
-  const words = districtWords(chapter);
+  const { districtWords: words } = useLabels();
   const { id } = use(params);
   const router = useRouter();
   const [loading, setLoading] = useState(false);

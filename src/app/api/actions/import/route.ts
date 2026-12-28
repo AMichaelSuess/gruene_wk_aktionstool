@@ -7,7 +7,7 @@ import { todayInBerlin } from "@/lib/action-time";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { normalizeTeamIds, teamsExist } from "@/lib/action-teams";
-import { findDistrict, isAllDistricts } from "@/lib/district-label";
+import { findDistrict, isAllDistricts } from "@/lib/district-match";
 import type { ValidationIssue } from "@/lib/api-errors";
 import { audit, logServerError } from "@/lib/audit";
 import { isAdmin } from "@/lib/roles";
