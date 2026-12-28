@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -8,10 +8,12 @@ import { useChapter } from "@/components/ChapterProvider";
 import { useLabels } from "@/components/useLabels";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type Statistics } from "@/lib/api";
+import { downloadPath } from "@/lib/download-locale";
 
 type Stats = Statistics;
 
 export default function AdminPage() {
+  const locale = useLocale();
   const t = useTranslations();
   const chapter = useChapter();
   const { districtWords } = useLabels();
@@ -55,7 +57,7 @@ export default function AdminPage() {
           // Plain link: the export is a file download, not a page navigation
           isAdmin && (
             <a
-              href="/api/statistics/export"
+              href={downloadPath(locale, "/api/statistics/export")}
               className="inline-flex items-center justify-center rounded-button px-4 py-2 text-base bg-primary text-white font-bold case-ui tracking-ui border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover-primary hover:text-hover-primary-ink active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
             >
               {t("manage.statistics.export")}

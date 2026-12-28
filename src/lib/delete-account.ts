@@ -34,6 +34,7 @@ export async function deleteAccount(
             lastName: null,
             phone: null,
             signalName: null,
+            locale: null,
             email: `${id}${ANONYMOUS_DOMAIN}`,
             // Without a password, staff can't log in
             password: null,

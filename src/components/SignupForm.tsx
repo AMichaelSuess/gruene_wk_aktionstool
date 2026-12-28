@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
@@ -72,6 +72,7 @@ export default function SignupForm({
   onSuccess,
   account,
 }: SignupFormProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const [form, setForm] = useState({
@@ -146,6 +147,7 @@ export default function SignupForm({
           signalName: form.signalName || null,
           privacy: form.privacy,
           honeypot: form.honeypot,
+          locale,
         }),
       });
 

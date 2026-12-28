@@ -140,6 +140,9 @@ model User {
   // Voluntary, fill in the signup form for the person, like the name
   phone              String?
   signalName         String?
+  // Language of the emails to the person, and of links without one. null =
+  // never chosen, so the default of the chapter counts (src/lib/language.ts)
+  locale             Language?
   role               Role       @default(EXPERT)
   // May change the settings of the chapter. Counts only together with the role
   // ADMIN; set by prisma/platform-admin.ts, never in the app
@@ -304,6 +307,9 @@ model Signup {
   phone       String?
   signalName  String?
   cancelToken String?  @unique
+  // Language of the page used to sign up, for emails to people whose account
+  // has no language or who have none. null = signed up before there was a choice
+  locale      Language?
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([actionId, email])

@@ -47,7 +47,7 @@ describe("htmlToText", () => {
 
   it("turns a real confirmation email into readable text", () => {
     const { html } = signupConfirmationEmail(
-      BERLIN_MITTE, "Erika",
+      "de", BERLIN_MITTE, "Erika",
       null,
       [
         {

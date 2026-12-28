@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
-import { FALLBACK_LOCALE, localePath } from "@/i18n/locales";
+import { localePath, type Locale } from "@/i18n/locales";
 import { logServerError } from "./audit";
 import { prisma } from "./db";
 import { hashToken, linkWithToken } from "./login-link";
@@ -37,15 +37,15 @@ async function createAccountToken(email: string): Promise<string> {
  * account. Call it only after the response, because it depends on whether there
  * is an account. Never throws: the confirmation matters more than the link.
  */
-export async function accountLinkFor(email: string): Promise<AccountLink | null> {
-  const page = new URL(localePath(FALLBACK_LOCALE, "/my-signups"), process.env.NEXTAUTH_URL ?? "http://localhost:3200");
+export async function accountLinkFor(locale: Locale, email: string): Promise<AccountLink | null> {
+  const page = new URL(localePath(locale, "/my-signups"), process.env.NEXTAUTH_URL ?? "http://localhost:3200");
   page.searchParams.set("email", email);
   const view: AccountLink = { kind: "view", url: page.href };
   try {
     const user = await prisma.user.findUnique({ where: { email }, select: { active: true } });
     if (user) return user.active ? view : null;
     // The address is for the page behind an expired link, so nobody has to type it again
-    const link = linkWithToken("/login/create-account", await createAccountToken(email));
+    const link = linkWithToken(locale, "/login/create-account", await createAccountToken(email));
     const url = `${link}&${new URLSearchParams({ email }).toString()}`;
     if (process.env.NODE_ENV === "development") console.info(`Account link for ${email}: ${url}`);
     return { kind: "create", url };

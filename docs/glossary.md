@@ -112,6 +112,7 @@ terms are for the code that still uses German names.
 | Änderungs-Mail, Absage-Mail | change email, cancellation email | |
 | E-Mail mit dem Link zum Anmelden | login link email | `EmailType.LOGIN_LINK`. Schema |
 | Hinweis zum Konto (neues Passwort, neue Adresse) | account notice | `EmailType.ACCOUNT_NOTICE`. Schema |
+| Sprache einer Person oder Anmeldung | locale | `User.locale`, `Signup.locale`, type `Language` (`DE`, `EN`); the code uses `Locale` (`de`, `en`). Schema |
 | Versandprotokoll | email log | `EmailLog`. Schema |
 | Empfänger*in, gesendet am | recipient, sent at | `recipientEmail`, `sentAt`. Schema |
 

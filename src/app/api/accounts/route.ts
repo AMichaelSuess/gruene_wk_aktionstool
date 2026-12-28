@@ -6,6 +6,7 @@ import { apiError, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { consentFields, CONSENT_VERSION } from "@/lib/consent";
 import { prisma } from "@/lib/db";
+import { toLanguage } from "@/lib/language";
 import { createLoginToken, findLoginToken } from "@/lib/login-link";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
           lastName: person.lastName || null,
           phone: person.phone || null,
           signalName: person.signalName || null,
+          locale: toLanguage(person.locale),
           role: "VOLUNTEER",
           password: null,
           lastActiveAt: new Date(),

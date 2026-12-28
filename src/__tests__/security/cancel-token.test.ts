@@ -122,7 +122,7 @@ describe("self-service unsubscribe: the link from the email changes nothing", ()
     const { signupConfirmationEmail } =
       await vi.importActual<typeof import("@/lib/email-templates")>("@/lib/email-templates");
     const { html } = signupConfirmationEmail(
-      BERLIN_MITTE, "Erika",
+      "de", BERLIN_MITTE, "Erika",
       null,
       [
         {

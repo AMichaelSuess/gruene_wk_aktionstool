@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/email";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { loginLinkEmail, type LoginLinkRecipient } from "@/lib/email-templates";
 import { createLoginLink } from "@/lib/login-link";
+import type { Locale } from "@/i18n/locales";
 import { clientIp, createFailureCounter, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { loginMethod } from "@/lib/roles";
@@ -47,7 +48,7 @@ function newAddressLimit(emailHash: string): "address" | "allNewAddresses" | nul
  * Sends a login link: to the address of an active account, or to one without
  * an account, whose link leads to "Konto anlegen". Inactive accounts get none.
  */
-async function sendLoginLink(email: string, ip: string): Promise<void> {
+async function sendLoginLink(email: string, pageLocale: Locale | undefined, ip: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
     select: { id: true, email: true, role: true, active: true },
@@ -68,14 +69,17 @@ async function sendLoginLink(email: string, ip: string): Promise<void> {
     return;
   }
 
-  const link = await createLoginLink(email);
+  const chapter = await getChapterSettings();
+  // Never the language saved in the account: whoever asked is reading that page
+  const locale = pageLocale ?? chapter.defaultLocale;
+  const link = await createLoginLink(locale, email);
   // SMTP is usually not set up in development. Depends on NODE_ENV only:
   // a production log must never contain a link, whatever is configured.
   if (process.env.NODE_ENV === "development") console.info(`Login link for ${email}: ${link}`);
 
   // Only the wording: what the link opens is decided again when it is used
   const recipient: LoginLinkRecipient = !method ? "newAccount" : method === "password" ? "staff" : "volunteer";
-  const mail = loginLinkEmail(await getChapterSettings(), link, recipient);
+  const mail = loginLinkEmail(locale, chapter, link, recipient);
   const sent = await sendEmail({ to: email, ...mail, type: "LOGIN_LINK" });
   // sent: false = the mail server refused it, the reason is in the email log
   audit("LOGIN_LINK_SENT", null, { ...who, ip, sent });
@@ -97,7 +101,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
   requests.recordFailure(ip);
 
   try {
-    const { email } = loginLinkSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
+    const { email, locale } = loginLinkSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
 
     const trusted = await trustedAccount(email);
     if (trusted) {
@@ -106,7 +110,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
 
     after(async () => {
       try {
-        await sendLoginLink(email, ip);
+        await sendLoginLink(email, locale, ip);
       } catch (error) {
         logServerError("POST /api/login-links", error);
       }

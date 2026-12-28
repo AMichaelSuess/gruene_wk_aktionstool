@@ -81,13 +81,15 @@ describe("creating an account (POST /api/accounts)", () => {
 
   it("with a working link, a name and consent: a volunteer without a password", async () => {
     const token = await newToken(EMAIL);
-    expect((await create({ ...BODY, token, firstName: "  Vera " })).status).toBe(201);
+    expect((await create({ ...BODY, token, locale: "en", firstName: "  Vera " })).status).toBe(201);
     expect(mockPrisma.user.create.mock.calls[0][0].data).toEqual({
       email: EMAIL,
       firstName: "Vera",
       lastName: "von der Volunteer",
       phone: null,
       signalName: null,
+      // Of the page, until the person chooses another one
+      locale: "EN",
       role: "VOLUNTEER",
       password: null,
       lastActiveAt: expect.any(Date) as Date,

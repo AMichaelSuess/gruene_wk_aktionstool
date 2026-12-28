@@ -8,7 +8,9 @@
  * Container: node dist/login-link.js <email> [--reset-password]
  */
 import bcrypt from "bcryptjs";
+import { FALLBACK_LOCALE } from "../src/i18n/locales";
 import { prisma } from "../src/lib/db";
+import { toLocale } from "../src/lib/language";
 import { createLoginLink } from "../src/lib/login-link";
 import { LOGIN_LINK_MINUTES } from "../src/lib/login-link-config";
 import { generatePassword } from "../src/lib/password";
@@ -50,7 +52,7 @@ async function main() {
   }
 
   console.log(`Login link for ${email}, valid for ${LOGIN_LINK_MINUTES} minutes and one login:`);
-  console.log(await createLoginLink(user.email));
+  console.log(await createLoginLink(toLocale(user.locale) ?? FALLBACK_LOCALE, user.email));
 }
 
 main()

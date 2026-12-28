@@ -18,7 +18,8 @@
     "environment": {
       "development": "DEV – Local development",
       "staging": "STAGING – This is a test system"
-    }
+    },
+    "logo": "Sunflower"
   },
   "enums": {
     "category": {
@@ -802,5 +803,207 @@
         "hide": "Don't show"
       }
     }
+  },
+  "email": {
+    "greeting": "Hello {name},",
+    "regards": "Best regards,",
+    "footer": {
+      "automatic": "This email was sent automatically. Please do not reply to it.",
+      "privacy": "Privacy policy",
+      "imprint": "Imprint"
+    },
+    "environment": {
+      "development": "DEV – This email comes from local development",
+      "staging": "STAGING – This email comes from a test system"
+    },
+    "action": {
+      "addToCalendar": "Add to my calendar",
+      "google": "Google Calendar",
+      "contact": "Contact person:",
+      "cancelSignup": "Cancel my signup for this action"
+    },
+    "account": {
+      "viewText": "In your account you can see, change and cancel all your signups.",
+      "view": "See my signups",
+      "createText": "<strong>Would you like to see or change your signups later?</strong> Then create an account. It is optional, and you don't need a password. Your details are already filled in.",
+      "create": "Create an account",
+      "createHint": "The link is valid for {hours} hours and is only for you. So please don't forward this email."
+    },
+    "confirmation": {
+      "subject": "Your signup with {chapter} – {count, plural, one {{count} action} other {{count} actions}}",
+      "thanks": "Thank you for signing up and for your support in the campaign.",
+      "changeOfPlans": "If your plans change, you can cancel your signup at any time. Just use the link below the action.",
+      "lookingForward": "We look forward to seeing you! 💚",
+      "signedUpFor": "You have signed up for {count, plural, one {this action} other {these actions}}:",
+      "attachment": "{count, plural, one {The action is} other {Every action is}} attached to this email as a calendar entry (a file that ends in .ics). Open the file, or tap “Add to my calendar” below the action."
+    },
+    "change": {
+      "subject": "Change to a campaign action: {title}",
+      "badge": "Changed",
+      "title": "Your action has changed",
+      "intro": "An action you signed up for has changed:",
+      "details": "Updated details",
+      "questions": "If you have any questions, please get in touch with the contact person of the action."
+    },
+    "cancellation": {
+      "subject": "Cancelled: {title} on {date}",
+      "badge": "Cancelled",
+      "title": "Action cancelled",
+      "intro": "Unfortunately, this action has been cancelled:",
+      "others": "We are sorry for the inconvenience. Have a look at <link>our website</link> for other actions you can take part in!"
+    },
+    "reminder": {
+      "subject": "Reminder: Your actions tomorrow – {chapter}",
+      "intro": "Tomorrow is the day! {count, plural, one {This action takes} other {These actions take}} place tomorrow:",
+      "cannotCome": "If you can't come after all, please cancel your signup in good time with the link below the action, and send the contact person a short message."
+    },
+    "doNotForward": "Please don't forward this email.",
+    "doNotForwardAccount": "Please don't forward this email: the link opens your account.",
+    "loginLink": {
+      "subject": "Your login link – {chapter}",
+      "notYou": "<strong>You didn't want to log in?</strong> Then you can ignore this email.",
+      "button": "Continue to the login",
+      "staff": {
+        "title": "Log in to the internal area",
+        "intro": "Would you like to log in? Then open this link:",
+        "next": "After that, you enter your password. The link is valid for {minutes} minutes and for one login only."
+      },
+      "volunteer": {
+        "title": "Log in to your account",
+        "intro": "Would you like to see or change your signups for actions? Then open this link:",
+        "next": "You don't need a password. The link is valid for {minutes} minutes and for one login only."
+      },
+      "newAccount": {
+        "subject": "Your link to create an account – {chapter}",
+        "title": "Create an account",
+        "intro": "Would you like to log in to our campaign action portal? There is no account for this email address yet. If you like, you can create one. There you can see, change and cancel your signups for actions:",
+        "button": "Continue",
+        "next": "The link is valid for {minutes} minutes. It doesn't create anything yet: you decide on the page.",
+        "notNeeded": "You don't need an account to take part in an action.",
+        "staff": "<strong>Are you an expert or admin?</strong> Then please log in with the address we have on file for you.",
+        "unexpected": "<strong>You don't know anything about this?</strong> Then someone probably entered your address by mistake. You can ignore this email, no account will be created."
+      }
+    },
+    "unexpected": "<strong>You don't know anything about this?</strong> Then please contact us right away: <link>{email}</link>",
+    "invitation": {
+      "subject": "Your account for the internal area – {chapter}",
+      "intro": "You now have an account in the internal area of our campaign action portal. There you can create and manage actions.",
+      "open": "Please open this link and choose a password:",
+      "button": "Choose a password",
+      "next": "After that, you are logged in right away. The link is valid for {days} days. If it has expired, an admin can send you a new one."
+    },
+    "passwordLink": {
+      "subject": "Choose a new password – {chapter}",
+      "intro": "Do you need a new password? An admin has requested this link for you:",
+      "button": "Choose a new password",
+      "next": "After that, you are logged in right away. The link is valid for {hours} hours. Your old password keeps working until you have chosen a new one."
+    },
+    "passwordChanged": {
+      "subject": "Your password has been changed – {chapter}",
+      "text": "A new password has just been chosen for your account. Your old password no longer works, and you have been logged out on all other devices.",
+      "wasYou": "Was it you? Then you don't need to do anything."
+    },
+    "emailChanged": {
+      "subject": "The email address of your account has been changed – {chapter}",
+      "text": "An admin has changed the email address of your account. You can no longer log in with this address, and you have been logged out everywhere.",
+      "next": "From now on, please log in with your new address. Your password has not changed."
+    },
+    "deletion": {
+      "subject": "Would you like to keep your account? – {chapter}",
+      "reminderSubject": "Reminder: Would you like to keep your account? – {chapter}",
+      "intro": "You have an account in our campaign action portal, but you haven't used it for more than {months} months. We delete accounts that nobody uses anymore.",
+      "date": "If we don't hear from you, we will delete your account on {date}.",
+      "reminderDate": "We haven't heard from you yet. So we will delete your account on {date}.",
+      "keep": "Would you like to keep it? Then open this link and confirm it there. We will then keep your account for another {months} months.",
+      "button": "Keep my account",
+      "nothingToDo": "You don't want to keep it? Then you don't need to do anything.",
+      "withoutAccount": "You can take part in actions without an account, too.",
+      "questions": "If you have any questions, please contact us."
+    },
+    "dailySummary": {
+      "subject": "New signups – Daily summary for {date}",
+      "intro": "Daily summary for <strong>{date}</strong>.",
+      "tomorrow": "Taking place tomorrow",
+      "period": "{date}, {start}–{end}",
+      "start": "{date}, {start}",
+      "signups": "{count, plural, one {{count} signup} other {{count} signups}}",
+      "none": "No signups yet.",
+      "newToday": "New signups today",
+      "newCount": "{count} new",
+      "cancelledToday": "Cancelled signups today",
+      "button": "To the internal area"
+    }
+  },
+  "excel": {
+    "files": {
+      "signups": "signups",
+      "actions": "actions",
+      "statistics": "statistics",
+      "template": "actions-template"
+    },
+    "columns": {
+      "title": "Title",
+      "description": "Description",
+      "date": "Date",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "address": "Address",
+      "category": "Category",
+      "contactName": "Contact person name",
+      "contactEmail": "Contact person email",
+      "contactPhone": "Contact person phone",
+      "maxParticipants": "Max. participants",
+      "teams": "Teams"
+    },
+    "actions": "Actions",
+    "signups": "Signups",
+    "status": "Status",
+    "statusNames": {
+      "ACTIVE": "ACTIVE",
+      "CANCELLED": "CANCELLED",
+      "CHANGED": "CHANGED"
+    },
+    "signupColumns": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phone": "Phone",
+      "action": "Action",
+      "location": "Place",
+      "signalInfo": "Signal info"
+    },
+    "template": {
+      "numberNote": "Number or name, e.g. “1” or “{name}”. For actions that apply to all of them: “all”.",
+      "nameNote": "Name, e.g. {names}. For actions that apply to all of them: “all”.",
+      "quoted": "“{name}”",
+      "descriptionNote": "Optional: a short explanation of what happens at the action (at most {max} characters). Everyone can see it with the action.",
+      "teamsNote": "Optional: names of the teams, separated by commas (e.g. “Flyer team, East team”). Leave empty = the teams selected during the upload apply.",
+      "title": "Info stand Alexanderplatz",
+      "contactName": "Sam Sample"
+    },
+    "statistics": {
+      "summary": "Summary",
+      "metric": "Metric",
+      "value": "Value",
+      "byDistrict": "Signups by {districtType, select, CITY_DISTRICT {city district} other {electoral district}}",
+      "number": "No.",
+      "byTeam": "By team",
+      "team": "Team",
+      "infoStands": "Info stands",
+      "byWeek": "By calendar week",
+      "week": "Week",
+      "year": "Year"
+    }
+  },
+  "signalText": {
+    "action": "📆 {date}: {start}-{end} {emoji} {title} 📍{address} 👋 with {contact}",
+    "signal": "Signal: {name}",
+    "phone": "Phone: {phone}"
+  },
+  "calendar": {
+    "changeNotice": "If anything about the action changes or it is cancelled, you will get an email.",
+    "contact": "Contact person: {name} · {email} · {phone}",
+    "reminder": "Tomorrow: {title}",
+    "fileName": "action"
   }
 }

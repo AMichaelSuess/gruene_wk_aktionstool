@@ -18,7 +18,8 @@
     "environment": {
       "development": "DEV – Lokale Entwicklung",
       "staging": "STAGING – Dies ist ein Testsystem"
-    }
+    },
+    "logo": "Sonnenblume"
   },
   "enums": {
     "category": {
@@ -802,5 +803,207 @@
         "hide": "Nicht anzeigen"
       }
     }
+  },
+  "email": {
+    "greeting": "Hallo {name},",
+    "regards": "Viele Grüße",
+    "footer": {
+      "automatic": "Diese E-Mail wurde automatisch versendet. Bitte antworte nicht auf diese E-Mail.",
+      "privacy": "Datenschutzerklärung",
+      "imprint": "Impressum"
+    },
+    "environment": {
+      "development": "DEV – Diese E-Mail kommt aus der lokalen Entwicklung",
+      "staging": "STAGING – Diese E-Mail kommt aus einem Testsystem"
+    },
+    "action": {
+      "addToCalendar": "In den Kalender eintragen",
+      "google": "Google Kalender",
+      "contact": "Ansprechperson:",
+      "cancelSignup": "Von dieser Aktion abmelden"
+    },
+    "account": {
+      "viewText": "In deinem Konto kannst du alle deine Anmeldungen ansehen, ändern und absagen.",
+      "view": "Meine Anmeldungen ansehen",
+      "createText": "<strong>Möchtest du deine Anmeldungen später ansehen oder ändern?</strong> Dann leg dir ein Konto an. Das ist freiwillig, und du brauchst kein Passwort. Deine Angaben sind schon eingetragen.",
+      "create": "Konto anlegen",
+      "createHint": "Der Link gilt {hours} Stunden und ist nur für dich. Leite diese E-Mail deshalb bitte nicht weiter."
+    },
+    "confirmation": {
+      "subject": "Deine Anmeldung bei {chapter} – {count, plural, one {{count} Aktion} other {{count} Aktionen}}",
+      "thanks": "vielen Dank für deine Anmeldung und deine Unterstützung im Wahlkampf.",
+      "changeOfPlans": "Wenn sich deine Pläne ändern, kannst du dich jederzeit über den Link in der jeweiligen Aktion von der Teilnahme abmelden.",
+      "lookingForward": "Wir freuen uns auf dich! 💚",
+      "signedUpFor": "Du hast dich für {count, plural, one {folgende Aktion} other {folgende Aktionen}} angemeldet:",
+      "attachment": "Im Anhang dieser E-Mail {count, plural, one {findest du die Aktion} other {findest du jede Aktion}} als Kalendereintrag (Datei mit der Endung .ics). Öffne die Datei oder tippe bei der Aktion auf „In den Kalender eintragen“."
+    },
+    "change": {
+      "subject": "Änderung an Wahlkampfaktion: {title}",
+      "badge": "Geändert",
+      "title": "Änderung an deiner Aktion",
+      "intro": "Eine Aktion, für die du dich angemeldet hast, wurde geändert:",
+      "details": "Aktualisierte Details",
+      "questions": "Bei Fragen wende dich bitte an die Ansprechperson der Aktion."
+    },
+    "cancellation": {
+      "subject": "Absage: {title} am {date}",
+      "badge": "Abgesagt",
+      "title": "Aktion abgesagt",
+      "intro": "Leider wurde die folgende Aktion abgesagt:",
+      "others": "Wir bedauern die Unannehmlichkeiten. Schau gerne auf <link>unserer Seite</link> nach weiteren Aktionen, bei denen du mitmachen kannst!"
+    },
+    "reminder": {
+      "subject": "Erinnerung: Deine Aktionen morgen – {chapter}",
+      "intro": "morgen ist es so weit! Morgen {count, plural, one {findet folgende Aktion} other {finden folgende Aktionen}} statt:",
+      "cannotCome": "Falls du doch nicht kommen kannst, melde dich bitte rechtzeitig über den Abmelde-Link in der jeweiligen Aktion ab und schreibe der Ansprechperson eine kurze Nachricht."
+    },
+    "doNotForward": "Bitte leite diese E-Mail nicht weiter.",
+    "doNotForwardAccount": "Bitte leite diese E-Mail nicht weiter: Mit dem Link kommt man in dein Konto.",
+    "loginLink": {
+      "subject": "Dein Link zum Anmelden – {chapter}",
+      "notYou": "<strong>Du wolltest dich nicht anmelden?</strong> Dann kannst du diese E-Mail ignorieren.",
+      "button": "Weiter zur Anmeldung",
+      "staff": {
+        "title": "Anmelden im internen Bereich",
+        "intro": "Du möchtest dich anmelden? Dann öffne diesen Link:",
+        "next": "Danach gibst du noch dein Passwort ein. Der Link gilt {minutes} Minuten und nur für eine Anmeldung."
+      },
+      "volunteer": {
+        "title": "Anmelden bei deinem Konto",
+        "intro": "Du möchtest deine Anmeldungen für Aktionen ansehen oder ändern? Dann öffne diesen Link:",
+        "next": "Ein Passwort brauchst du nicht. Der Link gilt {minutes} Minuten und nur für eine Anmeldung."
+      },
+      "newAccount": {
+        "subject": "Dein Link zum Anlegen eines Kontos – {chapter}",
+        "title": "Konto anlegen",
+        "intro": "Du möchtest dich bei unserer Aktionskoordination anmelden? Zu dieser E-Mail-Adresse gibt es noch kein Konto. Wenn du möchtest, kannst du eins anlegen. Darin kannst du deine Anmeldungen für Aktionen ansehen, ändern und absagen:",
+        "button": "Weiter",
+        "next": "Der Link gilt {minutes} Minuten. Er legt noch nichts an: Auf der Seite entscheidest du selbst.",
+        "notNeeded": "Um bei einer Aktion mitzumachen, brauchst du kein Konto.",
+        "staff": "<strong>Du bist Expert*in oder Admin?</strong> Dann melde dich bitte mit der Adresse an, die bei uns hinterlegt ist.",
+        "unexpected": "<strong>Du weißt nichts davon?</strong> Dann hat vermutlich jemand deine Adresse aus Versehen eingegeben. Du kannst diese E-Mail ignorieren, es entsteht kein Konto."
+      }
+    },
+    "unexpected": "<strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <link>{email}</link>",
+    "invitation": {
+      "subject": "Dein Konto für den internen Bereich – {chapter}",
+      "intro": "für dich gibt es jetzt ein Konto im internen Bereich unserer Aktionskoordination. Dort kannst du Aktionen anlegen und verwalten.",
+      "open": "Bitte öffne diesen Link und wähle ein Passwort:",
+      "button": "Passwort wählen",
+      "next": "Danach bist du gleich angemeldet. Der Link gilt {days} Tage. Wenn er abgelaufen ist, kann dir ein Admin einen neuen schicken."
+    },
+    "passwordLink": {
+      "subject": "Wähle ein neues Passwort – {chapter}",
+      "intro": "du brauchst ein neues Passwort? Ein Admin hat diesen Link für dich angefordert:",
+      "button": "Neues Passwort wählen",
+      "next": "Danach bist du gleich angemeldet. Der Link gilt {hours} Stunden. Bis du ein neues Passwort gewählt hast, gilt dein altes weiter."
+    },
+    "passwordChanged": {
+      "subject": "Dein Passwort wurde geändert – {chapter}",
+      "text": "für dein Konto wurde gerade ein neues Passwort gewählt. Dein altes Passwort gilt nicht mehr, und du wurdest auf allen anderen Geräten abgemeldet.",
+      "wasYou": "Du warst das selbst? Dann musst du nichts tun."
+    },
+    "emailChanged": {
+      "subject": "Die E-Mail-Adresse deines Kontos wurde geändert – {chapter}",
+      "text": "ein Admin hat die E-Mail-Adresse deines Kontos geändert. Mit dieser Adresse kannst du dich nicht mehr anmelden, und du wurdest überall abgemeldet.",
+      "next": "Bitte melde dich ab jetzt mit deiner neuen Adresse an. Dein Passwort hat sich dadurch nicht geändert."
+    },
+    "deletion": {
+      "subject": "Möchtest du dein Konto behalten? – {chapter}",
+      "reminderSubject": "Erinnerung: Möchtest du dein Konto behalten? – {chapter}",
+      "intro": "du hast ein Konto bei unserer Aktionskoordination, es aber seit über {months} Monaten nicht mehr benutzt. Konten, die niemand mehr benutzt, löschen wir.",
+      "date": "Wenn wir nichts von dir hören, löschen wir dein Konto am {date}.",
+      "reminderDate": "Wir haben noch nichts von dir gehört. Deshalb löschen wir dein Konto am {date}.",
+      "keep": "Möchtest du es behalten? Dann öffne diesen Link und bestätige es dort. Dein Konto bleibt dann weitere {months} Monate bestehen.",
+      "button": "Konto behalten",
+      "nothingToDo": "Möchtest du es nicht behalten? Dann musst du nichts tun.",
+      "withoutAccount": "Bei Aktionen kannst du auch ohne Konto mitmachen.",
+      "questions": "Bei Fragen wende dich gerne an uns."
+    },
+    "dailySummary": {
+      "subject": "Neue Anmeldungen – Tagesübersicht {date}",
+      "intro": "Tagesübersicht für <strong>{date}</strong>.",
+      "tomorrow": "Morgen findet statt",
+      "period": "{date}, {start}–{end} Uhr",
+      "start": "{date}, {start} Uhr",
+      "signups": "{count, plural, one {{count} Anmeldung} other {{count} Anmeldungen}}",
+      "none": "Noch keine Anmeldungen.",
+      "newToday": "Neue Anmeldungen heute",
+      "newCount": "{count} neu",
+      "cancelledToday": "Abmeldungen heute",
+      "button": "Zum internen Bereich"
+    }
+  },
+  "excel": {
+    "files": {
+      "signups": "anmeldungen",
+      "actions": "aktionen",
+      "statistics": "auswertung",
+      "template": "aktionen-vorlage"
+    },
+    "columns": {
+      "title": "Titel",
+      "description": "Beschreibung",
+      "date": "Datum",
+      "startTime": "Startzeit",
+      "endTime": "Endzeit",
+      "address": "Adresse",
+      "category": "Kategorie",
+      "contactName": "Ansprechperson Name",
+      "contactEmail": "Ansprechperson E-Mail",
+      "contactPhone": "Ansprechperson Telefon",
+      "maxParticipants": "Max. Teilnehmer",
+      "teams": "Teams"
+    },
+    "actions": "Aktionen",
+    "signups": "Anmeldungen",
+    "status": "Status",
+    "statusNames": {
+      "ACTIVE": "AKTIV",
+      "CANCELLED": "ABGESAGT",
+      "CHANGED": "GEAENDERT"
+    },
+    "signupColumns": {
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "action": "Aktion",
+      "location": "Ort",
+      "signalInfo": "Signal-Info"
+    },
+    "template": {
+      "numberNote": "Nummer oder Name, z. B. „1“ oder „{name}“. Für Aktionen, die alle betreffen: „alle“.",
+      "nameNote": "Name, z. B. {names}. Für Aktionen, die alle betreffen: „alle“.",
+      "quoted": "„{name}“",
+      "descriptionNote": "Optional: kurze Erklärung, was bei der Aktion passiert (höchstens {max} Zeichen). Wird öffentlich bei der Aktion angezeigt.",
+      "teamsNote": "Optional: Namen der Teams, mit Komma getrennt (z. B. „Team Flyern, Team Ost“). Leer lassen = es gelten die Teams, die beim Hochladen ausgewählt sind.",
+      "title": "Infostand Alexanderplatz",
+      "contactName": "Max Mustermann"
+    },
+    "statistics": {
+      "summary": "Zusammenfassung",
+      "metric": "Kennzahl",
+      "value": "Wert",
+      "byDistrict": "Anmeldungen nach {districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}}",
+      "number": "Nr.",
+      "byTeam": "Nach Team",
+      "team": "Team",
+      "infoStands": "Stände",
+      "byWeek": "Nach Kalenderwoche",
+      "week": "KW",
+      "year": "Jahr"
+    }
+  },
+  "signalText": {
+    "action": "📆 {date}: {start}-{end} Uhr {emoji} {title} 📍{address} 👋 mit {contact}",
+    "signal": "Signal: {name}",
+    "phone": "Tel: {phone}"
+  },
+  "calendar": {
+    "changeNotice": "Wenn sich an der Aktion etwas ändert oder sie abgesagt wird, bekommst du eine E-Mail.",
+    "contact": "Ansprechperson: {name} · {email} · {phone}",
+    "reminder": "Morgen: {title}",
+    "fileName": "aktion"
   }
 }

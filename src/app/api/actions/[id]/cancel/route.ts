@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { cancellationEmail } from "@/lib/email-templates";
+import { recipientLocales } from "@/lib/recipient-locale";
 import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
 
@@ -42,8 +43,9 @@ export async function POST(
 
   // Send cancellation email to all registrants
   const chapter = await getChapterSettings();
+  const localeFor = await recipientLocales(chapter, existing.signups.map(({ email }) => email));
   for (const signup of existing.signups) {
-    const emailData = cancellationEmail(chapter, signup.firstName, {
+    const emailData = cancellationEmail(localeFor(signup.email, signup.locale), chapter, signup.firstName, {
       title: existing.title,
       date: existing.date,
       startTime: existing.startTime,
@@ -55,8 +57,7 @@ export async function POST(
     });
     await sendEmail({
       to: signup.email,
-      subject: emailData.subject,
-      html: emailData.html,
+      ...emailData,
       type: "CANCELLATION",
       actionId: existing.id,
     });

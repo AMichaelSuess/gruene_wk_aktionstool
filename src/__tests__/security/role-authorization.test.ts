@@ -118,7 +118,7 @@ describe("EXPERT may not access other admin endpoints", () => {
 
   it("GET /api/statistics/export → 401 for EXPERT", async () => {
     const { GET } = await import("@/app/api/statistics/export/route");
-    const res = await GET();
+    const res = await GET(createRequest("/api/statistics/export"));
     expect(res.status).toBe(401);
   });
 
@@ -135,7 +135,7 @@ describe("no access to admin endpoints without login", () => {
   it("GET /api/statistics/export → 401", async () => {
     await mockAuth(null);
     const stats = await import("@/app/api/statistics/export/route");
-    expect((await stats.GET()).status).toBe(401);
+    expect((await stats.GET(createRequest("/api/statistics/export"))).status).toBe(401);
   });
 
   it("GET /api/districts is public, but without counts", async () => {

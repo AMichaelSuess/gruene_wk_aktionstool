@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createActionsExcel, createActionsTxt } from "@/lib/excel";
 import { isCategoryValue } from "@/lib/categories";
-import { format } from "date-fns/format";
 import { startOfDay } from "date-fns/startOfDay";
 import { endOfDay } from "date-fns/endOfDay";
 import { addDays } from "date-fns/addDays";
@@ -12,11 +11,9 @@ import { subDays } from "date-fns/subDays";
 import { startOfWeek } from "date-fns/startOfWeek";
 import { endOfWeek } from "date-fns/endOfWeek";
 import { max } from "date-fns/max";
-import { de } from "date-fns/locale/de";
 import { TEAMS_INCLUDE, manageableActionWhere } from "@/lib/action-teams";
 import { getChapterSettings } from "@/lib/chapter-settings";
-import { labels } from "@/lib/labels";
-import { FALLBACK_LOCALE } from "@/i18n/locales";
+import { downloadLocale } from "@/lib/download-locale";
 import { translator } from "@/i18n/messages";
 import { isAdmin } from "@/lib/roles";
 
@@ -112,18 +109,17 @@ export async function GET(req: NextRequest) {
     count: actions.length,
   });
 
-  const chapter = await getChapterSettings();
-  const { formatDistrict, categoryLabel } = labels(translator(FALLBACK_LOCALE), chapter);
+  const locale = downloadLocale(req.url);
+  const fileName = translator(locale)("excel.files.actions");
   const exportData = actions.map((a) => ({
     title: a.title,
     description: a.description,
-    date: format(a.date, "dd.MM.yyyy", { locale: de }),
-    dateWithWeekday: format(a.date, "dd.MM.yyyy (EEE)", { locale: de }),
+    date: a.date,
     startTime: a.startTime,
     endTime: a.endTime,
     address: a.address,
-    district: formatDistrict(a.district),
-    category: categoryLabel(a.category),
+    district: a.district,
+    category: a.category,
     teams: a.teams.map((t) => t.team.name).join(", "),
     status: a.status,
     signups: a._count.signups,
@@ -132,20 +128,20 @@ export async function GET(req: NextRequest) {
   }));
 
   if (exportFormat === "txt") {
-    const txt = createActionsTxt(exportData);
+    const txt = createActionsTxt(locale, exportData);
     return new NextResponse(txt, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": `attachment; filename="aktionen.txt"`,
+        "Content-Disposition": `attachment; filename="${fileName}.txt"`,
       },
     });
   }
 
-  const buffer = await createActionsExcel(chapter, exportData);
+  const buffer = await createActionsExcel(locale, await getChapterSettings(), exportData);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="aktionen.xlsx"`,
+      "Content-Disposition": `attachment; filename="${fileName}.xlsx"`,
     },
   });
 }

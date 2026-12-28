@@ -2,9 +2,11 @@
  * Fills the settings a chapter left empty: from the platform defaults in the
  * environment, then from the neutral values below. Doesn't touch the database.
  */
+import { FALLBACK_LOCALE } from "@/i18n/locales";
 import type { ChapterInfo, DataProtectionOfficer } from "@/lib/chapter";
 import { FIELDS_WITHOUT_BUILT_IN_DEFAULT, readPlatformDefaults, SETTING_VARIABLES, type Env } from "@/lib/chapter-import";
 import type { ChapterSettingsData, PlatformDefaults } from "@/lib/chapter-schema";
+import { toLocale } from "@/lib/language";
 import type { ThemeName } from "@/lib/theme";
 
 // Neutral values, right for every chapter
@@ -91,6 +93,7 @@ export function resolveSettings(
       dpo,
       teamNames,
       privacyPolicyDate,
+      defaultLocale: toLocale(settings.defaultLanguage) ?? FALLBACK_LOCALE,
       theme: THEME_NAME[settings.theme ?? withDefaults.theme],
       districtType: settings.districtType ?? withDefaults.districtType,
       showDistrictNumbers: settings.showDistrictNumbers ?? withDefaults.showDistrictNumbers,

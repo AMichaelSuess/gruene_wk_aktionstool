@@ -6,6 +6,7 @@ import { consentFields } from "./consent";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
 import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
+import { toLocale } from "./language";
 import { hashToken, linkWithToken } from "./login-link";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "./login-link-config";
 import { isStaff } from "./roles";
@@ -18,7 +19,7 @@ import { isStaff } from "./roles";
  */
 const HOUR = 60 * 60 * 1000;
 
-type Recipient = Pick<User, "id" | "email" | "firstName" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
+type Recipient = Pick<User, "id" | "email" | "firstName" | "locale" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
 
 /** Whoever has never chosen a password gets an invitation, everyone else a reset */
 const isInvitation = (user: Pick<User, "mustChangePassword">) => user.mustChangePassword;
@@ -40,9 +41,10 @@ export async function createPasswordToken(user: Recipient): Promise<string> {
 }
 
 /** Tells someone that their password was changed, in case it wasn't them. Never throws. */
-export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName">): Promise<void> {
+export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName" | "locale">): Promise<void> {
   try {
-    const mail = passwordChangedEmail(await getChapterSettings(), user.firstName);
+    const chapter = await getChapterSettings();
+    const mail = passwordChangedEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName);
     await sendEmail({ to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
   } catch (error) {
     logServerError("sendPasswordChangedNotice", error);
@@ -54,10 +56,12 @@ export async function sendPasswordLink(user: Recipient, adminId: string): Promis
   const invitation = isInvitation(user);
   let sent = false;
   try {
-    const link = linkWithToken("/login/set-password", await createPasswordToken(user));
+    const chapter = await getChapterSettings();
+    const locale = toLocale(user.locale) ?? chapter.defaultLocale;
+    const link = linkWithToken(locale, "/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings
     if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
-    const mail = (invitation ? invitationEmail : passwordLinkEmail)(await getChapterSettings(), user.firstName, link);
+    const mail = (invitation ? invitationEmail : passwordLinkEmail)(locale, chapter, user.firstName, link);
     sent = await sendEmail({ to: user.email, ...mail, type: "PASSWORD_LINK" });
   } catch (error) {
     logServerError("sendPasswordLink", error);

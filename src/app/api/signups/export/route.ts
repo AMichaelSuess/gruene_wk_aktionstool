@@ -4,8 +4,8 @@ import { requireStaff } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { translator } from "@/i18n/messages";
+import { downloadLocale } from "@/lib/download-locale";
 import { manageableActionWhere } from "@/lib/action-teams";
 import { isAdmin } from "@/lib/roles";
 
@@ -56,30 +56,33 @@ export async function GET(req: NextRequest) {
     email: a.email,
     phone: a.phone,
     signalName: a.signalName,
-    actionTitle: a.action.title,
-    actionDate: format(a.action.date, "dd.MM.yyyy", { locale: de }),
-    actionLocation: a.action.address,
-    actionDateWithWeekday: format(a.action.date, "dd.MM.yy (EEE)", { locale: de }),
-    actionStartTime: a.action.startTime,
-    actionEndTime: a.action.endTime,
-    actionContactName: a.action.contactName,
+    action: {
+      title: a.action.title,
+      date: a.action.date,
+      startTime: a.action.startTime,
+      endTime: a.action.endTime,
+      address: a.action.address,
+      contactName: a.action.contactName,
+    },
   }));
+  const locale = downloadLocale(req.url);
+  const fileName = translator(locale)("excel.files.signups");
 
   if (exportFormat === "txt") {
-    const txt = createSignupsTxt(exportData);
+    const txt = createSignupsTxt(locale, exportData);
     return new NextResponse(txt, {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
-        "Content-Disposition": `attachment; filename="anmeldungen.txt"`,
+        "Content-Disposition": `attachment; filename="${fileName}.txt"`,
       },
     });
   }
 
-  const buffer = await createSignupsExcel(exportData);
+  const buffer = await createSignupsExcel(locale, exportData);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="anmeldungen.xlsx"`,
+      "Content-Disposition": `attachment; filename="${fileName}.xlsx"`,
     },
   });
 }

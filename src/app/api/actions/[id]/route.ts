@@ -10,9 +10,8 @@ import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { sendEmail } from "@/lib/email";
 import { audit, logServerError } from "@/lib/audit";
-import { changeEmail } from "@/lib/email-templates";
-import { format } from "date-fns/format";
-import { de } from "date-fns/locale/de";
+import { changeEmail, type ActionChange } from "@/lib/email-templates";
+import { recipientLocales } from "@/lib/recipient-locale";
 import {
   TEAMS_INCLUDE,
   flattenTeams,
@@ -123,22 +122,18 @@ export async function PUT(
     }
 
     // Track changes for notification
-    const changes: { field: string; oldValue: string; newValue: string }[] = [];
+    const changes: ActionChange[] = [];
     if (validated.date !== previousDate) {
-      changes.push({
-        field: "Datum",
-        oldValue: format(existing.date, "d. MMMM yyyy", { locale: de }),
-        newValue: format(new Date(validated.date), "d. MMMM yyyy", { locale: de }),
-      });
+      changes.push({ field: "date", oldValue: existing.date, newValue: new Date(validated.date) });
     }
     if (validated.startTime !== existing.startTime) {
-      changes.push({ field: "Startzeit", oldValue: existing.startTime, newValue: validated.startTime });
+      changes.push({ field: "startTime", oldValue: existing.startTime, newValue: validated.startTime });
     }
     if (validated.endTime !== existing.endTime) {
-      changes.push({ field: "Endzeit", oldValue: existing.endTime, newValue: validated.endTime });
+      changes.push({ field: "endTime", oldValue: existing.endTime, newValue: validated.endTime });
     }
     if (validated.address !== existing.address) {
-      changes.push({ field: "Adresse", oldValue: existing.address, newValue: validated.address });
+      changes.push({ field: "address", oldValue: existing.address, newValue: validated.address });
     }
 
     // Replace the team assignment if sent (empty list = no team)
@@ -203,8 +198,10 @@ export async function PUT(
     // Send change notification to all registrants
     if (changes.length > 0 && existing.signups.length > 0) {
       const chapter = await getChapterSettings();
+      const localeFor = await recipientLocales(chapter, existing.signups.map(({ email }) => email));
       for (const signup of existing.signups) {
         const emailData = changeEmail(
+          localeFor(signup.email, signup.locale),
           chapter,
           signup.firstName,
           {
@@ -222,8 +219,7 @@ export async function PUT(
         );
         await sendEmail({
           to: signup.email,
-          subject: emailData.subject,
-          html: emailData.html,
+          ...emailData,
           type: "CHANGE",
           actionId: action.id,
         });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -33,6 +33,7 @@ function Notice() {
 }
 
 function LoginSteps() {
+  const locale = useLocale();
   const t = useTranslations("login");
   const common = useTranslations("common");
   const shared = useTranslations("shared");
@@ -51,7 +52,7 @@ function LoginSteps() {
       const res = await fetch("/api/login-links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale }),
       });
       if (res.ok) {
         const next = await readJson<LoginStep>(res);

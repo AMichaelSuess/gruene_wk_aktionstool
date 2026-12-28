@@ -8,6 +8,7 @@ import { signupConfirmationEmail } from "../src/lib/email-templates";
 /** Path and query of the unsubscribe link in a real confirmation email. */
 function unsubscribeLinkFromEmail(cancelToken: string): string {
   const { html } = signupConfirmationEmail(
+    "de",
     BERLIN_MITTE,
     "Abmelde",
     null,

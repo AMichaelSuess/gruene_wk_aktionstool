@@ -13,6 +13,7 @@ const mockPrisma = {
   signup: mockModel("signup", "findMany"),
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "findMany"),
+  user: mockModel("user", "findMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
@@ -51,6 +52,7 @@ const SIGNUP = (email: string) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
+  mockPrisma.user.findMany.mockResolvedValue([]);
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
 });
 

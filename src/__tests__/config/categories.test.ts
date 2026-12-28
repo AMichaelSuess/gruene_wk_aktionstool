@@ -136,23 +136,23 @@ describe("excelRowSchema: category", () => {
 });
 
 describe("formatSignalInfo: emoji per category", () => {
-  function signal(category?: string) {
-    return formatSignalInfo("Mi, 15.04.", "10:00", "12:00", "Test", "Alexanderplatz 1", "Max", category);
+  function signal(category?: ActionCategory) {
+    const action = { date: new Date("2026-04-15"), startTime: "10:00", endTime: "12:00", title: "Test", address: "Alexanderplatz 1", contactName: "Max" };
+    return formatSignalInfo("de", { ...action, category });
   }
 
   it.each([
-    ["Haustür", "🚪"],
-    ["Flyern", "📄"],
-    ["Infostand", "📢"],
-    ["Plakatieren", "🪧"],
-    ["Diskussion", "🎤"],
-    ["Sonstiges", "▶️"],
-  ])("%s → %s", (label, emoji) => {
-    expect(signal(label)).toContain(`Uhr ${emoji} Test`);
+    ["CANVASSING", "🚪"],
+    ["FLYERING", "📄"],
+    ["INFO_STAND", "📢"],
+    ["POSTERING", "🪧"],
+    ["DISCUSSION", "🎤"],
+    ["OTHER", "▶️"],
+  ] as const)("%s → %s", (category, emoji) => {
+    expect(signal(category)).toContain(`Uhr ${emoji} Test`);
   });
 
-  it('uses the "Sonstiges" emoji for unknown or missing categories', () => {
-    expect(signal("Unknown")).toContain("Uhr ▶️ Test");
+  it('uses the "Sonstiges" emoji without a category', () => {
     expect(signal(undefined)).toContain("Uhr ▶️ Test");
   });
 });
@@ -187,7 +187,7 @@ describe("Excel import: category column", () => {
 
   it("the example row of the template is a valid info stand", async () => {
     const districts = [{ number: 1, name: "Mitte" }];
-    const template = await createTemplateExcel(BERLIN_MITTE, districts);
+    const template = await createTemplateExcel("de", BERLIN_MITTE, districts);
     const rows = await parseExcelFile(new Uint8Array(template).buffer);
     expect(rows).toHaveLength(1);
     expect(rows[0].category).toBe("INFO_STAND");

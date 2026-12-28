@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, googleCalendarUrl } from "@/lib/calendar";
+import { downloadLocale } from "@/lib/download-locale";
 import { apiError } from "@/lib/api-response";
 
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute
@@ -27,7 +28,7 @@ export async function GET(
     return apiError("actionNotFound", 404);
   }
 
-  const res = NextResponse.redirect(googleCalendarUrl(action), 302);
+  const res = NextResponse.redirect(googleCalendarUrl(downloadLocale(req.url), action), 302);
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

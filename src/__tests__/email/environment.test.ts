@@ -18,7 +18,7 @@ async function sent(appUrl: string, nodeEnv = "production"): Promise<Mail> {
   vi.stubEnv("NEXTAUTH_URL", appUrl);
   vi.stubEnv("NODE_ENV", nodeEnv);
   const { sendEmail } = await import("@/lib/email");
-  expect(await sendEmail({ to: "a@example.org", subject: "Betreff", html: HTML, type: "CONFIRMATION" })).toBe(true);
+  expect(await sendEmail({ to: "a@example.org", subject: "Betreff", html: HTML, locale: "de", type: "CONFIRMATION" })).toBe(true);
   return sendMail.mock.calls[0][0];
 }
 

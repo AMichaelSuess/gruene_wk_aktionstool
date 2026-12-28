@@ -9,21 +9,13 @@ export type TestEnvironment = "development" | "staging";
 
 const LABELS: Record<TestEnvironment, string> = { development: "DEV", staging: "STAGING" };
 
-const EMAIL_TEXTS: Record<TestEnvironment, string> = {
-  development: "DEV – Diese E-Mail kommt aus der lokalen Entwicklung",
-  staging: "STAGING – Diese E-Mail kommt aus einem Testsystem",
-};
-
-
-
 /** For titles and subjects: "[STAGING] Wahlkampfaktionen" */
 export function labelled(text: string, environment: TestEnvironment | null): string {
   return environment ? `[${LABELS[environment]}] ${text}` : text;
 }
 
-/** Puts a bar at the top of a finished email; the text version is built from the same HTML */
-export function withEnvironmentBar(html: string, environment: TestEnvironment | null, theme: EmailTheme): string {
-  if (!environment) return html;
-  const bar = `<div style="background-color:${theme[environment]};color:${theme.environmentText};font-family:${theme.fontFamily};font-size:14px;font-weight:700;line-height:1.4;padding:8px 16px;text-align:center;">${EMAIL_TEXTS[environment]}</div>`;
+/** Puts a bar with `text` at the top of a finished email; the text version is built from the same HTML */
+export function withEnvironmentBar(html: string, environment: TestEnvironment, theme: EmailTheme, text: string): string {
+  const bar = `<div style="background-color:${theme[environment]};color:${theme.environmentText};font-family:${theme.fontFamily};font-size:14px;font-weight:700;line-height:1.4;padding:8px 16px;text-align:center;">${text}</div>`;
   return html.replace(/<body[^>]*>/, (body) => `${body}\n  ${bar}`);
 }

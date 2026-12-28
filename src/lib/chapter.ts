@@ -4,6 +4,7 @@
  * nothing from the server; src/lib/chapter-settings.ts reads the database.
  */
 import type { DistrictType } from "@prisma/client";
+import type { Locale } from "@/i18n/locales";
 import type { ChapterSettingsData } from "@/lib/chapter-schema";
 import type { ThemeName } from "@/lib/theme";
 
@@ -36,6 +37,8 @@ export interface ChapterInfo extends Pick<ChapterSettingsData, RequiredField>, D
   dpo: DataProtectionOfficer;
   teamNames: string;
   theme: ThemeName;
+  /** For everyone whose language is not known */
+  defaultLocale: Locale;
   heroTitle: string;
   heroText: string;
   /** First day of the month */

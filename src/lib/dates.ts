@@ -10,6 +10,8 @@ const STYLES = {
   weekdayAndDay: { weekday: true, date: DAY },
   /** "9. Dezember 2026", "9 December 2026" */
   date: { weekday: false, date: { ...DAY, ...YEAR } },
+  /** "9. Dezember", "9 December" */
+  day: { weekday: false, date: DAY },
   /** "Dezember 2026", "December 2026" */
   month: { weekday: false, date: { month: "long", ...YEAR } },
 } satisfies Record<string, { weekday: boolean; date: Intl.DateTimeFormatOptions }>;

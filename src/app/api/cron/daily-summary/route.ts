@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { unsubscribedName } from "@/lib/email-log";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { dailySummaryEmail } from "@/lib/email-templates";
+import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
 
 const runExclusive = createRunGuard();
@@ -152,6 +153,7 @@ async function send() {
   // today's summary from an earlier run
   const already = await alreadyNotified("DAILY_SUMMARY");
   const chapter = await getChapterSettings();
+  const localeFor = await recipientLocales(chapter, [...byContact.keys()]);
   let emailsSent = 0;
   let first = true;
 
@@ -172,11 +174,10 @@ async function send() {
       })),
     }));
 
-    const emailData = dailySummaryEmail(chapter, name, todayUTC, actionsList, tomorrowList, unsubscribes);
+    const emailData = dailySummaryEmail(localeFor(email), chapter, name, todayUTC, actionsList, tomorrowList, unsubscribes);
     await sendEmail({
       to: email,
-      subject: emailData.subject,
-      html: emailData.html,
+      ...emailData,
       type: "DAILY_SUMMARY",
     });
     emailsSent++;

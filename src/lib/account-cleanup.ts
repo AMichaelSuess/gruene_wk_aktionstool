@@ -4,6 +4,7 @@ import { subMonths } from "date-fns/subMonths";
 import { DELETION_NOTICE_DAYS, DELETION_REMINDER_DAYS, INACTIVE_MONTHS } from "./account-cleanup-config";
 import { todayInBerlin } from "./action-time";
 import { prisma } from "./db";
+import type { Locale } from "@/i18n/locales";
 import { linkWithToken } from "./login-link";
 
 /**
@@ -70,9 +71,9 @@ function signature(payload: string): Buffer {
  * Link "Konto behalten" in both emails. It belongs to one notice and stops
  * working when that is cleared. It can only keep the account, never log in.
  */
-export function keepAccountLink(userId: string, noticeSentAt: Date): string {
+export function keepAccountLink(locale: Locale, userId: string, noticeSentAt: Date): string {
   const payload = `${userId}.${noticeSentAt.getTime()}`;
-  return linkWithToken("/login/keep-account", `${payload}.${signature(payload).toString("base64url")}`);
+  return linkWithToken(locale, "/login/keep-account", `${payload}.${signature(payload).toString("base64url")}`);
 }
 
 /** Keeps the account the link was sent to and returns its ID; null if the link no longer works. */

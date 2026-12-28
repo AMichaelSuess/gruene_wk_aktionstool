@@ -14,6 +14,7 @@ import { createRunGuard } from "@/lib/cron-guard";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { deleteAccount } from "@/lib/delete-account";
+import { toLocale } from "@/lib/language";
 import { sendEmail } from "@/lib/email";
 import { accountDeletionEmail } from "@/lib/email-templates";
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   return run.result;
 }
 
-type Account = Pick<User, "id" | "email" | "firstName" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
+type Account = Pick<User, "id" | "email" | "firstName" | "locale" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
 
 /**
  * The account exactly as this run has read it. Any activity since then changes
@@ -66,6 +67,7 @@ async function cleanUp() {
       id: true,
       email: true,
       firstName: true,
+      locale: true,
       lastActiveAt: true,
       deletionNoticeSentAt: true,
       deletionReminderSentAt: true,
@@ -122,10 +124,12 @@ async function notify(account: Account, kind: "notices" | "reminders"): Promise<
 
   const sentAt = new Date();
   const notice = account.deletionNoticeSentAt ?? sentAt;
-  const mail = accountDeletionEmail(await getChapterSettings(), {
+  const chapter = await getChapterSettings();
+  const locale = toLocale(account.locale) ?? chapter.defaultLocale;
+  const mail = accountDeletionEmail(locale, chapter, {
     firstName: account.firstName,
     day: deletionDay(notice, kind === "reminders" ? sentAt : undefined),
-    link: keepAccountLink(account.id, notice),
+    link: keepAccountLink(locale, account.id, notice),
     reminder: kind === "reminders",
   });
   if (!(await sendEmail({ to: account.email, ...mail, type: "ACCOUNT_DELETION_NOTICE" }))) return false;

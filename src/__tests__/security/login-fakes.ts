@@ -107,5 +107,5 @@ export function loginRequest(ip = "10.0.0.1") {
 /** Creates a login link like the email contains it and returns its token */
 export async function newToken(email: string): Promise<string> {
   const { createLoginLink } = await import("@/lib/login-link");
-  return new URL(await createLoginLink(email)).hash.replace("#token=", "");
+  return new URL(await createLoginLink("de", email)).hash.replace("#token=", "");
 }

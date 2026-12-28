@@ -81,7 +81,7 @@ afterEach(() => {
   info.mockRestore();
 });
 
-const offer = async (email = EMAIL) => (await import("@/lib/account-link")).accountLinkFor(email);
+const offer = async (email = EMAIL) => (await import("@/lib/account-link")).accountLinkFor("de", email);
 async function newLinkToken(email = EMAIL) {
   const link = await offer(email);
   return new URLSearchParams(new URL(link!.url).hash.slice(1)).get("token")!;

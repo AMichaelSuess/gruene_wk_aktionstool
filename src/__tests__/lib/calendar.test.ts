@@ -49,7 +49,7 @@ describe("berlinToUtc", () => {
 
 describe("icsFile", () => {
   it("contains the event in UTC with a fixed UID", () => {
-    const z = rows(icsFile(ACTION, undefined, NOW));
+    const z = rows(icsFile("de", ACTION, undefined, NOW));
     expect(z[0]).toBe("BEGIN:VCALENDAR");
     expect(z).toContain("METHOD:PUBLISH");
     expect(z).toContain("DTSTART:20261210T090000Z");
@@ -62,14 +62,14 @@ describe("icsFile", () => {
   });
 
   it("separates lines with CRLF and ends with CRLF", () => {
-    const ics = icsFile(ACTION, undefined, NOW);
+    const ics = icsFile("de", ACTION, undefined, NOW);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
   });
 
   it("escapes comma, semicolon, backslash and line breaks", () => {
     const z = rows(
-      icsFile({ ...ACTION, title: "A, B; C\\D", description: "Zeile 1\r\nZeile 2" }, undefined, NOW)
+      icsFile("de", { ...ACTION, title: "A, B; C\\D", description: "Zeile 1\r\nZeile 2" }, undefined, NOW)
     );
     expect(z).toContain("SUMMARY:A\\, B\\; C\\\\D");
     expect(z.find((l) => l.startsWith("DESCRIPTION:Zeile"))).toMatch(/^DESCRIPTION:Zeile 1\\nZeile 2\\n\\n/);
@@ -77,13 +77,13 @@ describe("icsFile", () => {
   });
 
   it("a title cannot inject fields of its own", () => {
-    const z = rows(icsFile({ ...ACTION, title: "X\nATTENDEE:mailto:a@b.de" }, undefined, NOW));
+    const z = rows(icsFile("de", { ...ACTION, title: "X\nATTENDEE:mailto:a@b.de" }, undefined, NOW));
     expect(z.filter((l) => l.startsWith("ATTENDEE"))).toEqual([]);
   });
 
   it("folds long lines at 75 bytes without splitting umlauts", () => {
     const description = "Wir verteilen Flyer für die Grünen am Mauerpark. ".repeat(10);
-    const ics = icsFile({ ...ACTION, description: description }, undefined, NOW);
+    const ics = icsFile("de", { ...ACTION, description: description }, undefined, NOW);
     for (const row of ics.split("\r\n")) {
       expect(Buffer.byteLength(row, "utf8")).toBeLessThanOrEqual(75);
     }
@@ -93,38 +93,38 @@ describe("icsFile", () => {
 
   it("public file without contact details, email attachment with them", () => {
     const contact = { name: "Lara Test", email: "lara@test.de", phone: "030 123456" };
-    expect(icsFile(ACTION, undefined, NOW)).not.toContain("lara@test.de");
-    const withContact = rows(icsFile(ACTION, contact, NOW)).join("\n");
+    expect(icsFile("de", ACTION, undefined, NOW)).not.toContain("lara@test.de");
+    const withContact = rows(icsFile("de", ACTION, contact, NOW)).join("\n");
     expect(withContact).toContain("Ansprechperson: Lara Test · lara@test.de · 030 123456");
   });
 
   it("cancelled action: STATUS:CANCELLED", () => {
-    expect(rows(icsFile({ ...ACTION, status: "CANCELLED" }, undefined, NOW))).toContain("STATUS:CANCELLED");
+    expect(rows(icsFile("de", { ...ACTION, status: "CANCELLED" }, undefined, NOW))).toContain("STATUS:CANCELLED");
   });
 
   it("coordinates as GEO when present", () => {
-    expect(rows(icsFile({ ...ACTION, latitude: 52.52, longitude: 13.41 }, undefined, NOW))).toContain(
+    expect(rows(icsFile("de", { ...ACTION, latitude: 52.52, longitude: 13.41 }, undefined, NOW))).toContain(
       "GEO:52.52;13.41"
     );
-    expect(icsFile(ACTION, undefined, NOW)).not.toContain("GEO:");
+    expect(icsFile("de", ACTION, undefined, NOW)).not.toContain("GEO:");
   });
 });
 
 describe("icsFileName", () => {
   it("ASCII only, with the date", () => {
-    expect(icsFileName({ ...ACTION, title: "Straßenfest Grüne Woche!" })).toBe(
+    expect(icsFileName("de", { ...ACTION, title: "Straßenfest Grüne Woche!" })).toBe(
       "2026-12-10-strassenfest-gruene-woche.ics"
     );
   });
 
   it('title without letters → "aktion"', () => {
-    expect(icsFileName({ ...ACTION, title: "🌻🌻🌻" })).toBe("2026-12-10-aktion.ics");
+    expect(icsFileName("de", { ...ACTION, title: "🌻🌻🌻" })).toBe("2026-12-10-aktion.ics");
   });
 });
 
 describe("googleCalendarUrl", () => {
   it("always leads to calendar.google.com, with the details of the action", () => {
-    const url = new URL(googleCalendarUrl({ ...ACTION, title: "javascript:alert(1)" }));
+    const url = new URL(googleCalendarUrl("de", { ...ACTION, title: "javascript:alert(1)" }));
     expect(url.origin).toBe("https://calendar.google.com");
     expect(url.searchParams.get("action")).toBe("TEMPLATE");
     expect(url.searchParams.get("text")).toBe("javascript:alert(1)");
@@ -134,7 +134,7 @@ describe("googleCalendarUrl", () => {
   });
 
   it("shortens long descriptions", () => {
-    const url = new URL(googleCalendarUrl({ ...ACTION, description: "x".repeat(5000) }));
+    const url = new URL(googleCalendarUrl("de", { ...ACTION, description: "x".repeat(5000) }));
     expect(url.searchParams.get("details")!.length).toBeLessThanOrEqual(1500);
   });
 });

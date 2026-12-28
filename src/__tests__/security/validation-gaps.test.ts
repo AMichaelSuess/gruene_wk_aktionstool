@@ -53,19 +53,10 @@ describe("names and Signal text export", () => {
 
   it("TXT export: old data with line breaks still gives one line per signup", async () => {
     const { createSignupsTxt } = await vi.importActual<typeof import("@/lib/excel")>("@/lib/excel");
-    const action = {
-      email: "x@test.de",
-      actionTitle: "Infostand",
-      actionDate: "01.06.2099",
-      actionLocation: "Alexanderplatz",
-      actionDateWithWeekday: "Mo, 01.06.2099",
-      actionStartTime: "10:00",
-      actionEndTime: "12:00",
-      actionContactName: "Lara Test",
-    };
-    const txt = createSignupsTxt([
-      { ...action, firstName: "Max\r\nNeue Zeile", lastName: "Muster", phone: "030\n123", signalName: null },
-      { ...action, firstName: "Lisa", lastName: "Test", phone: null, signalName: "lisa.01" },
+    const email = "x@test.de";
+    const txt = createSignupsTxt("de", [
+      { email, firstName: "Max\r\nNeue Zeile", lastName: "Muster", phone: "030\n123", signalName: null },
+      { email, firstName: "Lisa", lastName: "Test", phone: null, signalName: "lisa.01" },
     ]);
     expect(txt.split("\n")).toEqual(["Max Neue Zeile Muster – Tel: 030 123", "Lisa Test – Signal: lisa.01"]);
   });

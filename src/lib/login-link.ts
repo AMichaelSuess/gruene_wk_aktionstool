@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
-import { FALLBACK_LOCALE, localePath } from "@/i18n/locales";
+import { localePath, type Locale } from "@/i18n/locales";
 import { prisma } from "./db";
 import { LOGIN_LINK_MINUTES } from "./login-link-config";
 
@@ -33,16 +33,16 @@ export async function createLoginToken(email: string, db: Prisma.TransactionClie
 }
 
 /**
- * Link for an email. The token is in the URL fragment, which browsers never
+ * Link for an email, to the page in its language. The token is in the URL fragment, which browsers never
  * send: it reaches neither the server log nor the proxy log.
  */
-export function linkWithToken(path: string, token: string): string {
+export function linkWithToken(locale: Locale, path: string, token: string): string {
   const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
-  return `${new URL(baseUrl).origin}${localePath(FALLBACK_LOCALE, path)}#token=${token}`;
+  return `${new URL(baseUrl).origin}${localePath(locale, path)}#token=${token}`;
 }
 
-export async function createLoginLink(email: string): Promise<string> {
-  return linkWithToken("/login/confirm", await createLoginToken(email));
+export async function createLoginLink(locale: Locale, email: string): Promise<string> {
+  return linkWithToken(locale, "/login/confirm", await createLoginToken(email));
 }
 
 /** Not expired and not used up by wrong passwords */

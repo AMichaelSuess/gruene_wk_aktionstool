@@ -1,7 +1,7 @@
 "use client";
 
 import type { Translate } from "@/i18n/messages";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, useRef } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -12,6 +12,7 @@ import TeamSelection from "@/components/TeamSelection";
 import { useLabels } from "@/components/useLabels";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
+import { downloadPath } from "@/lib/download-locale";
 
 type ValidationResult = ImportPreview["results"][number];
 
@@ -38,6 +39,7 @@ export default function ExcelUpload({
   ownTeamIds,
   isAdmin = false,
 }: ExcelUploadProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const { apiErrorText, issueText } = useErrorText();
   const { categoryLabel, districtWords } = useLabels();
@@ -174,7 +176,7 @@ export default function ExcelUpload({
 
       <div className="mb-4">
         <a
-          href="/api/actions/import-template"
+          href={downloadPath(locale, "/api/actions/import-template")}
           download
           className="text-primary hover:underline text-sm font-medium"
         >

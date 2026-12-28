@@ -20,6 +20,7 @@ import PageHeader from "@/components/PageHeader";
 import ShareLinkButton from "@/components/ShareLinkButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
 import type { ActionStatus } from "@prisma/client";
+import { downloadPath } from "@/lib/download-locale";
 
 type Action = ActionListItem;
 type TeamOption = Team | MyTeam;
@@ -323,10 +324,10 @@ export default function DashboardPage() {
           <>
             {filteredActions.length > 0 && (
               <>
-                <a href={`/api/actions/export?format=xlsx${exportQuery}`}>
+                <a href={downloadPath(locale, `/api/actions/export?format=xlsx${exportQuery}`)}>
                   <Button variant="outline" size="sm">{t("manage.actions.excel")}</Button>
                 </a>
-                <a href={`/api/actions/export?format=txt${exportQuery}`}>
+                <a href={downloadPath(locale, `/api/actions/export?format=txt${exportQuery}`)}>
                   <Button variant="outline" size="sm">{t("manage.actions.signalText")}</Button>
                 </a>
               </>

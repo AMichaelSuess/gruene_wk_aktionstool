@@ -1,16 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { getChapterSettings } from "@/lib/chapter-settings";
-import { districtWords } from "@/lib/labels";
-import { FALLBACK_LOCALE } from "@/i18n/locales";
+import { downloadLocale } from "@/lib/download-locale";
 import { translator } from "@/i18n/messages";
 import { audit } from "@/lib/audit";
 import { createStatisticsExcel } from "@/lib/excel";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
 
@@ -80,7 +79,7 @@ export async function GET() {
     archivedByDistrict.map((r) => [r.districtId, r._sum.signupCount ?? 0])
   );
 
-  const signupsByDistrict: { district: string; number: number | null; count: number }[] =
+  const signupsByDistrict: { district: string | null; number: number | null; count: number }[] =
     districts.map((dist) => ({
       district: dist.name,
       number: dist.number,
@@ -91,7 +90,7 @@ export async function GET() {
   // Actions for all districts: own row, only if there are signups
   const allDistrictsCount = signupsAllDistricts + (archivedMap.get(null) ?? 0);
   if (allDistrictsCount > 0) {
-    signupsByDistrict.push({ district: districtWords(translator(FALLBACK_LOCALE), chapter).all, number: null, count: allDistrictsCount });
+    signupsByDistrict.push({ district: null, number: null, count: allDistrictsCount });
   }
 
   const archivedTeamMap = new Map<string, { infoStands: number; signups: number }>();
@@ -148,7 +147,8 @@ export async function GET() {
     a.year !== b.year ? a.year - b.year : a.week - b.week
   );
 
-  const buffer = await createStatisticsExcel(chapter, {
+  const locale = downloadLocale(req.url);
+  const buffer = await createStatisticsExcel(locale, chapter, {
     totalActions,
     totalSignupsOverall: totalSignups + historicalSum,
     upcomingActions,
@@ -165,7 +165,7 @@ export async function GET() {
   return new NextResponse(buffer as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": 'attachment; filename="auswertung.xlsx"',
+      "Content-Disposition": `attachment; filename="${translator(locale)("excel.files.statistics")}.xlsx"`,
     },
   });
 }

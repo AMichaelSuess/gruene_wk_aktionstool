@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, use } from "react";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -8,11 +8,13 @@ import Dialog from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ActionDetail, type ActionSignup, type PublicActionDetail } from "@/lib/api";
+import { downloadPath } from "@/lib/download-locale";
 
 type Signup = ActionSignup;
 type Action = ActionDetail | PublicActionDetail;
 
 export default function SignupsPage({ params }: { params: Promise<{ id: string }> }) {
+  const locale = useLocale();
   const t = useTranslations();
   const { id } = use(params);
   const [signups, setSignups] = useState<Signup[]>([]);
@@ -47,7 +49,7 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
   }
 
   function downloadExport(format: "xlsx" | "txt") {
-    window.open(`/api/signups/export?actionId=${id}&format=${format}`, "_blank");
+    window.open(downloadPath(locale, `/api/signups/export?actionId=${id}&format=${format}`), "_blank");
   }
 
   if (loading) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -25,6 +25,7 @@ interface NewAccountFormProps {
 
 /** For an address without an account. Nothing is created before the button is pressed. */
 export default function NewAccountForm({ email, token, details, fromSignup = false, onRejected }: NewAccountFormProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
       const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, ...person, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
+        body: JSON.stringify({ token, ...person, locale, ...(consent ? { consent: CONSENT_VERSION } : {}) }),
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));

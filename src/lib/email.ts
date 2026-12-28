@@ -1,4 +1,6 @@
 import nodemailer from "nodemailer";
+import type { Locale } from "@/i18n/locales";
+import { translator } from "@/i18n/messages";
 import { getChapterSettings } from "./chapter-settings";
 import { prisma } from "./db";
 import { labelled, withEnvironmentBar } from "./environment";
@@ -32,16 +34,20 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
+  /** The one the email is written in */
+  locale: Locale;
   type: EmailType;
   actionId?: string;
   attachments?: { filename: string; content: string; contentType: string }[];
 }
 
-export async function sendEmail({ to, subject, html, type, actionId, attachments }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, locale, type, actionId, attachments }: SendEmailParams) {
   try {
     const chapter = await getChapterSettings();
     const { emailFrom, environment } = platformConfig();
-    const markedHtml = withEnvironmentBar(html, environment, themeConfig(chapter.theme).email);
+    const markedHtml = environment
+      ? withEnvironmentBar(html, environment, themeConfig(chapter.theme).email, translator(locale)(`email.environment.${environment}`))
+      : html;
     await transporter.sendMail({
       // As an object, so nodemailer quotes the name: it is free text
       from: { name: chapter.senderName, address: emailFrom },

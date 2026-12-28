@@ -211,7 +211,7 @@ describe('Excel: column "Beschreibung"', () => {
 
   it("the template contains the column", async () => {
     const { createTemplateExcel, parseExcelFile } = await import("@/lib/excel");
-    const buffer = await createTemplateExcel(BERLIN_MITTE, [{ name: "Mitte" }]);
+    const buffer = await createTemplateExcel("de", BERLIN_MITTE, [{ name: "Mitte" }]);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     const headers = workbook.worksheets[0].getRow(1).values as unknown[];
@@ -259,7 +259,7 @@ describe("confirmation email: description", () => {
   };
 
   it("shows the description escaped and with line breaks", () => {
-    const { html } = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [
+    const { html } = signupConfirmationEmail("de", BERLIN_MITTE, "Erika", null, [
       { ...action, description: "Klatschen\n<b>kluge</b> Fragen stellen" },
     ]);
     expect(html).toContain("Klatschen<br>&lt;b&gt;kluge&lt;/b&gt; Fragen stellen");
@@ -267,8 +267,8 @@ describe("confirmation email: description", () => {
   });
 
   it("leaves out the paragraph without a description", () => {
-    const withText = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [{ ...action, description: "x" }]).html;
-    const withoutText = signupConfirmationEmail(BERLIN_MITTE, "Erika", null, [{ ...action, description: null }]).html;
+    const withText = signupConfirmationEmail("de", BERLIN_MITTE, "Erika", null, [{ ...action, description: "x" }]).html;
+    const withoutText = signupConfirmationEmail("de", BERLIN_MITTE, "Erika", null, [{ ...action, description: null }]).html;
     expect(withText).toContain("overflow-wrap:anywhere");
     expect(withoutText).not.toContain("overflow-wrap:anywhere");
     expect(withoutText.match(/<p[ >]/g)!.length).toBe(withText.match(/<p[ >]/g)!.length - 1);

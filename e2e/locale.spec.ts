@@ -4,7 +4,7 @@
  */
 import { ACTIONS, ADMIN, EXPERT } from "./fixtures";
 import { login, loginLink, submitPassword } from "./login";
-import { expect, test } from "./test";
+import { db, expect, test } from "./test";
 
 const { publicAction } = ACTIONS;
 
@@ -85,6 +85,42 @@ test("someone who opens an address in English stays there", async ({ page }) => 
   // Nothing was remembered: without a language it is German again
   await page.goto("/login");
   await expect(page).toHaveURL("/de/login");
+});
+
+test("a signup in English is remembered, and its calendar entry is English", async ({ page }) => {
+  const email = "english@e2e.test";
+  await page.goto(`/en/signup?actions=${publicAction.id}`);
+  await page.getByLabel("First name").fill("Emma");
+  await page.getByLabel("Last name").fill("English");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("textbox", { name: /^Phone number/ }).fill("0170 6666666");
+  await page.locator('label[for="privacy-consent"]').first().click();
+  await page.getByRole("button", { name: "Sign up now" }).click();
+  await expect(page.getByText("You are signed up!")).toBeVisible();
+  expect((await db.signup.findFirst({ where: { email } }))?.locale).toBe("EN");
+
+  const ics = await page.getByRole("link", { name: "Add to my calendar" }).getAttribute("href");
+  // Long lines are folded
+  const text = (await (await page.request.get(ics!)).text()).replace(/\r\n /g, "");
+  expect(text).toContain("If anything about the action changes");
+});
+
+test("downloads have the language of the page", async ({ page }) => {
+  await login(page, ADMIN);
+  await expect(page).toHaveURL("/de/manage/actions");
+  for (const [address, link, fileName] of [
+    ["/en/manage/statistics", "Export statistics", "statistics.xlsx"],
+    ["/de/manage/statistics", "Auswertung exportieren", "auswertung.xlsx"],
+    ["/en/manage/actions/new", "Download the template", "actions-template.xlsx"],
+    ["/de/manage/actions/new", "Vorlage herunterladen", "aktionen-vorlage.xlsx"],
+  ]) {
+    await page.goto(address);
+    const importTab = page.getByRole("button", { name: /Excel/ });
+    if (address.endsWith("/new")) await importTab.first().click();
+    const href = await page.getByRole("link", { name: link }).getAttribute("href");
+    const response = await page.request.get(href!);
+    expect(response.headers()["content-disposition"], address).toBe(`attachment; filename="${fileName}"`);
+  }
 });
 
 test("experts have the same limits in both languages", async ({ page }) => {

@@ -14,13 +14,14 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
   action: mockModel("action", "findUnique", "update", "delete"),
+  user: mockModel("user", "findMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const sendEmail = vi.fn();
 vi.mock("@/lib/email", () => ({ sendEmail }));
 vi.mock("@/lib/email-templates", () => ({
-  cancellationEmail: vi.fn((_chapter: unknown, firstName: string) => ({ subject: "Abgesagt", html: `Hallo ${firstName},` })),
+  cancellationEmail: vi.fn((_locale: unknown, _chapter: unknown, firstName: string) => ({ subject: "Abgesagt", html: `Hallo ${firstName},` })),
   changeEmail: vi.fn(() => ({ subject: "", html: "" })),
 }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
@@ -59,6 +60,7 @@ async function deleteAction(id: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPrisma.user.findMany.mockResolvedValue([]);
 });
 
 describe("POST /api/actions/[id]/cancel", () => {

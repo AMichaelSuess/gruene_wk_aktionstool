@@ -4,7 +4,10 @@ import { prisma } from "@/lib/db";
 import { hasStarted } from "@/lib/action-time";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
-import { signupSchema } from "@/lib/validators";
+import { signupSchema, type SignupInput } from "@/lib/validators";
+import type { Locale } from "@/i18n/locales";
+import { toLanguage } from "@/lib/language";
+import { recipientLocales } from "@/lib/recipient-locale";
 import { accountLinkFor } from "@/lib/account-link";
 import { sendEmail } from "@/lib/email";
 import { getChapterSettings } from "@/lib/chapter-settings";
@@ -63,11 +66,11 @@ interface ActionWithCount {
  * file with several). The signups are already saved here: a broken calendar
  * file must not cost the confirmation email, so it is left out instead.
  */
-function calendarAttachments(actions: ActionWithCount[]) {
+function calendarAttachments(locale: Locale, actions: ActionWithCount[]) {
   try {
     return actions.map((action) => ({
-      filename: icsFileName(action),
-      content: icsFile(action, {
+      filename: icsFileName(locale, action),
+      content: icsFile(locale, action, {
         name: action.contactName,
         email: action.contactEmail,
         phone: action.contactPhone,
@@ -83,16 +86,22 @@ function calendarAttachments(actions: ActionWithCount[]) {
 type Confirmed = Array<{ action: ActionWithCount; cancelToken: string }>;
 
 /** The email with all actions, their unsubscribe links and the way to an account */
-async function sendConfirmation({ firstName, email }: { firstName: string; email: string }, confirmed: Confirmed) {
+async function sendConfirmation(
+  { firstName, email, locale: pageLocale }: Pick<SignupInput, "firstName" | "email" | "locale">,
+  confirmed: Confirmed
+) {
   const actions = confirmed.map(({ action }) => action);
-  const { subject, html } = signupConfirmationEmail(
-    await getChapterSettings(),
+  const chapter = await getChapterSettings();
+  const locale = (await recipientLocales(chapter, [email]))(email, toLanguage(pageLocale));
+  const mail = signupConfirmationEmail(
+    locale,
+    chapter,
     firstName,
-    await accountLinkFor(email),
+    await accountLinkFor(locale, email),
     actions,
     confirmed.map((s) => s.cancelToken)
   );
-  await sendEmail({ to: email, subject, html, type: "CONFIRMATION", attachments: calendarAttachments(actions) });
+  await sendEmail({ to: email, ...mail, type: "CONFIRMATION", attachments: calendarAttachments(locale, actions) });
 }
 
 export async function POST(req: NextRequest): Promise<PostResponse> {
@@ -152,6 +161,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           phone: validated.phone || null,
           signalName: validated.signalName || null,
           cancelToken,
+          locale: toLanguage(validated.locale),
         };
         const maxParticipants = action.maxParticipants;
         if (maxParticipants) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/calendar";
+import { downloadLocale } from "@/lib/download-locale";
 import { apiError } from "@/lib/api-response";
 
 // Public like GET /api/actions/[id] (SEC-05)
@@ -22,10 +23,11 @@ export async function GET(
     return apiError("actionNotFound", 404);
   }
 
-  return new NextResponse(icsFile(action), {
+  const locale = downloadLocale(req.url);
+  return new NextResponse(icsFile(locale, action), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${icsFileName(action)}"`,
+      "Content-Disposition": `attachment; filename="${icsFileName(locale, action)}"`,
       // The action can change; always fetch the current state
       "Cache-Control": "no-store",
     },

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Language } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { reminderEmail } from "@/lib/email-templates";
+import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
 
 const runExclusive = createRunGuard();
@@ -51,6 +53,8 @@ async function send() {
       },
     },
     include: { action: true },
+    // The newest signup decides the language, if the account doesn't
+    orderBy: { createdAt: "asc" },
   });
 
   if (signups.length === 0) {
@@ -62,6 +66,7 @@ async function send() {
     string,
     {
       firstName: string;
+      language: Language | null;
       actions: {
         title: string;
         description: string | null;
@@ -78,11 +83,13 @@ async function send() {
   >();
 
   for (const signup of signups) {
-    const { email, firstName: firstName, cancelToken, action: action } = signup;
+    const { email, firstName, cancelToken, action } = signup;
 
     if (!byEmail.has(email)) {
-      byEmail.set(email, { firstName, actions: [] });
+      byEmail.set(email, { firstName, language: null, actions: [] });
     }
+    // One without a language says nothing, so an older one still counts
+    if (signup.locale) byEmail.get(email)!.language = signup.locale;
 
     byEmail.get(email)!.actions.push({
       title: action.title,
@@ -107,18 +114,18 @@ async function send() {
   // by an earlier run today
   const already = await alreadyNotified("REMINDER");
   const chapter = await getChapterSettings();
+  const localeFor = await recipientLocales(chapter, [...byEmail.keys()]);
   let emailsSent = 0;
   let first = true;
 
-  for (const [email, { firstName, actions }] of byEmail) {
+  for (const [email, { firstName, language, actions }] of byEmail) {
     if (already.has(email)) continue;
     if (!first) await randomDelay();
     first = false;
-    const emailData = reminderEmail(chapter, firstName, actions);
+    const emailData = reminderEmail(localeFor(email, language), chapter, firstName, actions);
     await sendEmail({
       to: email,
-      subject: emailData.subject,
-      html: emailData.html,
+      ...emailData,
       type: "REMINDER",
     });
     emailsSent++;

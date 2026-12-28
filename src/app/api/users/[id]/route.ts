@@ -10,6 +10,7 @@ import { emailChangedEmail } from "@/lib/email-templates";
 import { activityFields } from "@/lib/account-cleanup";
 import { adminUser } from "@/lib/admin-user";
 import { deleteAccount } from "@/lib/delete-account";
+import { toLocale } from "@/lib/language";
 import { sendPasswordLink } from "@/lib/password-link";
 import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
@@ -127,7 +128,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     after(async () => {
       try {
         if (emailChanged && current.active) {
-          const mail = emailChangedEmail(await getChapterSettings(), user.firstName);
+          const chapter = await getChapterSettings();
+          const mail = emailChangedEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName);
           await sendEmail({ to: current.email, ...mail, type: "ACCOUNT_NOTICE" });
         }
       } catch (error) {

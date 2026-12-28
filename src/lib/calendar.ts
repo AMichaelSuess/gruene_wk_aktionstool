@@ -6,8 +6,8 @@
  * its own time zone, also across the daylight saving time change.
  */
 import type { ActionStatus } from "@prisma/client";
-
-const ZONE = "Europe/Berlin";
+import { TIME_ZONE, type Locale } from "@/i18n/locales";
+import { translator, type Translate } from "@/i18n/messages";
 
 // Required in production (checked at startup in src/instrumentation.ts)
 const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
@@ -50,7 +50,7 @@ export interface CalendarContact {
 /** Offset of Berlin time from UTC in ms at the given point in time. */
 function berlinOffset(moment: number): number {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: ZONE,
+    timeZone: TIME_ZONE,
     hourCycle: "h23",
     year: "numeric",
     month: "2-digit",
@@ -75,7 +75,7 @@ export function berlinToUtc(tag: string, time: string): Date {
 
 /** Calendar day of the action, as in hasStarted() (src/lib/action-time.ts). */
 function calendarDay(date: Date | string): string {
-  return new Date(date).toLocaleDateString("sv-SE", { timeZone: ZONE }); // YYYY-MM-DD
+  return new Date(date).toLocaleDateString("sv-SE", { timeZone: TIME_ZONE }); // YYYY-MM-DD
 }
 
 export function period(action: Pick<CalendarAction, "date" | "startTime" | "endTime">) {
@@ -121,16 +121,13 @@ function fold(row: string): string {
   return parts.join("\r\n ");
 }
 
-const CHANGE_NOTICE =
-  "Wenn sich an der Aktion etwas ändert oder sie abgesagt wird, bekommst du eine E-Mail.";
-
-function descriptionText(action: CalendarAction, contact?: CalendarContact): string {
+function descriptionText(t: Translate, action: CalendarAction, contact?: CalendarContact): string {
   const paragraphs: string[] = [];
   if (action.description?.trim()) paragraphs.push(action.description.trim());
   if (contact) {
-    paragraphs.push(`Ansprechperson: ${contact.name} · ${contact.email} · ${contact.phone}`);
+    paragraphs.push(t("calendar.contact", { ...contact }));
   }
-  paragraphs.push(CHANGE_NOTICE);
+  paragraphs.push(t("calendar.changeNotice"));
   return paragraphs.join("\n\n");
 }
 
@@ -139,13 +136,14 @@ function descriptionText(action: CalendarAction, contact?: CalendarContact): str
  * who signed up), the contact's details are in the description; the
  * public file contains only what the action list shows as well.
  */
-export function icsFile(action: CalendarAction, contact?: CalendarContact, now: Date = new Date()): string {
+export function icsFile(locale: Locale, action: CalendarAction, contact?: CalendarContact, now: Date = new Date()): string {
+  const t = translator(locale);
   const { start, end } = period(action);
   const host = new URL(baseUrl).hostname;
   const rows = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Aktionskoordination//DE",
+    `PRODID:-//Aktionskoordination//${locale.toUpperCase()}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
@@ -160,11 +158,11 @@ export function icsFile(action: CalendarAction, contact?: CalendarContact, now: 
     ...(action.latitude != null && action.longitude != null
       ? [`GEO:${action.latitude};${action.longitude}`]
       : []),
-    `DESCRIPTION:${text(descriptionText(action, contact))}`,
+    `DESCRIPTION:${text(descriptionText(t, action, contact))}`,
     `STATUS:${action.status === "CANCELLED" ? "CANCELLED" : "CONFIRMED"}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
-    `DESCRIPTION:${text(`Morgen: ${action.title}`)}`,
+    `DESCRIPTION:${text(t("calendar.reminder", { title: action.title }))}`,
     "TRIGGER:-P1D",
     "END:VALARM",
     "END:VEVENT",
@@ -174,7 +172,7 @@ export function icsFile(action: CalendarAction, contact?: CalendarContact, now: 
 }
 
 /** File name from date and title, ASCII only: 2026-12-10-infostand-am-markt.ics */
-export function icsFileName(action: Pick<CalendarAction, "date" | "title">): string {
+export function icsFileName(locale: Locale, action: Pick<CalendarAction, "date" | "title">): string {
   const slug = action.title
     .toLowerCase()
     .replace(/ä/g, "ae")
@@ -186,16 +184,16 @@ export function icsFileName(action: Pick<CalendarAction, "date" | "title">): str
     .replace(/^-+|-+$/g, "")
     .slice(0, 40)
     .replace(/-+$/, "");
-  return `${calendarDay(action.date)}-${slug || "aktion"}.ics`;
+  return `${calendarDay(action.date)}-${slug || translator(locale)("calendar.fileName")}.ics`;
 }
 
 // Long descriptions make the URL too long for some browsers and servers
 const GOOGLE_DETAILS_MAX = 1500;
 
 /** Link that opens a new event in Google Calendar with the details of the action. */
-export function googleCalendarUrl(action: CalendarAction): string {
+export function googleCalendarUrl(locale: Locale, action: CalendarAction): string {
   const { start, end } = period(action);
-  let details = descriptionText(action);
+  let details = descriptionText(translator(locale), action);
   if (details.length > GOOGLE_DETAILS_MAX) details = `${details.slice(0, GOOGLE_DETAILS_MAX - 1)}…`;
   const params = new URLSearchParams({
     action: "TEMPLATE",
@@ -203,7 +201,7 @@ export function googleCalendarUrl(action: CalendarAction): string {
     dates: `${utcStamp(start)}/${utcStamp(end)}`,
     location: action.address,
     details,
-    ctz: ZONE,
+    ctz: TIME_ZONE,
   });
   return `https://calendar.google.com/calendar/render?${params}`;
 }

@@ -13,6 +13,7 @@ import { jsonOf } from "../response";
 const mockPrisma = {
   action: mockModel("action", "findUnique"),
   signup: mockModel("signup", "create", "findUnique"),
+  user: mockModel("user", "findMany", "findUnique"),
 } satisfies MockClient;
 
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -55,6 +56,7 @@ const uniqueError = () => new Error("Unique constraint failed on the fields: (`a
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
+  mockPrisma.user.findMany.mockResolvedValue([]);
   mockPrisma.action.findUnique.mockImplementation(({ where }) =>
     Promise.resolve({ id: where.id, ...ACTION })
   );
@@ -104,7 +106,7 @@ describe("public signup: no information about existing signups", () => {
       { actionId: "action-old", success: true },
     ]);
     await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
-    const [, , , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
+    const [, , , , actions, tokens] = vi.mocked(signupConfirmationEmail).mock.calls[0];
     expect(actions).toHaveLength(2);
     expect(tokens?.[1]).toBe("old");
   });

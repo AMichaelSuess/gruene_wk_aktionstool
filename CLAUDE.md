@@ -83,7 +83,7 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 ### Data Model
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
-- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form; `platformAdmin` may change the settings and only counts together with the role ADMIN
+- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form; `locale` is the language of the emails to the person (null = never chosen); `platformAdmin` may change the settings and only counts together with the role ADMIN
 - **Chapter** — the chapter with its settings (exactly one for now, `FIRST_CHAPTER_ID`; the first table with UUIDs as IDs), see "Settings of the chapter"
 - **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
 - **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once; holds the address
@@ -91,7 +91,7 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (UI: "Wahlkreis") — electoral district
 - **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
-- **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe
+- **Signup** (UI: "Anmeldung") — volunteer registration, unique per (actionId, email), has `cancelToken` for self-service unsubscribe and `locale` (language of the page used to sign up)
 - **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE, PASSWORD_LINK, ACCOUNT_DELETION_NOTICE)
 - **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
@@ -105,14 +105,16 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/db.ts` — Prisma client singleton
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
-- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`)
-- `src/lib/excel.ts` — ExcelJS import parser and export generation (Excel + Signal-text)
+- `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`). The first parameter is the language of the email; they return `{ subject, html, locale }` for `sendEmail()`
+- `src/lib/excel.ts` — ExcelJS import parser (columns, categories and districts in every language) and export generation (Excel + Signal text, language first; English files write dates as `2026-04-15`)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
 - `src/lib/validators.ts` — Zod schemas for all models
 - `src/lib/api.ts` — types of every API response, derived from the route handlers, and `readJson`
 - `src/lib/api-errors.ts` — error codes with their English messages and the validation rules (shared by routes and pages); `src/lib/api-response.ts` builds the error responses (`apiError`, `validationError`); `src/lib/error-text.ts` builds the text pages show for them from the message files
 - `src/lib/chapter-settings.ts`, `chapter-import.ts`, `chapter-defaults.ts`, `chapter-schema.ts`, `platform-config.ts` — see "Settings of the chapter"
 - `messages/de.json`, `messages/en.json` — the UI texts; English defines the keys. `src/lib/labels.ts` has the names of categories, roles and districts (`useLabels()` in components, `labels(translator(locale), chapter)` on the server); functions in `src/lib` that build text take the translator `t` as their first parameter. The layout of each area hands only its own texts to the browser (`pageMessages(locale, "manage")`: always `common`, `enums`, `fields`, `errors`, `validation`, `shared`, plus the sections named); a text from another section shows up as its key and fails the e2e tests. Client components must not import `src/i18n/messages.ts` or `src/lib/district-match.ts` (all languages at once), only their types
+- `src/lib/recipient-locale.ts` — `recipientLocales(chapter, emails)`: the language of emails about signups and of the daily summary: the account, then the signup, then `chapter.defaultLocale`; depends on accounts, so call it only after the response to a visitor. Emails to an account use `toLocale(user.locale) ?? chapter.defaultLocale` (`src/lib/language.ts` converts between `DE` and `de`), a login link the page it was requested from
+- `src/lib/download-locale.ts` — downloads get their language from the link: `downloadPath(locale, path)` in pages and emails, `downloadLocale(req.url)` in the route; without the parameter they are German
 - `src/lib/dates.ts` — `formatDate(locale, date, style)`, every date in words, as the day in Berlin; date-fns only for calculations and the exports
 - `src/lib/csp.ts` — Content Security Policy, set by `src/proxy.ts`
 - `src/lib/theme.ts` — `themeConfig(name)`, the visual themes: logo, campaign hero, map marker, email palette

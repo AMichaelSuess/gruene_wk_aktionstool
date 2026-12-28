@@ -14,6 +14,7 @@ export function adminUser({
   password: _password,
   phone: _phone,
   signalName: _signalName,
+  locale: _locale,
   lastActiveAt: _lastActiveAt,
   consentAt: _consentAt,
   consentVersion: _consentVersion,

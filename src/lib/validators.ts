@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@/i18n/locales";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { rule, type ValidationRule } from "@/lib/api-errors";
 import { CONSENT_VERSION } from "@/lib/consent";
@@ -56,12 +57,17 @@ const multiLineOptional = (max: number) =>
 // a page from before a new wording can't agree to the new one
 const consentSchema = z.literal(CONSENT_VERSION, { error: rule("required") });
 
+// The language of the page, for the emails that follow. A page that was opened
+// before it could say so must keep working, so a missing or unknown one is no error
+const localeSchema = z.enum(LOCALES).optional().catch(undefined);
+
 // Team IDs (cuids) in forms; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, rule("tooMany"));
 
 // First step of the login: the address the login link is sent to
 export const loginLinkSchema = z.object({
   email: emailSchema(),
+  locale: localeSchema,
 });
 
 // Name of an account. Some people have only one, so the last name may be empty
@@ -196,6 +202,7 @@ export const signupSchema = z.object({
     error: rule("required"),
   }),
   honeypot: z.string().max(0).optional(),
+  locale: localeSchema,
 }).refine(hasPhoneOrSignal, PHONE_OR_SIGNAL);
 
 // Change an own signup, optionally all others that are still to come too
@@ -219,6 +226,7 @@ export const accountSchema = z.object({
 export const newAccountSchema = accountSchema.extend({
   token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
   consent: consentSchema,
+  locale: localeSchema,
 });
 
 export const excelRowSchema = z.object({
