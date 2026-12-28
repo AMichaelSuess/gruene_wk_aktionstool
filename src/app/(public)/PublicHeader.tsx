@@ -30,7 +30,7 @@ export default function PublicHeader({ session }: { session: Session | null }) {
 
   return (
     // Same fixed height as the header in the internal area, so nothing jumps when switching
-    <header className="bg-chrome text-white focus-chrome sticky top-0 z-50 h-16 border-b-ui-thick border-line">
+    <header className="bg-chrome text-white focus-chrome sticky top-(--env-bar) z-50 h-16 border-b-ui-thick border-line">
       <HeaderRow
         className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between gap-4"
         brandHref="/"

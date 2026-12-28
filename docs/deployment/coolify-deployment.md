@@ -249,7 +249,7 @@ image's metadata, and secrets don't belong there.
 
 | Variable | Example | Note |
 |---|---|---|
-| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set.** Base for all links in emails (unsubscribe links!). If the value is missing, the app does not start. |
+| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set.** Base for all links in emails (unsubscribe links!). If the value is missing, the app does not start. If the host name starts with `staging.`, every page and email is marked as coming from a test system. |
 | `AUTH_TRUST_HOST` | `true` | needed behind the reverse proxy |
 | `SMTP_HOST` | `smtp.example.org` | **Must be set.** Every login starts with an email; if the value is missing, the app does not start. |
 | `SMTP_PORT` | `587` | |

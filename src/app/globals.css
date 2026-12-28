@@ -46,6 +46,9 @@
   --color-success: var(--t-success);
   --color-highlight: var(--t-highlight);
   --color-highlight-ink: var(--t-highlight-ink);
+  --color-development: var(--t-development);     /* bar outside production: development, staging */
+  --color-staging: var(--t-staging);
+  --color-environment-ink: var(--t-environment-ink);
 
   /* Neutrals (shared by all themes) */
   --color-white: #FFFFFF;
@@ -128,6 +131,9 @@
   --t-success: #008939;
   --t-highlight: #8ABD24;
   --t-highlight-ink: #FFFFFF;
+  --t-development: #FFD600;
+  --t-staging: #E67E22;
+  --t-environment-ink: #000000;
 
   --t-font-sans: "DM Sans", Arial, Helvetica, sans-serif;
   --t-font-headline: "GrueneType Neue", "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -197,6 +203,10 @@
   --t-success: #004C50;
   --t-highlight: #C8DA20;
   --t-highlight-ink: #002D2D;
+  /* The same in every theme on purpose: no campaign colors, so they stand out */
+  --t-development: #FFD600;
+  --t-staging: #E67E22;
+  --t-environment-ink: #000000;
 
   --t-font-sans: "Archivo", Arial, Helvetica, sans-serif;
   --t-font-headline: "Archivo", "Arial Black", Arial, sans-serif;
@@ -340,6 +350,12 @@
    operating system is in dark mode */
 :root {
   color-scheme: light;
+}
+
+/* Height of the bar outside production (EnvironmentBar). The root layout sets it
+   when there is one; everything that sticks to the top adds it to its offset. */
+:root {
+  --env-bar: 0px;
 }
 
 /* Safari on macOS shows today's date/the current time as placeholder in

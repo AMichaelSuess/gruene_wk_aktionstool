@@ -67,6 +67,7 @@ Components                           bg-primary, border-ui, rounded-card, shadow
 | `info` | `--t-info` | Info badges and hints | `#0BA1DD` | `#00677F` |
 | `success` | `--t-success` | Progress bars, drop zones | `#008939` | `#004C50` |
 | `highlight` / `highlight-ink` | `--t-highlight*` | Secondary progress bars and their text | `#8ABD24` / `#FFF` | `#C8DA20` / `#002D2D` |
+| `development`, `staging` / `environment-ink` | `--t-development`, `--t-staging`, `--t-environment-ink` | Bar outside production (`EnvironmentBar`) and its text, the same in every theme on purpose | `#FFD600`, `#E67E22` / `#000` | `#FFD600`, `#E67E22` / `#000` |
 
 Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`, `divide-line`, `outline-focus`, `accent-primary`, `stroke-accent`, opacity modifiers such as `bg-ink/60`.
 
@@ -126,8 +127,9 @@ Themes without the press effect need another clear hover signal, so every clicka
 3. **Every bordered surface needs a radius token** (`rounded-card`, `rounded-control`, `rounded-button` or `rounded-badge`). It is `0` in brutalist, so forgetting it only shows up in other themes.
 4. **Check both themes.** Switch "Design" on the page "Kreisverband" of the dev server before considering UI work done.
 5. **Contrast.** Light accents (`accent`, `warning`, `highlight`, `cta` in emerald) are backgrounds or text on dark surfaces only, never text on white. Text on them uses `ink`, `cta-ink` or `highlight-ink`.
-6. **Target audience.** Many volunteers are older and less tech-savvy. Keep labels clear, controls large (`min-h-[44px]` for touch targets) and focus outlines visible.
-7. **Dark surfaces set their focus color.** Put `focus-chrome` on any `bg-chrome` header or footer (and on the campaign hero), `focus-bar` on the selection bar. The default focus color would be invisible there in emerald.
+6. **Sticky at the top.** Development and staging have a bar above every page. Whatever sticks to the top adds its height to the offset: `top-(--env-bar)`, `top-[calc(4rem_+_var(--env-bar))]`; full-height pages use `min-h-[calc(100vh_-_var(--env-bar))]`. In production `--env-bar` is `0px`.
+7. **Target audience.** Many volunteers are older and less tech-savvy. Keep labels clear, controls large (`min-h-[44px]` for touch targets) and focus outlines visible.
+8. **Dark surfaces set their focus color.** Put `focus-chrome` on any `bg-chrome` header or footer (and on the campaign hero), `focus-bar` on the selection bar. The default focus color would be invisible there in emerald.
 
 ### Component patterns
 

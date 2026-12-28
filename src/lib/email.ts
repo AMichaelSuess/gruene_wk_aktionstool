@@ -1,9 +1,11 @@
 import nodemailer from "nodemailer";
 import { getChapterSettings } from "./chapter-settings";
 import { prisma } from "./db";
+import { labelled, withEnvironmentBar } from "./environment";
 import { platformConfig } from "./platform-config";
 import { htmlToText } from "./plaintext";
 import { failedStatus, STATUS_SENT } from "./email-log";
+import { themeConfig } from "./theme";
 import type { EmailType } from "@prisma/client";
 
 const smtpSecure = process.env.SMTP_SECURE === "true";
@@ -37,13 +39,16 @@ interface SendEmailParams {
 
 export async function sendEmail({ to, subject, html, type, actionId, attachments }: SendEmailParams) {
   try {
+    const chapter = await getChapterSettings();
+    const { emailFrom, environment } = platformConfig();
+    const markedHtml = withEnvironmentBar(html, environment, themeConfig(chapter.theme).email);
     await transporter.sendMail({
       // As an object, so nodemailer quotes the name: it is free text
-      from: { name: (await getChapterSettings()).senderName, address: platformConfig().emailFrom },
+      from: { name: chapter.senderName, address: emailFrom },
       to,
-      subject,
-      html,
-      text: htmlToText(html),
+      subject: labelled(subject, environment),
+      html: markedHtml,
+      text: htmlToText(markedHtml),
       attachments,
     });
 

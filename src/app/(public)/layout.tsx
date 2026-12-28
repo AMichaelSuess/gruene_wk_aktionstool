@@ -11,7 +11,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   const chapter = await getPageSettings();
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[calc(100vh_-_var(--env-bar))] flex flex-col">
       <PublicHeader session={session} />
 
       <main className="flex-1">{children}</main>

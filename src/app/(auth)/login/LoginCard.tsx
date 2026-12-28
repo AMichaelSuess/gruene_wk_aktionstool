@@ -17,7 +17,7 @@ interface LoginCardProps {
 export default function LoginCard({ title, children, wide = false }: LoginCardProps) {
   const { shortName } = useChapter();
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
+    <div className="min-h-[calc(100vh_-_var(--env-bar))] bg-canvas flex items-center justify-center px-4 py-8">
       <div className={`w-full ${wide ? "max-w-2xl" : "max-w-md"}`}>
         <div className={`text-center ${wide ? "mb-6" : "mb-8"}`}>
           <div className="mb-4 flex justify-center"><BrandLogo variant="onLight" size={64} /></div>

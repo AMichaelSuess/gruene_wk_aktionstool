@@ -96,9 +96,9 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-[calc(100vh_-_var(--env-bar))] bg-canvas">
       {/* Fixed height h-16 so the sidebar below can dock exactly */}
-      <header className="bg-chrome text-white focus-chrome sticky top-0 z-50 h-16 border-b-ui-thick border-line">
+      <header className="bg-chrome text-white focus-chrome sticky top-(--env-bar) z-50 h-16 border-b-ui-thick border-line">
         <HeaderRow
           className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between gap-4"
           start={
@@ -137,14 +137,14 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         {/* Mobile: the sidebar lies over the content, a click beside it closes it */}
         {menuOpen && (
           <div
-            className="md:hidden fixed inset-0 top-16 z-30 bg-ink/40"
+            className="md:hidden fixed inset-0 top-[calc(4rem_+_var(--env-bar))] z-30 bg-ink/40"
             onClick={() => setMenuOpen(false)}
           />
         )}
         <aside
           className={`${
             menuOpen ? "flex" : "hidden"
-          } md:flex flex-col w-64 shrink-0 bg-white border-r-ui border-line p-4 fixed top-16 bottom-0 left-0 z-40 overflow-y-auto md:sticky md:z-auto md:h-[calc(100vh-4rem)]`}
+          } md:flex flex-col w-64 shrink-0 bg-white border-r-ui border-line p-4 fixed top-[calc(4rem_+_var(--env-bar))] bottom-0 left-0 z-40 overflow-y-auto md:sticky md:z-auto md:h-[calc(100vh_-_4rem_-_var(--env-bar))]`}
         >
           <nav className="space-y-4">
             {sections.map((section, i) => (

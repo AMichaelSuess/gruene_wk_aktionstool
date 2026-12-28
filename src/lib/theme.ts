@@ -33,6 +33,10 @@ export interface EmailTheme {
   warningText: string;
   danger: string;
   dangerText: string;
+  /** Bar at the top of emails outside production: its color per environment, its text */
+  development: string;
+  staging: string;
+  environmentText: string;
   /** Subtle surface, e.g. behind the old value in change emails */
   muted: string;
   footerBg: string;
@@ -101,6 +105,9 @@ const brutalist: ThemeConfig = {
     warningText: "#000000",
     danger: "#E6007E",
     dangerText: "#FFFFFF",
+    development: "#FFD600",
+    staging: "#E67E22",
+    environmentText: "#000000",
     muted: "#F5F1E9",
     footerBg: "#000000",
     footerText: "#FFFFFF",
@@ -146,6 +153,9 @@ const emerald: ThemeConfig = {
     warningText: "#002D2D",
     danger: "#B4004E",
     dangerText: "#FFFFFF",
+    development: "#FFD600",
+    staging: "#E67E22",
+    environmentText: "#000000",
     muted: "#E8F0EF",
     footerBg: "#003C40",
     footerText: "#FFFFFF",

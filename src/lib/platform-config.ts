@@ -5,6 +5,7 @@
  * Read by a computed name on purpose: Next.js replaces a literal
  * `process.env.NEXT_PUBLIC_…` with the value from the build.
  */
+import type { TestEnvironment } from "@/lib/environment";
 import { DEFAULT_MAP_ATTRIBUTION, DEFAULT_MAP_TILE_URL, tileSourceForCsp } from "@/lib/map-config";
 
 type Env = Record<string, string | undefined>;
@@ -20,10 +21,21 @@ export const REQUIRED_PLATFORM_VARIABLES = [
   "EMAIL_PROVIDER_PRIVACY_URL",
 ] as const;
 
+/**
+ * null in production. Follows from what is set anyway: `next dev` sets NODE_ENV,
+ * and staging is an instance whose address starts with "staging.".
+ */
+function testEnvironment(env: Env): TestEnvironment | null {
+  if (env.NODE_ENV === "development") return "development";
+  const url = env.NEXTAUTH_URL ?? "";
+  return URL.canParse(url) && new URL(url).hostname.startsWith("staging.") ? "staging" : null;
+}
+
 export function platformConfig(env: Env = process.env) {
   const text = (name: string) => env[name]?.trim() || undefined;
   const required = (name: (typeof REQUIRED_PLATFORM_VARIABLES)[number]) => text(name) ?? "";
   return {
+    environment: testEnvironment(env),
     emailFrom: required("EMAIL_FROM"),
     hostingProvider: required("HOSTING_PROVIDER"),
     hostingAddress: required("HOSTING_ADDRESS"),

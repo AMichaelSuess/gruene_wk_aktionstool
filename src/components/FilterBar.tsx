@@ -92,7 +92,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
 
   // With a campaign hero, the home page has no sticky header above it
   return (
-    <div className={`bg-white border-b-ui border-line sticky z-40 ${themeConfig(chapter.theme).hero ? "top-0" : "top-[52px]"}`}>
+    <div className={`bg-white border-b-ui border-line sticky z-40 ${themeConfig(chapter.theme).hero ? "top-(--env-bar)" : "top-[calc(52px_+_var(--env-bar))]"}`}>
       <div className="max-w-7xl mx-auto px-4">
         {/* Header row on phone and tablet: expand/collapse, reset also when collapsed */}
         <div className="lg:hidden flex items-center gap-4">
