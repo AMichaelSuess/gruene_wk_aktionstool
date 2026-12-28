@@ -63,7 +63,7 @@ describe("access to actions", () => {
 
 describe("pages of the internal area", () => {
   // "/manage/actions/[id]" → "/manage/actions/id-1"
-  const pages = readdirSync(path.join(process.cwd(), "src/app/manage"), { recursive: true, encoding: "utf8" })
+  const pages = readdirSync(path.join(process.cwd(), "src/app/[locale]/manage"), { recursive: true, encoding: "utf8" })
     .filter((file) => path.basename(file) === "page.tsx")
     .map((file) => path.posix.join("/manage", path.dirname(file)).replace(/\[\w+\]/g, "id-1"));
 
@@ -102,14 +102,14 @@ describe("pages of the internal area", () => {
       return res?.headers.get("location") ?? null;
     };
 
-    expect(await open("/manage/actions", null)).toBe("http://localhost:3000/login");
-    expect(await open("/manage/actions", unknown)).toBe("http://localhost:3000/manage/my-signups");
-    expect(await open("/manage/account", unknown)).toBeNull();
-    expect(await open("/manage", volunteer)).toBe("http://localhost:3000/manage/my-signups");
-    expect(await open("/manage/users", volunteer)).toBe("http://localhost:3000/manage/my-signups");
-    expect(await open("/manage/account", volunteer)).toBeNull();
-    expect(await open("/manage/teams", expert)).toBe("http://localhost:3000/manage/actions");
-    expect(await open("/manage/actions", expert)).toBeNull();
-    expect(await open("/manage/teams", admin)).toBeNull();
+    expect(await open("/de/manage/actions", null)).toBe("http://localhost:3000/de/login");
+    expect(await open("/de/manage/actions", unknown)).toBe("http://localhost:3000/de/manage/my-signups");
+    expect(await open("/de/manage/account", unknown)).toBeNull();
+    expect(await open("/de/manage", volunteer)).toBe("http://localhost:3000/de/manage/my-signups");
+    expect(await open("/de/manage/users", volunteer)).toBe("http://localhost:3000/de/manage/my-signups");
+    expect(await open("/de/manage/account", volunteer)).toBeNull();
+    expect(await open("/de/manage/teams", expert)).toBe("http://localhost:3000/de/manage/actions");
+    expect(await open("/de/manage/actions", expert)).toBeNull();
+    expect(await open("/de/manage/teams", admin)).toBeNull();
   });
 });

@@ -28,7 +28,7 @@ function walk(dir: string): string[] {
   });
 }
 
-/** Routes from src/app: segments without route groups like "(public)". */
+/** Routes from src/app: segments without route groups like "(public)" and without the language, which the code never writes. */
 function collectRoutes(fileName: "page.tsx" | "route.ts"): string[][] {
   return walk(APP)
     .filter((f) => path.basename(f) === fileName)
@@ -36,7 +36,7 @@ function collectRoutes(fileName: "page.tsx" | "route.ts"): string[][] {
       path
         .relative(APP, path.dirname(f))
         .split(path.sep)
-        .filter((s) => s !== "" && !/^\(.*\)$/.test(s))
+        .filter((s) => s !== "" && s !== "[locale]" && !/^\(.*\)$/.test(s))
     );
 }
 

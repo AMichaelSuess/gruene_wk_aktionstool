@@ -1,3 +1,4 @@
+import { splitPath } from "@/i18n/locales";
 import { tileSourceForCsp } from "@/lib/map-config";
 
 /**
@@ -33,7 +34,10 @@ export function contentSecurityPolicy({
   ].join("; ");
 }
 
-/** Only these pages may be shown in a frame. next.config.ts leaves out X-Frame-Options for the same paths */
+/**
+ * Only these pages may be shown in a frame, with or without a language in front.
+ * next.config.ts leaves out X-Frame-Options for the same paths.
+ */
 export function isEmbedPath(pathname: string): boolean {
-  return pathname.startsWith("/embed/");
+  return splitPath(pathname).path.startsWith("/embed/");
 }

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
+import { FALLBACK_LOCALE, localePath } from "@/i18n/locales";
 import { prisma } from "./db";
 import { LOGIN_LINK_MINUTES } from "./login-link-config";
 
@@ -37,7 +38,7 @@ export async function createLoginToken(email: string, db: Prisma.TransactionClie
  */
 export function linkWithToken(path: string, token: string): string {
   const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
-  return `${new URL(baseUrl).origin}${path}#token=${token}`;
+  return `${new URL(baseUrl).origin}${localePath(FALLBACK_LOCALE, path)}#token=${token}`;
 }
 
 export async function createLoginLink(email: string): Promise<string> {

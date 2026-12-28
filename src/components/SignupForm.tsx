@@ -13,7 +13,7 @@ import {
   withoutErrorOf,
   type ContactErrors,
 } from "@/components/ContactFields";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { readJson, type ErrorBody, type Me, type SignupResult } from "@/lib/api";
 import type { ApiErrorCode } from "@/lib/api-errors";
 

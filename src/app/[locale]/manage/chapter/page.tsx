@@ -1,0 +1,181 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
+import PageHeader from "@/components/PageHeader";
+import { useErrorText } from "@/components/useErrorText";
+import Button from "@/components/ui/Button";
+import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
+import FormError from "@/components/ui/FormError";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import { toast } from "@/components/ui/Toaster";
+import { readJson, type ErrorBody, type Settings } from "@/lib/api";
+import { FIELD_LABELS, FIELDS, SECTIONS, type FieldName } from "./fields";
+
+type Form = Partial<Record<FieldName, string>>;
+type Field = (typeof FIELDS)[number];
+
+/** Every field as the text of its input; "" = empty, the default applies */
+function toForm(settings: Settings["settings"]): Form {
+  return Object.fromEntries(
+    FIELDS.map(({ name }) => {
+      const value = settings[name];
+      return [name, Array.isArray(value) ? value.join("\n") : value === null ? "" : String(value)];
+    })
+  );
+}
+
+function fromForm({ name, kind }: Field, text: string) {
+  const value = text.trim();
+  if (kind === "lines") return value.split(/\s+/).filter(Boolean);
+  if (!value) return null;
+  if (kind === "number") return Number(value);
+  return name === "showDistrictNumbers" ? value === "true" : value;
+}
+
+export default function SettingsPage() {
+  const { apiErrorText, issueText } = useErrorText();
+  const router = useRouter();
+  const [loaded, setLoaded] = useState<Settings | null>(null);
+  const [form, setForm] = useState<Form>({});
+  const [loadError, setLoadError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch("/api/chapter")
+      .then(async (res) => {
+        if (!res.ok) return setLoadError(true);
+        const data = await readJson<Settings>(res);
+        setLoaded(data);
+        setForm(toForm(data.settings));
+      })
+      .catch(() => setLoadError(true));
+  }, []);
+
+  function updateForm(name: FieldName, value: string) {
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors(({ [name]: _, ...others }) => others);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!loaded) return;
+    setSaving(true);
+    setError("");
+    setFieldErrors({});
+    // Settings without a field on this page keep their value
+    const body = { ...loaded.settings, ...Object.fromEntries(FIELDS.map((field) => [field.name, fromForm(field, form[field.name] ?? "")])) };
+    try {
+      const res = await fetch("/api/chapter", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const settings = await readJson<Settings["settings"]>(res);
+        setLoaded({ ...loaded, settings });
+        setForm(toForm(settings));
+        toast.success("Die Einstellungen sind gespeichert.");
+        // Name, design and district labels come from the root layout
+        router.refresh();
+      } else {
+        const data = await readJson<ErrorBody>(res);
+        const issues = data.issues ?? [];
+        setFieldErrors(
+          Object.fromEntries(issues.map((issue) => [issue.field.split(".")[0], issueText(issue, { labels: FIELD_LABELS })]))
+        );
+        setError(
+          issues.length > 0
+            ? `Nicht gespeichert. Bitte prüfe: ${[...new Set(issues.map(({ field }) => FIELD_LABELS[field.split(".")[0]] ?? field))].join(", ")}`
+            : apiErrorText(data, "Die Einstellungen konnten nicht gespeichert werden.")
+        );
+      }
+    } catch {
+      setError("Die Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.");
+    }
+    setSaving(false);
+  }
+
+  /** What applies while the field is empty, in the words of the page */
+  function defaultText({ name, options }: Field): string | null {
+    const value = name in loaded!.defaults ? loaded!.defaults[name as keyof Settings["defaults"]] : null;
+    if (value === null) return null;
+    return options?.find((option) => option.value === String(value))?.label ?? String(value);
+  }
+
+  function renderField(field: Field) {
+    const { name, label, kind, options, required } = field;
+    const standard = defaultText(field);
+    // Nothing to fall back on: the setting has to stay filled in
+    const mustFill = required || (!field.optional && standard === null);
+    const props = {
+      id: name,
+      value: form[name] ?? "",
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => updateForm(name, e.target.value),
+      required: mustFill && kind !== "lines",
+      error: fieldErrors[name],
+    };
+    const fieldLabel = mustFill ? label : `${label} (optional)`;
+    const placeholder = standard ?? undefined;
+    return (
+      <div key={name} className={field.wide ? "sm:col-span-2" : ""}>
+        {options ? (
+          // As high as an Input, which it stands next to
+          <Select {...props} label={label} hint={field.hint} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: `Standard (${standard})` }, ...options]} />
+        ) : kind === "lines" || kind === "text-block" ? (
+          <Textarea {...props} label={fieldLabel} hint={field.hint} placeholder={placeholder} />
+        ) : (
+          <Input
+            {...props}
+            label={fieldLabel}
+            hint={field.hint}
+            placeholder={placeholder}
+            type={kind ?? "text"}
+            step={kind === "number" ? (name === "mapZoom" ? 1 : "any") : undefined}
+          />
+        )}
+        {!options && standard !== null && !form[name] && (
+          <p className="mt-1 text-sm text-gray-600">Leer gilt der Standard: {standard}</p>
+        )}
+        {name === "fullName" && form.fullName !== loaded!.settings.fullName && (
+          <p className="mt-1 text-sm font-bold text-ink">
+            Dieser Name steht auch in der Einwilligung für Konten. Ändere ihn nur, wenn ihr dieselbe Organisation bleibt.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title="Einstellungen des Kreisverbands" description="Änderungen gelten sofort für alle Seiten und E-Mails." />
+
+      {loadError ? (
+        <FormError>Die Einstellungen konnten nicht geladen werden. Bitte lade die Seite neu.</FormError>
+      ) : !loaded ? (
+        <div className="text-gray-500">Lade Einstellungen...</div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {SECTIONS.map(({ title, description, fields }) => (
+            <Card key={title}>
+              <CardHeader>
+                <CardTitle>{title}</CardTitle>
+                {description && <p className="mt-1 text-sm text-gray-600">{description}</p>}
+              </CardHeader>
+              <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-4">{fields.map(renderField)}</div>
+            </Card>
+          ))}
+
+          {error && <FormError>{error}</FormError>}
+          <Button type="submit" loading={saving}>
+            Speichern
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

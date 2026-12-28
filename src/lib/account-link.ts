@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
+import { FALLBACK_LOCALE, localePath } from "@/i18n/locales";
 import { logServerError } from "./audit";
 import { prisma } from "./db";
 import { hashToken, linkWithToken } from "./login-link";
@@ -37,7 +38,7 @@ async function createAccountToken(email: string): Promise<string> {
  * is an account. Never throws: the confirmation matters more than the link.
  */
 export async function accountLinkFor(email: string): Promise<AccountLink | null> {
-  const page = new URL("/my-signups", process.env.NEXTAUTH_URL ?? "http://localhost:3200");
+  const page = new URL(localePath(FALLBACK_LOCALE, "/my-signups"), process.env.NEXTAUTH_URL ?? "http://localhost:3200");
   page.searchParams.set("email", email);
   const view: AccountLink = { kind: "view", url: page.href };
   try {

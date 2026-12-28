@@ -101,7 +101,7 @@ describe("what the confirmation email offers", () => {
     expect(link).toMatchObject({ kind: "create" });
     const url = new URL(link!.url);
     // Token and address are in the fragment, which reaches no server log
-    expect(url.pathname + url.search).toBe("/login/create-account");
+    expect(url.pathname + url.search).toBe("/de/login/create-account");
     expect(new URLSearchParams(url.hash.slice(1)).get("email")).toBe(EMAIL);
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain(new URLSearchParams(url.hash.slice(1)).get("token"));
@@ -109,7 +109,7 @@ describe("what the confirmation email offers", () => {
 
   it("with an account: the page of the account, and no token", async () => {
     accounts.set(EMAIL, { active: true });
-    expect(await offer()).toEqual({ kind: "view", url: "https://actions.example.org/my-signups?email=sina%40example.org" });
+    expect(await offer()).toEqual({ kind: "view", url: "https://actions.example.org/de/my-signups?email=sina%40example.org" });
     accounts.set(EMAIL, { active: false });
     expect(await offer()).toBeNull();
     expect(rows).toEqual([]);

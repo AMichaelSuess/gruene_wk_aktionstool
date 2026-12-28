@@ -1,14 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { Link, usePathname } from "@/i18n/navigation";
 import BrandLogo from "@/components/BrandLogo";
 import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow from "@/components/HeaderRow";
-import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useState, type ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { districtWords, type DistrictLabels } from "@/lib/district-label";
+import { useLogOut } from "@/components/useLogOut";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
 import { isPlatformAdmin, isStaff, roleLabel } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
@@ -75,6 +75,7 @@ const idleItemClass = "text-ink border-transparent hover:border-line hover:shado
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const words = districtWords(useChapter());
   const pathname = usePathname();
+  const logOut = useLogOut();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
   // Nothing until the role is known, so nobody sees entries that aren't theirs
@@ -170,7 +171,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
             )}
             {(staff ? [mySignups, account] : [account]).map(renderItem)}
             <button
-              onClick={() => { setMenuOpen(false); signOut({ callbackUrl: "/" }); }}
+              onClick={() => { setMenuOpen(false); void logOut("/"); }}
               className={`${itemClass} ${idleItemClass} w-full text-left`}
             >
               <NavIcon name="logout" /> Abmelden

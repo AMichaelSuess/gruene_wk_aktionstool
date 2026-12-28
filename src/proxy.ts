@@ -3,6 +3,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { logServerError } from "@/lib/audit";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { contentSecurityPolicy, isEmbedPath } from "@/lib/csp";
+import { FALLBACK_LOCALE, localePath, splitPath } from "@/i18n/locales";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
 import { platformConfig } from "@/lib/platform-config";
@@ -10,16 +11,30 @@ import { pageRedirect } from "@/lib/roles";
 
 const pageGuard = auth((req) => {
   // The internal area requires a session; which pages depends on the role
-  if (!req.auth) {
-    return NextResponse.redirect(new URL("/login", req.url));
-  }
-  const target = pageRedirect(req.auth.user, req.nextUrl.pathname);
+  const { locale, path } = splitPath(req.nextUrl.pathname);
+  const target = req.auth ? pageRedirect(req.auth.user, path) : "/login";
   if (target) {
-    return NextResponse.redirect(new URL(target, req.url));
+    return NextResponse.redirect(new URL(localePath(locale ?? FALLBACK_LOCALE, target), req.url));
   }
 
   return NextResponse.next();
 });
+
+// Files in public/: they have no language
+const PUBLIC_FILE = /^\/((fonts|leaflet|themes)\/.+|[^/]+\.(ico|png|svg))$/;
+
+/**
+ * To the same page with a language in front, query string included. The browser
+ * keeps the part after "#" by itself. The target is always a path on our own
+ * site: nothing from the request is read as an address.
+ */
+function redirectToLocale(req: NextRequest): Response {
+  const { pathname, search, origin } = req.nextUrl;
+  const response = NextResponse.redirect(origin + localePath(FALLBACK_LOCALE, pathname + search), 307);
+  // The next visit may get another language
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
 
 async function respond(req: NextRequest, event: NextFetchEvent): Promise<Response> {
   const { pathname } = req.nextUrl;
@@ -31,7 +46,11 @@ async function respond(req: NextRequest, event: NextFetchEvent): Promise<Respons
     }
     return NextResponse.next();
   }
-  if (pathname === "/manage" || pathname.startsWith("/manage/")) {
+  if (PUBLIC_FILE.test(pathname)) return NextResponse.next();
+  const { locale, path } = splitPath(pathname);
+  // So everything below, and every page, has a language we know
+  if (!locale) return redirectToLocale(req);
+  if (path === "/manage" || path.startsWith("/manage/")) {
     return (await pageGuard(req, event as never)) ?? NextResponse.next();
   }
   return NextResponse.next();

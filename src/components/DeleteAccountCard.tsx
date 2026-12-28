@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { Link } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
+import { useLogOut } from "@/components/useLogOut";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Dialog from "@/components/ui/Dialog";
@@ -13,6 +13,7 @@ import { readJson, type ErrorBody } from "@/lib/api";
 /** "Konto löschen" in "Mein Konto", for volunteers */
 export default function DeleteAccountCard() {
   const { apiErrorText } = useErrorText();
+  const logOut = useLogOut();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +28,7 @@ export default function DeleteAccountCard() {
       setDeleting(false);
       return;
     }
-    await signOut({ callbackUrl: "/login?accountDeleted=1" });
+    await logOut("/login?accountDeleted=1");
   }
 
   return (

@@ -10,7 +10,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
 import path from "path";
 
-const MANAGE = path.join(process.cwd(), "src", "app", "manage");
+const MANAGE = path.join(process.cwd(), "src", "app", "[locale]", "manage");
 
 function pages(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

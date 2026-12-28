@@ -51,10 +51,16 @@ The login needs a link from an email plus the password. In development the dev s
 
 Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub-lists under their parent.
 
-- `src/app/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…` (link in emails: to `/manage/my-signups` or the login), `/privacy`, `/imprint`
-- `src/app/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email: password for staff, a button for volunteers, "Konto anlegen" for everyone else), `/login/set-password#token=…` (link in an invitation or reset, chooses a password), `/login/create-account#token=…` ("Konto anlegen" in the confirmation of a signup), `/login/keep-account#token=…` ("Konto behalten" for an inactive volunteer account)
-- `src/app/embed/` — `/embed/actions/[id]`, sign-up form for iframes
-- `src/app/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users` for experts and admins; `/manage/my-signups` and `/manage/account` for everyone with an account, the only pages for volunteers; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only; `/manage/chapter` for platform admins only (enforced in `src/proxy.ts`)
+Every page has a language prefix, `/de/…` or `/en/…` (`src/app/[locale]/`); the API has none. The addresses below are written without it. `src/proxy.ts` redirects addresses without a prefix and keeps the query, so old links, embeds and QR codes work; it never builds a target from anything but the path. Rules:
+
+- Pages and components take `Link`, `useRouter`, `usePathname` and `redirect` from `@/i18n/navigation` and log out with `useLogOut()` (enforced by ESLint); paths in the code have no prefix. Links outside of a page (emails) use `localePath()` from `src/i18n/locales.ts`.
+- Code that compares paths uses `splitPath()`. `isEmbedPath()` (`src/lib/csp.ts`) and the `X-Frame-Options` rule in `next.config.ts` must match the same paths: `csp-header.test.ts` checks both with one list.
+- Plan and progress: `docs/planning/i18n.md`.
+
+- `src/app/[locale]/(public)/` — public pages: `/` (action list), `/signup?actions=…`, `/unsubscribe?token=…` (the link in emails), `/my-signups?email=…` (link in emails: to `/manage/my-signups` or the login), `/privacy`, `/imprint`
+- `src/app/[locale]/(auth)/` — `/login` (address), `/login/confirm#token=…` (link in the login email: password for staff, a button for volunteers, "Konto anlegen" for everyone else), `/login/set-password#token=…` (link in an invitation or reset, chooses a password), `/login/create-account#token=…` ("Konto anlegen" in the confirmation of a signup), `/login/keep-account#token=…` ("Konto behalten" for an inactive volunteer account)
+- `src/app/[locale]/embed/` — `/embed/actions/[id]`, sign-up form for iframes
+- `src/app/[locale]/manage/` — internal area (login required): `/manage/actions` (`/new`, `/[id]`, `/[id]/signups`), `/manage/statistics`, `/manage/users` for experts and admins; `/manage/my-signups` and `/manage/account` for everyone with an account, the only pages for volunteers; `/manage/teams`, `/manage/districts` (Wahlkreise/Stadtbezirke) and `/manage/users/new|[id]` for admins only; `/manage/chapter` for platform admins only (enforced in `src/proxy.ts`)
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
 API routes (English, resource-style; response fields follow the Prisma model, request bodies the schemas in `src/lib/validators.ts`):
@@ -117,7 +123,7 @@ Names, contact, imprint, map, theme, district type, data protection officer etc.
 - **First start:** `prepareSettings()` (`src/lib/startup.ts`, called by `src/instrumentation-node.ts`) creates the first chapter from the variables. Existing settings are never overwritten. The container checks everything with `prisma/check-settings.ts` before the migrations.
 - **Reading them:** server code calls `getChapterSettings()` (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`district-label.ts`, `excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
 - **Server settings** (sender address, hosting and email provider, map tiles) stay in the environment: `platformConfig()`. Read variables named `NEXT_PUBLIC_*` only there and in `chapter-import.ts`, by a computed name: Next.js replaces a literal `process.env.NEXT_PUBLIC_…` during the build.
-- **New setting:** column in `Chapter`, `chapter-schema.ts` (its checks are security checks: values end up in links, email HTML and the CSP), `chapter-defaults.ts`, the field in `src/app/manage/chapter/fields.ts`, `docs/configuration.md`.
+- **New setting:** column in `Chapter`, `chapter-schema.ts` (its checks are security checks: values end up in links, email HTML and the CSP), `chapter-defaults.ts`, the field in `src/app/[locale]/manage/chapter/fields.ts`, `docs/configuration.md`.
 - `npm test` and `npm run build` run in the Docker build and must work without a database: every page renders at request time.
 
 ### Theming
@@ -132,7 +138,7 @@ Experts and admins need two steps: a link sent to their address **and** their pa
 - A volunteer account is created only by `POST /api/accounts` with a valid login token or account token (`src/lib/account-link.ts`), never by a signup, by requesting or opening a link, or by an admin.
 - An account token only creates an account for an address that has none. It never logs in and never gets into the table of the login tokens.
 - Inactive volunteer accounts are deleted only after a notice and a reminder were sent; every condition is checked again in the statement that deletes. Staff accounts are never touched. Whatever counts as activity writes `activityFields()`.
-- What an account stores is named in the consent text and in `src/app/(public)/privacy/account-sections.tsx`: change them together.
+- What an account stores is named in the consent text and in `src/app/[locale]/(public)/privacy/account-sections.tsx`: change them together.
 - Volunteers never get a password or a trusted browser. A change between volunteer and staff removes the password and raises `sessionVersion`; promotion sends a link to choose one.
 - Nobody logs in without consent (`consentAt`), whatever their role. Never change a consent text that was live, add a version.
 - `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer. Addresses without an account get an email too, with their own limits; inactive accounts get none.
@@ -365,17 +371,17 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Frontend pages use client-side fetch to call internal API routes — there are no Server Actions in use
 ## Layers
 - Purpose: Unauthenticated volunteer-facing pages
-- Location: `src/app/(public)/`
+- Location: `src/app/[locale]/(public)/`
 - Contains: Action listing, registration form, privacy policy, imprint
 - Depends on: `src/app/api/actions`, `src/app/api/signups`, `src/app/api/districts`
 - Used by: End-users (volunteers)
 - Purpose: Expert (campaign team) action management
-- Location: `src/app/manage/actions/`
+- Location: `src/app/[locale]/manage/actions/`
 - Contains: Action list, create/edit forms, registrant view
 - Depends on: All `/api/actions`, `/api/signups/export`, `/api/actions/import`, `/api/me/teams`, `/api/districts` endpoints
 - Used by: Users with EXPERT or ADMIN role
 - Purpose: Full platform administration
-- Location: `src/app/manage/` (statistics, users, teams, districts)
+- Location: `src/app/[locale]/manage/` (statistics, users, teams, districts)
 - Contains: Statistics, team CRUD, user CRUD, district settings
 - Depends on: `/api/users`, `/api/teams`, `/api/districts`, `/api/statistics` plus the action endpoints
 - Used by: Users with ADMIN role only
@@ -414,13 +420,13 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Purpose: Retain historical participation counts when the cleanup cron deletes `Signup` records
 - Note: `ActionStatistic.actionId` is `onDelete: Cascade`, so an admin hard-delete of an `Action` removes its statistic record too (hard delete is for test data, duplicates and mistakes; real cancellations use CANCELLED)
 ## Entry Points
-- Location: `src/app/(public)/page.tsx`
+- Location: `src/app/[locale]/(public)/page.tsx`
 - Triggers: Any unauthenticated browser request to `/`
 - Responsibilities: Renders filterable action list and registration form
 - Location: `src/app/api/auth/[...nextauth]/route.ts`
 - Triggers: All `/api/auth/*` requests (login, session, signout)
 - Responsibilities: Delegates to NextAuth config in `src/lib/auth.ts`
-- Location: `src/app/layout.tsx`
+- Location: `src/app/[locale]/layout.tsx`
 - Responsibilities: Wraps entire app in `SessionProvider` via `src/app/providers.tsx`
 ## Error Handling
 - 401 returned when `auth()` returns null (no session) — used consistently across all protected routes

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useChapter } from "@/components/ChapterProvider";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";

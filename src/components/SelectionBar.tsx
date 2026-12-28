@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useToastLift } from "@/components/ui/Toaster";
 import ShareLinkButton from "@/components/ShareLinkButton";
 

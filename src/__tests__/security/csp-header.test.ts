@@ -8,6 +8,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import nextConfig from "../../../next.config";
 import { getChapterSettings } from "@/lib/chapter-settings";
+import { isEmbedPath } from "@/lib/csp";
 import { tileSourceForCsp } from "@/lib/map-config";
 import proxy, { config } from "@/proxy";
 import { BERLIN_MITTE } from "../chapter-fixtures";
@@ -16,6 +17,15 @@ vi.mock("@/lib/auth", () => ({ auth: (handler: (req: unknown) => unknown) => han
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 const event = {} as NextFetchEvent;
+
+// Without a prefix it is only a redirect, but one inside the frame of another website
+const EMBED_PAGES = ["/embed/actions/a1", "/de/embed/actions/a1", "/en/embed/actions/a1"];
+const PATHS = ["/", "/embed", "/embedded", "/embed-actions/a1", "/EMBED/actions/a1", "/login", "/manage", "/manage/actions", "/signup/embed/", "/api/actions", "/privacy"];
+const OTHER_PAGES = [
+  ...PATHS,
+  ...PATHS.flatMap((path) => [`/de${path}`, `/en${path}`]),
+  "/de", "/en", "/fr/embed/actions/a1", "/DE/embed/actions/a1", "/de/de/embed/actions/a1", "/de/api/embed/a1", "/de//embed/actions/a1", "/deembed/actions/a1",
+];
 
 async function headersFor(path: string) {
   const res = await proxy(new NextRequest(`http://localhost:3000${path}`), event);
@@ -61,9 +71,9 @@ describe("Content Security Policy", () => {
 });
 
 describe("Framing", () => {
-  it("the sign-up form can be embedded in the domains from the settings", async () => {
+  it.each(EMBED_PAGES)("%s can be embedded in the domains from the settings", async (path) => {
     embedDomains("https://www.example.org", "https://*.example.net");
-    expect((await cspOf("/embed/actions/a1")).at(-1)).toBe("frame-ancestors 'self' https://www.example.org https://*.example.net");
+    expect((await cspOf(path)).at(-1)).toBe("frame-ancestors 'self' https://www.example.org https://*.example.net");
   });
 
   it("without domains, only in our own site", async () => {
@@ -77,7 +87,7 @@ describe("Framing", () => {
     expect((await cspOf("/embed/actions/a1")).at(-1)).toBe("frame-ancestors 'self'");
   });
 
-  it.each(["/", "/embed", "/embedded", "/embed-actions/a1", "/EMBED/actions/a1", "/login", "/manage", "/manage/actions", "/signup/embed/", "/api/actions", "/privacy"])(
+  it.each(OTHER_PAGES)(
     "%s can't be framed anywhere",
     async (path) => {
       embedDomains("https://www.example.org");
@@ -86,13 +96,14 @@ describe("Framing", () => {
     }
   );
 
-  it("X-Frame-Options is missing for exactly the embeddable pages", async () => {
+  it("X-Frame-Options is missing for exactly the pages the CSP lets others frame", async () => {
     const rules = await nextConfig.headers!();
     const denied = rules.filter((rule) => rule.headers.some((h) => h.key === "X-Frame-Options" && h.value === "DENY"));
-    expect(denied.map((rule) => rule.source)).toEqual(["/((?!embed/).*)"]);
+    expect(denied).toHaveLength(1);
     const source = new RegExp(`^${denied[0].source}$`);
-    for (const path of ["/", "/embed", "/embedded", "/login", "/manage/actions"]) expect(path).toMatch(source);
-    expect("/embed/actions/a1").not.toMatch(source);
+    for (const path of EMBED_PAGES) expect(path).not.toMatch(source);
+    for (const path of OTHER_PAGES) expect(path).toMatch(source);
+    for (const path of [...EMBED_PAGES, ...OTHER_PAGES]) expect(isEmbedPath(path), path).toBe(!source.test(path));
   });
 });
 

@@ -1,5 +1,6 @@
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
+import { FALLBACK_LOCALE, localePath } from "@/i18n/locales";
 import { INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
 import type { AccountLink } from "@/lib/account-link";
 import type { ChapterInfo } from "@/lib/chapter";
@@ -22,6 +23,9 @@ interface ActionInfo {
 
 // Required in production (checked at startup in src/instrumentation.ts)
 const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
+
+/** Address of a page, in the language of the email */
+const pageUrl = (path: string) => baseUrl + localePath(FALLBACK_LOCALE, path);
 
 /**
  * Escapes values for HTML. Names, titles and addresses come from forms –
@@ -54,7 +58,7 @@ export function phoneLink(phone: string): string {
 // scanners (e.g. Outlook Safe Links) open every link, so the link itself must
 // not change anything.
 function cancelUrl(token: string): string {
-  return `${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
+  return pageUrl(`/unsubscribe?token=${encodeURIComponent(token)}`);
 }
 
 /** Colors and shapes of the chapter's theme (src/lib/theme.ts) */
@@ -146,7 +150,7 @@ function baseLayout(chapter: ChapterInfo, content: string): string {
         <p>${e(chapter.fullName)}</p>
         <p>Diese E-Mail wurde automatisch versendet. Bitte antworte nicht auf diese E-Mail.</p>
         <div class="footer-links">
-          <a href="${baseUrl}/privacy">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${e(chapter.imprintUrl)}">Impressum</a>
+          <a href="${pageUrl("/privacy")}">Datenschutzerklärung</a><span class="footer-separator">·</span><a href="${e(chapter.imprintUrl)}">Impressum</a>
         </div>
       </div>
     </div>
@@ -279,7 +283,7 @@ export function cancellationEmail(
     <p>Leider wurde die folgende Aktion abgesagt:</p>
     ${formatActionCard(action)}
     <hr class="section-divider" />
-    <p>Wir bedauern die Unannehmlichkeiten. Schau gerne auf <a href="${baseUrl}">unserer Seite</a> nach weiteren Aktionen, bei denen du mitmachen kannst!</p>
+    <p>Wir bedauern die Unannehmlichkeiten. Schau gerne auf <a href="${pageUrl("/")}">unserer Seite</a> nach weiteren Aktionen, bei denen du mitmachen kannst!</p>
   `;
 
   return { subject, html: baseLayout(chapter, content) };
@@ -573,7 +577,7 @@ export function dailySummaryEmail(
     ${newSignupsHtml && unsubscribesHtml ? '<hr class="section-divider" />' : ""}
     ${unsubscribesHtml}
     <hr class="section-divider" />
-    <p>${ctaButton(chapter, `${baseUrl}/manage/actions`, "Zum internen Bereich")}</p>
+    <p>${ctaButton(chapter, pageUrl("/manage/actions"), "Zum internen Bereich")}</p>
   `;
 
   return { subject, html: baseLayout(chapter, content) };

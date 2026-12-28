@@ -20,7 +20,7 @@ Chapter.theme                        (database, "Design" on the page "Kreisverba
 src/lib/theme.ts                     themeConfig(name) → logo, campaign hero, map marker, email colors
         │
         ▼
-src/app/layout.tsx                   <html data-theme={chapter.theme}>, passes it on via ChapterProvider
+src/app/[locale]/layout.tsx                   <html data-theme={chapter.theme}>, passes it on via ChapterProvider
         │
         ▼
 src/app/globals.css                  :root { --t-* }                      ← brutalist values (default)

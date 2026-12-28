@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+import { LOCALES } from "./src/i18n/locales";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -33,10 +35,11 @@ const nextConfig: NextConfig = {
     {
       // Everything but the embeddable pages (isEmbedPath in src/lib/csp.ts),
       // where the CSP names the allowed domains: X-Frame-Options can't
-      source: "/((?!embed/).*)",
+      source: `/((?!(?:(?:${LOCALES.join("|")})/)?embed/).*)`,
       headers: [{ key: "X-Frame-Options", value: "DENY" }],
     },
   ],
 };
 
-export default nextConfig;
+// Tells next-intl where src/i18n/request.ts is
+export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

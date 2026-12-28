@@ -83,7 +83,7 @@ describe("requesting a link", () => {
     await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
     const mail = sendEmail.mock.calls[0][0];
     expect(mail).toMatchObject({ to: "expert@example.org", type: "LOGIN_LINK" });
-    expect(mail.html).toMatch(/https:\/\/actions\.example\.org\/login\/confirm#token=[0-9a-f]{64}"/);
+    expect(mail.html).toMatch(/https:\/\/actions\.example\.org\/de\/login\/confirm#token=[0-9a-f]{64}"/);
     await vi.waitFor(() =>
       expect(auditEvents()).toContainEqual(expect.objectContaining({ event: "LOGIN_LINK_SENT", userId: "u1", sent: true }))
     );
