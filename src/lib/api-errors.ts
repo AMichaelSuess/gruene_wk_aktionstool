@@ -78,6 +78,10 @@ export const VALIDATION_RULES = {
   invalidCategory: "is missing or not a known category",
   unknownDistrict: "is not a known district",
   unknownTeam: "names an unknown team",
+  invalidUrl: "must be a web address starting with http:// or https://",
+  invalidEmbedDomain: "must be a domain like https://www.example.org, without a path",
+  monthFormat: "must have the format YYYY-MM",
+  emailOrContactUrl: "is required without a contact form",
   duplicate: "an action with this title, date and start time already exists",
   invalid: "is invalid",
 } as const;

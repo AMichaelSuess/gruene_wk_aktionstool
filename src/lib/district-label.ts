@@ -1,3 +1,5 @@
+import type { DistrictType } from "@prisma/client";
+
 /**
  * Label for the area unit that actions are filtered by.
  * Default: "Wahlkreis" (Berlin-Mitte). For other elections e.g. "Stadtbezirk".
@@ -20,6 +22,12 @@ export interface DistrictLabels {
   plural: string;
   short: string;
 }
+
+/** The words for each kind of area */
+export const DISTRICT_WORDS: Record<DistrictType, DistrictLabels> = {
+  ELECTORAL_DISTRICT: { singular: "Wahlkreis", plural: "Wahlkreise", short: "WK" },
+  CITY_DISTRICT: { singular: "Stadtbezirk", plural: "Stadtbezirke", short: "Stadtbezirk" },
+};
 
 export function parseDistrictLabels(
   singular: string | undefined,

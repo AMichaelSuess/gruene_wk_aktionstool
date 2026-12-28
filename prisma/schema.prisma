@@ -41,6 +41,92 @@ enum EmailType {
   ACCOUNT_DELETION_NOTICE
 }
 
+// Which kind of areas a chapter divides its actions into. The German words
+// belong to the type (DISTRICT_WORDS in src/lib/district-label.ts), so they can
+// be translated. Another term needs a new type.
+enum DistrictType {
+  ELECTORAL_DISTRICT
+  CITY_DISTRICT
+}
+
+enum Theme {
+  BRUTALIST
+  EMERALD
+}
+
+enum Language {
+  DE
+  EN
+}
+
+// One organization that uses the app (UI: "Kreisverband") and its settings, checked by
+// chapterSettingsSchema (src/lib/chapter-schema.ts). The first start creates the first one
+// from environment variables, with the ID FIRST_CHAPTER_ID (src/lib/chapter-import.ts)
+model Chapter {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  shortName       String
+  fullName        String
+  legalName       String
+  responsibleBody String
+  // Above the name in the header of every email
+  subtitle        String
+  // Display name of the sender of every email
+  senderName      String
+  contactEmail    String
+  websiteUrl      String
+  imprintUrl      String
+
+  addressStreet     String
+  addressPostalCode String
+  addressCity       String
+  // Added to the address of an action to find its coordinates
+  geocodingCity     String
+  mapLatitude       Float
+  mapLongitude      Float
+  mapZoom           Int
+
+  supervisoryAuthorityName       String
+  supervisoryAuthorityStreet     String
+  supervisoryAuthorityPostalCode String
+  supervisoryAuthorityCity       String
+  supervisoryAuthorityPhone      String
+  supervisoryAuthorityEmail      String
+  supervisoryAuthorityUrl        String
+
+  // From here on null = the platform default applies. The data protection
+  // officer is one block: all fields come from here or none
+  dpoName       String?
+  dpoStreet     String?
+  dpoPostalCode String?
+  dpoCity       String?
+  dpoEmail      String?
+  dpoPhone      String?
+  dpoContactUrl String?
+
+  // Signature in emails to volunteers
+  teamNames           String?
+  theme               Theme?
+  defaultLanguage     Language?
+  // Only shown by themes with a campaign hero
+  heroTitleDe         String?
+  heroTitleEn         String?
+  heroTextDe          String?
+  heroTextEn          String?
+  districtType        DistrictType?
+  // false = the areas have no numbers, the number only sets their order
+  showDistrictNumbers Boolean?
+  // First day of the month the privacy policy is from; pages show month and year
+  privacyPolicyDate   DateTime?     @db.Date
+
+  // Origins that may show the signup form in an iframe
+  embedDomains String[]
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("chapters")
+}
+
 model User {
   id                 String     @id @default(cuid())
   email              String     @unique

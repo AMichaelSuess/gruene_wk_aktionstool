@@ -120,6 +120,10 @@ const RULE_TEXT: Record<ValidationRule, RuleText> = {
           ALL_DISTRICTS_LABEL,
         ].join(", ")})`,
   unknownTeam: (_, { value }) => `Unbekanntes Team: ${value}`,
+  invalidUrl: (label) => `${label} muss eine vollständige Web-Adresse sein, z. B. https://www.example.org`,
+  invalidEmbedDomain: () => "Bitte gib nur die Domain an, z. B. https://www.example.org",
+  monthFormat: (label) => `${label} im Format JJJJ-MM`,
+  emailOrContactUrl: () => "Bitte gib eine E-Mail-Adresse oder ein Kontaktformular an",
   duplicate: () => "Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits",
   invalid: (label) => `${label} ist ungültig`,
 };
