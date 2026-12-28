@@ -50,7 +50,7 @@ test.describe("Public pages", () => {
   test("internal area redirects to login without a session", async ({ page }) => {
     for (const path of ["/manage", "/manage/actions", "/manage/teams", "/manage/account"]) {
       await page.goto(path);
-      await expect(page).toHaveURL("/login");
+      await expect(page).toHaveURL("/de/login");
     }
   });
 });
@@ -63,7 +63,7 @@ test.describe("Signing up for an action", () => {
     await page.getByRole("heading", { name: title }).click();
     await page.getByRole("button", { name: "Jetzt anmelden →" }).click();
 
-    await expect(page).toHaveURL(`/signup?actions=${id}`);
+    await expect(page).toHaveURL(`/de/signup?actions=${id}`);
     await expect(page.getByText(title)).toBeVisible();
 
     await page.getByLabel("Vorname").fill("Anna");
@@ -217,7 +217,7 @@ test.describe("Signup page with actions that no longer take place", () => {
     await expect(page.getByText("Die ausgewählte Aktion findet nicht mehr statt.")).toBeVisible();
     await expect(page.getByLabel("Vorname")).toHaveCount(0);
     await page.getByRole("button", { name: "Zur Aktionsübersicht" }).click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/de");
   });
 });
 
@@ -256,6 +256,6 @@ test.describe("Unsubscribe and overview", () => {
     // No email before the button is pressed
     expect(await db.emailLog.count({ where: { recipientEmail: "over+view@e2e.test" } })).toBe(0);
     await page.goto("/my-signups");
-    await expect(page).toHaveURL("/login");
+    await expect(page).toHaveURL("/de/login");
   });
 });

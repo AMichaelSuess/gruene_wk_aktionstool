@@ -5,8 +5,8 @@
 - paragraph: Vielleicht hast du dein Konto schon angelegt. Dann melde dich einfach an.
 - paragraph: Du hast noch kein Konto? Der Link gilt nur 24 Stunden. Wir schicken dir gern einen neuen. Deine Anmeldung für die Aktion gilt weiterhin.
 - link "Weiter":
-  - /url: /login
+  - /url: /de/login
 - paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
 - link "← Zurück zur Übersicht":
-  - /url: /
+  - /url: /de
 - alert

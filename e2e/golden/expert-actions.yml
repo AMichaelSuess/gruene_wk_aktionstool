@@ -1,25 +1,25 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
-    - /url: /manage/actions
+    - /url: /de/manage/actions
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
   - link "Öffentliche Seite ansehen":
-    - /url: /
+    - /url: /de
     - text: Öffentliche Seite ansehen →
 - complementary:
   - navigation:
     - link "Aktionen":
-      - /url: /manage/actions
+      - /url: /de/manage/actions
     - link "Statistik":
-      - /url: /manage/statistics
+      - /url: /de/manage/statistics
     - link "Benutzer*innen":
-      - /url: /manage/users
+      - /url: /de/manage/users
   - paragraph: Expert Testperson
   - paragraph: Angemeldet als Expert*in
   - link "Meine Anmeldungen":
-    - /url: /manage/my-signups
+    - /url: /de/manage/my-signups
   - link "Mein Konto":
-    - /url: /manage/account
+    - /url: /de/manage/account
   - button "Abmelden"
 - main:
   - heading "Aktionen" [level=1]
@@ -30,7 +30,7 @@
     - /url: /api/actions/export?format=txt&hidePast=true
     - button "Signal-Text"
   - link "Neue Aktion":
-    - /url: /manage/actions/new
+    - /url: /de/manage/actions/new
     - button "Neue Aktion"
   - heading "Filter" [level=2]
   - group "Zeitraum":
@@ -66,10 +66,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-public/signups
+    - /url: /de/manage/actions/e2e-action-public/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-public
+    - /url: /de/manage/actions/e2e-action-public
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -81,10 +81,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-unsubscribe/signups
+    - /url: /de/manage/actions/e2e-action-unsubscribe/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-unsubscribe
+    - /url: /de/manage/actions/e2e-action-unsubscribe
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -96,10 +96,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-edit/signups
+    - /url: /de/manage/actions/e2e-action-edit/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-edit
+    - /url: /de/manage/actions/e2e-action-edit
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -111,10 +111,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-signup-delete/signups
+    - /url: /de/manage/actions/e2e-action-signup-delete/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-signup-delete
+    - /url: /de/manage/actions/e2e-action-signup-delete
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -126,10 +126,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-cancel/signups
+    - /url: /de/manage/actions/e2e-action-cancel/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-cancel
+    - /url: /de/manage/actions/e2e-action-cancel
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -141,10 +141,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-delete/signups
+    - /url: /de/manage/actions/e2e-action-delete/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-delete
+    - /url: /de/manage/actions/e2e-action-delete
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
@@ -156,10 +156,10 @@
   - paragraph: Team Mitte
   - paragraph: 👥 1 Anmeldungen / 1 Plätze
   - link "Anmeldungen":
-    - /url: /manage/actions/e2e-action-full/signups
+    - /url: /de/manage/actions/e2e-action-full/signups
     - button "Anmeldungen"
   - link "Bearbeiten":
-    - /url: /manage/actions/e2e-action-full
+    - /url: /de/manage/actions/e2e-action-full
     - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"

@@ -1,14 +1,14 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
-    - /url: /
+    - /url: /de
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
   - link "Meine Anmeldungen":
-    - /url: /manage/my-signups
+    - /url: /de/manage/my-signups
     - text: Meine Anmeldungen →
 - main:
   - link "← Zurück zur Aktionsübersicht":
-    - /url: /
+    - /url: /de
   - heading "Anmeldung" [level=1]
   - paragraph: "Du hast 1 Aktion ausgewählt:"
   - text: E2E Infostand am Markt
@@ -30,7 +30,7 @@
   - checkbox "Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu. Datenschutzerklärung"
   - text: Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu.
   - link "Datenschutzerklärung":
-    - /url: /privacy
+    - /url: /de/privacy
   - paragraph: Pflichtfeld
   - button "Jetzt anmelden"
 - region "Benachrichtigungen alt+T"
@@ -38,7 +38,7 @@
   - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - button "Logout"
   - link "Datenschutz":
-    - /url: /privacy
+    - /url: /de/privacy
   - link "Impressum":
     - /url: https://gruene-mitte.de/impressum
   - paragraph:

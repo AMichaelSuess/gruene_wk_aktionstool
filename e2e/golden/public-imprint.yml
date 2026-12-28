@@ -1,6 +1,6 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
-    - /url: /
+    - /url: /de
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
 - main:
@@ -17,9 +17,9 @@
 - contentinfo:
   - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
   - link "Login":
-    - /url: /login
+    - /url: /de/login
   - link "Datenschutz":
-    - /url: /privacy
+    - /url: /de/privacy
   - link "Impressum":
     - /url: https://gruene-mitte.de/impressum
   - paragraph:

@@ -1,25 +1,25 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen":
-    - /url: /manage
+    - /url: /de/manage
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
   - link "Zu den Aktionen":
-    - /url: /
+    - /url: /de
     - text: Zu den Aktionen →
 - complementary:
   - navigation:
     - link "Meine Anmeldungen":
-      - /url: /manage/my-signups
+      - /url: /de/manage/my-signups
   - paragraph: Vera Freiwillig
   - paragraph: Angemeldet als Freiwillige*r
   - link "Mein Konto":
-    - /url: /manage/account
+    - /url: /de/manage/account
   - button "Abmelden"
 - main:
   - heading "Meine Anmeldungen" [level=1]
   - text: Alle Anmeldungen mit der E-Mail-Adresse deines Kontos.
   - link "Für weitere Aktionen anmelden":
-    - /url: /
+    - /url: /de
   - paragraph: Du bist gerade für keine kommende Aktion angemeldet.
 - region "Benachrichtigungen alt+T"
 - alert

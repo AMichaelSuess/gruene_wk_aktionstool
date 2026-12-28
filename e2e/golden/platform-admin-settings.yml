@@ -1,32 +1,32 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
-    - /url: /manage/actions
+    - /url: /de/manage/actions
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
   - link "Öffentliche Seite ansehen":
-    - /url: /
+    - /url: /de
     - text: Öffentliche Seite ansehen →
 - complementary:
   - navigation:
     - link "Aktionen":
-      - /url: /manage/actions
+      - /url: /de/manage/actions
     - link "Statistik":
-      - /url: /manage/statistics
+      - /url: /de/manage/statistics
     - paragraph: Verwaltung
     - link "Teams":
-      - /url: /manage/teams
+      - /url: /de/manage/teams
     - link "Wahlkreise":
-      - /url: /manage/districts
+      - /url: /de/manage/districts
     - link "Benutzer*innen":
-      - /url: /manage/users
+      - /url: /de/manage/users
     - link "Kreisverband":
-      - /url: /manage/chapter
+      - /url: /de/manage/chapter
   - paragraph: Petra Plattform
   - paragraph: Angemeldet als Plattform-Admin
   - link "Meine Anmeldungen":
-    - /url: /manage/my-signups
+    - /url: /de/manage/my-signups
   - link "Mein Konto":
-    - /url: /manage/account
+    - /url: /de/manage/account
   - button "Abmelden"
 - main:
   - heading "Einstellungen des Kreisverbands" [level=1]

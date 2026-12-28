@@ -103,20 +103,20 @@ test.describe("Login: link and password", () => {
     await expect(page.getByText(COULD_NOT_LOG_IN)).toBeVisible();
     await expect(page.getByLabel("Passwort", { exact: true })).toHaveValue("");
     await submitPassword(page, account.password);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
   });
 
   test("the token doesn't end up in a cookie", async ({ page }) => {
     const link = await loginLink((await createAccount("cookie")).email);
     await page.goto(link);
     await submitPassword(page, PASSWORD);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     expect(JSON.stringify(await page.context().cookies())).not.toContain(tokenOf(link));
   });
 
   test("the session lasts 7 days", async ({ page }) => {
     await login(page, await createAccount("duration"));
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     const session = (await page.context().cookies()).find((c) => c.name === "authjs.session-token");
     const days = (session!.expires - Date.now() / 1000) / (24 * 60 * 60);
     expect(days).toBeGreaterThan(6.9);
@@ -132,7 +132,7 @@ test.describe("Login: links that no longer work", () => {
     const used = await loginLink(account.email);
     await page.goto(used);
     await submitPassword(page, account.password);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     const expired = await loginLink(account.email, new Date(Date.now() - 1000));
     for (const link of [used, expired, `/login/confirm#token=${"f".repeat(64)}`, "/login/confirm"]) {
@@ -142,7 +142,7 @@ test.describe("Login: links that no longer work", () => {
       await expect(page.getByLabel("Passwort", { exact: true })).toHaveCount(0);
     }
     await page.getByRole("link", { name: "Neuen Link anfordern" }).click();
-    await expect(page).toHaveURL("/login");
+    await expect(page).toHaveURL("/de/login");
   });
 
   test("a link expires while the page is open", async ({ page }) => {
@@ -175,20 +175,20 @@ test.describe("Login: trusted browser", () => {
     await expect(page.getByLabel(TRUST)).not.toBeChecked();
     await page.getByLabel(TRUST).check();
     await submitPassword(page, account.password);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     const cookie = (await page.context().cookies()).find((c) => c.name === "trusted-browser");
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
 
     await page.getByRole("button", { name: "Abmelden" }).click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/de");
 
     await requestLink(page, account.email);
     await expect(page.getByText("Auf diesem Gerät brauchst du gerade keine E-Mail")).toBeVisible();
     await submitPassword(page, "wrong-password");
     await expect(page.getByText(COULD_NOT_LOG_IN)).toBeVisible();
     await submitPassword(page, account.password);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     // Another account in the same browser needs its email
     await requestLink(page, ADMIN.email);
@@ -221,7 +221,7 @@ test.describe("Login: choosing a password with a link", () => {
     await page.getByLabel("Neues Passwort wiederholen").fill(own);
     await page.getByRole("button", { name: "Speichern und anmelden" }).click();
     // Straight to the start page, without the forced change
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     expect(JSON.stringify(await page.context().cookies())).not.toContain(tokenOf(link));
 
     // The link worked once; the password works from now on
@@ -230,7 +230,7 @@ test.describe("Login: choosing a password with a link", () => {
     await expect(page.getByRole("heading", { name: LINK_USED_UP })).toBeVisible();
     await page.context().clearCookies();
     await login(page, { email, password: own });
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
   });
 
   test("a new password ends the trust of other browsers", async ({ page, browser, baseURL }) => {
@@ -240,13 +240,13 @@ test.describe("Login: choosing a password with a link", () => {
     await otherPage.goto(await loginLink(account.email));
     await otherPage.getByLabel(TRUST).check();
     await submitPassword(otherPage, account.password);
-    await expect(otherPage).toHaveURL("/manage/actions");
+    await expect(otherPage).toHaveURL("/de/manage/actions");
 
     await page.goto(await passwordLink(account.email));
     await newPassword(page).fill(own);
     await page.getByLabel("Neues Passwort wiederholen").fill(own);
     await page.getByRole("button", { name: "Speichern und anmelden" }).click();
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     await requestLink(otherPage, account.email);
     await expect(otherPage.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
@@ -258,29 +258,29 @@ test.describe("Login: password set by the emergency script", () => {
   test("must be changed before anything else", async ({ page }) => {
     const account = await createAccount("temporary", { mustChangePassword: true });
     await login(page, account);
-    await expect(page).toHaveURL("/manage/account");
+    await expect(page).toHaveURL("/de/manage/account");
     await expect(page.getByText("Bitte wähle zuerst ein eigenes Passwort.")).toBeVisible();
 
     for (const path of ["/manage/actions", "/manage/statistics", "/manage/users"]) {
       await page.goto(path);
-      await expect(page).toHaveURL("/manage/account");
+      await expect(page).toHaveURL("/de/manage/account");
     }
     await page.getByRole("link", { name: "Statistik" }).click();
-    await expect(page).toHaveURL("/manage/account");
+    await expect(page).toHaveURL("/de/manage/account");
 
     const own = "my-own-password-1";
     await page.getByLabel("Aktuelles Passwort").fill(account.password);
     await page.getByLabel(/^Neues Passwort(?! wiederholen)/).fill(own);
     await page.getByLabel("Neues Passwort wiederholen").fill(own);
     await page.getByRole("button", { name: "Passwort ändern" }).click();
-    await expect(page).toHaveURL("/login?passwordChanged=1");
+    await expect(page).toHaveURL("/de/login?passwordChanged=1");
     await expect(page.getByText("Dein Passwort wurde geändert.")).toBeVisible();
     await expect
       .poll(() => db.emailLog.count({ where: { type: "ACCOUNT_NOTICE", recipientEmail: account.email } }))
       .toBe(1);
 
     await login(page, { ...account, password: own });
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
   });
 });
 

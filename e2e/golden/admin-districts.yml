@@ -1,73 +1,73 @@
 - banner:
   - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
-    - /url: /manage/actions
+    - /url: /de/manage/actions
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
   - link "Öffentliche Seite ansehen":
-    - /url: /
+    - /url: /de
     - text: Öffentliche Seite ansehen →
 - complementary:
   - navigation:
     - link "Aktionen":
-      - /url: /manage/actions
+      - /url: /de/manage/actions
     - link "Statistik":
-      - /url: /manage/statistics
+      - /url: /de/manage/statistics
     - paragraph: Verwaltung
     - link "Teams":
-      - /url: /manage/teams
+      - /url: /de/manage/teams
     - link "Wahlkreise":
-      - /url: /manage/districts
+      - /url: /de/manage/districts
     - link "Benutzer*innen":
-      - /url: /manage/users
+      - /url: /de/manage/users
   - paragraph: Admin
   - paragraph: Angemeldet als Admin
   - link "Meine Anmeldungen":
-    - /url: /manage/my-signups
+    - /url: /de/manage/my-signups
   - link "Mein Konto":
-    - /url: /manage/account
+    - /url: /de/manage/account
   - button "Abmelden"
 - main:
   - heading "Wahlkreise" [level=1]
   - heading "Wahlkreis 1" [level=3]
   - paragraph: Charité, Oranienburger Tor, Zionskirchplatz
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 1 Teams 📋 8 Aktionen
   - heading "Wahlkreis 2" [level=3]
   - paragraph: Alexanderplatz, Engelbecken, Leipziger Platz
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 1 Aktionen
   - heading "Wahlkreis 3" [level=3]
   - paragraph: Südliches Moabit, Hansaviertel, Großer Tiergarten
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 0 Aktionen
   - heading "Wahlkreis 4" [level=3]
   - paragraph: Nördliches Moabit, Westhafen
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 1 Aktionen
   - heading "Wahlkreis 5" [level=3]
   - paragraph: Schillerpark, Rehberge
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 0 Aktionen
   - heading "Wahlkreis 6" [level=3]
   - paragraph: Soldiner Straße, an der Panke entlang
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 0 Aktionen
   - heading "Wahlkreis 7" [level=3]
   - paragraph: Humboldthain, Nettelbeckplatz
   - link "Bearbeiten":
-    - /url: /manage/districts/<ID>
+    - /url: /de/manage/districts/<ID>
     - button "Bearbeiten"
   - text: 👥 0 Teams 📋 0 Aktionen
 - region "Benachrichtigungen alt+T"

@@ -36,7 +36,7 @@ export default defineConfig({
     },
     {
       name: "public",
-      testMatch: /(public|login)\.spec\.ts/,
+      testMatch: /(public|login|locale)\.spec\.ts/,
       dependencies: ["golden"],
       use: { ...devices["Desktop Chrome"] },
     },

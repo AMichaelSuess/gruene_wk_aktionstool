@@ -93,7 +93,7 @@ test.describe("Volunteer: new account", () => {
     await page.getByLabel(CONSENT).check();
     await expect(missing).toHaveCount(0);
     await page.getByRole("button", { name: "Konto anlegen" }).click();
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     await expect(page.getByText("Angemeldet als Freiwillige*r")).toBeVisible();
     expect(await stored(email)).toMatchObject({
       firstName: "Nina",
@@ -142,7 +142,7 @@ test.describe("Volunteer: new account", () => {
     await createAccount("meanwhile");
     await page.getByRole("button", { name: "Konto anlegen" }).click();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
   });
 });
 
@@ -179,7 +179,7 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 5656565");
     await page.getByLabel(CONSENT).check();
     await page.getByRole("button", { name: "Konto anlegen" }).click();
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     await expect(page.getByRole("heading", { name: ACTIONS.editAction.title })).toBeVisible();
     expect(await stored(email)).toMatchObject({
       firstName: "Sina Marie",
@@ -226,10 +226,10 @@ test.describe("Volunteer: login", () => {
     // Agreed before, so not asked again
     await expect(page.getByLabel(CONSENT)).toHaveCount(0);
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
 
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Meine Anmeldungen" })).toHaveAttribute("href", "/manage/my-signups");
+    await expect(page.getByRole("link", { name: "Meine Anmeldungen" })).toHaveAttribute("href", "/de/manage/my-signups");
     await expect(page.getByRole("link", { name: "Zum internen Bereich" })).toHaveCount(0);
   });
 
@@ -264,7 +264,7 @@ test.describe("Volunteer: login", () => {
 
   test("sees no internal page and no staff data", async ({ page }) => {
     await loginAsVolunteer(page, (await createAccount("closed")).email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     await page.getByRole("link", { name: "Mein Konto" }).click();
     await expect(page.getByRole("heading", { name: "Konto löschen" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Passwort ändern" })).toHaveCount(0);
@@ -274,7 +274,7 @@ test.describe("Volunteer: login", () => {
 
     for (const path of ["/manage", "/manage/actions", "/manage/statistics", "/manage/users", "/manage/teams"]) {
       await page.goto(path);
-      await expect(page, path).toHaveURL("/manage/my-signups");
+      await expect(page, path).toHaveURL("/de/manage/my-signups");
     }
     for (const path of ["/api/signups/export", "/api/actions/export", "/api/users", "/api/statistics", "/api/teams"]) {
       const status = (await page.request.get(path)).status();
@@ -296,12 +296,12 @@ test.describe("Consent of people who were never asked", () => {
     await expect(page.getByLabel(CONSENT)).toBeFocused();
     await page.getByLabel(CONSENT).check();
     await submitPassword(page, PASSWORD);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     expect(await stored(account.email)).toMatchObject({ consentVersion: CONSENT_VERSION });
 
     await page.context().clearCookies();
     await login(page, account);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
   });
 
   test("an invited person agrees when choosing the password", async ({ page }) => {
@@ -316,7 +316,7 @@ test.describe("Consent of people who were never asked", () => {
     await page.getByLabel("Neues Passwort wiederholen").fill(PASSWORD);
     await page.getByLabel(CONSENT).check();
     await page.getByRole("button", { name: "Speichern und anmelden" }).click();
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     expect(await stored(email)).toMatchObject({ consentVersion: CONSENT_VERSION });
   });
 });
@@ -325,7 +325,7 @@ test.describe("Volunteer: change of role", () => {
   test("promotion ends the session and requires a password", async ({ page, browser, baseURL }) => {
     const { email } = await createAccount("promoted");
     await loginAsVolunteer(page, email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     expect(await sessionAlive(page)).toBe(true);
     const openLink = await loginLink(email);
 
@@ -357,7 +357,7 @@ test.describe("Volunteer: change of role", () => {
     await page.getByLabel(/^Neues Passwort(?! wiederholen)/).fill(PASSWORD);
     await page.getByLabel("Neues Passwort wiederholen").fill(PASSWORD);
     await page.getByRole("button", { name: "Speichern und anmelden" }).click();
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
   });
 
   test("demotion removes password, teams and the trusted browser", async ({ page, browser, baseURL }) => {
@@ -365,14 +365,14 @@ test.describe("Volunteer: change of role", () => {
     await page.goto(await loginLink(account.email));
     await page.getByLabel(/30 Tage lang/).check();
     await submitPassword(page, account.password);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     const admin = await asAdmin(browser, baseURL);
     await admin.page.goto(`/manage/users/${(await stored(account.email)).id}`);
     await admin.page.getByLabel("Rolle").selectOption("VOLUNTEER");
     await expect(admin.page.getByText("Ihr Passwort und ihre Teams werden gelöscht")).toBeVisible();
     await admin.page.getByRole("button", { name: "Speichern" }).click();
-    await expect(admin.page).toHaveURL("/manage/users");
+    await expect(admin.page).toHaveURL("/de/manage/users");
     await admin.close();
 
     expect(await stored(account.email)).toMatchObject({ role: "VOLUNTEER", password: null, teams: [] });
@@ -381,7 +381,7 @@ test.describe("Volunteer: change of role", () => {
     expect(await callCallback(page.request, account)).toBe(false);
 
     await loginAsVolunteer(page, account.email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
   });
 });
 
@@ -401,7 +401,7 @@ test.describe("Volunteer: delete the own account", () => {
 
     await page.getByRole("button", { name: "Konto löschen" }).click();
     await dialog.getByRole("button", { name: "Endgültig löschen" }).click();
-    await expect(page).toHaveURL("/login?accountDeleted=1");
+    await expect(page).toHaveURL("/de/login?accountDeleted=1");
     await expect(page.getByText("Dein Konto wurde gelöscht.")).toBeVisible();
     expect(await db.user.count({ where: { email } })).toBe(0);
     expect(await db.signup.count({ where: { email } })).toBe(1);
@@ -413,7 +413,7 @@ test.describe("Volunteer: delete the own account", () => {
   test("experts and admins can't delete their own account", async ({ page }) => {
     const account = await createAccount("staff-stays", await staff());
     await login(page, account);
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     await page.goto("/manage/account");
     await expect(page.getByRole("heading", { name: "Passwort ändern" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Konto löschen" })).toHaveCount(0);
@@ -473,7 +473,7 @@ test.describe("Volunteer: my signups", () => {
     expect(log).toMatchObject([{ actionId: ACTIONS.publicAction.id, status: "UNSUBSCRIBED: Sam Alle" }]);
 
     await page.getByRole("link", { name: "Für weitere Aktionen anmelden" }).click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/de");
   });
 
   test("one volunteer can't reach the signups of another", async ({ page }) => {
@@ -491,9 +491,9 @@ test.describe("Volunteer: my signups", () => {
   test("the link in the emails leads straight to the page when logged in", async ({ page }) => {
     const { email } = await createAccount("from-mail");
     await loginAsVolunteer(page, email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     await page.goto(`/my-signups?email=${encodeURIComponent(email)}`);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
   });
 
   test("experts have the page too", async ({ page }) => {
@@ -509,7 +509,7 @@ test.describe("Volunteer: filled-in signup form", () => {
   test("sign up, remember the details, and find them in the next form", async ({ page }) => {
     const { email } = await createAccount("prefilled", { firstName: "Petra Maria", lastName: "Prefill" });
     await loginAsVolunteer(page, email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
 
     await page.goto(`/signup?actions=${ACTIONS.editAction.id}`);
     await expect(page.getByLabel("Vorname")).toHaveValue("Petra Maria");
@@ -597,7 +597,7 @@ test.describe("Inactive volunteer accounts", () => {
     const back = await createAccount("back", due);
     await signUp(gone.email, ACTIONS.editAction.id);
     await loginAsVolunteer(page, back.email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     expect(await stored(back.email)).toMatchObject({ deletionNoticeSentAt: null, deletionReminderSentAt: null });
 
     expect(await cleanUp(page)).toEqual({ notices: 0, reminders: 0, deleted: 1, failed: 0 });
@@ -626,7 +626,7 @@ test.describe("Inactive volunteer accounts", () => {
       expect(kept.lastActiveAt!.getTime()).toBeGreaterThan(ago(1).getTime());
       // Not logged in
       await page.goto("/manage/account");
-      await expect(page).toHaveURL("/login");
+      await expect(page).toHaveURL("/de/login");
 
       await page.goto(keepLink(id, notice));
       await page.getByRole("button", { name: "Konto behalten" }).click();
@@ -682,7 +682,7 @@ test.describe("Volunteer: narrow screens", () => {
       },
     });
     await loginAsVolunteer(page, VOLUNTEER.email);
-    await expect(page).toHaveURL("/manage/my-signups");
+    await expect(page).toHaveURL("/de/manage/my-signups");
     for (const width of [320, 900, 1280]) {
       await page.setViewportSize({ width, height: 700 });
       const dialog = page.getByRole("dialog");

@@ -15,7 +15,7 @@
 - checkbox "Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu. Datenschutzerklärung"
 - text: Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu.
 - link "Datenschutzerklärung":
-  - /url: /privacy
+  - /url: /de/privacy
 - paragraph: Pflichtfeld
 - button "Jetzt anmelden"
 - alert

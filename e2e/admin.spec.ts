@@ -13,7 +13,7 @@ test.describe("Admin: Navigation", () => {
     for (const name of ["Aktionen", "Statistik", "Teams", "Benutzer*innen"]) {
       await expect(menu.getByRole("link", { name })).toBeVisible();
     }
-    await expect(menu.locator('a[href="/manage/districts"]')).toBeVisible();
+    await expect(menu.locator('a[href="/de/manage/districts"]')).toBeVisible();
   });
 
   test("statistics load and can be exported", async ({ page }) => {
@@ -29,7 +29,7 @@ test.describe("Admin: administration", () => {
   test("create a user", async ({ page }) => {
     await page.goto("/manage/users");
     await page.getByRole("link", { name: /Neue/ }).click();
-    await expect(page).toHaveURL("/manage/users/new");
+    await expect(page).toHaveURL("/de/manage/users/new");
 
     await page.getByLabel("Vorname").fill("Erik");
     await page.getByLabel("Nachname").fill("E2E");
@@ -38,7 +38,7 @@ test.describe("Admin: administration", () => {
     await page.getByRole("checkbox", { name: "Team Mitte" }).check();
     await page.getByRole("button", { name: "Erstellen und einladen" }).click();
 
-    await expect(page).toHaveURL("/manage/users");
+    await expect(page).toHaveURL("/de/manage/users");
     await expect(page.getByRole("cell", { name: "Erik E2E" })).toBeVisible();
     // The mail server of the tests refuses every mail, so the page must say so
     await expect(page.getByText("die Einladung konnte nicht verschickt werden")).toBeVisible();
@@ -63,7 +63,7 @@ test.describe("Admin: administration", () => {
     // The link would still go to the old address
     await expect(sendLink).toBeDisabled();
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
-    await expect(page).toHaveURL("/manage/users");
+    await expect(page).toHaveURL("/de/manage/users");
 
     await page.goto(`/manage/users/${before.id}`);
     await sendLink.click();
@@ -99,7 +99,7 @@ test.describe("Admin: administration", () => {
     await page.goto(`/manage/users/${user.id}`);
     await page.getByLabel("E-Mail").fill("moved-new@e2e.test");
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
-    await expect(page).toHaveURL("/manage/users");
+    await expect(page).toHaveURL("/de/manage/users");
 
     // The person's own browser, not logged in
     const other = await browser.newContext({ storageState: { cookies: [], origins: [] } });
@@ -109,7 +109,7 @@ test.describe("Admin: administration", () => {
     await expect(personPage.getByText("Für diese Adresse gibt es noch kein Konto")).toBeVisible();
     await personPage.goto("about:blank");
     await login(personPage, { email: "moved-new@e2e.test", password });
-    await expect(personPage).toHaveURL("/manage/actions");
+    await expect(personPage).toHaveURL("/de/manage/actions");
     await other.close();
   });
 
@@ -126,11 +126,11 @@ test.describe("Admin: administration", () => {
     const name = "E2E Team";
     await page.goto("/manage/teams");
     await page.getByRole("button", { name: "Neues Team" }).click();
-    await expect(page).toHaveURL("/manage/teams/new");
+    await expect(page).toHaveURL("/de/manage/teams/new");
 
     await page.getByLabel("Teamname").fill(name);
     await page.getByRole("button", { name: "Erstellen" }).click();
-    await expect(page).toHaveURL("/manage/teams");
+    await expect(page).toHaveURL("/de/manage/teams");
 
     await card(page, name, "Löschen").getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Team löschen" }).click();
@@ -140,14 +140,14 @@ test.describe("Admin: administration", () => {
 
   test("rename a district", async ({ page }) => {
     await page.goto("/manage/districts");
-    await page.locator('a[href^="/manage/districts/"]').first().click();
+    await page.locator('a[href^="/de/manage/districts/"]').first().click();
     await expect(page).toHaveURL(/\/manage\/districts\/[^/]+$/);
     const id = page.url().split("/").pop()!;
 
     await page.getByLabel("Name").fill("E2E Bezirk");
     await page.getByRole("button", { name: "Speichern" }).click();
 
-    await expect(page).toHaveURL("/manage/districts");
+    await expect(page).toHaveURL("/de/manage/districts");
     expect((await db.district.findUnique({ where: { id } }))?.name).toBe("E2E Bezirk");
   });
 

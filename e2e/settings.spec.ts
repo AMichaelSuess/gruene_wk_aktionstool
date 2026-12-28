@@ -59,7 +59,7 @@ test("log in as platform admin", async ({ page }) => {
     },
   });
   await login(page, PLATFORM_ADMIN);
-  await expect(page).toHaveURL("/manage/actions");
+  await expect(page).toHaveURL("/de/manage/actions");
   await page.context().storageState({ path: STATE });
 });
 
@@ -68,7 +68,7 @@ test.describe("other admins", () => {
 
   test("see no settings", async ({ page }) => {
     await page.goto("/manage/chapter");
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     await expect(page.getByRole("complementary").getByRole("link", { name: "Teams" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Kreisverband" })).toHaveCount(0);
     expect((await page.request.get("/api/chapter")).status()).toBe(403);
@@ -190,11 +190,15 @@ test.describe("the same build as Leipzig", () => {
 });
 
 test("only the embedded form may be framed", async ({ page }) => {
-  const embed = (await page.request.get(EMBED_PATH)).headers();
-  expect(embed["content-security-policy"]).toContain("frame-ancestors 'self'");
-  expect(embed["content-security-policy"]).not.toContain("allowed.example");
-  for (const path of ["/", "/login", "/api/districts"]) {
-    const headers = (await page.request.get(path)).headers();
+  for (const path of [EMBED_PATH, `/de${EMBED_PATH}`, `/en${EMBED_PATH}`]) {
+    // Without redirects: the answer to the address itself counts, too
+    const embed = (await page.request.get(path, { maxRedirects: 0 })).headers();
+    expect(embed["content-security-policy"], path).toContain("frame-ancestors 'self'");
+    expect(embed["content-security-policy"], path).not.toContain("allowed.example");
+    expect(embed["x-frame-options"], path).toBeUndefined();
+  }
+  for (const path of ["/", "/de", "/en", "/login", "/de/login", "/en/login", "/de/manage/actions", "/api/districts"]) {
+    const headers = (await page.request.get(path, { maxRedirects: 0 })).headers();
     expect(headers["content-security-policy"], path).toContain("frame-ancestors 'none'");
     expect(headers["x-frame-options"], path).toBe("DENY");
   }

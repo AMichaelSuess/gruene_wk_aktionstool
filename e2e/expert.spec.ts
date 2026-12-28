@@ -7,7 +7,7 @@ import { card, dateInDays } from "./helpers";
 test.describe("Expert: navigation and permissions", () => {
   test("menu shows only the sections for experts", async ({ page }) => {
     await page.goto("/manage");
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
 
     const menu = page.getByRole("complementary");
     await expect(menu.getByRole("link", { name: "Aktionen" })).toBeVisible();
@@ -19,7 +19,7 @@ test.describe("Expert: navigation and permissions", () => {
   test("admin pages redirect to the action list", async ({ page }) => {
     for (const path of ["/manage/teams", "/manage/teams/new", "/manage/districts", "/manage/users/new"]) {
       await page.goto(path);
-      await expect(page).toHaveURL("/manage/actions");
+      await expect(page).toHaveURL("/de/manage/actions");
     }
   });
 
@@ -41,7 +41,7 @@ test.describe("Expert: actions", () => {
     const title = "E2E Neue Aktion von Expert";
     await page.goto("/manage/actions");
     await page.getByRole("button", { name: "Neue Aktion" }).click();
-    await expect(page).toHaveURL("/manage/actions/new");
+    await expect(page).toHaveURL("/de/manage/actions/new");
 
     await page.getByLabel("Titel").fill(title);
     await page.getByLabel("Datum").fill(dateInDays(20));
@@ -56,7 +56,7 @@ test.describe("Expert: actions", () => {
     await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
     await page.getByRole("button", { name: "Aktion erstellen" }).click();
 
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     await expect(card(page, title)).toBeVisible();
     expect(await db.action.count({ where: { title: title } })).toBe(1);
   });
@@ -68,7 +68,7 @@ test.describe("Expert: actions", () => {
     await page.getByLabel("Adresse").fill("Xqzvw-Gasse 99999");
     await page.getByRole("button", { name: "Änderungen speichern" }).click();
 
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     await expect(page.getByText("ist gespeichert, erscheint aber nicht auf der Karte.")).toBeVisible();
     await expect(page.getByText("Die Adresse „Xqzvw-Gasse 99999“ wurde nicht gefunden.")).toBeVisible();
     expect(await db.action.findUnique({ where: { id } })).toMatchObject({ latitude: null, longitude: null });
@@ -103,7 +103,7 @@ test.describe("Expert: actions", () => {
     }
     const action = await db.action.findFirstOrThrow({ where: { title } });
     await page.getByRole("link", { name: `${title} bearbeiten` }).click();
-    await expect(page).toHaveURL(`/manage/actions/${action.id}`);
+    await expect(page).toHaveURL(`/de/manage/actions/${action.id}`);
     await db.action.delete({ where: { id: action.id } });
   });
 
@@ -123,7 +123,7 @@ test.describe("Expert: actions", () => {
     await page.getByLabel("Telefon", { exact: true }).fill("030 1234567");
     await page.getByRole("button", { name: "Aktion erstellen" }).click();
 
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     const action = await db.action.findFirstOrThrow({ where: { title: title } });
     expect(action.districtId).toBeNull();
 
@@ -155,13 +155,13 @@ test.describe("Expert: actions", () => {
     const newTitle = `${title} (geändert)`;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Bearbeiten" }).click();
-    await expect(page).toHaveURL(`/manage/actions/${id}`);
+    await expect(page).toHaveURL(`/de/manage/actions/${id}`);
 
     await page.getByLabel("Titel").fill(newTitle);
     await page.getByLabel("Beschreibung").fill("Erst Flyer abholen,\ndann verteilen.");
     await page.getByRole("button", { name: "Änderungen speichern" }).click();
 
-    await expect(page).toHaveURL("/manage/actions");
+    await expect(page).toHaveURL("/de/manage/actions");
     await expect(card(page, newTitle)).toBeVisible();
     const action = await db.action.findUnique({ where: { id } });
     expect(action?.description).toBe("Erst Flyer abholen,\ndann verteilen.");
@@ -171,7 +171,7 @@ test.describe("Expert: actions", () => {
     const { id, title: title, signup: signup } = ACTIONS.deleteSignup;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Anmeldungen" }).click();
-    await expect(page).toHaveURL(`/manage/actions/${id}/signups`);
+    await expect(page).toHaveURL(`/de/manage/actions/${id}/signups`);
 
     const row = page.getByRole("row").filter({ hasText: signup.lastName });
     await expect(row).toBeVisible();

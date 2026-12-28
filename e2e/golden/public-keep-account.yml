@@ -6,5 +6,5 @@
 - button "Konto behalten"
 - paragraph: Um bei einer Aktion mitzumachen, brauchst du kein Konto.
 - link "← Zurück zur Übersicht":
-  - /url: /
+  - /url: /de
 - alert
