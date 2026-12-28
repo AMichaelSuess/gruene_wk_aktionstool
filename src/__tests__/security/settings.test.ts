@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetChapterSettings } from "@/lib/chapter-settings";
-import { FIRST_CHAPTER_ID, readChapterVariables } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID, readChapterVariables, SETTING_VARIABLES } from "@/lib/chapter-import";
 import { BERLIN_MITTE_ENV } from "../chapter-fixtures";
 import { ADMIN_SESSION, createJsonRequest, mockAuth } from "./helpers";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -34,9 +34,7 @@ beforeEach(async () => {
   db.chapter.findUniqueOrThrow.mockResolvedValue(STORED);
   db.chapter.update.mockResolvedValue(STORED);
   // The platform defaults of the machine must not decide what is missing
-  for (const name of ["DPO_NAME", "DPO_STREET", "DPO_POSTAL_CODE", "DPO_CITY", "DPO_EMAIL", "DPO_PHONE", "DPO_CONTACT_URL", "ORG_TEAM_NAMES", "PRIVACY_POLICY_DATE"]) {
-    vi.stubEnv(name, "");
-  }
+  for (const name of Object.values(SETTING_VARIABLES)) vi.stubEnv(name, "");
 });
 
 afterEach(() => {

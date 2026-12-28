@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveSettings, settingsProblems } from "@/lib/chapter-defaults";
-import { FIRST_CHAPTER_ID, readChapterVariables, readPlatformDefaults, type Env } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID, readChapterVariables, readPlatformDefaults, SETTING_VARIABLES, type Env } from "@/lib/chapter-import";
 import type { ChapterSettingsData } from "@/lib/chapter-schema";
 import { initialDistricts } from "@/lib/initial-districts";
 import { prepareSettings } from "@/lib/startup";
@@ -107,8 +107,12 @@ describe("getChapterSettings", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     (await load()).forgetChapterSettings();
+    // The platform defaults of the machine must not count: Coolify can pass the
+    // variables of the server to the Docker build, which runs the tests
+    for (const name of Object.values(SETTING_VARIABLES)) vi.stubEnv(name, "");
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   });
 
