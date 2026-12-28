@@ -1,5 +1,8 @@
+import { pathToFileURL } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_BASE_URL, E2E_DIST_DIR, E2E_PORT, e2eEnv } from "./e2e/env";
+
+const GEOCODING_STUB = pathToFileURL("e2e/geocoding-stub.mjs").href;
 
 /**
  * End-to-end tests against a production build with its own database.
@@ -80,7 +83,11 @@ export default defineConfig({
     // refusing. prepare-db.ts checks the port. Next.js prints this line once
     // it listens; requests wait until src/instrumentation.ts is done.
     wait: { stdout: /Ready in/ },
-    env: { ...e2eEnv, NEXT_DIST_DIR: E2E_DIST_DIR },
+    env: {
+      ...e2eEnv,
+      NEXT_DIST_DIR: E2E_DIST_DIR,
+      NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${GEOCODING_STUB}`.trim(),
+    },
     reuseExistingServer: false,
     timeout: 300_000,
     stdout: "ignore",

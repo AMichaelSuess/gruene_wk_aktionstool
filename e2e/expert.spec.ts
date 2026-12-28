@@ -30,7 +30,8 @@ test.describe("Expert: actions", () => {
 
     await expect(page).toHaveURL("/de/manage/actions");
     await expect(card(page, title)).toBeVisible();
-    expect(await db.action.count({ where: { title: title } })).toBe(1);
+    // The place from e2e/geocoding-stub.mjs
+    expect(await db.action.findMany({ where: { title } })).toMatchObject([{ latitude: 52.5, longitude: 13.4 }]);
   });
 
   test("an address that is not found: the action is saved, a notice says so", async ({ page }) => {

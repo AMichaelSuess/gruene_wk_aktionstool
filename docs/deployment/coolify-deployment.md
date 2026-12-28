@@ -550,6 +550,8 @@ production deployment.
 git checkout main
 git push origin main
 
+# Wait until CI has passed for this commit (GitHub → Actions)
+
 # 2. Release: bring main into production
 git checkout production
 git pull origin production
@@ -562,6 +564,20 @@ git checkout main
 
 `--ff-only` ensures that `production` always corresponds to exactly one state of `main`.
 If it fails, someone committed directly to `production`: clarify that first before merging.
+
+### Only release checked commits
+
+`.github/workflows/ci.yml` runs all checks and the end-to-end tests for every push to `main`. To make
+GitHub refuse a release that has not passed them: repository → **Settings** → **Rules** →
+**Rulesets** → **New branch ruleset**
+
+1. **Enforcement status:** Active
+2. **Target branches:** `production` only, so pushing straight to `main` stays possible
+3. **Require status checks to pass:** `Types, lint, unit tests, migrations` and `End-to-end tests`
+   (they can be chosen once they have run)
+4. **Block force pushes:** on
+
+Because of `--ff-only`, the released commit is the same one CI has checked on `main`.
 
 ### Before releases with a database migration
 
