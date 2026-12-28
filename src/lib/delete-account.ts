@@ -38,6 +38,7 @@ export async function deleteAccount(
             // Without a password, staff can't log in
             password: null,
             role: "EXPERT",
+            platformAdmin: false,
             active: false,
             consentAt: null,
             consentVersion: null,

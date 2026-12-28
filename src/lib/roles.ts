@@ -44,6 +44,14 @@ export function isAdmin(user: WithRole): boolean {
   return user.role === "ADMIN";
 }
 
+/**
+ * May change the settings of the chapter. Not a role: an admin with an
+ * additional right, which counts for nobody else.
+ */
+export function isPlatformAdmin(user: WithRole & { platformAdmin?: boolean }): boolean {
+  return isAdmin(user) && user.platformAdmin === true;
+}
+
 /** Experts and admins: the people who manage actions and see signups */
 export function isStaff(user: WithRole): boolean {
   return rulesOf(user.role)?.staff === true;
@@ -58,7 +66,9 @@ export function loginMethod(user: WithRole): "password" | "link" | null {
   return rulesOf(user.role)?.login ?? null;
 }
 
-export function roleLabel(user: WithRole): string {
+/** The role in the UI; names a platform admin as such where `platformAdmin` is known */
+export function roleLabel(user: WithRole & { platformAdmin?: boolean }): string {
+  if (isPlatformAdmin(user)) return "Plattform-Admin";
   return rulesOf(user.role)?.label ?? "";
 }
 
@@ -66,6 +76,9 @@ export function roleLabel(user: WithRole): string {
 // statistics, user list, account) are open to experts too; the data there is
 // limited to their own teams, the APIs check that themselves.
 const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
+
+// Only for platform admins, not even for other admins
+const CHAPTER_PAGE = "/manage/chapter";
 
 // The only pages of the internal area for logged-in people who are not staff.
 // A new page is closed to them until it is added here.
@@ -83,9 +96,15 @@ function isAdminOnlyPage(pathname: string): boolean {
  * Where to send a logged-in person who may not open this page of the internal
  * area; null if they may. Only for navigation: the APIs protect the data.
  */
-export function pageRedirect(user: WithRole & { mustChangePassword?: boolean }, pathname: string): string | null {
+export function pageRedirect(
+  user: WithRole & { mustChangePassword?: boolean; platformAdmin?: boolean },
+  pathname: string
+): string | null {
   // The emergency script set the password: first the person chooses their own
   if (user.mustChangePassword && pathname !== ACCOUNT_PAGE) return ACCOUNT_PAGE;
+  if (isStaff(user) && !isPlatformAdmin(user) && (pathname === CHAPTER_PAGE || pathname.startsWith(`${CHAPTER_PAGE}/`))) {
+    return "/manage/actions";
+  }
   if (isAdmin(user)) return null;
   if (isStaff(user)) return isAdminOnlyPage(pathname) ? "/manage/actions" : null;
   return PAGES_FOR_EVERYONE.includes(pathname) ? null : MY_SIGNUPS_PAGE;

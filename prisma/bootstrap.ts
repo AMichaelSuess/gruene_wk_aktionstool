@@ -79,6 +79,8 @@ async function main() {
         ...splitName(name),
         password: await bcrypt.hash(password, 12),
         role: "ADMIN",
+        // Someone has to be able to change the settings of the chapter
+        platformAdmin: true,
       },
     });
     console.log(`Admin account ${email} created`);

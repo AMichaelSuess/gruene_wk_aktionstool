@@ -42,6 +42,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.teamIds = user.teamIds;
         token.sessionVersion = user.sessionVersion;
         token.mustChangePassword = user.mustChangePassword;
+        token.platformAdmin = user.platformAdmin;
         token.loginAt = Date.now();
         token.lastChecked = Date.now();
       }
@@ -66,6 +67,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             lastName: true,
             sessionVersion: true,
             mustChangePassword: true,
+            platformAdmin: true,
             teams: { select: { teamId: true } },
           },
         });
@@ -77,6 +79,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.role = dbUser.role;
         token.name = fullName(dbUser);
         token.mustChangePassword = dbUser.mustChangePassword;
+        token.platformAdmin = dbUser.platformAdmin;
         token.teamIds = dbUser.teams.map((t) => t.teamId);
         token.lastChecked = Date.now();
       }
@@ -89,6 +92,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.role = token.role as Role;
         session.user.teamIds = (token.teamIds as string[]) ?? [];
         session.user.mustChangePassword = token.mustChangePassword === true;
+        session.user.platformAdmin = token.platformAdmin === true;
       }
       return session;
     },

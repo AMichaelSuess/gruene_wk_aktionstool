@@ -30,6 +30,7 @@ export interface AuthorizedUser {
   teamIds: string[];
   sessionVersion: number;
   mustChangePassword: boolean;
+  platformAdmin: boolean;
 }
 
 const WITH_TEAMS = { teams: { select: { teamId: true } } } satisfies Prisma.UserInclude;
@@ -204,5 +205,6 @@ function succeed(user: Account, details: { ip: string; method: string; trustBrow
     teamIds: user.teams.map((t) => t.teamId),
     sessionVersion: user.sessionVersion,
     mustChangePassword: user.mustChangePassword,
+    platformAdmin: user.platformAdmin,
   };
 }

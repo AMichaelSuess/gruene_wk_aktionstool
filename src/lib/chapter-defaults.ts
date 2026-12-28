@@ -35,6 +35,20 @@ function dpoOf(source: PlatformDefaults): DataProtectionOfficer | null {
   };
 }
 
+/** What applies while a setting is empty, for the settings page; null = nothing, so the chapter has to fill it in */
+export function defaultSettings(defaults: PlatformDefaults) {
+  return {
+    dpoName: defaults.dpoName,
+    teamNames: defaults.teamNames,
+    privacyPolicyDate: defaults.privacyPolicyDate,
+    theme: defaults.theme ?? BUILT_IN.theme,
+    districtType: defaults.districtType ?? BUILT_IN.districtType,
+    showDistrictNumbers: defaults.showDistrictNumbers ?? BUILT_IN.showDistrictNumbers,
+    heroTitleDe: defaults.heroTitleDe ?? BUILT_IN.heroTitle,
+    heroTextDe: defaults.heroTextDe ?? BUILT_IN.heroText,
+  };
+}
+
 type NeedsDefault = (typeof FIELDS_WITHOUT_BUILT_IN_DEFAULT)[number];
 
 /** The settings with defaults filled in: chapter, then platform, then built-in. */
@@ -46,6 +60,7 @@ export function resolveSettings(
   const teamNames = settings.teamNames ?? defaults.teamNames;
   const privacyPolicyDate = settings.privacyPolicyDate ?? defaults.privacyPolicyDate;
   if (!dpo || !teamNames || !privacyPolicyDate) return { ok: false, missing: missingSettings(settings, defaults) };
+  const withDefaults = defaultSettings(defaults);
   return {
     ok: true,
     chapter: {
@@ -76,17 +91,18 @@ export function resolveSettings(
       dpo,
       teamNames,
       privacyPolicyDate,
-      theme: THEME_NAME[settings.theme ?? defaults.theme ?? BUILT_IN.theme],
-      districtType: settings.districtType ?? defaults.districtType ?? BUILT_IN.districtType,
-      showDistrictNumbers: settings.showDistrictNumbers ?? defaults.showDistrictNumbers ?? BUILT_IN.showDistrictNumbers,
+      theme: THEME_NAME[settings.theme ?? withDefaults.theme],
+      districtType: settings.districtType ?? withDefaults.districtType,
+      showDistrictNumbers: settings.showDistrictNumbers ?? withDefaults.showDistrictNumbers,
       // The English texts wait for the translation of the app
-      heroTitle: settings.heroTitleDe ?? defaults.heroTitleDe ?? BUILT_IN.heroTitle,
-      heroText: settings.heroTextDe ?? defaults.heroTextDe ?? BUILT_IN.heroText,
+      heroTitle: settings.heroTitleDe ?? withDefaults.heroTitleDe,
+      heroText: settings.heroTextDe ?? withDefaults.heroTextDe,
     },
   };
 }
 
-function missingSettings(settings: Pick<ChapterSettingsData, NeedsDefault>, defaults: PlatformDefaults): NeedsDefault[] {
+/** Settings that neither the chapter nor the platform has a value for */
+export function missingSettings(settings: Pick<ChapterSettingsData, NeedsDefault>, defaults: PlatformDefaults): NeedsDefault[] {
   return FIELDS_WITHOUT_BUILT_IN_DEFAULT.filter((field) => !settings[field] && !defaults[field]);
 }
 

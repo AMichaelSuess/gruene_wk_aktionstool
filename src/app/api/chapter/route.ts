@@ -1,0 +1,70 @@
+import { NextRequest, NextResponse } from "next/server";
+import type { Chapter } from "@prisma/client";
+import { ZodError } from "zod";
+import { apiError, validationError, validationIssues } from "@/lib/api-response";
+import { audit, logServerError } from "@/lib/audit";
+import { defaultSettings, missingSettings } from "@/lib/chapter-defaults";
+import { comparable, FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
+import { chapterSettingsSchema, type ChapterSettingsData } from "@/lib/chapter-schema";
+import { forgetChapterSettings } from "@/lib/chapter-settings";
+import { prisma } from "@/lib/db";
+import { requirePlatformAdmin } from "@/lib/require-role";
+
+const WHERE = { id: FIRST_CHAPTER_ID };
+
+/** "2026-10", as chapterSettingsSchema reads it */
+const monthOf = (date: Date | null) => date?.toISOString().slice(0, 7) ?? null;
+
+/** The stored settings the way PUT takes them; null = the default applies */
+function formSettings({ id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...settings }: Chapter) {
+  return { ...settings, privacyPolicyDate: monthOf(settings.privacyPolicyDate) };
+}
+
+// GET: the settings and what applies while one of them is empty
+export async function GET() {
+  const session = await requirePlatformAdmin();
+  if (session instanceof NextResponse) return session;
+
+  try {
+    const settings = await prisma.chapter.findUniqueOrThrow({ where: WHERE });
+    const defaults = defaultSettings(readPlatformDefaults(process.env).defaults);
+    return NextResponse.json({
+      settings: formSettings(settings),
+      defaults: { ...defaults, privacyPolicyDate: monthOf(defaults.privacyPolicyDate) },
+    });
+  } catch (error) {
+    logServerError("GET /api/chapter", error);
+    return apiError("serverError", 500);
+  }
+}
+
+/** PUT: replaces all settings; one that is left out becomes empty. Counts from the next request on */
+export async function PUT(req: NextRequest) {
+  const session = await requirePlatformAdmin();
+  if (session instanceof NextResponse) return session;
+
+  try {
+    const body: unknown = await req.json();
+    const settings = chapterSettingsSchema.parse(body);
+    // Without a default for it, an empty setting would keep the server from starting
+    const missing = missingSettings(settings, readPlatformDefaults(process.env).defaults);
+    if (missing.length > 0) {
+      return validationIssues(missing.map((field) => ({ field, rule: "required" as const })));
+    }
+
+    const current = await prisma.chapter.findUniqueOrThrow({ where: WHERE });
+    const updated = await prisma.chapter.update({ where: WHERE, data: settings });
+    forgetChapterSettings();
+
+    // Names of the settings only, never their values
+    const fields = (Object.keys(settings) as (keyof ChapterSettingsData)[]).filter(
+      (field) => comparable(settings[field]) !== comparable(current[field])
+    );
+    audit("SETTINGS_CHANGED", session.user.id, { fields });
+    return NextResponse.json(formSettings(updated));
+  } catch (error) {
+    if (error instanceof ZodError) return validationError(error);
+    logServerError("PUT /api/chapter", error);
+    return apiError("serverError", 500);
+  }
+}

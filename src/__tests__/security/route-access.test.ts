@@ -26,10 +26,11 @@ import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
  * - user: every logged-in person, for their own data
  * - staff: experts and admins
  * - admin: admins
+ * - platformAdmin: admins with the right in the database
  * - cron: the cron secret, no session helps
  * - login: NextAuth itself
  */
-type Access = "public" | "user" | "staff" | "admin" | "cron" | "login";
+type Access = "public" | "user" | "staff" | "admin" | "platformAdmin" | "cron" | "login";
 
 const ACCESS: Record<string, Access> = {
   "POST /api/accounts": "public",
@@ -68,6 +69,8 @@ const ACCESS: Record<string, Access> = {
   "PATCH /api/me/signups/[signupId]": "user",
   "DELETE /api/me/signups/[signupId]": "user",
   "GET /api/me/teams": "staff",
+  "GET /api/chapter": "platformAdmin",
+  "PUT /api/chapter": "platformAdmin",
   "POST /api/signups": "public",
   "POST /api/password-links/lookup": "public",
   "POST /api/password-links/redeem": "public",
@@ -101,6 +104,7 @@ const mockPrisma = {
   district: mockModel("district", "findMany", "update"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
+  chapter: mockModel("chapter", "findUniqueOrThrow", "update"),
   loginToken: mockModel("loginToken", "findFirst", "deleteMany"),
   accountToken: mockModel("accountToken", "findFirst", "deleteMany"),
   $queryRaw: vi.fn(),
@@ -258,6 +262,23 @@ describe("admin routes", () => {
     await expectRefused(key, UNKNOWN_ROLE, [401, 403]);
     await expectRefused(key, VOLUNTEER_SESSION, [401, 403]);
     await expectRefused(key, EXPERT_TEAM_A, [401, 403]);
+    await expectAllowed(key, ADMIN_SESSION);
+  });
+});
+
+describe("platform admin routes", () => {
+  it.each(withAccess("platformAdmin"))("%s", async (key) => {
+    await expectRefused(key, null, [401]);
+    for (const session of [UNKNOWN_ROLE, VOLUNTEER_SESSION, EXPERT_TEAM_A]) await expectRefused(key, session, [403]);
+
+    // The right is read from the database, a flag in the session doesn't help
+    mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN", active: true, platformAdmin: false });
+    const res = await call(key, { user: { ...ADMIN_SESSION.user, platformAdmin: true } });
+    expect(res.status).toBe(403);
+    expect(databaseCalls().map(([name]) => name)).toEqual(["user.findUnique"]);
+
+    mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN", active: true, platformAdmin: true });
+    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue({ privacyPolicyDate: null });
     await expectAllowed(key, ADMIN_SESSION);
   });
 });

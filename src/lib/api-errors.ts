@@ -38,6 +38,7 @@ export const API_ERRORS = {
   emailTaken: "A user with this email address already exists",
   cannotChangeOwnRole: "You cannot remove your own admin role or deactivate yourself",
   cannotDeleteSelf: "You cannot delete yourself",
+  platformAdminProtected: "Only a platform admin can change this account",
   wrongPassword: "The current password is wrong",
   teamInUse: "The team still has members or actions",
   unknownTeam: "At least one selected team does not exist",

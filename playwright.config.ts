@@ -58,6 +58,14 @@ export default defineConfig({
       dependencies: ["setup", "golden"],
       use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/admin.json" },
     },
+    // Changes the settings every page uses, so it runs after all others
+    {
+      name: "settings",
+      testMatch: /settings\.spec\.ts/,
+      dependencies: ["public", "volunteer", "expert", "admin"],
+      snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     command: process.env.E2E_SKIP_BUILD

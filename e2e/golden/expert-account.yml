@@ -37,7 +37,9 @@
   - paragraph:
     - text: "E-Mail-Adresse (Login):"
     - strong: expert@gruene-mitte.de
-    - text: Die E-Mail-Adresse kann nur ein Admin ändern.
+    - text: "Rolle:"
+    - strong: Expert*in
+    - text: E-Mail-Adresse und Rolle kann nur ein Admin ändern.
   - button "Angaben speichern"
   - heading "Passwort ändern" [level=3]
   - text: Aktuelles Passwort

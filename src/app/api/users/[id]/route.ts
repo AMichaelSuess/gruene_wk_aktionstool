@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { requireAdmin } from "@/lib/require-role";
+import { mayManageAccount, requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
@@ -52,10 +52,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const current = await prisma.user.findUnique({
       where: { id: validated.id },
-      select: { email: true, role: true, active: true },
+      select: { email: true, role: true, active: true, platformAdmin: true },
     });
     if (!current) {
       return apiError("userNotFound", 404);
+    }
+    if (!(await mayManageAccount(session, current))) {
+      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "PUT /api/users/[id]" });
+      return apiError("platformAdminProtected", 403);
     }
     const emailChanged = validated.email !== undefined && validated.email !== current.email;
 
@@ -72,6 +76,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (validated.lastName !== undefined) updateData.lastName = validated.lastName || null;
     if (validated.email !== undefined) updateData.email = validated.email;
     if (validated.role !== undefined) updateData.role = validated.role;
+    // The right belongs to an admin: who becomes one again later doesn't get it back
+    if (current.platformAdmin && role !== "ADMIN") updateData.platformAdmin = false;
     if (validated.active !== undefined) updateData.active = validated.active;
     // The address is part of the login: a change ends all sessions of the person
     // and makes them confirm the login by email again, also in trusted browsers
@@ -100,9 +106,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     const user = await prisma.user.update({
-      // Fails if another admin changed the role in the meantime: what has to
-      // happen to password and sessions depends on it
-      where: { id: validated.id, role: current.role },
+      // Fails if the role changed in the meantime: what has to happen to password
+      // and sessions, and who may do it, depends on it
+      where: { id: validated.id, role: current.role, platformAdmin: current.platformAdmin },
       data: updateData,
       include: DETAILS,
     });
@@ -160,7 +166,14 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-    const result = await deleteAccount(id);
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, platformAdmin: true } });
+    if (!target) return apiError("userNotFound", 404);
+    if (!(await mayManageAccount(session, target))) {
+      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "DELETE /api/users/[id]" });
+      return apiError("platformAdminProtected", 403);
+    }
+    // Not if the person became a platform admin just now
+    const result = await deleteAccount(id, { platformAdmin: target.platformAdmin });
     if (result === "notFound" || result === "conditionNotMet") return apiError("userNotFound", 404);
     const anonymized = result === "anonymized";
     audit("USER_DELETED", session.user.id, { userId: id, anonymized });

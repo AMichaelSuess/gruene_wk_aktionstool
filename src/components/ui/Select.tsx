@@ -6,23 +6,23 @@ import { useFieldError } from "./useFieldError";
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
+  hint?: string;
   error?: string;
   options: { value: string; label: string }[];
   placeholder?: string;
 }
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, error, options, placeholder, className = "", id, onChange, onInvalid, ...props }, ref) => {
+  ({ label, hint, error, options, placeholder, className = "", id, onChange, onInvalid, ...props }, ref) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
     const { message, errorId, fieldProps } = useFieldError<HTMLSelectElement>({ error, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (
-          <label
-            htmlFor={selectId}
-            className="block text-sm font-bold case-ui tracking-ui text-ink mb-1"
-          >
-            {label}
+          // Like Input: may wrap
+          <label htmlFor={selectId} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-1">
+            <span className="text-sm font-bold case-ui tracking-ui text-ink">{label}</span>
+            {hint && <span className="text-xs text-gray-500 font-normal normal-case tracking-normal">{hint}</span>}
           </label>
         )}
         <select

@@ -1,0 +1,134 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - link "Aktionen":
+      - /url: /manage/actions
+    - link "Statistik":
+      - /url: /manage/statistics
+    - paragraph: Verwaltung
+    - link "Teams":
+      - /url: /manage/teams
+    - link "Wahlkreise":
+      - /url: /manage/districts
+    - link "Benutzer*innen":
+      - /url: /manage/users
+    - link "Kreisverband":
+      - /url: /manage/chapter
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - link "Meine Anmeldungen":
+    - /url: /manage/my-signups
+  - link "Mein Konto":
+    - /url: /manage/account
+  - button "Abmelden"
+- main:
+  - heading "Einstellungen des Kreisverbands" [level=1]
+  - text: Änderungen gelten sofort für alle Seiten und E-Mails.
+  - heading "Name und Aussehen" [level=3]
+  - text: Voller Name Kopfzeile, Fußzeile, E-Mails
+  - textbox "Voller Name Kopfzeile, Fußzeile, E-Mails": BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - text: Kurzer Name auf Handys und in Betreffzeilen
+  - textbox "Kurzer Name auf Handys und in Betreffzeilen": B90/GRÜNE Berlin-Mitte
+  - text: Design Farben, Schrift und Logo der Seiten und E-Mails
+  - combobox "Design Farben, Schrift und Logo der Seiten und E-Mails":
+    - option "Standard (Grünes Design)" [selected]
+    - option "Grünes Design"
+    - option "Kampagne Leipzig 2027"
+  - text: Überschrift der Startseite (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Überschrift der Startseite (optional) nur im Design „Kampagne Leipzig 2027“":
+    - /placeholder: Mach mit im Wahlkampf!
+  - paragraph: "Leer gilt der Standard: Mach mit im Wahlkampf!"
+  - text: Text der Startseite (optional) nur im Design „Kampagne Leipzig 2027“
+  - textbox "Text der Startseite (optional) nur im Design „Kampagne Leipzig 2027“":
+    - /placeholder: "Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
+  - paragraph: "Leer gilt der Standard: Ob Infostand, Haustür oder Plakatieren: Jede helfende Hand zählt. Wir freuen uns auf dich!"
+  - heading "E-Mails" [level=3]
+  - text: Absendername
+  - textbox "Absendername": Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - text: Zeile über dem Namen im Kopf jeder E-Mail
+  - textbox "Zeile über dem Namen im Kopf jeder E-Mail": Kreisvorstand
+  - text: Wer unterschreibt unter „Viele Grüße“
+  - textbox "Wer unterschreibt unter „Viele Grüße“": Annalena, Florian, Lara, Linus, Madlen und Timur
+  - heading "Kontakt und Impressum" [level=3]
+  - text: Rechtlicher Name Impressum, Datenschutzerklärung
+  - textbox "Rechtlicher Name Impressum, Datenschutzerklärung": BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte
+  - text: Verantwortlich Impressum, Unterschrift in E-Mails
+  - textbox "Verantwortlich Impressum, Unterschrift in E-Mails": Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
+  - text: Straße und Hausnummer
+  - textbox "Straße und Hausnummer": Tegeler Straße 31
+  - text: Postleitzahl
+  - textbox "Postleitzahl": "13353"
+  - text: Ort
+  - textbox "Ort": Berlin
+  - text: E-Mail-Adresse für Fragen
+  - textbox "E-Mail-Adresse für Fragen": info@gruene-mitte.de
+  - text: Website
+  - textbox "Website": www.gruene-mitte.de
+  - text: Link zum Impressum mit https://
+  - textbox "Link zum Impressum mit https://": https://gruene-mitte.de/impressum
+  - heading "Karte und Gebiete" [level=3]
+  - text: Gebiete heißen
+  - combobox "Gebiete heißen":
+    - option "Standard (Wahlkreis / Wahlkreise)" [selected]
+    - option "Wahlkreis / Wahlkreise"
+    - option "Stadtbezirk / Stadtbezirke"
+  - text: Nummern der Gebiete
+  - combobox "Nummern der Gebiete":
+    - option "Standard (Anzeigen)" [selected]
+    - option "Anzeigen"
+    - option "Nicht anzeigen"
+  - text: Stadt für die Suche nach Adressen wird an jede Adresse angehängt
+  - textbox "Stadt für die Suche nach Adressen wird an jede Adresse angehängt": Berlin
+  - text: "Kartenmitte: Breitengrad z. B. 51.3397"
+  - 'spinbutton "Kartenmitte: Breitengrad z. B. 51.3397"': "52.5235"
+  - text: "Kartenmitte: Längengrad z. B. 12.3731"
+  - 'spinbutton "Kartenmitte: Längengrad z. B. 12.3731"': "13.4115"
+  - text: Zoomstufe der Karte 1 bis 19, eine Stadt etwa 12
+  - spinbutton "Zoomstufe der Karte 1 bis 19, eine Stadt etwa 12": "13"
+  - heading "Ansprechperson für Datenschutz" [level=3]
+  - paragraph: Lass entweder alle Felder leer oder gib die ganze Adresse an, dazu eine E-Mail-Adresse oder ein Kontaktformular.
+  - text: Name der*des Datenschutzbeauftragten
+  - textbox "Name der*des Datenschutzbeauftragten": SCO-CON:SULT
+  - text: Straße der*des Datenschutzbeauftragten (optional)
+  - textbox "Straße der*des Datenschutzbeauftragten (optional)": Hauptstraße 27
+  - text: Postleitzahl der*des Datenschutzbeauftragten (optional)
+  - textbox "Postleitzahl der*des Datenschutzbeauftragten (optional)": "53604"
+  - text: Ort der*des Datenschutzbeauftragten (optional)
+  - textbox "Ort der*des Datenschutzbeauftragten (optional)": Bad Honnef
+  - text: E-Mail der*des Datenschutzbeauftragten (optional)
+  - textbox "E-Mail der*des Datenschutzbeauftragten (optional)": datenschutz@gruene-berlin.de
+  - text: Telefon der*des Datenschutzbeauftragten (optional)
+  - textbox "Telefon der*des Datenschutzbeauftragten (optional)": 02224/988290
+  - text: Kontaktformular der*des Datenschutzbeauftragten (optional) mit https://
+  - textbox "Kontaktformular der*des Datenschutzbeauftragten (optional) mit https://"
+  - heading "Datenschutzerklärung" [level=3]
+  - text: Stand der Datenschutzerklärung Jahr und Monat, z. B. 2026-10
+  - textbox "Stand der Datenschutzerklärung Jahr und Monat, z. B. 2026-10": 2026-03
+  - text: Name der Aufsichtsbehörde
+  - textbox "Name der Aufsichtsbehörde": Berliner Beauftragte für Datenschutz und Informationsfreiheit
+  - text: Straße der Aufsichtsbehörde
+  - textbox "Straße der Aufsichtsbehörde": Alt-Moabit 59–61
+  - text: Postleitzahl der Aufsichtsbehörde
+  - textbox "Postleitzahl der Aufsichtsbehörde": "10555"
+  - text: Ort der Aufsichtsbehörde
+  - textbox "Ort der Aufsichtsbehörde": Berlin
+  - text: Telefon der Aufsichtsbehörde
+  - textbox "Telefon der Aufsichtsbehörde": 030 / 138 89-0
+  - text: E-Mail der Aufsichtsbehörde
+  - textbox "E-Mail der Aufsichtsbehörde": mailbox@datenschutz-berlin.de
+  - text: Website der Aufsichtsbehörde mit https://
+  - textbox "Website der Aufsichtsbehörde mit https://": https://www.datenschutz-berlin.de
+  - heading "Anmeldeformular auf anderen Websites" [level=3]
+  - paragraph: Nur diese Websites dürfen das Anmeldeformular einer Aktion einbetten. Alle anderen blockiert der Browser.
+  - text: Erlaubte Websites (optional) eine pro Zeile, z. B. https://www.example.org
+  - textbox "Erlaubte Websites (optional) eine pro Zeile, z. B. https://www.example.org"
+  - button "Speichern"
+- region "Benachrichtigungen alt+T"
+- alert

@@ -75,8 +75,9 @@ describe("pages of the internal area", () => {
     expect(pageRedirect(user, "/manage/account/new-page")).toBe("/manage/my-signups");
   });
 
-  it("experts are sent from the admin pages to the actions, admins may open every page", () => {
+  it("experts are sent from the admin pages to the actions, admins may open every page but the settings", () => {
     expect(pages.filter((page) => pageRedirect(expert, page) !== null).sort()).toEqual([
+      "/manage/chapter",
       "/manage/districts",
       "/manage/districts/id-1",
       "/manage/teams",
@@ -86,7 +87,9 @@ describe("pages of the internal area", () => {
       "/manage/users/new",
     ]);
     expect(pageRedirect(expert, "/manage/teams")).toBe("/manage/actions");
-    expect(pages.filter((page) => pageRedirect(admin, page) !== null)).toEqual([]);
+    expect(pages.filter((page) => pageRedirect(admin, page) !== null)).toEqual(["/manage/chapter"]);
+    expect(pages.filter((page) => pageRedirect({ ...admin, platformAdmin: true }, page) !== null)).toEqual([]);
+    expect(pageRedirect({ ...expert, platformAdmin: true }, "/manage/chapter")).toBe("/manage/actions");
   });
 
   it("the proxy redirects by role and sends anonymous visitors to the login", async () => {

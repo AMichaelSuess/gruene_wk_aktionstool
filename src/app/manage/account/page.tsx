@@ -10,7 +10,7 @@ import Input from "@/components/ui/Input";
 import DeleteAccountCard from "@/components/DeleteAccountCard";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
-import { isStaff } from "@/lib/roles";
+import { isStaff, roleLabel } from "@/lib/roles";
 
 const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
 const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
@@ -26,6 +26,7 @@ export default function AccountPage() {
   const [mustChangePassword, setMustChangePassword] = useState(false);
   // Experts and admins have a password; volunteers have none, but can delete their account
   const [staff, setStaff] = useState(false);
+  const [role, setRole] = useState("");
   const [loading, setLoading] = useState(true);
   const [detailsError, setDetailsError] = useState("");
   const [detailsSuccess, setDetailsSuccess] = useState(false);
@@ -49,6 +50,7 @@ export default function AccountPage() {
         });
         setEmail(data.email ?? "");
         setStaff(isStaff(data));
+        setRole(roleLabel(data));
         setMustChangePassword(data.mustChangePassword === true);
         setLoading(false);
       });
@@ -183,7 +185,9 @@ export default function AccountPage() {
           <p className="text-sm text-gray-600">
             E-Mail-Adresse (Login): <strong>{email}</strong>
             <br />
-            Die E-Mail-Adresse kann nur ein Admin ändern.
+            Rolle: <strong>{role}</strong>
+            <br />
+            E-Mail-Adresse und Rolle kann nur ein Admin ändern.
           </p>
 
           {detailsError && <FormError>{detailsError}</FormError>}

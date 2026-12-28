@@ -8,6 +8,7 @@ export type NavIconName =
   | "teams"
   | "districts"
   | "users"
+  | "settings"
   | "account"
   | "signups"
   | "logout"
@@ -45,6 +46,13 @@ const paths: Record<NavIconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21v-1a8 8 0 0 1 16 0v1" />
+    </>
+  ),
+  // Sliders
+  settings: (
+    <>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+      <path d="M1 14h6M9 8h6M17 16h6" />
     </>
   ),
   account: (

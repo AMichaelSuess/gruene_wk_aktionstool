@@ -23,6 +23,7 @@ import type { POST as postPasswordLinkRedeem } from "@/app/api/password-links/re
 import type { GET as getMe } from "@/app/api/me/route";
 import type { GET as getMySignups } from "@/app/api/me/signups/route";
 import type { GET as getMyTeams } from "@/app/api/me/teams/route";
+import type { GET as getSettings } from "@/app/api/chapter/route";
 import type { POST as postSignups } from "@/app/api/signups/route";
 import type { POST as postSignupLookup } from "@/app/api/signups/lookup/route";
 import type { GET as getStatistics } from "@/app/api/statistics/route";
@@ -80,6 +81,7 @@ export type SignupLookup = ApiData<typeof postSignupLookup>;
 
 // Districts and teams: admins also get counts (and the team's district)
 type DistrictBody = ApiData<typeof getDistricts>[number];
+export type Settings = ApiData<typeof getSettings>;
 export type District = Exclude<DistrictBody, { _count: unknown }>;
 export type AdminDistrict = Extract<DistrictBody, { _count: unknown }>;
 type TeamBody = ApiData<typeof getTeams>[number];

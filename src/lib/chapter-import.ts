@@ -264,7 +264,8 @@ export function readPlatformDefaults(env: Env): { defaults: PlatformDefaults; pr
   return { defaults: platformDefaultsSchema.parse({}), problems: describeProblems(toIssues(parsed.error), unreadable, (name) => name) };
 }
 
-const comparable = (value: unknown) => (value instanceof Date ? value.toISOString() : JSON.stringify(value));
+/** Two settings are the same if this is: dates and lists are objects */
+export const comparable = (value: unknown) => (value instanceof Date ? value.toISOString() : JSON.stringify(value));
 
 /** Variables that say something else than the stored settings, which count. Someone may expect them to have an effect */
 export function differingVariables(env: Env, stored: ChapterSettingsData): string[] {

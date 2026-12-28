@@ -36,6 +36,7 @@ async function teamMembers(teamIds: string[]) {
       lastName: true,
       email: true,
       role: true,
+      platformAdmin: true,
       active: true,
       teams: {
         where: { teamId: { in: teamIds } },

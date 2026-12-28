@@ -24,6 +24,7 @@ export async function GET() {
       signalName: true,
       email: true,
       role: true,
+      platformAdmin: true,
       mustChangePassword: true,
     },
   });

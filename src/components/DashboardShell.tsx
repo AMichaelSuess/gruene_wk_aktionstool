@@ -10,7 +10,7 @@ import { useState, type ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { districtWords, type DistrictLabels } from "@/lib/district-label";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
-import { isStaff, roleLabel } from "@/lib/roles";
+import { isPlatformAdmin, isStaff, roleLabel } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
 
 interface NavItem {
@@ -37,7 +37,9 @@ const account: NavItem = { href: "/manage/account", label: "Mein Konto", icon: "
 // Experts: statistics and users show only their own teams
 const expertSections: NavSection[] = [{ items: [actions, statistics, user] }];
 
-const adminSections = (words: DistrictLabels): NavSection[] => [
+const settings: NavItem = { href: "/manage/chapter", label: "Kreisverband", icon: "settings" };
+
+const adminSections = (words: DistrictLabels, platformAdmin: boolean): NavSection[] => [
   { items: [actions, statistics] },
   {
     title: "Verwaltung",
@@ -45,11 +47,12 @@ const adminSections = (words: DistrictLabels): NavSection[] => [
       { href: "/manage/teams", label: "Teams", icon: "teams", activePrefix: "/manage/teams/" },
       { href: "/manage/districts", label: words.plural, icon: "districts", activePrefix: "/manage/districts/" },
       user,
+      ...(platformAdmin ? [settings] : []),
     ],
   },
 ];
 
-const SECTIONS: Record<Role, (words: DistrictLabels) => NavSection[]> = {
+const SECTIONS: Record<Role, (words: DistrictLabels, platformAdmin: boolean) => NavSection[]> = {
   ADMIN: adminSections,
   EXPERT: () => expertSections,
   VOLUNTEER: () => [{ items: [mySignups] }],
@@ -75,7 +78,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
   // Nothing until the role is known, so nobody sees entries that aren't theirs
-  const sections = (session && SECTIONS[session.user.role]?.(words)) ?? [];
+  const sections = (session && SECTIONS[session.user.role]?.(words, isPlatformAdmin(session.user))) ?? [];
   const staff = !!session && isStaff(session.user);
 
   const renderItem = (item: NavItem) => (

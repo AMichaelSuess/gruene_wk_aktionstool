@@ -16,9 +16,9 @@ import PageHeader from "@/components/PageHeader";
 import PasswordLinkButton from "@/components/PasswordLinkButton";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminUserDetail, type ErrorBody, type Team, type UpdatedUser } from "@/lib/api";
-import { canHaveTeams, isStaff, roleLabel } from "@/lib/roles";
+import { canHaveTeams, isPlatformAdmin, isStaff, roleLabel } from "@/lib/roles";
 
-const ROLE_OPTIONS = (["EXPERT", "ADMIN", "VOLUNTEER"] as const).map((role) => ({ value: role, label: roleLabel({ role }) }));
+const ROLE_OPTIONS = ["EXPERT", "ADMIN", "VOLUNTEER"] as const;
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
@@ -36,6 +36,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [savedRole, setSavedRole] = useState<Role>("EXPERT");
   // Has not chosen a password yet
   const [invited, setInvited] = useState(false);
+  const [platformAdmin, setPlatformAdmin] = useState(false);
 
   const [form, setForm] = useState({
     firstName: "",
@@ -56,6 +57,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         setSavedActive(user.active);
         setSavedRole(user.role);
         setInvited(user.mustChangePassword);
+        setPlatformAdmin(isPlatformAdmin(user));
         setForm({
           firstName: user.firstName,
           lastName: user.lastName ?? "",
@@ -139,6 +141,13 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           <CardTitle>Daten ändern</CardTitle>
         </CardHeader>
 
+        {platformAdmin && (
+          <p className="mb-4 text-sm text-gray-600">
+            Diese Person ist Plattform-Admin und darf die Einstellungen des Kreisverbands ändern. Nur ein Plattform-Admin kann ihr Konto
+            bearbeiten. Bekommt sie eine andere Rolle, verliert sie dieses Recht.
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
@@ -178,7 +187,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
             disabled={isSelf}
-            options={ROLE_OPTIONS}
+            options={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel({ role, platformAdmin }) }))}
           />
           {promoted && (
             <p className="text-sm text-gray-600">

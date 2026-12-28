@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logServerError } from "@/lib/audit";
+import { audit, logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
 import { sendPasswordLink } from "@/lib/password-link";
-import { requireAdmin } from "@/lib/require-role";
+import { mayManageAccount, requireAdmin } from "@/lib/require-role";
 import { isStaff } from "@/lib/roles";
 
 // POST: emails the person a link to choose a password (invitation or reset)
@@ -18,6 +18,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) return apiError("userNotFound", 404);
+    if (!(await mayManageAccount(session, user))) {
+      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "POST /api/users/[id]/password-link" });
+      return apiError("platformAdminProtected", 403);
+    }
     if (!isStaff(user)) return apiError("noPasswordLogin", 400);
     if (!user.active) return apiError("userInactive", 400);
 

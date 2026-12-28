@@ -31,7 +31,9 @@
   - paragraph:
     - text: "E-Mail-Adresse (Login):"
     - strong: volunteer@e2e.test
-    - text: Die E-Mail-Adresse kann nur ein Admin ändern.
+    - text: "Rolle:"
+    - strong: Freiwillige*r
+    - text: E-Mail-Adresse und Rolle kann nur ein Admin ändern.
   - button "Angaben speichern"
   - heading "Konto löschen" [level=3]
   - paragraph: Du kannst dein Konto jederzeit löschen. Bei Aktionen kannst du auch ohne Konto mitmachen.

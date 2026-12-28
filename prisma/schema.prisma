@@ -141,6 +141,9 @@ model User {
   phone              String?
   signalName         String?
   role               Role       @default(EXPERT)
+  // May change the settings of the chapter. Counts only together with the role
+  // ADMIN; set by prisma/platform-admin.ts, never in the app
+  platformAdmin      Boolean    @default(false)
   active             Boolean    @default(true)
   // Incremented on every change of password or email address; sessions and
   // trusted browsers with an older version end

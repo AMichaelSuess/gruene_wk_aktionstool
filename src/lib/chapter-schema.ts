@@ -99,7 +99,7 @@ export const settingsFields = z.object({
   heroTextEn: optional(line(300)),
   districtType: z.enum(["ELECTORAL_DISTRICT", "CITY_DISTRICT"]).nullish().transform((value) => value ?? null),
   showDistrictNumbers: z.boolean().nullish().transform((value) => value ?? null),
-  privacyPolicyDate: z.union([month(), z.null()]).optional().transform((value) => value ?? null),
+  privacyPolicyDate: month().nullish().transform((value) => value ?? null),
 
   embedDomains: z.array(embedDomain()).max(20, rule("tooMany")).default([]),
 });

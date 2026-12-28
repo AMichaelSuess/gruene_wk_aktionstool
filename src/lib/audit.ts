@@ -23,6 +23,7 @@ export type AuditEvent =
   | "LOGIN_SUCCEEDED"
   | "LOGIN_FAILED"
   | "LOGIN_LOCKED"
+  | "SETTINGS_CHANGED"
   | "ACCESS_DENIED";
 
 type AuditValue = string | number | boolean | null | undefined | string[];

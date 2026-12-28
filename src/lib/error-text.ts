@@ -42,6 +42,7 @@ export const API_ERROR_TEXT: Record<ApiErrorCode, CodeText> = {
   emailTaken: () => "Es gibt schon ein Konto mit dieser E-Mail-Adresse. Schau auch in der Liste der Freiwilligen nach.",
   cannotChangeOwnRole: () => "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",
   cannotDeleteSelf: () => "Du kannst dich nicht selbst löschen.",
+  platformAdminProtected: () => "Dieses Konto gehört einem Plattform-Admin. Nur ein anderer Plattform-Admin kann es ändern.",
   wrongPassword: () => "Das aktuelle Passwort ist falsch.",
   teamInUse: () => "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat.",
   unknownTeam: () => "Mindestens ein ausgewähltes Team existiert nicht.",

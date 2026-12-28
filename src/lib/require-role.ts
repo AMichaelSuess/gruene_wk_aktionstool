@@ -3,7 +3,8 @@ import type { Session } from "next-auth";
 import { auth } from "@/lib/auth";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError } from "@/lib/api-response";
-import { isAdmin, isStaff } from "@/lib/roles";
+import { prisma } from "@/lib/db";
+import { isAdmin, isPlatformAdmin, isStaff } from "@/lib/roles";
 
 /**
  * Login and role checks of the API routes. Routes never call auth() themselves
@@ -30,6 +31,32 @@ export async function requireStaff(): Guarded {
 export async function requireAdmin(): Guarded {
   const session = await auth();
   return session && isAdmin(session.user) ? session : apiError("unauthorized", 401);
+}
+
+/** Asks the database, not the session: a right that was taken away ends at once */
+async function hasPlatformRights(session: Session): Promise<boolean> {
+  if (!isAdmin(session.user)) return false;
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true, active: true, platformAdmin: true },
+  });
+  return !!user && user.active && isPlatformAdmin(user);
+}
+
+/** Platform admins, for the settings of the chapter. Other admins get 403 */
+export async function requirePlatformAdmin(): Guarded {
+  const session = await auth();
+  if (!session) return apiError("unauthorized", 401);
+  return (await hasPlatformRights(session)) ? session : apiError("forbidden", 403);
+}
+
+/**
+ * May this admin change, delete or send a password link to the account? Only
+ * platform admins may do that to a platform admin. Otherwise any admin could
+ * take over such an account by changing its email address.
+ */
+export async function mayManageAccount(session: Session, account: Parameters<typeof isPlatformAdmin>[0]): Promise<boolean> {
+  return !isPlatformAdmin(account) || hasPlatformRights(session);
 }
 
 /**
