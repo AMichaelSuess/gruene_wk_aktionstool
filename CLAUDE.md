@@ -15,7 +15,7 @@ This fork runs natively (no DDEV): Node.js 24 via nvm (`.nvmrc`) and a shared lo
 ```bash
 npm run dev -- -p 3200                        # Start Next.js dev server (VS Code task "Dev: Next.js" auto-starts it)
 npm run build                                 # Production build
-npm run check                                 # typecheck + lint + vitest + db:check-migrations: run after every change
+npm run check                                 # typecheck + lint + vitest + db:check-migrations at the same time (tools/check.mjs): run after every change
 npm run db:check-migrations                   # schema.prisma must match the migrations (own <db>_shadow database)
 npm run naming:baseline                       # rewrite the naming test's baseline (refuses to add German)
 npm run typecheck                             # tsc --noEmit (vitest does not type-check)

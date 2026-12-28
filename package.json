@@ -9,7 +9,7 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test && npm run db:check-migrations",
+    "check": "node tools/check.mjs",
     "test:watch": "vitest",
     "test:scripts": "node --test \".github/scripts/*.test.mjs\"",
     "e2e": "playwright test",
