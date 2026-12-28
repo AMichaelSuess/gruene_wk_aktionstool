@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Campaign action coordination platform ("Aktionskoordination") for BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte. Manages campaign actions, volunteer signups, Excel import/export, and email notifications.
 
-**The UI is German, everything else is English**: identifiers, file names, database, comments, test titles, docs. `docs/glossary.md` maps the German UI terms to the English code terms; `src/__tests__/naming/german-names.test.ts` fails on German outside the UI: identifiers, file names, comments, test titles and developer docs (its baseline `german-baseline.json` is empty and can only shrink). German UI text in a comment or doc goes in double quotes, which the test ignores.
+**The UI is German and English, everything else is English**: identifiers, file names, database, comments, test titles, docs. `docs/glossary.md` maps the German UI terms to the English code terms; `src/__tests__/naming/german-names.test.ts` fails on German outside the UI: identifiers, file names, comments, test titles and developer docs (its baseline `german-baseline.json` is empty and can only shrink). German UI text in a comment or doc goes in double quotes, which the test ignores. The texts of the UI are in `messages/de.json` and `messages/en.json`: German text in the code fails the naming test, text of any language written into a page or component fails ESLint.
 
 ## Development Commands
 
@@ -49,7 +49,7 @@ The login needs a link from an email plus the password. In development the dev s
 
 ### Route Structure
 
-Page URLs are English (UI text stays German): plural lists, `/new`, `/[id]`, sub-lists under their parent.
+Page URLs are English in both languages: plural lists, `/new`, `/[id]`, sub-lists under their parent.
 
 Every page has a language prefix, `/de/…` or `/en/…` (`src/app/[locale]/`); the API has none. The addresses below are written without it. `src/proxy.ts` redirects addresses without a prefix and keeps the query, so old links, embeds and QR codes work; it never builds a target from anything but the path. The first match decides: `User.locale` (from the session), the cookie `language`, the browser, the default language of the chapter; for `/embed/…` only the last one. Rules:
 
@@ -196,7 +196,7 @@ Two layers:
 
 **Golden masters** record what users see, so refactorings that must not change the UI are checked against it:
 - `e2e/golden.spec.ts` (Playwright projects `golden-pages` and `golden`, run before the specs that change data; `--project=golden` runs both): the accessibility tree of every page as public visitor, expert and admin, and every download (Excel/Signal exports, statistics export, import template, calendar), stored in `e2e/golden/`, the English ones in `e2e/golden/en/`. Dates, weekdays, calendar weeks and generated IDs are replaced with placeholders (`e2e/golden.ts`); the E2E actions all fall into one calendar week so the statistics don't depend on the weekday. If `golden` fails, the other projects are skipped; `--no-deps` runs them anyway. New page or download → add it to the spec.
-- `src/__tests__/golden/` (Vitest): every email template (`emails/*.html`, open in a browser), the Excel import parse result and the German text of every validation error (`validation/`), rendered with the configuration blanked (`pinned-env.ts`), because the Docker build runs the tests with production values set.
+- `src/__tests__/golden/` (Vitest): every email template (`emails/*.html`, open in a browser), the Excel import parse result and the text of every validation error (`validation/`), rendered with the configuration blanked (`pinned-env.ts`), because the Docker build runs the tests with production values set.
 - After an intended change: `npx playwright test --project=golden -u` or `npx vitest run src/__tests__/golden -u`, then review the diff. Never update them to make a refactoring pass.
 
 ## Environment Variables
@@ -221,7 +221,7 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ### Constraints
 
 - **Tech stack:** keep the existing stack (Next.js, Prisma, NextAuth, Tailwind), no replacement of core dependencies
-- **Language:** the UI is German and stays German; code, database, comments and developer docs are English (`docs/glossary.md`)
+- **Language:** the UI is German and English, every text exists in both; code, database, comments and developer docs are English (`docs/glossary.md`)
 - **GDPR:** every change that touches personal data must stay GDPR-compliant
 - **Audience:** UI changes must be understandable for older, less tech-savvy users: no clever tricks, clear labels
 - **No double opt-in (deliberate):** signups count immediately, without a confirmation link, because an extra step would be a hurdle for the audience. Accepted risk: strangers can sign up someone else's email address. Mitigated by rate limiting, a honeypot and a uniform response that doesn't reveal existing signups
@@ -290,12 +290,12 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Conventions
 
 ## Language
-- UI text is German: page content, labels, form errors, emails, Excel headers
+- UI text exists in German and English: page content, labels, form errors, emails, Excel headers. It goes into both `messages/*.json`; pages read it with `useTranslations()` or `getTranslations()`, API routes with `translator(locale)`. Exceptions: the legal pages, the consent texts and the built-in hero texts
 - Everything else is English, with the terms from `docs/glossary.md` (`action`, `signup`, `district`, `contact`, `unsubscribe`, `cancellation`, …). New code never adds German names
-- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, "<German fallback>")` from `useErrorText()` (`src/lib/error-text.ts`), which has a text in `messages/*.json` for every code and rule; a new code without one is a compile error
+- API error messages are English too: an error response is `{ error: "<English message>", code: "actionNotFound" }`, a validation error adds `issues: [{ field, rule, limit }]` (`src/lib/api-errors.ts`). Pages never show `error` (`ErrorBody` leaves it out): they show `apiErrorText(data, t("<fallback>"))` from `useErrorText()` (`src/lib/error-text.ts`), which has a text in `messages/*.json` for every code and rule; a new code without one is a compile error
 - Comments quote German UI text in double quotes (`// shows "Speichern"`): the naming test ignores quoted text
 - Prisma schema and API response fields: `contactName`, `contactEmail`, `contactPhone`, `createdById`
-- Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show German labels
+- Enum values are English uppercase strings: `ACTIVE`, `CANCELLED`, `CHANGED`; the UI and the Excel export show labels in the language of the reader
 ## Naming Patterns
 - React page files: `page.tsx` (Next.js convention)
 - Route handler files: `route.ts`

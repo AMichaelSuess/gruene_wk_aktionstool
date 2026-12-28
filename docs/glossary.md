@@ -1,26 +1,36 @@
 # Glossary: UI terms and code terms
 
-The user interface is German; everything else is English: identifiers, file and
+The user interface is in German and English; everything else is English: identifiers, file and
 folder names, routes, database names, API error messages, comments, test titles,
 commit messages and developer docs. This table maps the German term a user sees to the English term
-the code uses. Use the English term in code even where the UI says something else,
-and add a row when a new domain term comes up.
+the code uses. The English UI uses the same term unless the notes say something else. Use the English
+term in code even where the UI says something else, and add a row when a new domain term comes up.
 
-`src/__tests__/naming/german-names.test.ts` fails on German outside the UI; its word
-list is `src/__tests__/naming/german-words.ts`.
+`src/__tests__/naming/german-names.test.ts` fails on German in the code, the comments and the docs; its
+word list is `src/__tests__/naming/german-words.ts`.
+
+## Where the texts are
+
+Text users see is in `messages/de.json` and `messages/en.json`: page content, labels, buttons, form errors,
+emails, Excel headers and sheet names, the Signal text, calendar entries. ESLint fails on text written
+directly into a page or component. Outside the message files, on purpose:
+
+- The legal pages: one component per language (`privacy-policy-de.tsx`, `privacy-policy-en.tsx`, …)
+- The consent texts in `src/lib/consent.ts`, which are versioned
+- The built-in hero texts in `src/lib/chapter-defaults.ts`
 
 ## What stays German
 
-- Text users see: page content, labels, buttons, form errors, emails, Excel headers
-  and sheet names, the Signal text, calendar entries
+- Words the app has to understand: category and district names in Excel files, old names of environment
+  variables, values in old links (`GERMAN_TEXTS` in `src/__tests__/naming/scan.ts` lists the files)
 - The guide for campaign experts (`docs/anleitung-wahlkampfexperten.*`)
-- Golden masters that record the UI (`e2e/golden/`, `src/__tests__/golden/`), but not
+- Golden masters that record the German UI (`e2e/golden/`, `src/__tests__/golden/`), but not
   their file names
 - Applied migrations (`prisma/migrations/`), which can't change
 
 API error messages (`error`) are English, like any other API field, and come with a
-`code` (and for validation errors `issues`); the page that shows an error writes its
-own German text with `apiErrorText()` from `useErrorText()` (`src/lib/error-text.ts`).
+`code` (and for validation errors `issues`); the page that shows an error gets
+the text in its own language from `apiErrorText()` from `useErrorText()` (`src/lib/error-text.ts`).
 
 Comments may quote the UI: write the German text in quotes (`"Speichern"`), as the
 naming test ignores quoted text.
@@ -28,8 +38,8 @@ naming test ignores quoted text.
 ## Spelling
 
 American English (`color`, `behavior`), except `cancelled`, which follows the
-`CANCELLED` status. Enum values are upper-case English; the UI shows German labels
-for them (section `enums` in `messages/*.json`, `STATUS_LABELS` in `src/lib/excel.ts`).
+`CANCELLED` status. Enum values are upper-case English; the UI shows labels
+for them in the language of the page (section `enums` in `messages/*.json`).
 
 ## Terms
 

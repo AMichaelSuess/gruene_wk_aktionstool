@@ -696,6 +696,39 @@ go with the next release.
 **Rollback:** the old version can't read the new database, because the tables have other names. Stop the application,
 restore the backup from step 5 and start the old image. Everything entered since the release is lost, so decide early.
 
+### Release with the translation
+
+For the release with the migration `20261228140000_saved_language`. The app is then available in German and English.
+Release it on its own, after the releases described above have run without problems.
+
+Before:
+
+1. **Have the legal texts reviewed.** The German text is the binding one, the English pages say so.
+   - German privacy policy: the new passages on the saved language, the cookie `language` and the language of emails
+   - English privacy policy and imprint: `src/__tests__/golden/privacy/privacy-policy.en.txt` and `imprint.en.txt` have
+     them as plain text
+   - **English consent text** in `src/lib/consent.ts`. Its wording can't be changed once somebody has agreed to it, only
+     replaced by a new version, so this one has to be finished before the release.
+2. Tell the experts: visitors whose browser is set to English now see the pages in English and get their emails in
+   English. What experts type in (titles, descriptions, team names) isn't translated. Everyone can choose their language
+   under "Mein Konto".
+3. Take a database backup.
+
+No environment variable has to be added. The migration only adds two empty columns (`users.locale`, `signups.locale`).
+
+After:
+
+1. On the page "Kreisverband", set the date of the privacy policy, check "Standardsprache", and in the design
+   "emerald" write the English hero texts. Without them, a built-in English text is shown.
+2. Open `/` with a German and an English browser: they lead to `/de` and `/en`.
+3. Open an old link from an email, a printed QR code and a website with the embedded form. The addresses without
+   `/de` or `/en` must lead to the right page, the embedded form must appear in the default language.
+4. Sign up for a test action at `/en`: the confirmation is in English, and its link opens the English page.
+5. Change the language under "Mein Konto", log out and in again: it is still the chosen one.
+
+**Rollback:** start the previous image, it works with the new columns. Links with `/de` or `/en` from emails sent in
+the meantime then lead nowhere, among them the ones for unsubscribing.
+
 ### Keeping images up to date
 
 Image scanning in Coolify, deployments without build cache for OS security updates, the monthly

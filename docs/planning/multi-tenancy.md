@@ -51,10 +51,9 @@ Stage A built this, except for the parts marked below. A missing value no longer
 - The settings must work for several languages, because [i18n.md](i18n.md) comes next:
   - **District type** instead of free-text labels: `ELECTORAL_DISTRICT` ("Wahlkreis") or `CITY_DISTRICT`
     ("Stadtbezirk"). Free text can't be translated or put into correct grammar. The words belong to
-    the type, in the code at first and later in the message files. Another term needs a new type.
-  - **Hero title and text** have one field per language. Until English is launched, only the German one
-    is used.
-  - **Default language** is `de`. Nothing reads it before the translation work.
+    the type, in the message files. Another term needs a new type.
+  - **Hero title and text** have one field per language.
+  - **Default language** is `de` unless the chapter changes it.
   - **The privacy policy date** is stored as a date, not as German text.
 - The CSP is set in `src/proxy.ts`, since the one for `/embed` differs per chapter.
 - For now only platform admins (`User.platformAdmin`) may see and change the settings. Later, KV admins edit harmless settings (contact, texts, map, district type). Domain, legal texts, email sender
