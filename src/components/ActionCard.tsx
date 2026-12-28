@@ -30,6 +30,8 @@ interface ActionCardProps {
 export default function ActionCard({ action, selected, onToggle }: ActionCardProps) {
   const { categoryLabel, formatDistrictWithLabel } = useLabels();
   const status = useTranslations("enums.actionStatus");
+  const common = useTranslations("common");
+  const t = useTranslations("public.card");
   const date = new Date(action.date);
   const isFull =
     action.maxParticipants !== null &&
@@ -99,7 +101,7 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
             <span className="font-bold">
               {format(date, "EEEE, d. MMMM", { locale: de })}
             </span>{" "}
-            · {action.startTime} – {action.endTime} Uhr
+            · {common("timeRange", { start: action.startTime, end: action.endTime })}
           </p>
           <p>📍 {action.address}</p>
           <div className="flex items-center justify-between mt-3 mb-1">
@@ -117,11 +119,12 @@ export default function ActionCard({ action, selected, onToggle }: ActionCardPro
           </div>
           <div className="flex items-center justify-between mt-1">
             <span className="text-sm text-gray-600 font-medium">
-              {action._count.signups} Anmeldung{action._count.signups !== 1 ? "en" : ""}
-              {action.maxParticipants ? ` / ${action.maxParticipants} Plätze` : ""}
+              {action.maxParticipants
+                ? t("signupsOfPlaces", { count: action._count.signups, places: action.maxParticipants })
+                : t("signups", { count: action._count.signups })}
             </span>
             {isFull && (
-              <Badge variant="danger">Ausgebucht</Badge>
+              <Badge variant="danger">{t("full")}</Badge>
             )}
           </div>
         </div>

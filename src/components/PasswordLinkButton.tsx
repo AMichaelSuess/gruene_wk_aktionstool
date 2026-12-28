@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
@@ -20,6 +21,8 @@ interface PasswordLinkButtonProps {
 
 /** Emails someone a link to choose a password */
 export default function PasswordLinkButton({ userId, email, invited, blocked }: PasswordLinkButtonProps) {
+  const t = useTranslations("manage.passwordLink");
+  const common = useTranslations("common");
   const { apiErrorText } = useErrorText();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -31,12 +34,12 @@ export default function PasswordLinkButton({ userId, email, invited, blocked }: 
     setConfirming(false);
     if (!res?.ok) {
       const data = res ? await readJson<ErrorBody>(res).catch((): ErrorBody => ({})) : {};
-      toast.error(apiErrorText(data, "Der Link konnte nicht verschickt werden."));
+      toast.error(apiErrorText(data, t("failed")));
     } else if ((await readJson<PasswordLinkSent>(res)).sent) {
-      toast.success(`E-Mail an ${email} verschickt.`);
+      toast.success(t("sent", { email }));
     } else {
-      toast.error("Der Link konnte nicht verschickt werden.", {
-        description: "Bitte prüfe die E-Mail-Adresse und versuche es später noch einmal.",
+      toast.error(t("failed"), {
+        description: t("failedHint"),
       });
     }
   }
@@ -45,8 +48,8 @@ export default function PasswordLinkButton({ userId, email, invited, blocked }: 
     <div className="space-y-3">
       <p className="text-sm text-gray-600">
         {invited
-          ? `Die Person hat noch kein eigenes Passwort gewählt. Der Link in der Einladung gilt ${INVITATION_DAYS} Tage.`
-          : "Hat die Person ihr Passwort vergessen? Dann schicke ihr einen Link, mit dem sie ein neues wählt."}
+          ? t("invited", { days: INVITATION_DAYS })
+          : t("forgotten")}
       </p>
       <Button
         type="button"
@@ -56,27 +59,29 @@ export default function PasswordLinkButton({ userId, email, invited, blocked }: 
         loading={sending && invited}
         onClick={() => (invited ? send() : setConfirming(true))}
       >
-        {invited ? "Einladung erneut schicken" : "Link schicken"}
+        {invited ? t("inviteAgain") : t("send")}
       </Button>
       {blocked && <p className="text-sm text-gray-600">{blocked}</p>}
 
-      <Dialog open={confirming} onClose={() => setConfirming(false)} title="Hast du mit der Person gesprochen?">
+      <Dialog open={confirming} onClose={() => setConfirming(false)} title={t("question")}>
         <div className="mb-6 space-y-3 text-gray-700">
           <p>
-            Prüfe zuerst mit einem Anruf, ob die Bitte wirklich von ihr kommt. Eine E-Mail reicht nicht: Vielleicht
-            hat jemand anderes Zugriff auf ihr Postfach.
+            {t("check")}
           </p>
           <p>
-            Der Link geht an <strong className="wrap-anywhere">{email}</strong> und gilt {RESET_LINK_HOURS} Stunden.
-            Bis dahin funktioniert das alte Passwort weiter.
+            {t.rich("validity", {
+              email,
+              hours: RESET_LINK_HOURS,
+              strong: (text) => <strong className="wrap-anywhere">{text}</strong>,
+            })}
           </p>
         </div>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-            Abbrechen
+            {common("cancel")}
           </Button>
           <Button type="button" loading={sending} onClick={send}>
-            Ja, Link schicken
+            {t("confirm")}
           </Button>
         </div>
       </Dialog>

@@ -38,6 +38,22 @@ test("other spellings of a protected page don't open it", async ({ page }) => {
   expect((await page.request.get("/de//manage/teams")).url()).toMatch(/\/de\/login$/);
 });
 
+test.describe("an address without a page", () => {
+  test.use({ allowedErrors: [/status of 404/] });
+
+  test("says so in the language of the address and leads to the start page", async ({ page }) => {
+    for (const [language, title, link] of [
+      ["de", "Diese Seite gibt es nicht", "Zur Startseite"],
+      ["en", "This page does not exist", "To the home page"],
+    ]) {
+      expect((await page.goto(`/${language}/no/such-page`))?.status()).toBe(404);
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      await page.getByRole("link", { name: link }).click();
+      await expect(page).toHaveURL(`/${language}`);
+    }
+  });
+});
+
 test("files and the API have no language", async ({ page }) => {
   for (const address of ["/favicon.ico", "/logo.png", "/api/health", "/api/districts"]) {
     expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(200);
@@ -55,14 +71,15 @@ test("a login link from an old email keeps its token across the redirect", async
 test("someone who opens an address in English stays there", async ({ page }) => {
   await page.goto(`/en${await loginLink(ADMIN.email)}`);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await submitPassword(page, ADMIN.password);
+  await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
+  await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL("/en/manage/actions");
   await page.getByRole("complementary").getByRole("link", { name: "Teams" }).click();
   await expect(page).toHaveURL("/en/manage/teams");
   // Not a page for this admin
   await page.goto("/en/manage/chapter");
   await expect(page).toHaveURL("/en/manage/actions");
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/en");
   await expect(page.getByRole("banner")).toBeVisible();
   // Nothing was remembered: without a language it is German again

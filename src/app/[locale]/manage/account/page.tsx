@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "next-auth/react";
 import { useErrorText } from "@/components/useErrorText";
@@ -15,10 +16,11 @@ import { useLabels } from "@/components/useLabels";
 import { isStaff } from "@/lib/roles";
 
 const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
-const emptyPasswordForm = { currentPassword: "", newPassword: "", wiederholung: "" };
+const emptyPasswordForm = { currentPassword: "", newPassword: "", repeated: "" };
 
 export default function AccountPage() {
   const logOut = useLogOut();
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { roleLabel } = useLabels();
   const { update } = useSession();
@@ -80,7 +82,7 @@ export default function AccountPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      setDetailsError(apiErrorText(data, "Die Angaben konnten nicht gespeichert werden."));
+      setDetailsError(apiErrorText(data, t("manage.account.detailsFailed")));
       return;
     }
 
@@ -101,8 +103,8 @@ export default function AccountPage() {
     setError("");
     setSuccess(false);
 
-    if (form.newPassword !== form.wiederholung) {
-      setError("Die beiden neuen Passwörter stimmen nicht überein.");
+    if (form.newPassword !== form.repeated) {
+      setError(t("manage.account.mismatch"));
       return;
     }
 
@@ -119,7 +121,7 @@ export default function AccountPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      setError(apiErrorText(data, "Das Passwort konnte nicht geändert werden."));
+      setError(apiErrorText(data, t("manage.account.passwordFailed")));
       return;
     }
 
@@ -130,33 +132,32 @@ export default function AccountPage() {
   }
 
   if (loading) {
-    return <div className="text-gray-500">Lade Konto...</div>;
+    return <div className="text-gray-500">{t("manage.account.loading")}</div>;
   }
 
   return (
     <div className="max-w-lg space-y-6">
-      <PageHeader title="Mein Konto" />
+      <PageHeader title={t("manage.myAccount")} />
 
       {mustChangePassword && (
         <div role="status" className="rounded-card border-ui border-primary bg-white text-ink p-4 space-y-1">
-          <p className="font-bold">Bitte wähle zuerst ein eigenes Passwort.</p>
+          <p className="font-bold">{t("manage.account.choosePassword")}</p>
           <p className="text-sm">
-            Dein jetziges Passwort ist nur vorläufig. Danach kannst du alle Seiten nutzen.
+            {t("manage.account.choosePasswordHint")}
           </p>
         </div>
       )}
 
       {!mustChangePassword && <Card>
         <CardHeader>
-          <CardTitle>Meine Angaben</CardTitle>
+          <CardTitle>{t("manage.account.details")}</CardTitle>
         </CardHeader>
         <form onSubmit={handleDetailsSubmit} className="space-y-4">
           <p className="text-sm text-gray-600">
-            Damit füllen wir das Formular aus, wenn du dich für eine Aktion anmeldest. Telefonnummer und
-            Signal-Nutzername sind hier freiwillig.
+            {t("manage.account.detailsHint")}
           </p>
           <Input
-            label="Vorname"
+            label={t("fields.firstName")}
             autoComplete="given-name"
             value={details.firstName}
             onChange={(e) => updateDetails("firstName", e.target.value)}
@@ -165,52 +166,52 @@ export default function AccountPage() {
             maxLength={100}
           />
           <Input
-            label="Nachname"
+            label={t("fields.lastName")}
             autoComplete="family-name"
             value={details.lastName}
             onChange={(e) => updateDetails("lastName", e.target.value)}
             maxLength={100}
           />
           <Input
-            label="Telefonnummer"
-            hint="freiwillig"
+            label={t("fields.phone")}
+            hint={t("shared.contact.optional")}
             type="tel"
             autoComplete="tel"
             value={details.phone}
             onChange={(e) => updateDetails("phone", e.target.value)}
           />
           <Input
-            label="Signal-Nutzername"
-            hint="freiwillig"
+            label={t("fields.signalName")}
+            hint={t("shared.contact.optional")}
             value={details.signalName}
             onChange={(e) => updateDetails("signalName", e.target.value)}
-            placeholder="z.B. name.123"
+            placeholder={t("shared.contact.signalPlaceholder")}
           />
           <p className="text-sm text-gray-600">
-            E-Mail-Adresse (Login): <strong>{email}</strong>
+            {t.rich("manage.account.email", { email, strong: (text) => <strong>{text}</strong> })}
             <br />
-            Rolle: <strong>{roleInfo && roleLabel(roleInfo)}</strong>
+            {t.rich("manage.account.role", { role: roleInfo ? roleLabel(roleInfo) : "", strong: (text) => <strong>{text}</strong> })}
             <br />
-            E-Mail-Adresse und Rolle kann nur ein Admin ändern.
+            {t("manage.account.onlyAdmin")}
           </p>
 
           {detailsError && <FormError>{detailsError}</FormError>}
-          {detailsSuccess && <p className="text-sm font-bold text-success">Deine Angaben wurden gespeichert.</p>}
+          {detailsSuccess && <p className="text-sm font-bold text-success">{t("manage.mySignups.edited")}</p>}
 
           <Button type="submit" disabled={detailsSaving}>
-            {detailsSaving ? "Wird gespeichert..." : "Angaben speichern"}
+            {detailsSaving ? t("manage.saving") : t("manage.account.saveDetails")}
           </Button>
         </form>
       </Card>}
 
       {staff && <Card>
         <CardHeader>
-          <CardTitle>Passwort ändern</CardTitle>
+          <CardTitle>{t("manage.account.changePassword")}</CardTitle>
         </CardHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Aktuelles Passwort"
-            hint={mustChangePassword ? "das vorläufige Passwort" : undefined}
+            label={t("fields.currentPassword")}
+            hint={mustChangePassword ? t("manage.account.temporaryPassword") : undefined}
             type="password"
             autoComplete="current-password"
             value={form.currentPassword}
@@ -218,8 +219,8 @@ export default function AccountPage() {
             required
           />
           <Input
-            label="Neues Passwort"
-            hint="mindestens 12 Zeichen"
+            label={t("shared.newPassword")}
+            hint={t("shared.newPasswordHint")}
             type="password"
             autoComplete="new-password"
             value={form.newPassword}
@@ -228,23 +229,23 @@ export default function AccountPage() {
             minLength={12}
           />
           <Input
-            label="Neues Passwort wiederholen"
+            label={t("shared.repeatPassword")}
             type="password"
             autoComplete="new-password"
-            value={form.wiederholung}
-            onChange={(e) => updateForm("wiederholung", e.target.value)}
+            value={form.repeated}
+            onChange={(e) => updateForm("repeated", e.target.value)}
             required
           />
 
           {error && <FormError>{error}</FormError>}
           {success && (
             <p className="text-sm font-bold text-success">
-              Dein Passwort wurde geändert. Du wirst jetzt abgemeldet und kannst dich mit dem neuen Passwort wieder anmelden.
+              {t("manage.account.passwordChanged")}
             </p>
           )}
 
           <Button type="submit" disabled={saving}>
-            {saving ? "Wird gespeichert..." : "Passwort ändern"}
+            {saving ? t("manage.saving") : t("manage.account.changePassword")}
           </Button>
         </form>
       </Card>}

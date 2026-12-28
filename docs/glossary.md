@@ -43,7 +43,7 @@ terms are for the code that still uses German names.
 | Aktion | action | `Action`, table `actions`. Schema |
 | Wahlkampfaktion | campaign action | Only in UI text, in code `action` |
 | Anmeldung, anmelden | signup, sign up | `Signup`, table `signups`, route `/signup`. Schema |
-| Abmeldung, abmelden | unsubscribe | Volunteer withdraws their own signup via the email link; `EmailType.UNSUBSCRIBE`, route `/unsubscribe`. Schema |
+| Abmeldung, abmelden | unsubscribe | English UI: "cancel your signup", because "log out" is also "abmelden". Volunteer withdraws their own signup via the email link; `EmailType.UNSUBSCRIBE`, route `/unsubscribe`. Schema |
 | Absage, absagen, abgesagt | cancellation, cancel, cancelled | Action is cancelled for everyone; `ActionStatus.CANCELLED`, `EmailType.CANCELLATION`. Schema |
 | Änderung, ändern, geändert | change, changed | `ActionStatus.CHANGED`, `EmailType.CHANGE`. Schema |
 | aktiv | active | `ActionStatus.ACTIVE`. Schema |
@@ -74,6 +74,7 @@ terms are for the code that still uses German names.
 | Wahlkreis, Stadtbezirk | district | Same entity, `Chapter.districtType` decides the UI label. English UI: "electoral district" (short: "District 3") and "city district". `District`, table `districts`. Schema |
 | Nummer (des Wahlkreises) | number | Schema |
 | alle Wahlkreise | all districts | `districtId: null`. Schema |
+| bezirksweit | team without a district | `districtId: null` of a team. English UI: "Whole area" |
 | Team | team | Schema |
 | Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter` |
 

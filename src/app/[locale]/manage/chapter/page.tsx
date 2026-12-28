@@ -83,7 +83,7 @@ export default function SettingsPage() {
         const settings = await readJson<Settings["settings"]>(res);
         setLoaded({ ...loaded, settings });
         setForm(toForm(settings));
-        toast.success("Die Einstellungen sind gespeichert.");
+        toast.success(t("manage.chapter.saved"));
         // Name, design and district labels come from the root layout
         router.refresh();
       } else {
@@ -94,12 +94,14 @@ export default function SettingsPage() {
         );
         setError(
           issues.length > 0
-            ? `Nicht gespeichert. Bitte prüfe: ${[...new Set(issues.map(({ field }) => fieldLabels[field.split(".")[0]] ?? field))].join(", ")}`
-            : apiErrorText(data, "Die Einstellungen konnten nicht gespeichert werden.")
+            ? t("manage.chapter.notSaved", {
+                fields: [...new Set(issues.map(({ field }) => fieldLabels[field.split(".")[0]] ?? field))].join(", "),
+              })
+            : apiErrorText(data, t("manage.chapter.saveFailed"))
         );
       }
     } catch {
-      setError("Die Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.");
+      setError(t("manage.chapter.saveFailedRetry"));
     }
     setSaving(false);
   }
@@ -123,13 +125,13 @@ export default function SettingsPage() {
       required: mustFill && kind !== "lines",
       error: fieldErrors[name],
     };
-    const fieldLabel = mustFill ? label : `${label} (optional)`;
+    const fieldLabel = mustFill ? label : t("manage.optional", { label });
     const placeholder = standard ?? undefined;
     return (
       <div key={name} className={field.wide ? "sm:col-span-2" : ""}>
         {options ? (
           // As high as an Input, which it stands next to
-          <Select {...props} label={label} hint={field.hint} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: `Standard (${standard})` }, ...options]} />
+          <Select {...props} label={label} hint={field.hint} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: t("manage.chapter.standard", { value: standard ?? "" }) }, ...options]} />
         ) : kind === "lines" || kind === "text-block" ? (
           <Textarea {...props} label={fieldLabel} hint={field.hint} placeholder={placeholder} />
         ) : (
@@ -143,11 +145,11 @@ export default function SettingsPage() {
           />
         )}
         {!options && standard !== null && !form[name] && (
-          <p className="mt-1 text-sm text-gray-600">Leer gilt der Standard: {standard}</p>
+          <p className="mt-1 text-sm text-gray-600">{t("manage.chapter.standardApplies", { value: standard })}</p>
         )}
         {name === "fullName" && form.fullName !== loaded!.settings.fullName && (
           <p className="mt-1 text-sm font-bold text-ink">
-            Dieser Name steht auch in der Einwilligung für Konten. Ändere ihn nur, wenn ihr dieselbe Organisation bleibt.
+            {t("manage.chapter.nameInConsent")}
           </p>
         )}
       </div>
@@ -156,12 +158,12 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Einstellungen des Kreisverbands" description="Änderungen gelten sofort für alle Seiten und E-Mails." />
+      <PageHeader title={t("manage.chapter.title")} description={t("manage.chapter.description")} />
 
       {loadError ? (
-        <FormError>Die Einstellungen konnten nicht geladen werden. Bitte lade die Seite neu.</FormError>
+        <FormError>{t("manage.chapter.loadFailed")}</FormError>
       ) : !loaded ? (
-        <div className="text-gray-500">Lade Einstellungen...</div>
+        <div className="text-gray-500">{t("manage.chapter.loading")}</div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
           {sections.map(({ title, description, fields }) => (
@@ -176,7 +178,7 @@ export default function SettingsPage() {
 
           {error && <FormError>{error}</FormError>}
           <Button type="submit" loading={saving}>
-            Speichern
+            {t("common.save")}
           </Button>
         </form>
       )}

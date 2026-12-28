@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, use } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -8,14 +9,15 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { useChapter } from "@/components/ChapterProvider";
-import { useLabels } from "@/components/useLabels";
+
 import { readJson, type AdminDistrict, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 
 export default function EditDistrictPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const chapter = useChapter();
-  const { districtWords: words } = useLabels();
+  
   const { id } = use(params);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -48,7 +50,7 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
 
     const numberInt = parseInt(form.number, 10);
     if (isNaN(numberInt) || numberInt < 1) {
-      setError("Nummer muss eine positive ganze Zahl sein");
+      setError(t("manage.districts.numberInvalid"));
       setLoading(false);
       return;
     }
@@ -63,29 +65,29 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
       router.push("/manage/districts");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Speichern"));
+      setError(apiErrorText(data, t("manage.saveFailed")));
     }
 
     setLoading(false);
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">Lade {words.singular}...</div>;
+    return <div className="text-gray-500">{t("manage.districts.loadingOne", { type: chapter.districtType })}</div>;
   }
 
   return (
     <div className="max-w-xl">
-      <PageHeader title={`${words.singular} bearbeiten`} />
+      <PageHeader title={t("manage.districts.edit", { type: chapter.districtType })} />
 
       <Card>
         <CardHeader>
-          <CardTitle>{words.singular}-Daten ändern</CardTitle>
+          <CardTitle>{t("manage.districts.details", { type: chapter.districtType })}</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             // Without visible numbers it only determines the order in filters and lists
-            label={chapter.showDistrictNumbers ? "Nummer" : "Position in der Reihenfolge"}
+            label={chapter.showDistrictNumbers ? t("fields.number") : t("manage.districts.position")}
             type="number"
             value={form.number}
             onChange={(e) => setForm({ ...form, number: e.target.value })}
@@ -93,7 +95,7 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
             min={1}
           />
           <Input
-            label="Name"
+            label={t("fields.name")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
@@ -101,18 +103,18 @@ export default function EditDistrictPage({ params }: { params: Promise<{ id: str
           />
 
           <div className="text-sm text-gray-600 border-t-ui border-line pt-3">
-            <span className="mr-4">👥 {counts.teams} Teams</span>
-            <span>📋 {counts.actions} Aktionen</span>
+            <span className="mr-4">👥 {t("manage.teamsCount", { count: counts.teams })}</span>
+            <span>📋 {t("manage.actionsCount", { count: counts.actions })}</span>
           </div>
 
           {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Speichern
+              {t("common.save")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

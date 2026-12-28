@@ -99,7 +99,8 @@ function toSegments(value: string): string[] | null {
 }
 
 describe("links and API calls", () => {
-  const pages = collectRoutes("page.tsx");
+  // Without the page that answers every other address with 404
+  const pages = collectRoutes("page.tsx").filter((route) => route[0] !== "[...missing]");
   const apiRoutes = collectRoutes("route.ts");
   const literals = collectPathLiterals();
 

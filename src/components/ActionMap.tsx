@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -7,6 +8,7 @@ import "leaflet/dist/leaflet.css";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import { useChapter } from "@/components/ChapterProvider";
+import { localMapAttribution } from "@/lib/map-config";
 import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
 import { useLabels } from "@/components/useLabels";
 
@@ -81,6 +83,9 @@ const isTouchDevice = () =>
   typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 export default function ActionMap({ actions, onSelect }: ActionMapProps) {
+  const t = useTranslations("public");
+  const common = useTranslations("common");
+  const locale = useLocale();
   const { districtWords } = useLabels();
   const chapter = useChapter();
   const icon = useMemo(() => markerIcon(chapter.theme), [chapter.theme]);
@@ -126,7 +131,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
             showHint ? "opacity-100" : "opacity-0"
           }`}
         >
-          Zum Verschieben der Karte zwei Finger benutzen
+          {t("map.twoFingers")}
         </div>
       )}
       <MapContainer
@@ -135,7 +140,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
         dragging={!touch}
         className="h-full w-full"
       >
-        <TileLayer attribution={chapter.mapAttribution} url={chapter.mapTileUrl} />
+        <TileLayer attribution={localMapAttribution(chapter.mapAttribution, locale)} url={chapter.mapTileUrl} />
 
         <FitBounds actions={geoActions} />
 
@@ -152,7 +157,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
                   📅 {format(new Date(action.date), "d. MMMM yyyy", { locale: de })}
                 </p>
                 <p className="text-sm text-gray-600">
-                  🕐 {action.startTime} – {action.endTime} Uhr
+                  🕐 {common("timeRange", { start: action.startTime, end: action.endTime })}
                 </p>
                 <p className="text-sm text-gray-600">📍 {action.address}</p>
                 <p className="text-sm text-gray-600">
@@ -162,14 +167,14 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
                   · 👤 {action.contactName}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  {action._count.signups} Anmeldung{action._count.signups !== 1 ? "en" : ""}
+                  {t("card.signups", { count: action._count.signups })}
                   {action.maxParticipants ? ` / ${action.maxParticipants}` : ""}
                 </p>
                 <button
                   onClick={() => onSelect(action.id)}
                   className="mt-2 text-sm bg-primary text-white px-3 py-1 rounded-button font-bold hover:bg-primary-hover"
                 >
-                  Anmelden
+                  {t("map.signUp")}
                 </button>
               </div>
             </Popup>

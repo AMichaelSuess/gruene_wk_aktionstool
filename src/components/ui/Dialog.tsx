@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
 
 interface DialogProps {
@@ -10,6 +11,7 @@ interface DialogProps {
 }
 
 export default function Dialog({ open, onClose, title, children }: DialogProps) {
+  const t = useTranslations("common");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -38,7 +40,7 @@ export default function Dialog({ open, onClose, title, children }: DialogProps) 
           <button
             onClick={onClose}
             className="text-ink hover:bg-ink hover:text-white rounded-button w-8 h-8 flex items-center justify-center border-ui border-line text-xl leading-none font-bold transition-colors"
-            aria-label="Schließen"
+            aria-label={t("close")}
           >
             &times;
           </button>

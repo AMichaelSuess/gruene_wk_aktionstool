@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 interface Team {
   id: string;
   name: string;
@@ -24,21 +26,21 @@ export default function TeamSelection({
   isAdmin = false,
   hint,
 }: TeamSelectionProps) {
+  const t = useTranslations();
   function toggle(teamId: string) {
     onChange(value.includes(teamId) ? value.filter((id) => id !== teamId) : [...value, teamId]);
   }
 
   return (
     <fieldset className="w-full">
-      <legend className="block text-sm font-bold case-ui tracking-ui text-ink mb-1">Teams</legend>
+      <legend className="block text-sm font-bold case-ui tracking-ui text-ink mb-1">{t("fields.teams")}</legend>
       <p className="text-sm text-gray-600 mb-2">
-        Du kannst mehrere Teams auswählen, z.&nbsp;B. euer Themen-Team und das Team vor Ort.
-        Alle Mitglieder dieser Teams können die Aktion bearbeiten und die Anmeldungen sehen.
-        {isAdmin && " Ohne Auswahl sehen die Aktion nur Admins."}
+        {t("manage.teamSelection.text")}
+        {isAdmin && ` ${t("manage.teamSelection.admin")}`}
         {hint && ` ${hint}`}
       </p>
       {teams.length === 0 ? (
-        <p className="text-sm text-gray-600">Keine Teams vorhanden</p>
+        <p className="text-sm text-gray-600">{t("manage.noTeams")}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {teams.map((team) => (
@@ -52,7 +54,7 @@ export default function TeamSelection({
               <span className="text-ink">
                 {team.name}
                 {ownTeamIds.includes(team.id) && (
-                  <span className="text-sm text-gray-600"> (dein Team)</span>
+                  <span className="text-sm text-gray-600"> {t("manage.teamSelection.own")}</span>
                 )}
               </span>
             </label>

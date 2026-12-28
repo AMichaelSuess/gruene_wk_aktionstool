@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -11,6 +12,7 @@ import { readJson, type Statistics } from "@/lib/api";
 type Stats = Statistics;
 
 export default function AdminPage() {
+  const t = useTranslations();
   const chapter = useChapter();
   const { districtWords } = useLabels();
   // Experts get the same page, the API returns only their teams
@@ -28,7 +30,7 @@ export default function AdminPage() {
   if (!stats) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">Lade Statistiken...</div>
+        <div className="text-gray-500">{t("manage.statistics.loading")}</div>
       </div>
     );
   }
@@ -47,8 +49,8 @@ export default function AdminPage() {
   return (
     <div>
       <PageHeader
-        title={isAdmin ? "Gesamtübersicht" : "Statistik deiner Teams"}
-        description={!isAdmin && "Aktionen deiner Teams und Aktionen, die du selbst angelegt hast."}
+        title={isAdmin ? t("manage.statistics.overall") : t("manage.statistics.ownTeams")}
+        description={!isAdmin && t("manage.statistics.ownTeamsHint")}
         actions={
           // Plain link: the export is a file download, not a page navigation
           isAdmin && (
@@ -56,31 +58,31 @@ export default function AdminPage() {
               href="/api/statistics/export"
               className="inline-flex items-center justify-center rounded-button px-4 py-2 text-base bg-primary text-white font-bold case-ui tracking-ui border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover-primary hover:text-hover-primary-ink active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
             >
-              Auswertung exportieren
+              {t("manage.statistics.export")}
             </a>
           )
         }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        <StatCard label="Aktionen gesamt" value={stats.totalActions} icon="📋" />
+        <StatCard label={t("manage.statistics.totalActions")} value={stats.totalActions} icon="📋" />
         <StatCard
-          label="Anmeldungen gesamt"
+          label={t("manage.statistics.totalSignups")}
           value={stats.totalSignupsOverall ?? stats.totalSignups ?? 0}
           icon="👥"
         />
         <StatCard
-          label="Bevorstehende Veranstaltungen"
+          label={t("manage.statistics.upcoming")}
           value={stats.upcomingActions}
           icon="🗓️"
         />
         <StatCard
-          label="Vergangene Veranstaltungen"
+          label={t("manage.statistics.past")}
           value={stats.pastActions}
           icon="📅"
         />
         <StatCard
-          label="Abgesagte Veranstaltungen"
+          label={t("manage.statistics.cancelled")}
           value={stats.cancelledActions ?? 0}
           icon="🚫"
         />
@@ -89,7 +91,7 @@ export default function AdminPage() {
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach {districtWords.singular}</CardTitle>
+            <CardTitle>{t("manage.statistics.signupsByDistrict", { type: chapter.districtType })}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {signupsByDistrict.map((item) => (
@@ -108,7 +110,7 @@ export default function AdminPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Stände nach Team</CardTitle>
+            <CardTitle>{t("manage.statistics.standsByTeam")}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {infoStandsByTeam.map((item) => (
@@ -124,7 +126,7 @@ export default function AdminPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach Team</CardTitle>
+            <CardTitle>{t("manage.statistics.signupsByTeam")}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {signupsByTeam.map((item) => (
@@ -140,11 +142,11 @@ export default function AdminPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Stände nach Kalenderwoche</CardTitle>
+            <CardTitle>{t("manage.statistics.standsByWeek")}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {byCalendarWeek.length === 0 ? (
-              <p className="text-sm text-gray-500">Keine Daten vorhanden.</p>
+              <p className="text-sm text-gray-500">{t("manage.statistics.none")}</p>
             ) : (
               byCalendarWeek.map((item) => (
                 <div
@@ -152,7 +154,7 @@ export default function AdminPage() {
                   className="flex items-center gap-3"
                 >
                   <span className="text-sm font-bold text-primary w-16 shrink-0">
-                    KW {String(item.week).padStart(2, "0")}
+                    {t("manage.statistics.week", { week: String(item.week).padStart(2, "0") })}
                   </span>
                   <StatBar count={item.infoStands} max={maxInfoStandsWeek} fillClass="bg-primary" inkClass="text-white" />
                 </div>
@@ -163,11 +165,11 @@ export default function AdminPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Anmeldungen nach Kalenderwoche</CardTitle>
+            <CardTitle>{t("manage.statistics.signupsByWeek")}</CardTitle>
           </CardHeader>
           <div className="space-y-3">
             {byCalendarWeek.length === 0 ? (
-              <p className="text-sm text-gray-500">Keine Daten vorhanden.</p>
+              <p className="text-sm text-gray-500">{t("manage.statistics.none")}</p>
             ) : (
               byCalendarWeek.map((item) => (
                 <div
@@ -175,7 +177,7 @@ export default function AdminPage() {
                   className="flex items-center gap-3"
                 >
                   <span className="text-sm font-bold text-primary w-16 shrink-0">
-                    KW {String(item.week).padStart(2, "0")}
+                    {t("manage.statistics.week", { week: String(item.week).padStart(2, "0") })}
                   </span>
                   <StatBar count={item.signups} max={maxSignupsWeek} fillClass="bg-success" inkClass="text-white" />
                 </div>

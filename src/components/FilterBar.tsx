@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useChapter } from "@/components/ChapterProvider";
 import { useLabels } from "@/components/useLabels";
@@ -21,14 +22,10 @@ interface FilterBarProps {
   districts: { number: number; name: string }[];
 }
 
-const TIMES_OF_DAY = [
-  { value: "", label: "Alle" },
-  { value: "morning", label: "Vormittags" },
-  { value: "daytime", label: "Tagsüber" },
-  { value: "evening", label: "Abends" },
-];
+const TIMES_OF_DAY = ["morning", "daytime", "evening"] as const;
 
 export default function FilterBar({ filters, onFilterChange, districts }: FilterBarProps) {
+  const t = useTranslations("public.filter");
   const chapter = useChapter();
   const { categoryOptions, districtWords } = useLabels();
   const { showDistrictNumbers } = chapter;
@@ -76,16 +73,16 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
       onClick={resetFilters}
       className="shrink-0 text-xs font-bold case-ui tracking-ui text-ink underline underline-offset-2 cursor-pointer hover:text-primary hover:decoration-2 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
     >
-      Filter zurücksetzen
+      {t("reset")}
     </button>
   );
 
   // Only present while a shared link is active. Without IDs it can't be
   // switched on again, so the row disappears after deselecting.
   const sharedRow = filters.sharedIds.length > 0 && (
-    <FilterRow label="Aktionen">
+    <FilterRow label={t("actions")}>
       <Chip active onClick={() => onFilterChange({ ...filters, sharedIds: [] })}>
-        Mit dir geteilt <span aria-hidden="true">✕</span>
+        {t("shared")} <span aria-hidden="true">✕</span>
       </Chip>
     </FilterRow>
   );
@@ -103,7 +100,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
             aria-controls="filter-content"
             className="flex-1 py-3 flex items-center justify-between text-sm font-bold case-ui tracking-ui text-ink cursor-pointer focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
           >
-            <span>Filter {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}</span>
+            <span>{t("title")} {activeFilterCount > 0 ? `(${activeFilterCount})` : ""}</span>
             <span className="text-xs" aria-hidden="true">{expanded ? "▲" : "▼"}</span>
           </button>
           {resetLink}
@@ -118,11 +115,11 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
         >
           <div className="flex-1 min-w-0 space-y-3 lg:space-y-2">
             {sharedRow && <div className="hidden lg:block">{sharedRow}</div>}
-            <FilterRow label="Datum">
+            <FilterRow label={t("date")}>
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
                   type="date"
-                  aria-label="Datum von"
+                  aria-label={t("dateFrom")}
                   value={filters.date}
                   onChange={(e) => onFilterChange({ ...filters, date: e.target.value })}
                   className={DATE_INPUT_CLASS}
@@ -130,7 +127,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
                 <span className="text-ink font-bold" aria-hidden="true">–</span>
                 <input
                   type="date"
-                  aria-label="Datum bis"
+                  aria-label={t("dateTo")}
                   value={filters.dateTo}
                   onChange={(e) => onFilterChange({ ...filters, dateTo: e.target.value })}
                   className={DATE_INPUT_CLASS}
@@ -138,32 +135,26 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               </div>
             </FilterRow>
 
-            <FilterRow label="Tageszeit">
-              {TIMES_OF_DAY.map((tz) => (
-                <Chip
-                  key={tz.value}
-                  active={
-                    tz.value === ""
-                      ? filters.timeOfDay.length === 0
-                      : filters.timeOfDay.includes(tz.value)
-                  }
-                  onClick={() =>
-                    tz.value === ""
-                      ? onFilterChange({ ...filters, timeOfDay: [] })
-                      : toggleTimeOfDay(tz.value)
-                  }
-                >
-                  {tz.label}
+            <FilterRow label={t("timeOfDay")}>
+              <Chip
+                active={filters.timeOfDay.length === 0}
+                onClick={() => onFilterChange({ ...filters, timeOfDay: [] })}
+              >
+                {t("all")}
+              </Chip>
+              {TIMES_OF_DAY.map((time) => (
+                <Chip key={time} active={filters.timeOfDay.includes(time)} onClick={() => toggleTimeOfDay(time)}>
+                  {t(time)}
                 </Chip>
               ))}
             </FilterRow>
 
-            <FilterRow label="Art">
+            <FilterRow label={t("type")}>
               <Chip
                 active={filters.categories.length === 0}
                 onClick={() => onFilterChange({ ...filters, categories: [] })}
               >
-                Alle
+                {t("all")}
               </Chip>
               {categoryOptions.map((cat) => (
                 <Chip
@@ -181,7 +172,7 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
                 active={filters.districts.length === 0}
                 onClick={() => onFilterChange({ ...filters, districts: [] })}
               >
-                Alle
+                {t("all")}
               </Chip>
               {districts.map((dist) => (
                 <Chip

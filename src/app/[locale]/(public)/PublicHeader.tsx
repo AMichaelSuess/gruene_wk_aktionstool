@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import type { Session } from "next-auth";
 import BrandLogo from "@/components/BrandLogo";
@@ -14,6 +15,7 @@ import { themeConfig } from "@/lib/theme";
  * replaces the header on the home page.
  */
 export default function PublicHeader({ session }: { session: Session | null }) {
+  const t = useTranslations();
   const { hero } = themeConfig(useChapter().theme);
   const pathname = usePathname();
   // Logged-in users only see the switch to the internal area, as the counterpart
@@ -21,8 +23,8 @@ export default function PublicHeader({ session }: { session: Session | null }) {
   const link: HeaderLink | undefined = !session
     ? undefined
     : isStaff(session.user)
-      ? { href: "/manage/actions", label: "Zum internen Bereich →", icon: "internal" }
-      : { href: "/manage/my-signups", label: "Meine Anmeldungen →", icon: "signups" };
+      ? { href: "/manage/actions", label: t("public.header.internalArea"), icon: "internal" }
+      : { href: "/manage/my-signups", label: t("public.header.mySignups"), icon: "signups" };
 
   if (hero && pathname === "/") {
     return <CampaignHero hero={hero} link={link} />;
@@ -36,7 +38,7 @@ export default function PublicHeader({ session }: { session: Session | null }) {
         brandHref="/"
         logo={<BrandLogo variant="onDark" size={36} />}
         nameClass="font-headline font-bold text-lg case-ui tracking-ui"
-        subtitle={<span className="hidden sm:inline text-sm text-white/70 ml-2">Wahlkampfaktionen</span>}
+        subtitle={<span className="hidden sm:inline text-sm text-white/70 ml-2">{t("common.campaignActions")}</span>}
         link={link}
       />
     </header>

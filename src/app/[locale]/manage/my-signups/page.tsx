@@ -21,6 +21,8 @@ type OpenDialog = { kind: "edit" | "unsubscribe"; signup: MySignup };
 function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: OpenDialog) => void }) {
   const { action } = signup;
   const status = useTranslations("enums.actionStatus");
+  const common = useTranslations("common");
+  const t = useTranslations("manage");
   const cancelled = action.status === "CANCELLED";
   return (
     <Card>
@@ -32,17 +34,17 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
       <p className="mt-1 text-ink">
         <strong>{format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}</strong>
         <br />
-        {action.startTime} – {action.endTime} Uhr
+        {common("timeRange", { start: action.startTime, end: action.endTime })}
       </p>
       <p className="mt-1 text-ink break-words">{action.address}</p>
-      {cancelled && <p className="mt-2 font-bold text-danger">Diese Aktion findet nicht statt.</p>}
+      {cancelled && <p className="mt-2 font-bold text-danger">{t("mySignups.notTakingPlace")}</p>}
       {action.description && (
         <p className="mt-3 text-sm text-ink whitespace-pre-line break-words">{action.description}</p>
       )}
 
       <dl className="mt-4 grid grid-cols-1 gap-4 border-t-ui border-line pt-4 text-sm sm:grid-cols-2">
         <div className="min-w-0">
-          <dt className="font-bold text-ink">Ansprechperson</dt>
+          <dt className="font-bold text-ink">{t("contactPerson")}</dt>
           <dd className="text-ink wrap-anywhere">
             {action.contactName}
             <br />
@@ -52,19 +54,19 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="font-bold text-ink">Deine Angaben</dt>
+          <dt className="font-bold text-ink">{t("mySignups.yourDetails")}</dt>
           <dd className="text-ink wrap-anywhere">
             {signup.firstName} {signup.lastName}
             {signup.phone && (
               <>
                 <br />
-                Telefon: {signup.phone}
+                {t("mySignups.phone", { phone: signup.phone })}
               </>
             )}
             {signup.signalName && (
               <>
                 <br />
-                Signal: {signup.signalName}
+                {t("mySignups.signal", { name: signup.signalName })}
               </>
             )}
           </dd>
@@ -74,11 +76,11 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
       {!signup.started && !cancelled && (
         <div className="mt-4 flex flex-wrap gap-3">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpen({ kind: "edit", signup })}>
-            Angaben ändern
+            {t("mySignups.edit")}
           </Button>
           {/* Not just "Abmelden": that is the logout in the menu */}
           <Button type="button" variant="outline" size="sm" onClick={() => onOpen({ kind: "unsubscribe", signup })}>
-            Von der Aktion abmelden
+            {t("mySignups.unsubscribe")}
           </Button>
         </div>
       )}
@@ -87,6 +89,7 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
 }
 
 export default function MySignupsPage() {
+  const t = useTranslations("manage");
   // null while loading
   const [signups, setSignups] = useState<MySignup[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -122,11 +125,11 @@ export default function MySignupsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title="Meine Anmeldungen"
-        description="Alle Anmeldungen mit der E-Mail-Adresse deines Kontos."
+        title={t("mySignups.title")}
+        description={t("mySignups.description")}
         actions={
           <Link href="/" className={buttonClassName()}>
-            Für weitere Aktionen anmelden
+            {t("mySignups.more")}
           </Link>
         }
       />
@@ -134,12 +137,12 @@ export default function MySignupsPage() {
       {loadError ? (
         <LoadError onRetry={() => setLoadAttempt((n) => n + 1)} />
       ) : !signups ? (
-        <p className="text-gray-500">Lade Anmeldungen...</p>
+        <p className="text-gray-500">{t("loadingSignups")}</p>
       ) : (
         <div className="space-y-8">
           {upcoming.length === 0 ? (
             <Card>
-              <p className="text-ink">Du bist gerade für keine kommende Aktion angemeldet.</p>
+              <p className="text-ink">{t("mySignups.none")}</p>
             </Card>
           ) : (
             <div className="space-y-4">
@@ -150,9 +153,9 @@ export default function MySignupsPage() {
           )}
           {past.length > 0 && (
             <section>
-              <h2 className="font-headline text-xl font-bold text-primary case-ui">Schon begonnen oder vorbei</h2>
+              <h2 className="font-headline text-xl font-bold text-primary case-ui">{t("mySignups.past")}</h2>
               <p className="mb-4 mt-1 text-sm text-gray-600">
-                72 Stunden nach dem Ende einer Aktion löschen wir deine Anmeldung.
+                {t("mySignups.pastHint")}
               </p>
               <div className="space-y-4">
                 {past.map((signup) => (

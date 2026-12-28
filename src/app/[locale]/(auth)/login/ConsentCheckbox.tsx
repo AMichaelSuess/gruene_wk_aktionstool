@@ -14,10 +14,10 @@ interface ConsentCheckboxProps {
 
 /** Consent to having an account (src/lib/consent.ts). Never ticked in advance. */
 export default function ConsentCheckbox({ checked, onChange }: ConsentCheckboxProps) {
-  const t = useTranslations("validation.special");
+  const t = useTranslations();
   const { fullName } = useChapter();
   const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({
-    requiredText: t("consent"),
+    requiredText: t("validation.special.consent"),
     onChange: (e) => onChange(e.target.checked),
   });
   return (
@@ -38,10 +38,10 @@ export default function ConsentCheckbox({ checked, onChange }: ConsentCheckboxPr
         </div>
       )}
       <p className="mt-1 ml-8 text-sm text-gray-600">
-        Du kannst das jederzeit widerrufen, dann löschen wir dein Konto.{" "}
+        {t("login.consent.revoke")}{" "}
         {/* In a new tab, so the form stays open */}
         <Link href="/privacy" target="_blank" rel="noopener" className="text-primary underline">
-          Mehr in der Datenschutzerklärung
+          {t("login.consent.more")}
         </Link>
       </p>
     </div>

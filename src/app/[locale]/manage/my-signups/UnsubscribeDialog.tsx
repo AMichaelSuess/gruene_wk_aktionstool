@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
@@ -16,6 +17,8 @@ interface UnsubscribeDialogProps {
 }
 
 export default function UnsubscribeDialog({ signup, onClose, onDone }: UnsubscribeDialogProps) {
+  const t = useTranslations("manage.mySignups");
+  const common = useTranslations("common");
   const { apiErrorText } = useErrorText();
   const { action } = signup;
   const [error, setError] = useState("");
@@ -28,30 +31,30 @@ export default function UnsubscribeDialog({ signup, onClose, onDone }: Unsubscri
     // 404: already unsubscribed, e.g. with the link in the email
     if (!res || (!res.ok && res.status !== 404)) {
       const data = res ? await readJson<ErrorBody>(res).catch((): ErrorBody => ({})) : {};
-      setError(apiErrorText(data, "Das hat leider nicht geklappt. Bitte versuche es erneut."));
+      setError(apiErrorText(data, t("unsubscribeFailed")));
       setSending(false);
       return;
     }
-    onDone("Du bist von der Aktion abgemeldet.");
+    onDone(t("unsubscribed"));
   }
 
   return (
-    <Dialog open onClose={onClose} title="Von der Aktion abmelden?">
+    <Dialog open onClose={onClose} title={t("unsubscribeQuestion")}>
       <div className="mb-6 space-y-3 text-ink">
         <p>
           <strong className="break-words">{action.title}</strong>
           <br />
-          {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}, {action.startTime} Uhr
+          {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })}, {common("time", { time: action.startTime })}
         </p>
-        <p>Wir löschen deine Anmeldung. Solange noch Plätze frei sind, kannst du dich neu anmelden.</p>
+        <p>{t("unsubscribeText")}</p>
       </div>
       {error && <div className="mb-4"><FormError>{error}</FormError></div>}
       <div className="flex flex-wrap gap-3 justify-end">
         <Button type="button" variant="secondary" onClick={onClose}>
-          Abbrechen
+          {common("cancel")}
         </Button>
         <Button type="button" variant="danger" loading={sending} onClick={handleUnsubscribe}>
-          Jetzt abmelden
+          {t("unsubscribeSubmit")}
         </Button>
       </div>
     </Dialog>

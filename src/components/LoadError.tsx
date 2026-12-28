@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 
 /**
@@ -7,14 +8,15 @@ import Button from "@/components/ui/Button";
  * empty list below would otherwise look like "keine Aktionen".
  */
 export default function LoadError({ onRetry }: { onRetry: () => void }) {
+  const t = useTranslations();
   return (
     <div role="alert" className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
       <p className="font-headline font-bold text-lg case-ui tracking-ui">
-        Die Aktionen konnten nicht geladen werden.
+        {t("shared.loadError.title")}
       </p>
-      <p className="text-ink text-base mt-2">Bitte versuche es gleich noch einmal.</p>
+      <p className="text-ink text-base mt-2">{t("shared.loadError.text")}</p>
       <Button className="mt-4" onClick={onRetry}>
-        Nochmal versuchen
+        {t("common.retry")}
       </Button>
     </div>
   );

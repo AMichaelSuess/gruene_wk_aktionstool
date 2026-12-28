@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -12,6 +13,8 @@ import { readJson, type ErrorBody } from "@/lib/api";
 
 /** "Konto löschen" in "Mein Konto", for volunteers */
 export default function DeleteAccountCard() {
+  const t = useTranslations("manage");
+  const common = useTranslations("common");
   const { apiErrorText } = useErrorText();
   const logOut = useLogOut();
   const [confirming, setConfirming] = useState(false);
@@ -24,7 +27,7 @@ export default function DeleteAccountCard() {
     const res = await fetch("/api/me", { method: "DELETE" }).catch(() => null);
     if (!res?.ok) {
       const data = res ? await readJson<ErrorBody>(res).catch((): ErrorBody => ({})) : {};
-      setError(apiErrorText(data, "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut."));
+      setError(apiErrorText(data, t("deleteAccount.failed")));
       setDeleting(false);
       return;
     }
@@ -34,34 +37,36 @@ export default function DeleteAccountCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Konto löschen</CardTitle>
+        <CardTitle>{t("deleteAccount.title")}</CardTitle>
       </CardHeader>
       <p className="mb-4 text-sm text-gray-600">
-        Du kannst dein Konto jederzeit löschen. Bei Aktionen kannst du auch ohne Konto mitmachen.
+        {t("deleteAccount.text")}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
-        Konto löschen
+        {t("deleteAccount.title")}
       </Button>
 
-      <Dialog open={confirming} onClose={() => setConfirming(false)} title="Konto wirklich löschen?">
+      <Dialog open={confirming} onClose={() => setConfirming(false)} title={t("deleteAccount.question")}>
         <div className="mb-6 space-y-3 text-gray-700">
-          <p>Wir löschen dein Konto mit allen Angaben darin. Das kann nicht rückgängig gemacht werden.</p>
+          <p>{t("deleteAccount.permanent")}</p>
           <p>
-            <strong>Deine Anmeldungen für Aktionen bleiben bestehen.</strong> Möchtest du bei einer Aktion doch nicht
-            mitmachen? Dann melde dich vorher unter{" "}
-            <Link href="/manage/my-signups" className="text-primary underline">
-              Meine Anmeldungen
-            </Link>{" "}
-            ab.
+            {t.rich("deleteAccount.signupsStay", {
+              strong: (text) => <strong>{text}</strong>,
+              link: (text) => (
+                <Link href="/manage/my-signups" className="text-primary underline">
+                  {text}
+                </Link>
+              ),
+            })}
           </p>
         </div>
         {error && <div className="mb-4"><FormError>{error}</FormError></div>}
         <div className="flex flex-wrap gap-3 justify-end">
           <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
-            Abbrechen
+            {common("cancel")}
           </Button>
           <Button type="button" variant="danger" loading={deleting} onClick={handleDelete}>
-            Endgültig löschen
+            {t("deletePermanently")}
           </Button>
         </div>
       </Dialog>

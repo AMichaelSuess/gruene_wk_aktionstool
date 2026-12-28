@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import {
   contactErrors,
@@ -24,6 +25,7 @@ interface EditSignupDialogProps {
 }
 
 export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }: EditSignupDialogProps) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const [form, setForm] = useState<ContactValues>({
     firstName: signup.firstName,
@@ -44,7 +46,7 @@ export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }:
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const found = contactErrors(form);
+    const found = contactErrors(t, form);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -56,15 +58,15 @@ export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }:
     }).catch(() => null);
     if (!res?.ok) {
       const data = res ? await readJson<ErrorBody>(res).catch((): ErrorBody => ({})) : {};
-      setError(apiErrorText(data, "Die Angaben konnten nicht gespeichert werden. Bitte versuche es erneut."));
+      setError(apiErrorText(data, t("manage.mySignups.editFailed")));
       setSaving(false);
       return;
     }
-    onDone("Deine Angaben wurden gespeichert.");
+    onDone(t("manage.mySignups.edited"));
   }
 
   return (
-    <Dialog open onClose={onClose} title="Angaben ändern">
+    <Dialog open onClose={onClose} title={t("manage.mySignups.edit")}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <p className="font-bold text-ink break-words">{signup.action.title}</p>
         <NameFields values={form} errors={errors} onChange={handleChange} />
@@ -77,16 +79,16 @@ export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }:
               onChange={(e) => setApplyToAll(e.target.checked)}
               className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
             />
-            <span className="text-sm text-ink">Auch für alle meine anderen kommenden Aktionen ändern</span>
+            <span className="text-sm text-ink">{t("manage.mySignups.applyToAll")}</span>
           </label>
         )}
         {error && <FormError>{error}</FormError>}
         <div className="flex flex-wrap gap-3 justify-end">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button type="submit" loading={saving}>
-            Speichern
+            {t("common.save")}
           </Button>
         </div>
       </form>

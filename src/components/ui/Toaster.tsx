@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Toaster as SonnerToaster, toast as sonnerToast } from "sonner";
 import { useEffect, type ReactNode, type RefObject } from "react";
 
@@ -102,6 +103,7 @@ const signal = {
 };
 
 export default function Toaster() {
+  const t = useTranslations("common");
   return (
     <SonnerToaster
       position="bottom-right"
@@ -110,10 +112,10 @@ export default function Toaster() {
       visibleToasts={4}
       closeButton
       icons={icons}
-      containerAriaLabel="Benachrichtigungen"
+      containerAriaLabel={t("notifications")}
       toastOptions={{
         unstyled: true,
-        closeButtonAriaLabel: "Meldung schließen",
+        closeButtonAriaLabel: t("closeNotification"),
         classNames: {
           // sonner sets its own font on the container, hence font-sans
           toast:

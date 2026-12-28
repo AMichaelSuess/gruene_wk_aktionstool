@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "@/i18n/navigation";
@@ -24,6 +25,7 @@ interface PasswordFormProps {
 
 /** Second step of the login: the password for an address that is already confirmed */
 export default function PasswordForm({ email, token, needsConsent, stillUsable }: PasswordFormProps) {
+  const t = useTranslations();
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [trustBrowser, setTrustBrowser] = useState(false);
@@ -55,19 +57,19 @@ export default function PasswordForm({ email, token, needsConsent, stillUsable }
       if (stillUsable && !(await stillUsable())) return;
       setPassword("");
       setError(
-        "Die Anmeldung hat nicht geklappt. Bitte prüfe dein Passwort. Nach 5 falschen Versuchen ist die Anmeldung für 15 Minuten gesperrt."
+        t("login.password.failed")
       );
     } catch {
-      setError("Ein Fehler ist aufgetreten. Bitte versuche es erneut.");
+      setError(t("common.error"));
     }
     setLoading(false);
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FixedAddress label="Du meldest dich an als" email={email} />
+      <FixedAddress label={t("login.loggingInAs")} email={email} />
       <Input
-        label="Passwort"
+        label={t("fields.password")}
         type="password"
         name="password"
         value={password}
@@ -86,10 +88,10 @@ export default function PasswordForm({ email, token, needsConsent, stillUsable }
               onChange={(e) => setTrustBrowser(e.target.checked)}
               className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
             />
-            <span className="text-sm text-ink">Auf diesem Gerät 30 Tage lang nur nach dem Passwort fragen</span>
+            <span className="text-sm text-ink">{t("login.password.trust")}</span>
           </label>
           <p className="mt-1 ml-8 text-sm text-gray-600">
-            Bitte nur auf deinem eigenen Gerät ankreuzen, nicht an einem gemeinsam genutzten Computer.
+            {t("login.password.trustHint")}
           </p>
         </div>
       )}
@@ -99,11 +101,11 @@ export default function PasswordForm({ email, token, needsConsent, stillUsable }
       {error && <FormError>{error}</FormError>}
 
       <Button type="submit" loading={loading} className="w-full">
-        Anmelden
+        {t("login.title")}
       </Button>
 
       <p className="text-sm text-gray-600">
-        Passwort vergessen oder noch keins gewählt? Ein Admin kann dir einen Link schicken, mit dem du ein neues wählst.
+        {t("login.password.forgotten")}
       </p>
     </form>
   );

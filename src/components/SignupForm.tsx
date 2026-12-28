@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
@@ -17,22 +18,26 @@ import { Link } from "@/i18n/navigation";
 import { readJson, type ErrorBody, type Me, type SignupResult } from "@/lib/api";
 import type { ApiErrorCode } from "@/lib/api-errors";
 
-// Shown on every success screen. The signup response deliberately does not say
-// whether someone was already registered (otherwise anyone could look that up).
-export const ALREADY_SIGNED_UP_NOTICE =
-  "Falls du schon angemeldet warst, bleibt deine Anmeldung einfach bestehen.";
+/**
+ * Shown on every success screen. The signup response deliberately does not say
+ * whether someone was already registered (otherwise anyone could look that up).
+ */
+export function AlreadySignedUpNotice() {
+  const t = useTranslations("signupForm");
+  return <p className="text-ink mt-2">{t("alreadySignedUp")}</p>;
+}
 
 /**
  * On every success screen without a login. Like the notice above, the text is
  * the same whether or not the address has an account; only the email differs.
  */
 export function AccountOffer() {
+  const t = useTranslations("signupForm.accountOffer");
   return (
     <div className="mt-6 rounded-card border-ui border-line bg-muted p-4 text-ink">
-      <p className="font-bold">Möchtest du deine Anmeldungen später ansehen oder ändern?</p>
+      <p className="font-bold">{t("title")}</p>
       <p className="mt-1">
-        Das geht mit einem Konto. Es ist freiwillig, und du brauchst kein Passwort. Tippe dafür einfach auf den Knopf in
-        der Bestätigungs-E-Mail.
+        {t("text")}
       </p>
     </div>
   );
@@ -46,10 +51,9 @@ export interface SignupOutcome {
 }
 
 /** Why a signup for an action failed, in words for the volunteer */
-export function errorText(code: ApiErrorCode | undefined): string {
-  if (code === "actionFull") return "Alle Plätze sind schon vergeben.";
-  if (code === "actionUnavailable") return "Die Aktion wurde abgesagt oder hat schon begonnen.";
-  return "Es ist ein Fehler aufgetreten. Bitte versuche es später noch einmal.";
+export function FailureText({ code }: { code: ApiErrorCode | undefined }) {
+  const t = useTranslations("signupForm.failed");
+  return t(code === "actionFull" || code === "actionUnavailable" ? code : "other");
 }
 
 interface SignupFormProps {
@@ -68,6 +72,7 @@ export default function SignupForm({
   onSuccess,
   account,
 }: SignupFormProps) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const [form, setForm] = useState({
     firstName: account?.firstName ?? "",
@@ -111,16 +116,16 @@ export default function SignupForm({
     setEmailError("");
     setPrivacyError("");
 
-    const found = contactErrors(form);
+    const found = contactErrors(t, form);
     setErrors(found);
     let hasError = Object.keys(found).length > 0;
 
     if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      setEmailError("Bitte gib eine gültige E-Mail-Adresse ein");
+      setEmailError(t("validation.rules.invalidEmail"));
       hasError = true;
     }
     if (!form.privacy) {
-      setPrivacyError("Du musst der Datenschutzerklärung zustimmen");
+      setPrivacyError(t("validation.special.privacy"));
       hasError = true;
     }
 
@@ -153,10 +158,10 @@ export default function SignupForm({
         onSuccess(results, !saved);
       } else {
         const data = await readJson<ErrorBody>(res);
-        setError(apiErrorText(data, "Fehler bei der Anmeldung"));
+        setError(apiErrorText(data, t("errors.signupFailed")));
       }
     } catch {
-      setError("Verbindungsfehler. Bitte versuche es erneut.");
+      setError(t("signupForm.connectionError"));
     } finally {
       setLoading(false);
     }
@@ -182,8 +187,8 @@ export default function SignupForm({
 
         <div>
           <Input
-            label="E-Mail"
-            hint="Pflichtfeld"
+            label={t("signupForm.email")}
+            hint={t("common.required")}
             type="email"
             value={form.email}
             onChange={(e) => updateForm("email", e.target.value)}
@@ -202,9 +207,9 @@ export default function SignupForm({
               className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
             />
             <span className="text-sm text-gray-700">
-              Angaben für die nächste Anmeldung merken
+              {t("signupForm.remember")}
               <span className="block text-xs text-gray-500">
-                Wir speichern Name, Telefonnummer und Signal-Nutzernamen in deinem Konto.
+                {t("signupForm.rememberHint")}
               </span>
             </span>
           </label>
@@ -235,17 +240,16 @@ export default function SignupForm({
           </div>
           <div>
             <label htmlFor="privacy-consent" className="text-sm text-gray-700 cursor-pointer">
-              Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination
-              von Wahlkampfaktionen zu.{" "}
+              {t("signupForm.privacy")}{" "}
               <Link
                 href="/privacy"
                 target="_blank"
                 className="text-primary font-bold hover:underline"
               >
-                Datenschutzerklärung
+                {t("signupForm.privacyPolicy")}
               </Link>
             </label>
-            <p className="text-xs text-gray-400 mt-0.5">Pflichtfeld</p>
+            <p className="text-xs text-gray-400 mt-0.5">{t("common.required")}</p>
             {privacyError && <FieldError>{privacyError}</FieldError>}
           </div>
         </div>
@@ -253,7 +257,7 @@ export default function SignupForm({
         {error && <FormError>{error}</FormError>}
 
         <Button type="submit" loading={loading} size="lg" className="w-full sm:w-auto">
-          Jetzt anmelden
+          {t("signupForm.submit")}
         </Button>
       </form>
     </div>

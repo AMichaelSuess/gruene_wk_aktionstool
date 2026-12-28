@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
@@ -16,6 +17,7 @@ const VIEW_LEFT = -4000;
  * grid from the theme configuration continues the arrows in the photo seamlessly.
  */
 export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: HeaderLink }) {
+  const t = useTranslations("common");
   const { heroTitle, heroText } = useChapter();
   const { photo, width, height, arrowPeriod, arrowTipX, arrowTipY } = hero;
   const stroke = hero.arrowBandWidth / Math.SQRT2;
@@ -73,7 +75,7 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
           className="h-16 shrink-0 flex items-center justify-between gap-8 lg:mr-[max(0px,calc(var(--hero-photo-w)_+_1rem_-_max(0px,(100vw_-_80rem)_/_2)))]"
           brandHref="/"
           nameClass="font-headline font-bold text-lg"
-          subtitle={<span className="hidden sm:inline text-sm text-white/70 ml-2">Wahlkampfaktionen</span>}
+          subtitle={<span className="hidden sm:inline text-sm text-white/70 ml-2">{t("campaignActions")}</span>}
           link={link}
         />
         <div className="flex-1 pt-4 pb-8 flex flex-col justify-center gap-3 lg:max-w-[calc(100%-32rem)]">

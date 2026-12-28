@@ -1,4 +1,5 @@
-import { environmentText, type TestEnvironment } from "@/lib/environment";
+import { useTranslations } from "next-intl";
+import type { TestEnvironment } from "@/lib/environment";
 
 const COLORS: Record<TestEnvironment, string> = { development: "bg-development", staging: "bg-staging" };
 
@@ -8,12 +9,13 @@ const COLORS: Record<TestEnvironment, string> = { development: "bg-development",
  * below it by that offset.
  */
 export default function EnvironmentBar({ environment }: { environment: TestEnvironment }) {
+  const t = useTranslations("common.environment");
   return (
     <div
       role="note"
       className={`sticky top-0 z-50 h-(--env-bar) ${COLORS[environment]} text-environment-ink px-4 text-center text-xs font-bold leading-(--env-bar) truncate`}
     >
-      {environmentText(environment)}
+      {t(environment)}
     </div>
   );
 }

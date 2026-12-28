@@ -1,17 +1,19 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import SignupForm, {
   AccountOffer,
-  ALREADY_SIGNED_UP_NOTICE,
-  errorText,
+  AlreadySignedUpNotice,
+  FailureText,
   type SignupOutcome,
 } from "@/components/SignupForm";
 import AddToCalendar from "@/components/AddToCalendar";
 import { readJson, type ActionDetail, type PublicActionDetail } from "@/lib/api";
 
 export default function EmbedActionPage() {
+  const t = useTranslations();
   const params = useParams();
   const actionId = params.id as string;
 
@@ -48,7 +50,7 @@ export default function EmbedActionPage() {
   if (loading) {
     return (
       <div className="p-4 text-center text-sm text-gray-500">
-        Aktion wird geladen…
+        {t("embed.loading")}
       </div>
     );
   }
@@ -56,7 +58,7 @@ export default function EmbedActionPage() {
   if (!actionTitle) {
     return (
       <div className="p-4 text-center text-red-600 font-bold case-ui text-sm">
-        Aktion nicht gefunden
+        {t("errors.actionNotFound")}
       </div>
     );
   }
@@ -65,10 +67,10 @@ export default function EmbedActionPage() {
     return (
       <div className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
         <h2 className="font-headline text-xl font-bold case-ui text-primary mb-2">
-          Anmeldung erfolgreich!
+          {t("signupForm.success")}
         </h2>
-        <p>Vielen Dank für deine Anmeldung. Du erhältst in Kürze eine Bestätigungs-E-Mail.</p>
-        <p className="mt-2">{ALREADY_SIGNED_UP_NOTICE}</p>
+        <p>{t("embed.thanks")}</p>
+        <AlreadySignedUpNotice />
         <AccountOffer />
         <AddToCalendar actionId={actionId} className="mt-4" />
       </div>
@@ -79,9 +81,9 @@ export default function EmbedActionPage() {
     return (
       <div role="alert" className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
         <h2 className="font-headline text-xl font-bold case-ui text-danger mb-2">
-          Anmeldung nicht möglich
+          {t("signupForm.notPossible")}
         </h2>
-        <p>{errorText(result.code)}</p>
+        <p><FailureText code={result.code} /></p>
       </div>
     );
   }
@@ -90,7 +92,7 @@ export default function EmbedActionPage() {
   return (
     <div className="p-4">
       <h2 className="font-headline text-xl md:text-2xl font-bold case-ui text-primary mb-4">
-        Anmeldung
+        {t("signupForm.title")}
         <br />
         <span className="text-ink text-lg font-normal">{actionTitle}</span>
       </h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -13,19 +14,25 @@ import { loadList } from "@/lib/load-list";
 import type { District, PublicActionListItem } from "@/lib/api";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
 
+function MapLoading() {
+  const t = useTranslations("public.home");
+  return (
+    <div className="h-[500px] md:h-[600px] bg-gray-100 rounded-card border-ui border-line flex items-center justify-center text-ink font-bold case-ui tracking-ui">
+      {t("mapLoading")}
+    </div>
+  );
+}
+
 const ActionMap = dynamic(() => import("@/components/ActionMap"), {
   ssr: false,
-  loading: () => (
-    <div className="h-[500px] md:h-[600px] bg-gray-100 rounded-card border-ui border-line flex items-center justify-center text-ink font-bold case-ui tracking-ui">
-      Karte wird geladen...
-    </div>
-  ),
+  loading: () => <MapLoading />,
 });
 
 // Logged-in users get the full action, which has every public field too
 type Action = PublicActionListItem;
 
 function ActionsPageInner() {
+  const t = useTranslations("public");
   const searchParams = useSearchParams();
   const router = useRouter();
   const [actions, setActions] = useState<Action[]>([]);
@@ -118,7 +125,7 @@ function ActionsPageInner() {
         {/* View toggle */}
         <div className="flex items-center justify-between mb-4">
           <h1 className="font-headline text-xl md:text-3xl font-bold text-primary case-ui">
-            Aktionen
+            {t("home.title")}
           </h1>
           <div className="flex overflow-hidden rounded-button border-ui border-line">
             <button
@@ -129,7 +136,7 @@ function ActionsPageInner() {
                   : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
               }`}
             >
-              Liste
+              {t("home.list")}
             </button>
             <button
               onClick={() => setView("map")}
@@ -139,42 +146,40 @@ function ActionsPageInner() {
                   : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
               }`}
             >
-              Karte
+              {t("home.map")}
             </button>
           </div>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center h-64 text-ink font-bold case-ui tracking-ui">
-            Lade Aktionen...
+            {t("signup.loadingActions")}
           </div>
         ) : loadError ? (
           <LoadError onRetry={handleRetry} />
         ) : actions.length === 0 && onlyShared ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
             <p className="font-headline font-bold text-lg case-ui tracking-ui">
-              {filters.sharedIds.length === 1
-                ? "Die mit dir geteilte Aktion findet nicht mehr statt."
-                : "Die mit dir geteilten Aktionen finden nicht mehr statt."}
+              {t("home.sharedOver", { count: filters.sharedIds.length })}
             </p>
             <Button className="mt-4" onClick={() => handleFilterChange(EMPTY_FILTER)}>
-              Alle Aktionen anzeigen
+              {t("home.showAll")}
             </Button>
           </div>
         ) : actions.length === 0 ? (
           <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
             <p className="font-headline font-bold text-lg case-ui tracking-ui">
-              Aktuell keine Aktionen geplant.
+              {t("home.none")}
             </p>
             <p className="text-gray-600 text-base mt-2">
-              Schau später nochmal vorbei!
+              {t("home.noneHint")}
             </p>
           </div>
         ) : view === "list" ? (
           <div className="space-y-3">
             {selectedIds.size === 0 && (
               <p className="text-base text-gray-500">
-                Wähle eine oder mehrere Aktionen aus, um dich anzumelden.
+                {t("home.selectHint")}
               </p>
             )}
             {actions.map((action) => (

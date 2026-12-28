@@ -23,8 +23,15 @@ export function translator(locale: Locale) {
  */
 export type Translate = ReturnType<typeof translator>;
 
-/** The texts every page hands to the browser: labels, names of fields, errors */
-export function sharedMessages(locale: Locale) {
-  const { common, enums, fields, errors, validation } = MESSAGES[locale];
-  return { common, enums, fields, errors, validation };
+/**
+ * The texts the layout of a part of the app hands to the browser: what every
+ * page needs, plus its own sections. The others stay on the server.
+ */
+export function pageMessages(locale: Locale, ...sections: (keyof Messages)[]): Partial<Messages> {
+  const all = MESSAGES[locale];
+  const { common, enums, fields, errors, validation, shared } = all;
+  return {
+    ...{ common, enums, fields, errors, validation, shared },
+    ...Object.fromEntries(sections.map((section) => [section, all[section]])),
+  };
 }

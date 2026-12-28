@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { buttonClassName } from "@/components/ui/Button";
 
 interface AddToCalendarProps {
@@ -11,11 +12,12 @@ interface AddToCalendarProps {
  * calendar app does not open .ics files).
  */
 export default function AddToCalendar({ actionId, className = "" }: AddToCalendarProps) {
+  const t = useTranslations("shared.calendar");
   const id = encodeURIComponent(actionId);
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
       <a href={`/api/actions/${id}/calendar`} className={buttonClassName("primary", "sm")}>
-        📆 In meinen Kalender eintragen
+        📆 {t("add")}
       </a>
       {/* New tab: Google cannot be opened in an iframe (embed) */}
       <a
@@ -24,7 +26,7 @@ export default function AddToCalendar({ actionId, className = "" }: AddToCalenda
         rel="noopener noreferrer"
         className={buttonClassName("secondary", "sm")}
       >
-        Google Kalender
+        {t("google")}
       </a>
     </div>
   );

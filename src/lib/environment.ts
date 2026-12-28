@@ -8,19 +8,13 @@ import type { EmailTheme } from "@/lib/theme";
 export type TestEnvironment = "development" | "staging";
 
 const LABELS: Record<TestEnvironment, string> = { development: "DEV", staging: "STAGING" };
-const PAGE_TEXTS: Record<TestEnvironment, string> = {
-  development: "DEV – Lokale Entwicklung",
-  staging: "STAGING – Dies ist ein Testsystem",
-};
+
 const EMAIL_TEXTS: Record<TestEnvironment, string> = {
   development: "DEV – Diese E-Mail kommt aus der lokalen Entwicklung",
   staging: "STAGING – Diese E-Mail kommt aus einem Testsystem",
 };
 
-/** Text of the bar on every page */
-export function environmentText(environment: TestEnvironment): string {
-  return PAGE_TEXTS[environment];
-}
+
 
 /** For titles and subjects: "[STAGING] Wahlkampfaktionen" */
 export function labelled(text: string, environment: TestEnvironment | null): string {

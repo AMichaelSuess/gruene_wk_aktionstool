@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import Button, { buttonClassName } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import { useLinkToken } from "../useLinkLookup";
  * open links too. Nobody is logged in here, so it shows no personal data.
  */
 export default function KeepAccountPage() {
+  const t = useTranslations("login");
   const token = useLinkToken();
   const [state, setState] = useState<"ask" | "saving" | "kept" | "invalid">("ask");
   const [error, setError] = useState("");
@@ -32,15 +34,15 @@ export default function KeepAccountPage() {
       setState("invalid");
     } else {
       setState("ask");
-      setError("Das hat leider nicht geklappt. Bitte versuche es in ein paar Minuten noch einmal.");
+      setError(t("keep.failed"));
     }
   }
 
   if (state === "kept") {
     return (
-      <LoginCard title="Dein Konto bleibt bestehen">
+      <LoginCard title={t("keep.kept")}>
         <p role="status" className="text-ink">
-          Danke! Wir behalten dein Konto weitere {INACTIVE_MONTHS} Monate. Du kannst diese Seite schließen.
+          {t("keep.thanks", { months: INACTIVE_MONTHS })}
         </p>
       </LoginCard>
     );
@@ -49,30 +51,28 @@ export default function KeepAccountPage() {
   // null while rendering on the server
   if (state === "invalid" || token === "") {
     return (
-      <LoginCard title="Dieser Link funktioniert nicht mehr">
+      <LoginCard title={t("linkExpired")}>
         <div className="space-y-4 text-ink">
           <p>
-            Vielleicht hast du schon bestätigt, dass du dein Konto behalten möchtest, oder dich seitdem angemeldet. Dann
-            ist alles in Ordnung.
+            {t("keep.maybeDone")}
           </p>
-          <p>Du bist nicht sicher? Melde dich einfach an. Auch damit bleibt dein Konto bestehen.</p>
+          <p>{t("keep.notSure")}</p>
         </div>
         <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
-          Zur Anmeldung
+          {t("toLogin")}
         </Link>
       </LoginCard>
     );
   }
 
   return (
-    <LoginCard title="Konto behalten?">
+    <LoginCard title={t("keep.question")}>
       <p className="text-ink">
-        Möchtest du dein Konto behalten? Dann tippe auf den Knopf. Es bleibt dann weitere {INACTIVE_MONTHS} Monate
-        bestehen.
+        {t("keep.text", { months: INACTIVE_MONTHS })}
       </p>
       {error && <div className="mt-4"><FormError>{error}</FormError></div>}
       <Button className="mt-6 w-full" loading={state === "saving"} onClick={handleKeep}>
-        Konto behalten
+        {t("keep.submit")}
       </Button>
     </LoginCard>
   );

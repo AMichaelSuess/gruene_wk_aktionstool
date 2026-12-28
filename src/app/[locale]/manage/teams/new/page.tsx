@@ -44,46 +44,46 @@ export default function NewTeamPage() {
       router.push("/manage/teams");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Erstellen", { labels: { name: t("fields.teamName") } }));
+      setError(apiErrorText(data, t("manage.createFailed"), { labels: { name: t("fields.teamName") } }));
     }
     setLoading(false);
   }
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Neues Team" />
+      <PageHeader title={t("manage.teams.new")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Team anlegen</CardTitle>
+          <CardTitle>{t("manage.teams.createTitle")}</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Teamname"
+            label={t("fields.teamName")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
           />
           <Select
-            label={`${districtWords.singular} (optional)`}
+            label={t("manage.optional", { label: districtWords.singular })}
             value={form.districtId}
             onChange={(e) => setForm({ ...form, districtId: e.target.value })}
             options={districts.map((dist) => ({
               value: dist.id,
               label: formatDistrict(dist),
             }))}
-            placeholder="– Bezirksweit –"
+            placeholder={t("manage.teams.everywhereOption")}
           />
 
           {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Erstellen
+              {t("manage.create")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

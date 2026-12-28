@@ -61,49 +61,49 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
       router.push("/manage/teams");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Speichern", { labels: { name: t("fields.teamName") } }));
+      setError(apiErrorText(data, t("manage.saveFailed"), { labels: { name: t("fields.teamName") } }));
     }
 
     setLoading(false);
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">Lade Team...</div>;
+    return <div className="text-gray-500">{t("manage.teams.loadingOne")}</div>;
   }
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Team bearbeiten" />
+      <PageHeader title={t("manage.teams.edit")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Team-Daten ändern</CardTitle>
+          <CardTitle>{t("manage.teams.details")}</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Teamname"
+            label={t("fields.teamName")}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             required
             minLength={2}
           />
           <Select
-            label={`${districtWords.singular} (optional)`}
+            label={t("manage.optional", { label: districtWords.singular })}
             value={form.districtId}
             onChange={(e) => setForm({ ...form, districtId: e.target.value })}
             options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(w, "singular") }))}
-            placeholder="– Bezirksweit –"
+            placeholder={t("manage.teams.everywhereOption")}
           />
 
           {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Speichern
+              {t("common.save")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

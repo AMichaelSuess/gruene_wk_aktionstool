@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, use } from "react";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -12,6 +13,7 @@ type Signup = ActionSignup;
 type Action = ActionDetail | PublicActionDetail;
 
 export default function SignupsPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations();
   const { id } = use(params);
   const [signups, setSignups] = useState<Signup[]>([]);
   const [action, setAction] = useState<Action | null>(null);
@@ -38,9 +40,9 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
     });
     if (res.ok) {
       setSignups((prev) => prev.filter((a) => a.id !== signupId));
-      toast.success("Die Anmeldung wurde gelöscht.");
+      toast.success(t("manage.actionSignups.deleted"));
     } else {
-      toast.error("Die Anmeldung konnte nicht gelöscht werden.");
+      toast.error(t("manage.actionSignups.deleteFailed"));
     }
   }
 
@@ -49,21 +51,21 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
   }
 
   if (loading) {
-    return <div className="text-gray-500">Lade Anmeldungen...</div>;
+    return <div className="text-gray-500">{t("manage.loadingSignups")}</div>;
   }
 
   return (
     <div>
       <PageHeader
-        title="Anmeldungen"
+        title={t("manage.signups")}
         description={action?.title}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => downloadExport("xlsx")}>
-              Excel-Export
+              {t("manage.actionSignups.excel")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => downloadExport("txt")}>
-              TXT (Signal)
+              {t("manage.actionSignups.txt")}
             </Button>
           </>
         }
@@ -71,12 +73,12 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
 
       {signups.length === 0 ? (
         <Card>
-          <p className="text-gray-500 text-center py-8">Noch keine Anmeldungen.</p>
+          <p className="text-gray-500 text-center py-8">{t("manage.actionSignups.none")}</p>
         </Card>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>{signups.length} Anmeldung{signups.length !== 1 ? "en" : ""}</CardTitle>
+            <CardTitle>{t("manage.actionSignups.count", { count: signups.length })}</CardTitle>
           </CardHeader>
           {/* Mobile: stacked cards */}
           <div className="block md:hidden divide-y divide-gray-100">
@@ -85,9 +87,9 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
                 <div className="font-medium">{a.firstName} {a.lastName}</div>
                 <div className="text-sm text-gray-600 break-all">{a.email}</div>
                 {a.phone && <div className="text-sm text-gray-600">{a.phone}</div>}
-                {a.signalName && <div className="text-sm text-gray-600">Signal: {a.signalName}</div>}
+                {a.signalName && <div className="text-sm text-gray-600">{t("manage.mySignups.signal", { name: a.signalName })}</div>}
                 <Button variant="danger" size="sm" className="mt-2" onClick={() => setDeleteTarget(a)}>
-                  Löschen
+                  {t("manage.delete")}
                 </Button>
               </div>
             ))}
@@ -97,11 +99,11 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-200">
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">Name</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">E-Mail</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">Telefon</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">Signal</th>
-                  <th className="text-right py-2 text-sm font-bold text-gray-600">Aktionen</th>
+                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("fields.name")}</th>
+                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("shared.email")}</th>
+                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("manage.phone")}</th>
+                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("manage.signal")}</th>
+                  <th className="text-right py-2 text-sm font-bold text-gray-600">{t("fields.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -115,8 +117,8 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
                     <td className="py-2 text-gray-600">{a.signalName || "–"}</td>
                     <td className="py-2 text-right">
                       <Button variant="danger" size="sm" onClick={() => setDeleteTarget(a)}>
-                        Löschen
-                      </Button>
+                  {t("manage.delete")}
+                </Button>
                     </td>
                   </tr>
                 ))}
@@ -129,18 +131,19 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
       <Dialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title="Anmeldung löschen"
+        title={t("manage.actionSignups.delete")}
       >
         <p className="mb-6 text-gray-700">
-          Die Anmeldung von &bdquo;{deleteTarget?.firstName} {deleteTarget?.lastName}&ldquo; wird
-          endgültig gelöscht. Die Person wird darüber nicht per E-Mail benachrichtigt.
+          {t("manage.actionSignups.deleteText", {
+            name: `${deleteTarget?.firstName ?? ""} ${deleteTarget?.lastName ?? ""}`,
+          })}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDelete}>
-            Anmeldung löschen
+            {t("manage.actionSignups.delete")}
           </Button>
         </div>
       </Dialog>

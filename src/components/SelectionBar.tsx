@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useToastLift } from "@/components/ui/Toaster";
@@ -11,6 +12,7 @@ interface SelectionBarProps {
 }
 
 export default function SelectionBar({ selectedIds, actionTitles }: SelectionBarProps) {
+  const t = useTranslations("public.selection");
   const router = useRouter();
   // Messages (e.g. "Link kopiert") appear above the bar
   const barRef = useRef<HTMLDivElement>(null);
@@ -33,7 +35,7 @@ export default function SelectionBar({ selectedIds, actionTitles }: SelectionBar
           {/* Counter + chips */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-headline font-bold text-bar-ink case-ui text-xl leading-tight">
-              {selectedIds.length} Aktion{selectedIds.length !== 1 ? "en" : ""} ausgewählt
+              {t("count", { count: selectedIds.length })}
             </span>
             <div className="flex flex-wrap gap-1.5 mt-0.5">
               {selectedIds.map((id) => (
@@ -58,7 +60,7 @@ export default function SelectionBar({ selectedIds, actionTitles }: SelectionBar
               onClick={handleSignUp}
               className="w-full sm:w-auto shrink-0 rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui text-base px-6 py-3 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
             >
-              Jetzt anmelden →
+              {t("signUp")}
             </button>
           </div>
         </div>

@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/locales";
+
 /**
  * Tile server of the map. Default: the server of OpenStreetMap Germany (FOSSGIS e.V.,
  * servers in the EU). Its terms of use require license notices and a link for
@@ -13,6 +15,16 @@ export const DEFAULT_MAP_ATTRIBUTION =
   '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
   '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
   '<a href="https://openstreetmap.org/fixthemap">mitmachen/Fehler melden</a>';
+const DEFAULT_MAP_ATTRIBUTION_EN =
+  'Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
+  '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
+  '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
+  '<a href="https://openstreetmap.org/fixthemap">contribute/report errors</a>';
+
+/** The default in the language of the page; a text from the environment stays as it is */
+export function localMapAttribution(attribution: string, locale: Locale): string {
+  return locale === "en" && attribution === DEFAULT_MAP_ATTRIBUTION ? DEFAULT_MAP_ATTRIBUTION_EN : attribution;
+}
 
 /**
  * Source for the CSP (img-src/connect-src) from the tile URL: scheme and host,

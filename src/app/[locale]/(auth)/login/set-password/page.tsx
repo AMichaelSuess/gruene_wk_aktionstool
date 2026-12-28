@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
@@ -26,6 +27,7 @@ interface NewPasswordFormProps {
 }
 
 function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordFormProps) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -38,7 +40,7 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
     e.preventDefault();
     setError("");
     if (password !== repeated) {
-      setError("Die beiden Passwörter stimmen nicht überein.");
+      setError(t("login.setPassword.mismatch"));
       return;
     }
     setSaving(true);
@@ -52,14 +54,14 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-        setError(apiErrorText(data, "Das Passwort konnte nicht gespeichert werden."));
+        setError(apiErrorText(data, t("login.setPassword.failed")));
         setSaving(false);
         if (res.status === 404) await onInvalid();
         return;
       }
       loginToken = (await readJson<PasswordLinkRedeemed>(res)).loginToken;
     } catch {
-      setError("Ein Fehler ist aufgetreten. Bitte versuche es erneut.");
+      setError(t("common.error"));
       setSaving(false);
       return;
     }
@@ -78,10 +80,10 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FixedAddress label="Für dein Konto" email={email} />
+      <FixedAddress label={t("login.setPassword.forAccount")} email={email} />
       <Input
-        label="Neues Passwort"
-        hint="mindestens 12 Zeichen"
+        label={t("shared.newPassword")}
+        hint={t("shared.newPasswordHint")}
         type="password"
         autoComplete="new-password"
         value={password}
@@ -91,7 +93,7 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
         autoFocus
       />
       <Input
-        label="Neues Passwort wiederholen"
+        label={t("shared.repeatPassword")}
         type="password"
         autoComplete="new-password"
         value={repeated}
@@ -99,12 +101,12 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
         required
       />
       <p className="text-sm text-gray-600">
-        Nimm ein Passwort, das du nirgends sonst benutzt, vor allem nicht für dein E-Mail-Postfach.
+        {t("login.setPassword.advice")}
       </p>
       {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
       {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full">
-        Speichern und anmelden
+        {t("login.setPassword.submit")}
       </Button>
     </form>
   );
@@ -112,13 +114,14 @@ function NewPasswordForm({ email, token, needsConsent, onInvalid }: NewPasswordF
 
 /** Page behind the link in an invitation or a password reset. Opening it changes nothing. */
 export default function SetPasswordPage() {
+  const t = useTranslations("login");
   const { token, lookup, lookAgain } = useLinkLookup<PasswordLinkInfo>("/api/password-links/lookup");
 
   if (!lookup) return <LinkLoading />;
 
   if (lookup.state === "ready") {
     return (
-      <LoginCard title="Passwort wählen">
+      <LoginCard title={t("setPassword.title")}>
         <NewPasswordForm
           key={token}
           email={lookup.data.email}
@@ -133,18 +136,18 @@ export default function SetPasswordPage() {
   if (lookup.state === "error") return <LinkError onRetry={lookAgain} />;
 
   return (
-    <LoginCard title="Dieser Link funktioniert nicht mehr">
+    <LoginCard title={t("linkExpired")}>
       <div className="space-y-4 text-ink">
         <p>
-          <strong>Du hast dein Passwort schon gewählt?</strong> Dann melde dich ganz normal an.
+          {t.rich("setPassword.alreadyDone", { strong: (text) => <strong>{text}</strong> })}
         </p>
         <p>
-          <strong>Du hast mehrere E-Mails bekommen?</strong> Nur der Link in der neuesten funktioniert.
+          {t.rich("setPassword.severalEmails", { strong: (text) => <strong>{text}</strong> })}
         </p>
-        <p>Sonst ist der Link abgelaufen. Bitte einen Admin, dir einen neuen zu schicken.</p>
+        <p>{t("setPassword.expired")}</p>
       </div>
       <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
-        Zur Anmeldung
+        {t("toLogin")}
       </Link>
     </LoginCard>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { todayInBerlin } from "@/lib/action-time";
 
 /**
@@ -8,12 +9,9 @@ import { todayInBerlin } from "@/lib/action-time";
  * neither.
  */
 export default function TodayNotice({ date }: { date: string }) {
+  const t = useTranslations("manage");
   if (date !== todayInBerlin()) return null;
   return (
-    <p className="text-sm text-gray-600">
-      Diese Aktion ist heute. Erinnerungen an die Angemeldeten und die Liste für die Ansprechperson
-      werden am Vortag verschickt, für diese Aktion also nicht. Wer sich angemeldet hat, siehst du
-      in der Aktionsliste unter „Anmeldungen“.
-    </p>
+    <p className="text-sm text-gray-600">{t("todayNotice")}</p>
   );
 }

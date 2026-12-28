@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -8,8 +9,8 @@ import { format } from "date-fns/format";
 import { de } from "date-fns/locale/de";
 import SignupForm, {
   AccountOffer,
-  ALREADY_SIGNED_UP_NOTICE,
-  errorText,
+  AlreadySignedUpNotice,
+  FailureText,
   type SignupOutcome,
 } from "@/components/SignupForm";
 import AddToCalendar from "@/components/AddToCalendar";
@@ -44,6 +45,9 @@ function useAccount(): Me | null | undefined {
 }
 
 function SignupPageContent() {
+  const t = useTranslations("public.signup");
+  const form = useTranslations("signupForm");
+  const common = useTranslations("common");
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -119,29 +123,27 @@ function SignupPageContent() {
           {signedUp.length > 0 ? (
             <>
               <h1 className="font-headline font-bold text-primary text-2xl case-ui mb-2">
-                Anmeldung erfolgreich!
+                {form("success")}
               </h1>
               <p className="text-ink mt-2">
-                Du erhältst in Kürze eine Bestätigungs-E-Mail.
+                {t("confirmationComing")}
               </p>
-              <p className="text-ink mt-2">
-                {ALREADY_SIGNED_UP_NOTICE}
-              </p>
+              <AlreadySignedUpNotice />
               {!account && <AccountOffer />}
 
               <h2 className="font-headline font-bold text-ink text-lg case-ui mt-6 mb-3">
-                In den Kalender eintragen
+                {t("calendar")}
               </h2>
               <ul className="space-y-3">
                 {signedUp.map(({ actionId }) => {
                   const action = actionsById.get(actionId);
                   return (
                     <li key={actionId} className="rounded-card border-ui border-line p-4">
-                      <p className="font-bold text-ink">{action?.title ?? "Aktion"}</p>
+                      <p className="font-bold text-ink">{action?.title ?? t("action")}</p>
                       {action && (
                         <p className="text-ink text-sm mt-1">
                           {format(new Date(action.date), "EEEE, d. MMMM yyyy", { locale: de })} ·{" "}
-                          {action.startTime} – {action.endTime} Uhr
+                          {common("timeRange", { start: action.startTime, end: action.endTime })}
                         </p>
                       )}
                       <AddToCalendar actionId={actionId} className="mt-3" />
@@ -152,22 +154,20 @@ function SignupPageContent() {
             </>
           ) : (
             <h1 className="font-headline font-bold text-danger text-2xl case-ui mb-2">
-              Anmeldung nicht möglich
+              {form("notPossible")}
             </h1>
           )}
 
           {failed.length > 0 && (
             <div className="mt-6 rounded-card border-ui border-line p-4" role="alert">
               <p className="font-bold text-danger mb-2">
-                {failed.length === 1
-                  ? "Für diese Aktion konnten wir dich nicht anmelden:"
-                  : "Für diese Aktionen konnten wir dich nicht anmelden:"}
+                {t("failedFor", { count: failed.length })}
               </p>
               <ul className="space-y-1 text-ink">
                 {failed.map((r) => (
                   <li key={r.actionId}>
-                    <span className="font-bold">{actionTitles.get(r.actionId) ?? "Aktion"}:</span>{" "}
-                    {errorText(r.code)}
+                    <span className="font-bold">{actionTitles.get(r.actionId) ?? t("action")}:</span>{" "}
+                    <FailureText code={r.code} />
                   </li>
                 ))}
               </ul>
@@ -176,21 +176,23 @@ function SignupPageContent() {
 
           {notRemembered && (
             <p role="alert" className="mt-6 text-ink">
-              Deine Angaben konnten wir leider nicht für die nächste Anmeldung merken. Du kannst sie unter{" "}
-              <Link href="/manage/account" className="text-primary underline">
-                Mein Konto
-              </Link>{" "}
-              eintragen.
+              {t.rich("notRemembered", {
+                account: (text) => (
+                  <Link href="/manage/account" className="text-primary underline">
+                    {text}
+                  </Link>
+                ),
+              })}
             </p>
           )}
 
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/" className="text-primary hover:underline font-bold">
-              ← Zurück zur Aktionsübersicht
+              {t("back")}
             </Link>
             {account && (
               <Link href="/manage/my-signups" className="text-primary hover:underline font-bold">
-                Meine Anmeldungen ansehen
+                {t("seeMySignups")}
               </Link>
             )}
           </div>
@@ -206,11 +208,11 @@ function SignupPageContent() {
         href="/"
         className="inline-flex items-center gap-1 text-sm text-primary hover:underline font-medium mb-6"
       >
-        ← Zurück zur Aktionsübersicht
+        {t("back")}
       </Link>
 
       <h1 className="font-headline text-2xl md:text-3xl font-bold text-primary case-ui mb-6">
-        Anmeldung
+        {form("title")}
       </h1>
 
       {loadError ? (
@@ -218,14 +220,10 @@ function SignupPageContent() {
       ) : !loading && availableIds.length === 0 ? (
         <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
           <p className="font-headline font-bold text-lg case-ui tracking-ui">
-            {selectedIds.length === 0
-              ? "Du hast noch keine Aktion ausgewählt."
-              : selectedIds.length === 1
-                ? "Die ausgewählte Aktion findet nicht mehr statt."
-                : "Die ausgewählten Aktionen finden nicht mehr statt."}
+            {selectedIds.length === 0 ? t("noneSelected") : t("selectedOver", { count: selectedIds.length })}
           </p>
           <Link href="/" className="inline-block mt-4">
-            <Button>Zur Aktionsübersicht</Button>
+            <Button>{t("toOverview")}</Button>
           </Link>
         </div>
       ) : (
@@ -233,12 +231,10 @@ function SignupPageContent() {
           {/* Selected actions summary */}
           <div className="rounded-card border-ui border-line p-4 mb-6 shadow-ui">
             <p className="text-sm font-bold case-ui tracking-ui text-ink mb-3">
-              {availableIds.length === 1
-                ? "Du hast 1 Aktion ausgewählt:"
-                : `Du hast ${availableIds.length} Aktionen ausgewählt:`}
+              {t("selected", { count: availableIds.length })}
             </p>
             {loading ? (
-              <p className="text-sm text-gray-400">Lade Aktionen...</p>
+              <p className="text-sm text-gray-400">{t("loadingActions")}</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {availableIds.map((id) => (
@@ -251,7 +247,7 @@ function SignupPageContent() {
                       type="button"
                       onClick={() => removeAction(id)}
                       className="ml-0.5 text-white/70 hover:text-white transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-                      aria-label={`${actionTitles.get(id)} entfernen`}
+                      aria-label={t("remove", { title: actionTitles.get(id) ?? "" })}
                     >
                       ×
                     </button>
@@ -261,16 +257,14 @@ function SignupPageContent() {
             )}
             {!loading && dropped > 0 && (
               <p className="text-sm text-ink mt-3">
-                {dropped === 1
-                  ? "Eine weitere ausgewählte Aktion findet nicht mehr statt und wurde entfernt."
-                  : `${dropped} weitere ausgewählte Aktionen finden nicht mehr statt und wurden entfernt.`}
+                {t("dropped", { count: dropped })}
               </p>
             )}
           </div>
 
           {/* Registration form */}
           {account === undefined ? (
-            <p className="text-sm text-gray-400">Lade Formular...</p>
+            <p className="text-sm text-gray-400">{t("loadingForm")}</p>
           ) : (
             <SignupForm
               selectedIds={availableIds}
@@ -288,11 +282,12 @@ function SignupPageContent() {
 }
 
 export default function SignupPage() {
+  const common = useTranslations("common");
   return (
     <Suspense
       fallback={
         <div className="flex items-center justify-center h-64 text-gray-400">
-          Lade...
+          {common("loadingDots")}
         </div>
       }
     >

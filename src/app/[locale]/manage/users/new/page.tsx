@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLabels } from "@/components/useLabels";
@@ -9,13 +10,14 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
+
 import PageHeader from "@/components/PageHeader";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type CreatedUser, type ErrorBody, type Team } from "@/lib/api";
 import { INVITATION_DAYS } from "@/lib/login-link-config";
 
 export default function NewUserPage() {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { roleLabel } = useLabels();
   const router = useRouter();
@@ -61,16 +63,16 @@ export default function NewUserPage() {
     if (res.ok) {
       const user = await readJson<CreatedUser>(res);
       if (user.invitationSent) {
-        toast.success(`${user.name} wurde angelegt. Die Einladung ist unterwegs.`);
+        toast.success(t("manage.users.invited", { name: user.name }));
       } else {
-        toast.warning(`${user.name} wurde angelegt, aber die Einladung konnte nicht verschickt werden.`, {
-          description: "Du kannst sie unter „Bearbeiten“ noch einmal schicken.",
+        toast.warning(t("manage.users.invitationFailed", { name: user.name }), {
+          description: t("manage.users.invitationFailedHint"),
         });
       }
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Erstellen"));
+      setError(apiErrorText(data, t("manage.createFailed")));
     }
 
     setLoading(false);
@@ -78,17 +80,17 @@ export default function NewUserPage() {
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Neue*r Benutzer*in" />
+      <PageHeader title={t("manage.users.new")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Benutzer*in anlegen</CardTitle>
+          <CardTitle>{t("manage.users.createTitle")}</CardTitle>
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Vorname"
+              label={t("fields.firstName")}
               value={form.firstName}
               onChange={(e) => setForm({ ...form, firstName: e.target.value })}
               required
@@ -96,21 +98,21 @@ export default function NewUserPage() {
               maxLength={100}
             />
             <Input
-              label="Nachname"
+              label={t("fields.lastName")}
               value={form.lastName}
               onChange={(e) => setForm({ ...form, lastName: e.target.value })}
               maxLength={100}
             />
           </div>
           <Input
-            label="E-Mail"
+            label={t("shared.email")}
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             required
           />
           <Select
-            label="Rolle"
+            label={t("fields.role")}
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
             options={[
@@ -121,12 +123,12 @@ export default function NewUserPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Teams
+              {t("fields.teams")}
             </label>
             {form.role === "ADMIN" ? (
-              <p className="text-sm text-gray-600">{ADMIN_TEAMS_NOTICE}</p>
+              <p className="text-sm text-gray-600">{t("manage.adminTeams")}</p>
             ) : teams.length === 0 ? (
-              <p className="text-sm text-gray-500">Keine Teams vorhanden</p>
+              <p className="text-sm text-gray-500">{t("manage.noTeams")}</p>
             ) : (
               <div className="space-y-2">
                 {teams.map((team) => (
@@ -145,18 +147,17 @@ export default function NewUserPage() {
           </div>
 
           <p className="text-sm text-gray-600">
-            Die Person bekommt eine E-Mail mit einem Link und wählt damit ihr Passwort. Der Link
-            gilt {INVITATION_DAYS} Tage.
+            {t("manage.users.invitationHint", { days: INVITATION_DAYS })}
           </p>
 
           {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Erstellen und einladen
+              {t("manage.users.submit")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

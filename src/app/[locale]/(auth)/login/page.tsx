@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -14,24 +15,27 @@ import PasswordForm from "./PasswordForm";
 // After a password change you land here logged out (all sessions end), and
 // after deleting your account
 function Notice() {
+  const t = useTranslations("login.notice");
   const searchParams = useSearchParams();
   if (searchParams.has("accountDeleted")) {
     return (
       <p role="status" className="mb-4 text-sm font-bold text-success">
-        Dein Konto wurde gelöscht. Bei Aktionen kannst du weiter mitmachen, auch ohne Konto.
+        {t("accountDeleted")}
       </p>
     );
   }
   if (!searchParams.has("passwordChanged")) return null;
   return (
     <p className="mb-4 text-sm font-bold text-success">
-      Dein Passwort wurde geändert. Bitte melde dich jetzt mit dem neuen Passwort an. Dafür schicken wir dir
-      noch einmal eine E-Mail.
+      {t("passwordChanged")}
     </p>
   );
 }
 
 function LoginSteps() {
+  const t = useTranslations("login");
+  const common = useTranslations("common");
+  const shared = useTranslations("shared");
   const { apiErrorText } = useErrorText();
   const [step, setStep] = useState<"email" | LoginStep["step"]>("email");
   const [needsConsent, setNeedsConsent] = useState(false);
@@ -55,36 +59,36 @@ function LoginSteps() {
         setStep(next.step);
       } else {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-        setError(apiErrorText(data, "Ein Fehler ist aufgetreten. Bitte versuche es erneut."));
+        setError(apiErrorText(data, common("error")));
       }
     } catch {
-      setError("Ein Fehler ist aufgetreten. Bitte versuche es erneut.");
+      setError(common("error"));
     }
     setLoading(false);
   }
 
   const otherAddress = (
     <Button variant="secondary" className="mt-6 w-full" onClick={() => setStep("email")}>
-      Andere Adresse eingeben
+      {t("address.other")}
     </Button>
   );
 
   if (step === "checkEmail") {
     return (
-      <LoginCard title="Schau in dein Postfach">
+      <LoginCard title={t("checkEmail.title")}>
         <div role="status" className="space-y-4 text-ink">
           <p>
-            Wir haben dir eine E-Mail geschickt. Bitte öffne den Link darin.
+            {t("checkEmail.sent")}
           </p>
           <p className="font-bold break-words">{email.trim()}</p>
-          <p>Der Link gilt {LOGIN_LINK_MINUTES} Minuten. Diese Seite kannst du schließen.</p>
+          <p>{t("checkEmail.valid", { minutes: LOGIN_LINK_MINUTES })}</p>
         </div>
         <div className="mt-6 border-t-ui border-line pt-4 text-sm text-gray-600">
-          <p className="font-bold">Keine E-Mail bekommen?</p>
+          <p className="font-bold">{t("checkEmail.nothing")}</p>
           <ul className="mt-1 list-disc pl-5 space-y-1">
-            <li>Warte ein paar Minuten und schau auch im Spam-Ordner nach.</li>
-            <li>Prüfe, ob die Adresse oben richtig geschrieben ist.</li>
-            <li>Bist du Expert*in oder Admin? Dann nutze die Adresse, die bei uns hinterlegt ist.</li>
+            <li>{t("checkEmail.wait")}</li>
+            <li>{t("checkEmail.spelling")}</li>
+            <li>{t("checkEmail.staff")}</li>
           </ul>
         </div>
         {otherAddress}
@@ -94,8 +98,8 @@ function LoginSteps() {
 
   if (step === "password") {
     return (
-      <LoginCard title="Passwort eingeben">
-        <p className="mb-4 text-ink">Auf diesem Gerät brauchst du gerade keine E-Mail, nur dein Passwort.</p>
+      <LoginCard title={t("enterPassword")}>
+        <p className="mb-4 text-ink">{t("password.trusted")}</p>
         <PasswordForm email={email.trim()} needsConsent={needsConsent} />
         {otherAddress}
       </LoginCard>
@@ -103,15 +107,14 @@ function LoginSteps() {
   }
 
   return (
-    <LoginCard title="Anmelden">
+    <LoginCard title={t("title")}>
       <Notice />
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-ink">
-          Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem es weitergeht, auch wenn du noch kein
-          Konto hast.
+          {t("address.intro")}
         </p>
         <Input
-          label="E-Mail"
+          label={shared("email")}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -120,7 +123,7 @@ function LoginSteps() {
         />
         {error && <FormError>{error}</FormError>}
         <Button type="submit" loading={loading} className="w-full">
-          Weiter
+          {t("continue")}
         </Button>
       </form>
     </LoginCard>

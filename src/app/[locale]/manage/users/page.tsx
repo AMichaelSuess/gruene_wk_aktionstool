@@ -1,5 +1,6 @@
 "use client";
 
+import type { Translate } from "@/i18n/messages";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -17,14 +18,11 @@ import { useTranslations } from "next-intl";
 type User = TeamMember | AdminUser;
 
 type Group = "staff" | "volunteers";
-const GROUPS: { value: Group; label: string }[] = [
-  { value: "staff", label: "Expert*innen und Admins" },
-  { value: "volunteers", label: "Freiwillige" },
-];
+const GROUPS: Group[] = ["staff", "volunteers"];
 
 // Admins have access to all teams through their role
-function teamsText(user: User) {
-  if (user.role === "ADMIN") return "Alle Teams";
+function teamsText(t: Translate, user: User) {
+  if (user.role === "ADMIN") return t("manage.allTeams");
   return user.teams.length > 0 ? user.teams.map((t) => t.name).join(", ") : "–";
 }
 
@@ -47,6 +45,7 @@ function StatusBadge({ user }: { user: User }) {
 }
 
 export default function UsersPage() {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   // Experts only see the members of their teams here, without editing
   const { data: session } = useSession();
@@ -86,11 +85,11 @@ export default function UsersPage() {
     });
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(apiErrorText(data, "Der Status konnte nicht geändert werden."));
+      toast.error(apiErrorText(data, t("manage.users.statusFailed")));
       return;
     }
     setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, active: !u.active } : u)));
-    toast.success(`${user.name} wurde ${user.active ? "deaktiviert" : "aktiviert"}.`);
+    toast.success(t(user.active ? "manage.users.deactivated" : "manage.users.activated", { name: user.name }));
   }
 
   async function confirmDelete() {
@@ -102,12 +101,12 @@ export default function UsersPage() {
     setDeleteTarget(null);
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(apiErrorText(data, "Die Person konnte nicht gelöscht werden."));
+      toast.error(apiErrorText(data, t("manage.users.deleteFailed")));
       return;
     }
     // Anonymized accounts no longer appear in the list
     setUsers((prev) => prev.filter((u) => u.id !== id));
-    toast.success(`${name} wurde gelöscht.`);
+    toast.success(t("manage.users.deleted", { name }));
   }
 
   const actionCount = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
@@ -116,16 +115,16 @@ export default function UsersPage() {
     return (
       <div className={`flex flex-wrap gap-2 ${align}`}>
         <Link href={`/manage/users/${user.id}`}>
-          <Button variant="outline" size="sm">Bearbeiten</Button>
+          <Button variant="outline" size="sm">{t("manage.edit")}</Button>
         </Link>
         {/* Deactivating or deleting yourself locks you out */}
         {user.id !== session?.user.id && (
           <>
             <Button variant="outline" size="sm" onClick={() => toggleActive(user)}>
-              {user.active ? "Deaktivieren" : "Aktivieren"}
+              {user.active ? t("manage.users.deactivate") : t("manage.users.activate")}
             </Button>
             <Button variant="danger" size="sm" onClick={() => setDeleteTarget(user)}>
-              Löschen
+              {t("manage.delete")}
             </Button>
           </>
         )}
@@ -137,7 +136,7 @@ export default function UsersPage() {
     if (users.length === 0) {
       return (
         <p className="text-gray-600">
-          {group === "volunteers" ? "Noch niemand hat ein Konto als Freiwillige*r." : "Keine Benutzer*innen vorhanden."}
+          {group === "volunteers" ? t("manage.users.noVolunteers") : t("manage.users.none")}
         </p>
       );
     }
@@ -156,7 +155,7 @@ export default function UsersPage() {
               </div>
               {group === "staff" && (
                 <div className="text-sm text-gray-700 mt-2">
-                  <span className="font-bold">Teams:</span> {teamsText(user)}
+                  <span className="font-bold">{t("fields.teams")}:</span> {teamsText(t, user)}
                 </div>
               )}
               {isAdmin && <div className="mt-3">{renderActions(user, "justify-start")}</div>}
@@ -169,14 +168,14 @@ export default function UsersPage() {
           <table className="w-full">
             <thead className="bg-muted border-b-ui border-line">
               <tr>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Name</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">E-Mail</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Rolle</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Teams</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.name")}</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("shared.email")}</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.role")}</th>
+                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.teams")}</th>
                 {isAdmin && (
                   <>
-                    <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Status</th>
-                    <th className="text-right px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">Aktionen</th>
+                    <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("manage.status")}</th>
+                    <th className="text-right px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.actions")}</th>
                   </>
                 )}
               </tr>
@@ -189,7 +188,7 @@ export default function UsersPage() {
                   <td className="px-4 py-3">
                     <RoleBadge user={user} />
                   </td>
-                  <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(user)}</td>
+                  <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(t, user)}</td>
                   {isAdmin && (
                     <>
                       <td className="px-4 py-3">
@@ -210,20 +209,20 @@ export default function UsersPage() {
   return (
     <div>
       <PageHeader
-        title="Benutzer*innen"
-        description={!isAdmin && "Die Mitglieder deiner Teams und die Admins."}
+        title={t("manage.nav.users")}
+        description={!isAdmin && t("manage.users.description")}
         actions={
           isAdmin && (
             <Link href="/manage/users/new">
-              <Button>Neue*r Benutzer*in</Button>
+              <Button>{t("manage.users.new")}</Button>
             </Link>
           )
         }
       />
 
       {isAdmin && (
-        <div role="group" aria-label="Wen möchtest du sehen?" className="flex flex-wrap gap-2 mb-4">
-          {GROUPS.map(({ value, label }) => (
+        <div role="group" aria-label={t("manage.users.whom")} className="flex flex-wrap gap-2 mb-4">
+          {GROUPS.map((value) => (
             <Button
               key={value}
               size="sm"
@@ -231,44 +230,39 @@ export default function UsersPage() {
               aria-pressed={group === value}
               onClick={() => showGroup(value)}
             >
-              {label}
+              {t(`manage.users.${value}`)}
             </Button>
           ))}
         </div>
       )}
 
-      {loading ? <div className="text-gray-500">Lade Benutzer*innen...</div> : renderList()}
+      {loading ? <div className="text-gray-500">{t("manage.users.loading")}</div> : renderList()}
 
       <Dialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title="Benutzer*in löschen"
+        title={t("manage.users.delete")}
       >
         {actionCount === 0 ? (
           <p className="mb-6 text-gray-700">
-            &bdquo;{deleteTarget?.name}&ldquo; wird endgültig gelöscht. Das kann nicht rückgängig
-            gemacht werden.
+            {t("manage.deleteText", { name: deleteTarget?.name ?? "" })}
           </p>
         ) : (
           <p className="mb-6 text-gray-700">
-            &bdquo;{deleteTarget?.name}&ldquo; hat {actionCount}{" "}
-            {actionCount === 1 ? "Aktion angelegt. Diese bleibt" : "Aktionen angelegt. Diese bleiben"}{" "}
-            erhalten. Name,
-            E-Mail-Adresse und Passwort werden gelöscht, die Person wird aus allen Teams entfernt
-            und kann sich nicht mehr anmelden. Das kann nicht rückgängig gemacht werden.
+            {t("manage.users.deleteWithActions", { name: deleteTarget?.name ?? "", count: actionCount })}
           </p>
         )}
         <p className="mb-6 text-sm text-gray-600">
           {group === "volunteers"
-            ? "Anmeldungen der Person für Aktionen bleiben bestehen. Du kannst sie bei der jeweiligen Aktion löschen."
-            : "Ist die Person bei Aktionen als Ansprechperson eingetragen, bleiben diese Kontaktdaten stehen. Bitte bei den Aktionen selbst ändern."}
+            ? t("manage.users.volunteerSignups")
+            : t("manage.users.contactStays")}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
-            {deleting ? "Wird gelöscht..." : "Endgültig löschen"}
+            {deleting ? t("manage.users.deleting") : t("manage.deletePermanently")}
           </Button>
         </div>
       </Dialog>

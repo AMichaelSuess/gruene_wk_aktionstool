@@ -10,7 +10,7 @@ import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import { ADMIN_TEAMS_NOTICE } from "@/lib/teams";
+
 import PageHeader from "@/components/PageHeader";
 import PasswordLinkButton from "@/components/PasswordLinkButton";
 import { toast } from "@/components/ui/Toaster";
@@ -22,6 +22,7 @@ import { canHaveTeams, isPlatformAdmin, isStaff } from "@/lib/roles";
 const ROLE_OPTIONS = ["EXPERT", "ADMIN", "VOLUNTEER"] as const;
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { roleLabel } = useLabels();
   const accountStatus = useTranslations("enums.accountStatus");
@@ -108,27 +109,27 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     if (res.ok) {
       const { name, passwordLink } = await readJson<UpdatedUser>(res);
       if (passwordLink === "sent") {
-        toast.success(`${name} ist jetzt ${roleLabel(form)}. Der Link zum Wählen eines Passworts ist unterwegs.`);
+        toast.success(t("manage.users.roleChanged.sent", { name, role: form.role }));
       } else if (passwordLink === "failed") {
-        toast.warning(`${name} ist jetzt ${roleLabel(form)}, aber der Link für das Passwort konnte nicht verschickt werden.`, {
-          description: "Du kannst ihn unter „Bearbeiten“ noch einmal schicken.",
+        toast.warning(t("manage.users.roleChanged.failed", { name, role: form.role }), {
+          description: t("manage.users.roleChanged.failedHint"),
         });
       } else if (passwordLink === "inactive") {
-        toast.warning(`${name} ist jetzt ${roleLabel(form)}, hat aber noch kein Passwort.`, {
-          description: "Das Konto ist deaktiviert. Aktiviere es und schicke dann unter „Bearbeiten“ die Einladung.",
+        toast.warning(t("manage.users.roleChanged.inactive", { name, role: form.role }), {
+          description: t("manage.users.roleChanged.inactiveHint"),
         });
       }
       router.push("/manage/users");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Speichern"));
+      setError(apiErrorText(data, t("manage.saveFailed")));
     }
 
     setLoading(false);
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">Lade Daten...</div>;
+    return <div className="text-gray-500">{t("manage.users.loadingOne")}</div>;
   }
 
   const promoted = isStaff(form) && !isStaff({ role: savedRole });
@@ -137,24 +138,23 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Benutzer*in bearbeiten" />
+      <PageHeader title={t("manage.users.edit")} />
 
       <Card>
         <CardHeader>
-          <CardTitle>Daten ändern</CardTitle>
+          <CardTitle>{t("manage.users.details")}</CardTitle>
         </CardHeader>
 
         {platformAdmin && (
           <p className="mb-4 text-sm text-gray-600">
-            Diese Person ist Plattform-Admin und darf die Einstellungen des Kreisverbands ändern. Nur ein Plattform-Admin kann ihr Konto
-            bearbeiten. Bekommt sie eine andere Rolle, verliert sie dieses Recht.
+            {t("manage.users.platformAdmin")}
           </p>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Vorname"
+              label={t("fields.firstName")}
               value={form.firstName}
               onChange={(e) => setForm({ ...form, firstName: e.target.value })}
               required
@@ -162,14 +162,14 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
               maxLength={100}
             />
             <Input
-              label="Nachname"
+              label={t("fields.lastName")}
               value={form.lastName}
               onChange={(e) => setForm({ ...form, lastName: e.target.value })}
               maxLength={100}
             />
           </div>
           <Input
-            label="E-Mail"
+            label={t("shared.email")}
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -178,15 +178,14 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           {emailEdited && (
             <p className="text-sm text-gray-600">
               {isSelf
-                ? "Nach dem Speichern wirst du abgemeldet und meldest dich mit der neuen Adresse wieder an."
-                : "Nach dem Speichern wird die Person abgemeldet und meldet sich mit der neuen Adresse wieder an."}{" "}
-              An die alte Adresse schicken wir einen Hinweis. Prüfe die neue Adresse genau: An sie geht künftig
-              der Link zum Anmelden.
-              {invited && " Schicke danach die Einladung noch einmal: Der alte Link gilt dann nicht mehr."}
+                ? t("manage.users.emailSelf")
+                : t("manage.users.emailOther")}{" "}
+              {t("manage.users.emailNotice")}
+              {invited && ` ${t("manage.users.emailInvited")}`}
             </p>
           )}
           <Select
-            label="Rolle"
+            label={t("fields.role")}
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
             disabled={isSelf}
@@ -194,18 +193,16 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           />
           {promoted && (
             <p className="text-sm text-gray-600">
-              Nach dem Speichern wird die Person abgemeldet. Sie bekommt eine E-Mail mit einem Link und wählt damit ein
-              Passwort. Ohne Passwort kann sie sich nicht mehr anmelden.
+              {t("manage.users.promoted")}
             </p>
           )}
           {demoted && (
             <p className="text-sm text-gray-600">
-              Nach dem Speichern wird die Person abgemeldet. Ihr Passwort und ihre Teams werden gelöscht, und sie sieht
-              den internen Bereich nicht mehr. Ihr Konto behält sie: Anmelden kann sie sich mit dem Link aus der E-Mail.
+              {t("manage.users.demoted")}
             </p>
           )}
           <Select
-            label="Status"
+            label={t("manage.status")}
             value={form.active ? "active" : "inactive"}
             onChange={(e) => setForm({ ...form, active: e.target.value === "active" })}
             disabled={isSelf}
@@ -216,20 +213,20 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           />
           {isSelf && (
             <p className="text-sm text-gray-600">
-              Deine eigene Rolle und deinen Status kann nur eine andere Admin-Person ändern.
+              {t("manage.users.ownRole")}
             </p>
           )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Teams
+              {t("fields.teams")}
             </label>
             {form.role === "ADMIN" ? (
-              <p className="text-sm text-gray-600">{ADMIN_TEAMS_NOTICE}</p>
+              <p className="text-sm text-gray-600">{t("manage.adminTeams")}</p>
             ) : !canHaveTeams(form) ? (
-              <p className="text-sm text-gray-600">Freiwillige gehören zu keinem Team.</p>
+              <p className="text-sm text-gray-600">{t("manage.users.volunteersNoTeams")}</p>
             ) : allTeams.length === 0 ? (
-              <p className="text-sm text-gray-500">Keine Teams vorhanden</p>
+              <p className="text-sm text-gray-500">{t("manage.noTeams")}</p>
             ) : (
               <div className="space-y-2">
                 {allTeams.map((team) => (
@@ -248,18 +245,23 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           </div>
 
           <div>
-            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">Passwort</p>
+            <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">{t("fields.password")}</p>
             {isSelf ? (
               <p className="text-sm text-gray-600">
-                Dein eigenes Passwort änderst du unter{" "}
-                <Link href="/manage/account" className="text-primary underline font-bold">Mein Konto</Link>.
+                {t.rich("manage.users.ownPassword", {
+                  link: (text) => (
+                    <Link href="/manage/account" className="text-primary underline font-bold">
+                      {text}
+                    </Link>
+                  ),
+                })}
               </p>
             ) : !isStaff({ role: savedRole }) ? (
               <p className="text-sm text-gray-600">
-                Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.
+                {t("manage.users.volunteersNoPassword")}
               </p>
             ) : demoted ? (
-              <p className="text-sm text-gray-600">Das Passwort wird beim Speichern gelöscht.</p>
+              <p className="text-sm text-gray-600">{t("manage.users.passwordWillBeDeleted")}</p>
             ) : (
               <PasswordLinkButton
                 userId={id}
@@ -267,9 +269,9 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                 invited={invited}
                 blocked={
                   emailEdited
-                    ? "Speichere zuerst die neue E-Mail-Adresse."
+                    ? t("manage.users.saveEmailFirst")
                     : !savedActive
-                      ? "Das Konto ist deaktiviert. Aktiviere und speichere es zuerst."
+                      ? t("manage.users.activateFirst")
                       : undefined
                 }
               />
@@ -280,10 +282,10 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={loading}>
-              Speichern
+              {t("common.save")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

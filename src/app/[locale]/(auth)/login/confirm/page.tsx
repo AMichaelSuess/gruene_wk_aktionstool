@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { buttonClassName } from "@/components/ui/Button";
 import type { LoginLinkInfo } from "@/lib/api";
@@ -16,6 +17,7 @@ import { useLinkLookup } from "../useLinkLookup";
  * volunteers press a button, and everyone else can create an account.
  */
 export default function ConfirmLoginPage() {
+  const t = useTranslations("login");
   const { token, lookup, lookAgain } = useLinkLookup<LoginLinkInfo>("/api/login-links/lookup");
 
   if (!lookup) return <LinkLoading />;
@@ -25,7 +27,7 @@ export default function ConfirmLoginPage() {
     switch (needs) {
       case "password":
         return (
-          <LoginCard title="Passwort eingeben">
+          <LoginCard title={t("enterPassword")}>
             <PasswordForm
               key={token}
               email={email}
@@ -38,13 +40,13 @@ export default function ConfirmLoginPage() {
         );
       case "link":
         return (
-          <LoginCard title="Anmelden">
+          <LoginCard title={t("title")}>
             <LinkLoginForm key={token} email={email} token={token} needsConsent={needsConsent} onRejected={lookAgain} />
           </LoginCard>
         );
       case "newAccount":
         return (
-          <LoginCard title="Konto anlegen" wide>
+          <LoginCard title={t("createAccount")} wide>
             <NewAccountForm key={token} email={email} token={token} details={details} onRejected={lookAgain} />
           </LoginCard>
         );
@@ -54,19 +56,17 @@ export default function ConfirmLoginPage() {
   if (lookup.state === "error") return <LinkError onRetry={lookAgain} />;
 
   return (
-    <LoginCard title="Dieser Link funktioniert nicht mehr">
+    <LoginCard title={t("linkExpired")}>
       <div className="space-y-4 text-ink">
         <p>
-          Ein Link gilt {LOGIN_LINK_MINUTES} Minuten und nur für eine Anmeldung. Du kannst dir einfach einen
-          neuen schicken lassen.
+          {t("confirm.validity", { minutes: LOGIN_LINK_MINUTES })}
         </p>
         <p>
-          Hast du dein Passwort fünfmal falsch eingegeben? Dann warte bitte 15 Minuten, bevor du es mit einem
-          neuen Link versuchst.
+          {t("confirm.locked")}
         </p>
       </div>
       <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
-        Neuen Link anfordern
+        {t("confirm.requestNew")}
       </Link>
     </LoginCard>
   );

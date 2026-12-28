@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState, use } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/api";
 
 export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { categoryOptions, districtOptions, districtWords } = useLabels();
   const { id } = use(params);
@@ -110,22 +112,22 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
     });
 
     if (res.ok) {
-      warnWithoutMapPoint(await readJson<SavedAction>(res));
+      warnWithoutMapPoint(t, await readJson<SavedAction>(res));
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Speichern"));
+      setError(apiErrorText(data, t("manage.saveFailed")));
     }
     setSaving(false);
   }
 
   if (loading) {
-    return <div className="text-gray-500">Lade Aktion...</div>;
+    return <div className="text-gray-500">{t("manage.actions.loadingOne")}</div>;
   }
 
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Aktion bearbeiten" />
+      <PageHeader title={t("manage.actions.edit")} />
 
       <Card>
         <CardHeader>
@@ -134,38 +136,38 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="Titel"
+            label={t("fields.title")}
             value={form.title}
             onChange={(e) => updateForm("title", e.target.value)}
             required
           />
 
           <Textarea
-            label="Beschreibung"
-            hint="optional, wird öffentlich bei der Aktion angezeigt"
+            label={t("fields.description")}
+            hint={t("manage.actions.descriptionHint")}
             value={form.description}
             onChange={(e) => updateForm("description", e.target.value)}
             maxLength={DESCRIPTION_MAX}
-            placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
+            placeholder={t("manage.actions.descriptionPlaceholder")}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Input
-              label="Datum"
+              label={t("fields.date")}
               type="date"
               value={form.date}
               onChange={(e) => updateForm("date", e.target.value)}
               required
             />
             <Input
-              label="Startzeit"
+              label={t("fields.startTime")}
               type="time"
               value={form.startTime}
               onChange={(e) => updateForm("startTime", e.target.value)}
               required
             />
             <Input
-              label="Endzeit"
+              label={t("fields.endTime")}
               type="time"
               value={form.endTime}
               onChange={(e) => updateForm("endTime", e.target.value)}
@@ -176,7 +178,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
           {form.date !== previousDate && <TodayNotice date={form.date} />}
 
           <Input
-            label="Adresse"
+            label={t("fields.address")}
             value={form.address}
             onChange={(e) => updateForm("address", e.target.value)}
             required
@@ -190,11 +192,11 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
           />
 
           <Select
-            label="Art der Aktion"
+            label={t("manage.actionType")}
             value={form.category}
             onChange={(e) => updateForm("category", e.target.value)}
             options={categoryOptions}
-            placeholder="Bitte wählen"
+            placeholder={t("manage.pleaseChoose")}
             required
           />
 
@@ -207,24 +209,24 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
           />
 
           <div className="border-t border-gray-200 pt-4 mt-4">
-            <h3 className="font-bold text-gray-700 mb-3">Ansprechperson</h3>
+            <h3 className="font-bold text-gray-700 mb-3">{t("manage.contactPerson")}</h3>
             <div className="space-y-4">
               <Input
-                label="Name"
+                label={t("fields.name")}
                 value={form.contactName}
                 onChange={(e) => updateForm("contactName", e.target.value)}
                 required
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
-                  label="E-Mail"
+                  label={t("shared.email")}
                   type="email"
                   value={form.contactEmail}
                   onChange={(e) => updateForm("contactEmail", e.target.value)}
                   required
                 />
                 <Input
-                  label="Telefon"
+                  label={t("manage.phone")}
                   type="tel"
                   value={form.contactPhone}
                   onChange={(e) => updateForm("contactPhone", e.target.value)}
@@ -232,29 +234,28 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
                 />
               </div>
               <p className="text-sm text-gray-600">
-                An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten
-                aller Angemeldeten. Bitte prüfe sie genau.
+                {t("manage.actions.contactHint")}
               </p>
             </div>
           </div>
 
           <Input
-            label="Max. Teilnehmer (optional)"
+            label={t("manage.optional", { label: t("fields.maxParticipants") })}
             type="number"
             value={form.maxParticipants}
             onChange={(e) => updateForm("maxParticipants", e.target.value)}
             min="1"
-            placeholder="Unbegrenzt"
+            placeholder={t("manage.actions.unlimited")}
           />
 
           {error && <FormError>{error}</FormError>}
 
           <div className="flex flex-wrap gap-3">
             <Button type="submit" loading={saving}>
-              Änderungen speichern
+              {t("manage.actions.saveChanges")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => router.back()}>
-              Abbrechen
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

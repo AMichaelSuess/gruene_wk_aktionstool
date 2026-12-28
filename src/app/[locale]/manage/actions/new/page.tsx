@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
@@ -21,6 +22,7 @@ import { warnWithoutMapPoint } from "@/components/warnWithoutMapPoint";
 import { readJson, type District, type ErrorBody, type SavedAction, type Team } from "@/lib/api";
 
 export default function NewActionPage() {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { categoryOptions, districtOptions, districtWords } = useLabels();
   const router = useRouter();
@@ -77,7 +79,7 @@ export default function NewActionPage() {
     setError("");
 
     if (!isAdmin && teams.length > 0 && teamIds.length === 0) {
-      setError("Bitte wähle mindestens ein Team aus.");
+      setError(t("manage.chooseTeam"));
       setLoading(false);
       return;
     }
@@ -96,18 +98,18 @@ export default function NewActionPage() {
     });
 
     if (res.ok) {
-      warnWithoutMapPoint(await readJson<SavedAction>(res));
+      warnWithoutMapPoint(t, await readJson<SavedAction>(res));
       router.push("/manage/actions");
     } else {
       const data = await readJson<ErrorBody>(res);
-      setError(apiErrorText(data, "Fehler beim Erstellen"));
+      setError(apiErrorText(data, t("manage.createFailed")));
     }
     setLoading(false);
   }
 
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Neue Aktion" />
+      <PageHeader title={t("manage.actions.new")} />
 
       {/* Tab Toggle */}
       <div className="flex gap-2 mb-6">
@@ -119,7 +121,7 @@ export default function NewActionPage() {
               : "bg-white text-ink shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover"
           }`}
         >
-          Manuell anlegen
+          {t("manage.actions.manual")}
         </button>
         <button
           onClick={() => setTab("excel")}
@@ -129,51 +131,51 @@ export default function NewActionPage() {
               : "bg-white text-ink shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover"
           }`}
         >
-          Excel-Import
+          {t("manage.import.title")}
         </button>
       </div>
 
       {tab === "manual" ? (
         <Card>
           <CardHeader>
-            <CardTitle>Aktion anlegen</CardTitle>
+            <CardTitle>{t("manage.actions.createTitle")}</CardTitle>
           </CardHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Titel"
+              label={t("fields.title")}
               value={form.title}
               onChange={(e) => updateForm("title", e.target.value)}
               required
-              placeholder="z.B. Infostand Alexanderplatz"
+              placeholder={t("manage.actions.titlePlaceholder")}
             />
 
             <Textarea
-              label="Beschreibung"
-              hint="optional, wird öffentlich bei der Aktion angezeigt"
+              label={t("fields.description")}
+              hint={t("manage.actions.descriptionHint")}
               value={form.description}
               onChange={(e) => updateForm("description", e.target.value)}
               maxLength={DESCRIPTION_MAX}
-              placeholder="z.B. Was passiert bei der Aktion und was sollen die Aktiven mitbringen?"
+              placeholder={t("manage.actions.descriptionPlaceholder")}
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Input
-                label="Datum"
+                label={t("fields.date")}
                 type="date"
                 value={form.date}
                 onChange={(e) => updateForm("date", e.target.value)}
                 required
               />
               <Input
-                label="Startzeit"
+                label={t("fields.startTime")}
                 type="time"
                 value={form.startTime}
                 onChange={(e) => updateForm("startTime", e.target.value)}
                 required
               />
               <Input
-                label="Endzeit"
+                label={t("fields.endTime")}
                 type="time"
                 value={form.endTime}
                 onChange={(e) => updateForm("endTime", e.target.value)}
@@ -183,11 +185,11 @@ export default function NewActionPage() {
             <TodayNotice date={form.date} />
 
             <Input
-              label="Adresse"
+              label={t("fields.address")}
               value={form.address}
               onChange={(e) => updateForm("address", e.target.value)}
               required
-              placeholder="Straße Nr., PLZ Berlin"
+              placeholder={t("manage.actions.addressPlaceholder")}
             />
 
             <Select
@@ -195,15 +197,15 @@ export default function NewActionPage() {
               value={form.districtId}
               onChange={(e) => updateForm("districtId", e.target.value)}
               options={districtOptions(districts)}
-              placeholder="Bitte wählen"
+              placeholder={t("manage.pleaseChoose")}
             />
 
             <Select
-              label="Art der Aktion"
+              label={t("manage.actionType")}
               value={form.category}
               onChange={(e) => updateForm("category", e.target.value)}
               options={categoryOptions}
-              placeholder="Bitte wählen"
+              placeholder={t("manage.pleaseChoose")}
               required
             />
 
@@ -216,24 +218,24 @@ export default function NewActionPage() {
             />
 
             <div className="border-t-ui border-line pt-4 mt-4">
-              <h3 className="font-headline font-bold case-ui tracking-ui text-ink mb-3">Ansprechperson</h3>
+              <h3 className="font-headline font-bold case-ui tracking-ui text-ink mb-3">{t("manage.contactPerson")}</h3>
               <div className="space-y-4">
                 <Input
-                  label="Name"
+                  label={t("fields.name")}
                   value={form.contactName}
                   onChange={(e) => updateForm("contactName", e.target.value)}
                   required
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
-                    label="E-Mail"
+                    label={t("shared.email")}
                     type="email"
                     value={form.contactEmail}
                     onChange={(e) => updateForm("contactEmail", e.target.value)}
                     required
                   />
                   <Input
-                    label="Telefon"
+                    label={t("manage.phone")}
                     type="tel"
                     value={form.contactPhone}
                     onChange={(e) => updateForm("contactPhone", e.target.value)}
@@ -241,30 +243,29 @@ export default function NewActionPage() {
                   />
                 </div>
                 <p className="text-sm text-gray-600">
-                  An diese E-Mail-Adresse schicken wir jeden Tag eine Übersicht mit Namen und Kontaktdaten
-                  aller Angemeldeten. Bitte prüfe sie genau.
+                  {t("manage.actions.contactHint")}
                 </p>
               </div>
             </div>
 
             <Input
-              label="Max. Teilnehmer (optional)"
+              label={t("manage.optional", { label: t("fields.maxParticipants") })}
               type="number"
               value={form.maxParticipants}
               onChange={(e) => updateForm("maxParticipants", e.target.value)}
               min="1"
-              placeholder="Unbegrenzt"
+              placeholder={t("manage.actions.unlimited")}
             />
 
             {error && <FormError>{error}</FormError>}
 
             <div className="flex flex-wrap gap-3">
               <Button type="submit" loading={loading}>
-                Aktion erstellen
+                {t("manage.actions.submit")}
               </Button>
               <Button variant="ghost" type="button" onClick={() => router.back()}>
-                Abbrechen
-              </Button>
+              {t("common.cancel")}
+            </Button>
             </div>
           </form>
         </Card>

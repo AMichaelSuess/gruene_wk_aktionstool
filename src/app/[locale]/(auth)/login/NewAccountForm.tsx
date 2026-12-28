@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -24,6 +25,7 @@ interface NewAccountFormProps {
 
 /** For an address without an account. Nothing is created before the button is pressed. */
 export default function NewAccountForm({ email, token, details, fromSignup = false, onRejected }: NewAccountFormProps) {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const router = useRouter();
   const [person, setPerson] = useState({
@@ -51,7 +53,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
       });
       if (!res.ok) {
         const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-        setError(apiErrorText(data, "Das Konto konnte nicht angelegt werden."));
+        setError(apiErrorText(data, t("login.newAccount.failed")));
         // Expired, or the address got an account in the meantime
         if (res.status === 404) await onRejected();
       } else if (await logInWithLink((await readJson<NewAccount>(res)).loginToken)) {
@@ -63,7 +65,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
         await onRejected();
       }
     } catch {
-      setError("Ein Fehler ist aufgetreten. Bitte versuche es erneut.");
+      setError(t("common.error"));
     }
     setSaving(false);
   }
@@ -72,22 +74,23 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
     <form onSubmit={handleSubmit} className="space-y-4">
       <p className="text-ink">
         {/* From the login page, the address may have a typo */}
-        {!fromSignup && "Für diese Adresse gibt es noch kein Konto. "}
-        Mit einem Konto kannst du deine Anmeldungen für Aktionen ansehen, ändern und absagen. Du brauchst kein Passwort:
-        Zum Anmelden schicken wir dir jedes Mal einen Link an <strong className="wrap-anywhere">{email}</strong>.
+        {!fromSignup && `${t("login.newAccount.none")} `}
+        {t.rich("login.newAccount.intro", {
+          email,
+          strong: (text) => <strong className="wrap-anywhere">{text}</strong>,
+        })}
       </p>
       {!fromSignup && (
         <p className="rounded-card border-ui border-line bg-muted p-3 text-sm text-ink">
-          <strong>Bist du Expert*in oder Admin?</strong> Dann lege hier bitte kein Konto an. Melde dich mit der Adresse
-          an, die bei uns hinterlegt ist.
+          {t.rich("login.newAccount.staff", { strong: (text) => <strong>{text}</strong> })}
         </p>
       )}
       {details && (
-        <p className="text-ink">Stimmen diese Angaben noch? Wir nehmen sie auch für deine nächste Anmeldung.</p>
+        <p className="text-ink">{t("login.newAccount.check")}</p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
-          label="Vorname"
+          label={t("fields.firstName")}
           autoComplete="given-name"
           value={person.firstName}
           onChange={(e) => update("firstName", e.target.value)}
@@ -96,7 +99,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
           maxLength={100}
         />
         <Input
-          label="Nachname"
+          label={t("fields.lastName")}
           autoComplete="family-name"
           value={person.lastName}
           onChange={(e) => update("lastName", e.target.value)}
@@ -106,17 +109,17 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
         {details && (
           <>
             <Input
-              label="Telefonnummer"
-              hint="freiwillig"
+              label={t("fields.phone")}
+              hint={t("shared.contact.optional")}
               type="tel"
               autoComplete="tel"
               value={person.phone}
               onChange={(e) => update("phone", e.target.value)}
             />
             <Input
-              label="Signal-Nutzername"
-              hint="freiwillig"
-              placeholder="z.B. name.123"
+              label={t("fields.signalName")}
+              hint={t("shared.contact.optional")}
+              placeholder={t("shared.contact.signalPlaceholder")}
               value={person.signalName}
               onChange={(e) => update("signalName", e.target.value)}
             />
@@ -126,7 +129,7 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
       <ConsentCheckbox checked={consent} onChange={setConsent} />
       {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full sm:w-auto">
-        Konto anlegen
+        {t("login.createAccount")}
       </Button>
     </form>
   );

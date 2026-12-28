@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
@@ -11,6 +12,7 @@ import { readJson, type AdminDistrict } from "@/lib/api";
 type District = AdminDistrict;
 
 export default function DistrictsPage() {
+  const t = useTranslations();
   const chapter = useChapter();
   const { districtWords: words } = useLabels();
   const [districts, setDistricts] = useState<District[]>([]);
@@ -26,7 +28,7 @@ export default function DistrictsPage() {
   }, []);
 
   if (loading) {
-    return <div className="text-gray-500">Lade {words.plural}...</div>;
+    return <div className="text-gray-500">{t("manage.districts.loading", { type: chapter.districtType })}</div>;
   }
 
   return (
@@ -47,12 +49,12 @@ export default function DistrictsPage() {
                 {chapter.showDistrictNumbers && <p className="text-sm text-gray-700 mt-1">{dist.name}</p>}
               </div>
               <Link href={`/manage/districts/${dist.id}`}>
-                <Button variant="outline" size="sm">Bearbeiten</Button>
+                <Button variant="outline" size="sm">{t("manage.edit")}</Button>
               </Link>
             </div>
             <div className="flex gap-4 mt-3 text-sm text-gray-700 border-t-ui border-line pt-3">
-              <span>👥 {dist._count.teams} Teams</span>
-              <span>📋 {dist._count.actions} Aktionen</span>
+              <span>👥 {t("manage.teamsCount", { count: dist._count.teams })}</span>
+              <span>📋 {t("manage.actionsCount", { count: dist._count.actions })}</span>
             </div>
           </div>
         ))}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/i18n/messages";
+import { useTranslations } from "next-intl";
 import { useState, useRef } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
@@ -23,12 +25,10 @@ interface ExcelUploadProps {
 }
 
 /** "3 Aktion(en) importiert.", with a notice when some have no map point yet */
-function importedText({ created, withoutCoordinates, geocodeLimit }: ImportDone): string {
-  const notice =
-    withoutCoordinates > 0
-      ? ` ${withoutCoordinates} Aktion(en) haben noch keinen Kartenpunkt, weil höchstens ${geocodeLimit} verschiedene Adressen pro Import gesucht werden. Er wird ergänzt, sobald die Aktion bearbeitet und gespeichert wird.`
-      : "";
-  return `${created} Aktion(en) importiert.${notice}`;
+function importedText(t: Translate, { created, withoutCoordinates, geocodeLimit }: ImportDone): string {
+  const text = t("manage.import.created", { count: created });
+  if (withoutCoordinates === 0) return text;
+  return `${text} ${t("manage.import.withoutMapPoint", { count: withoutCoordinates, limit: geocodeLimit })}`;
 }
 
 export default function ExcelUpload({
@@ -38,6 +38,7 @@ export default function ExcelUpload({
   ownTeamIds,
   isAdmin = false,
 }: ExcelUploadProps) {
+  const t = useTranslations();
   const { apiErrorText, issueText } = useErrorText();
   const { categoryLabel, districtWords } = useLabels();
   const router = useRouter();
@@ -87,7 +88,7 @@ export default function ExcelUpload({
       (r) => r.valid && !(Array.isArray(r.row.teams) && r.row.teams.length > 0)
     );
     if (!isAdmin && teams.length > 0 && teamIds.length === 0 && rowsWithoutTeams) {
-      toast.warning("Bitte wähle mindestens ein Team aus.");
+      toast.warning(t("manage.chooseTeam"));
       return;
     }
 
@@ -120,14 +121,14 @@ export default function ExcelUpload({
         setImporting(false);
         return;
       }
-      if (!data) toast.success("Der Import ist abgeschlossen.");
-      else if (data.withoutCoordinates > 0) toast.warning(importedText(data));
-      else toast.success(importedText(data));
+      if (!data) toast.success(t("manage.import.finished"));
+      else if (data.withoutCoordinates > 0) toast.warning(importedText(t, data));
+      else toast.success(importedText(t, data));
       router.push("/manage/actions");
     } else {
       // Show the server's reason (e.g. unknown team), if any
       const data = await readJson<ErrorBody>(res).catch(() => null);
-      toast.error("Der Import ist fehlgeschlagen.", { description: apiErrorText(data, "") || undefined });
+      toast.error(t("manage.import.failed"), { description: apiErrorText(data, "") || undefined });
     }
     setImporting(false);
   }
@@ -136,13 +137,12 @@ export default function ExcelUpload({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Import abgeschlossen</CardTitle>
+          <CardTitle>{t("manage.import.done")}</CardTitle>
         </CardHeader>
         <div role="status" className="space-y-3">
-          <p>{importedText(done)}</p>
+          <p>{importedText(t, done)}</p>
           <p>
-            <strong>Diese Aktionen erscheinen nicht auf der Karte</strong>, weil ihre Adresse nicht gefunden wurde.
-            Bitte prüfe die Schreibweise. Stimmt sie, speichere die Aktion später noch einmal.
+            {t.rich("manage.import.notFound", { strong: (text) => <strong>{text}</strong> })}
           </p>
         </div>
         <ul className="my-4 border-ui border-line rounded-card divide-y-ui divide-line">
@@ -150,7 +150,7 @@ export default function ExcelUpload({
             <li key={action.id} className="p-3">
               <Link
                 href={`/manage/actions/${action.id}`}
-                aria-label={`${action.title} bearbeiten`}
+                aria-label={t("manage.import.editAction", { title: action.title })}
                 className="font-bold text-primary underline break-words"
               >
                 {action.title}
@@ -159,7 +159,7 @@ export default function ExcelUpload({
             </li>
           ))}
         </ul>
-        <Button onClick={() => router.push("/manage/actions")}>Zu den Aktionen</Button>
+        <Button onClick={() => router.push("/manage/actions")}>{t("manage.import.toActions")}</Button>
       </Card>
     );
   }
@@ -169,7 +169,7 @@ export default function ExcelUpload({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Excel-Import</CardTitle>
+        <CardTitle>{t("manage.import.title")}</CardTitle>
       </CardHeader>
 
       <div className="mb-4">
@@ -178,7 +178,7 @@ export default function ExcelUpload({
           download
           className="text-primary hover:underline text-sm font-medium"
         >
-          📥 Vorlage herunterladen
+          📥 {t("manage.import.template")}
         </a>
       </div>
 
@@ -189,7 +189,7 @@ export default function ExcelUpload({
           onChange={onTeamIdsChange}
           ownTeamIds={ownTeamIds}
           isAdmin={isAdmin}
-          hint="Die Auswahl gilt für alle Zeilen, bei denen die Spalte „Teams“ in der Excel-Datei leer ist."
+          hint={t("manage.import.teamsHint")}
         />
       </div>
 
@@ -205,7 +205,7 @@ export default function ExcelUpload({
         }`}
       >
         <p className="text-gray-500 mb-3">
-          Excel-Datei hierher ziehen oder
+          {t("manage.import.drop")}
         </p>
         <input
           ref={fileInputRef}
@@ -219,7 +219,7 @@ export default function ExcelUpload({
           onClick={() => fileInputRef.current?.click()}
           loading={uploading}
         >
-          Datei wählen
+          {t("manage.import.choose")}
         </Button>
         {fileName && (
           <p className="text-sm text-gray-600 mt-2">📄 {fileName}</p>
@@ -229,7 +229,7 @@ export default function ExcelUpload({
       {results.length > 0 && (
         <div className="mt-6">
           <h3 className="font-bold text-gray-700 mb-3">
-            Vorschau: {validCount} von {results.length} Zeilen gültig
+            {t("manage.import.preview", { valid: validCount, total: results.length })}
           </h3>
 
           <div className="overflow-x-auto">
@@ -237,14 +237,14 @@ export default function ExcelUpload({
               <thead>
                 <tr className="border-b border-gray-200">
                   <th className="text-left py-2 px-2">#</th>
-                  <th className="text-left py-2 px-2">Status</th>
-                  <th className="text-left py-2 px-2">Titel</th>
-                  <th className="text-left py-2 px-2">Datum</th>
-                  <th className="text-left py-2 px-2">Adresse</th>
+                  <th className="text-left py-2 px-2">{t("manage.status")}</th>
+                  <th className="text-left py-2 px-2">{t("fields.title")}</th>
+                  <th className="text-left py-2 px-2">{t("fields.date")}</th>
+                  <th className="text-left py-2 px-2">{t("fields.address")}</th>
                   <th className="text-left py-2 px-2">{districtWords.short}</th>
-                  <th className="text-left py-2 px-2">Kategorie</th>
-                  <th className="text-left py-2 px-2">Teams</th>
-                  <th className="text-left py-2 px-2">Fehler</th>
+                  <th className="text-left py-2 px-2">{t("fields.category")}</th>
+                  <th className="text-left py-2 px-2">{t("fields.teams")}</th>
+                  <th className="text-left py-2 px-2">{t("manage.import.errors")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -256,7 +256,7 @@ export default function ExcelUpload({
                     <td className="py-2 px-2">{r.index + 1}</td>
                     <td className="py-2 px-2">
                       <Badge variant={r.valid ? "success" : "danger"}>
-                        {r.valid ? "OK" : "Fehler"}
+                        {r.valid ? t("manage.import.ok") : t("manage.import.error")}
                       </Badge>
                     </td>
                     <td className="py-2 px-2">{String(r.row.title || "")}</td>
@@ -286,7 +286,7 @@ export default function ExcelUpload({
               disabled={validCount === 0}
               loading={importing}
             >
-              {validCount} Aktion{validCount !== 1 ? "en" : ""} importieren
+              {t("manage.import.submit", { count: validCount })}
             </Button>
           </div>
         </div>

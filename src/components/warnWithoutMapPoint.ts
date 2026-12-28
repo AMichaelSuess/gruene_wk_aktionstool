@@ -1,3 +1,4 @@
+import type { Translate } from "@/i18n/messages";
 import { toast } from "@/components/ui/Toaster";
 import type { SavedAction } from "@/lib/api";
 
@@ -6,9 +7,9 @@ import type { SavedAction } from "@/lib/api";
  * because the action is saved and the form is already gone. The search also
  * finds nothing while the service is down, hence the hint to try again.
  */
-export function warnWithoutMapPoint(action: SavedAction) {
+export function warnWithoutMapPoint(t: Translate, action: SavedAction) {
   if (action.latitude !== null && action.longitude !== null) return;
-  toast.warning(`„${action.title}“ ist gespeichert, erscheint aber nicht auf der Karte.`, {
-    description: `Die Adresse „${action.address}“ wurde nicht gefunden. Bitte prüfe die Schreibweise. Stimmt sie, speichere die Aktion später noch einmal.`,
+  toast.warning(t("manage.noMapPoint.title", { title: action.title }), {
+    description: t("manage.noMapPoint.text", { address: action.address }),
   });
 }

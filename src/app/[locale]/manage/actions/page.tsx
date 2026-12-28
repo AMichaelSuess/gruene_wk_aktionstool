@@ -38,13 +38,6 @@ interface Filters {
 
 const DATE_FILTERS: DateFilter[] = ["all", "today", "tomorrow", "week"];
 
-const DATE_FILTER_OPTIONS: { value: DateFilter; label: string }[] = [
-  { value: "all", label: "Alle" },
-  { value: "today", label: "Heute" },
-  { value: "tomorrow", label: "Morgen" },
-  { value: "week", label: "Diese Woche" },
-];
-
 const DEFAULT_FILTERS: Filters = {
   dateFilter: "all",
   activeOnly: false,
@@ -103,6 +96,7 @@ function saveFilters(userId: string, filters: Filters) {
 }
 
 export default function DashboardPage() {
+  const t = useTranslations();
   const { apiErrorText } = useErrorText();
   const { categoryLabel, categoryOptions } = useLabels();
   const { data: session, status: sessionStatus } = useSession();
@@ -194,15 +188,15 @@ export default function DashboardPage() {
     const res = await fetch(`/api/actions/${id}/cancel`, { method: "POST" });
     if (res.ok) {
       setActions((prev) => prev.map((a) => (a.id === id ? { ...a, status: "CANCELLED" } : a)));
-      toast.success("Die Aktion wurde abgesagt.");
+      toast.success(t("manage.actions.cancelled"));
     } else {
-      toast.error("Die Aktion konnte nicht abgesagt werden.");
+      toast.error(t("manage.actions.cancelFailed"));
     }
   }
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const { id, title: title } = deleteTarget;
+    const { id, title } = deleteTarget;
     setDeleteTarget(null);
     const res = await fetch(`/api/actions/${id}`, { method: "DELETE" });
     if (res.ok) {
@@ -212,9 +206,9 @@ export default function DashboardPage() {
         next.delete(id);
         return next;
       });
-      toast.success(`„${title}“ wurde gelöscht.`);
+      toast.success(t("manage.deleted", { name: title }));
     } else {
-      toast.error("Die Aktion konnte nicht gelöscht werden.");
+      toast.error(t("manage.actions.deleteFailed"));
     }
   }
 
@@ -303,7 +297,7 @@ export default function DashboardPage() {
 
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(apiErrorText(data, "Die Kategorie konnte nicht geändert werden."));
+      toast.error(apiErrorText(data, t("manage.actions.categoryFailed")));
       return;
     }
 
@@ -312,35 +306,33 @@ export default function DashboardPage() {
     );
     setSelectedIds(new Set());
     setBulkCategory("");
-    toast.success(
-      `Kategorie von ${ids.length} Aktion${ids.length !== 1 ? "en" : ""} geändert.`
-    );
+    toast.success(t("manage.actions.categoryChanged", { count: ids.length }));
   }
 
   // Only render once the saved filters are there, so the list doesn't
   // briefly flash with the default filters
   if (loading || savedFilters === null) {
-    return <div className="text-gray-500 p-8">Lade Aktionen...</div>;
+    return <div className="text-gray-500 p-8">{t("manage.actions.loading")}</div>;
   }
 
   return (
     <div className={selectedIds.size > 0 ? "pb-40 sm:pb-28" : ""}>
       <PageHeader
-        title="Aktionen"
+        title={t("fields.actions")}
         actions={
           <>
             {filteredActions.length > 0 && (
               <>
                 <a href={`/api/actions/export?format=xlsx${exportQuery}`}>
-                  <Button variant="outline" size="sm">Excel exportieren</Button>
+                  <Button variant="outline" size="sm">{t("manage.actions.excel")}</Button>
                 </a>
                 <a href={`/api/actions/export?format=txt${exportQuery}`}>
-                  <Button variant="outline" size="sm">Signal-Text</Button>
+                  <Button variant="outline" size="sm">{t("manage.actions.signalText")}</Button>
                 </a>
               </>
             )}
             <Link href="/manage/actions/new">
-              <Button>Neue Aktion</Button>
+              <Button>{t("manage.actions.new")}</Button>
             </Link>
           </>
         }
@@ -349,39 +341,39 @@ export default function DashboardPage() {
       {/* Filter */}
       <div className="mb-8 bg-white rounded-card border-ui border-line p-4 shadow-ui">
         <div className="flex items-center justify-between gap-4 pb-3 mb-4 border-b-ui border-line">
-          <h2 className="font-headline text-lg font-bold case-ui">Filter</h2>
+          <h2 className="font-headline text-lg font-bold case-ui">{t("manage.actions.filter.title")}</h2>
           {filtersActive && (
             <button
               type="button"
               onClick={resetFilters}
               className="text-xs font-bold case-ui tracking-ui text-ink underline underline-offset-2 cursor-pointer hover:text-primary hover:decoration-2 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
             >
-              Filter zurücksetzen
+              {t("manage.actions.filter.reset")}
             </button>
           )}
         </div>
         <div className="space-y-4">
-          <FilterRow label="Zeitraum">
-            {DATE_FILTER_OPTIONS.map((opt) => (
+          <FilterRow label={t("manage.actions.filter.period")}>
+            {DATE_FILTERS.map((value) => (
               <Button
-                key={opt.value}
-                variant={dateFilter === opt.value ? "primary" : "outline"}
+                key={value}
+                variant={dateFilter === value ? "primary" : "outline"}
                 size="sm"
-                aria-pressed={dateFilter === opt.value}
-                onClick={() => updateFilter("dateFilter", opt.value)}
+                aria-pressed={dateFilter === value}
+                onClick={() => updateFilter("dateFilter", value)}
               >
-                {opt.label}
+                {t(`manage.actions.filter.${value}`)}
               </Button>
             ))}
           </FilterRow>
-          <FilterRow label="Art">
+          <FilterRow label={t("manage.actions.filter.type")}>
             <Button
               variant={categoryFilter.length === 0 ? "primary" : "outline"}
               size="sm"
               aria-pressed={categoryFilter.length === 0}
               onClick={() => updateFilter("categoryFilter", [])}
             >
-              Alle
+              {t("manage.actions.filter.all")}
             </Button>
             {categoryOptions.map((cat) => (
               <Button
@@ -396,37 +388,37 @@ export default function DashboardPage() {
             ))}
           </FilterRow>
           {showTeamFilter && (
-            <FilterRow label="Team">
+            <FilterRow label={t("manage.actions.filter.team")}>
               <div className="w-full sm:w-64">
                 <Select
-                  aria-label="Team"
+                  aria-label={t("manage.actions.filter.team")}
                   value={teamFilter}
                   onChange={(e) => updateFilter("teamFilter", e.target.value)}
                   options={teams.map((t) => ({ value: t.id, label: t.name }))}
-                  placeholder="Alle Teams"
+                  placeholder={t("manage.allTeams")}
                 />
               </div>
             </FilterRow>
           )}
-          <FilterRow label="Ausblenden">
+          <FilterRow label={t("manage.actions.filter.hide")}>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
               <FilterCheckbox
                 checked={activeOnly}
                 onChange={(checked) => updateFilter("activeOnly", checked)}
               >
-                Abgesagte
+                {t("manage.actions.filter.cancelled")}
               </FilterCheckbox>
               <FilterCheckbox
                 checked={hidePast}
                 onChange={(checked) => updateFilter("hidePast", checked)}
               >
-                Vergangene (älter als 1 Tag)
+                {t("manage.actions.filter.past")}
               </FilterCheckbox>
               <FilterCheckbox
                 checked={onlyOwn}
                 onChange={(checked) => updateFilter("onlyOwn", checked)}
               >
-                Von anderen angelegte
+                {t("manage.actions.filter.others")}
               </FilterCheckbox>
             </div>
           </FilterRow>
@@ -435,10 +427,10 @@ export default function DashboardPage() {
 
       {filteredActions.length === 0 ? (
         <div className="bg-white rounded-card border-ui border-line shadow-ui p-8 text-center text-gray-500">
-          <p>Keine Aktionen für diese Filter gefunden.</p>
+          <p>{t("manage.actions.none")}</p>
           {actions.length === 0 && (
             <Link href="/manage/actions/new" className="text-primary font-bold hover:underline mt-2 inline-block">
-              Erste Aktion anlegen
+              {t("manage.actions.createFirst")}
             </Link>
           )}
         </div>
@@ -451,7 +443,7 @@ export default function DashboardPage() {
               onChange={toggleSelectAll}
               className="w-4 h-4 accent-primary cursor-pointer"
             />
-            Alle auswählen
+            {t("manage.actions.selectAll")}
           </label>
           {filteredActions.map((action) => (
             <div
@@ -466,7 +458,7 @@ export default function DashboardPage() {
                     type="checkbox"
                     checked={selectedIds.has(action.id)}
                     onChange={() => toggleSelection(action.id)}
-                    aria-label={`${action.title} auswählen`}
+                    aria-label={t("manage.actions.select", { title: action.title })}
                     className="w-4 h-4 mt-1 accent-primary cursor-pointer shrink-0"
                   />
                 <div className="flex-1 min-w-0">
@@ -495,8 +487,10 @@ export default function DashboardPage() {
                       </p>
                     )}
                     <p className="pt-1">
-                      👥 {action._count.signups} Anmeldungen
-                      {action.maxParticipants ? ` / ${action.maxParticipants} Plätze` : ""}
+                      👥{" "}
+                      {action.maxParticipants
+                        ? t("manage.actions.signupsOfPlaces", { count: action._count.signups, places: action.maxParticipants })
+                        : t("manage.actions.signups", { count: action._count.signups })}
                     </p>
                   </div>
                 </div>
@@ -506,13 +500,13 @@ export default function DashboardPage() {
                 <div className="flex flex-col gap-2 shrink-0 sm:max-w-xs xl:max-w-none sm:flex-row sm:flex-wrap items-start">
                   <Link href={`/manage/actions/${action.id}/signups`} className="sm:w-auto self-start">
                     <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                      Anmeldungen
+                      {t("manage.signups")}
                     </Button>
                   </Link>
                   <div className="flex flex-wrap gap-2 w-full sm:w-auto self-start items-center">
                     <Link href={`/manage/actions/${action.id}`} className="flex-1 sm:flex-none self-start">
                       <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                        Bearbeiten
+                        {t("manage.edit")}
                       </Button>
                     </Link>
                     {action.status !== "CANCELLED" && (
@@ -531,7 +525,7 @@ export default function DashboardPage() {
                         className="flex-none self-start"
                         onClick={() => handleCancel(action.id)}
                       >
-                        Absagen
+                        {t("manage.actions.cancel")}
                       </Button>
                     )}
                     {isAdmin && (
@@ -541,7 +535,7 @@ export default function DashboardPage() {
                         className="flex-none self-start"
                         onClick={() => setDeleteTarget(action)}
                       >
-                        Löschen
+                        {t("manage.delete")}
                       </Button>
                     )}
                   </div>
@@ -556,15 +550,15 @@ export default function DashboardPage() {
         <div ref={bulkBarRef} className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t-ui border-line p-4 shadow-ui-up">
           <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-end gap-3">
             <p className="text-sm font-bold case-ui sm:mb-2">
-              {selectedIds.size} Aktion{selectedIds.size !== 1 ? "en" : ""} ausgewählt
+              {t("manage.actions.selected", { count: selectedIds.size })}
             </p>
             <div className="sm:w-64">
               <Select
-                label="Art der Aktion ändern in"
+                label={t("manage.actions.changeTypeTo")}
                 value={bulkCategory}
                 onChange={(e) => setBulkCategory(isCategoryValue(e.target.value) ? e.target.value : "")}
                 options={categoryOptions}
-                placeholder="Bitte wählen"
+                placeholder={t("manage.pleaseChoose")}
               />
             </div>
             <div className="flex flex-wrap gap-2 sm:mb-0">
@@ -572,7 +566,7 @@ export default function DashboardPage() {
                 onClick={() => setBulkConfirm(true)}
                 disabled={!bulkCategory || bulkSaving}
               >
-                Kategorie ändern
+                {t("manage.actions.changeCategory")}
               </Button>
               {/* Cancelled actions don't belong in a link to join in */}
               <ShareLinkButton
@@ -580,7 +574,7 @@ export default function DashboardPage() {
                 title={shareableSelection.map((a) => a.title)}
               />
               <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>
-                Auswahl aufheben
+                {t("manage.actions.clearSelection")}
               </Button>
             </div>
           </div>
@@ -590,19 +584,17 @@ export default function DashboardPage() {
       <Dialog
         open={bulkConfirm}
         onClose={() => setBulkConfirm(false)}
-        title="Kategorie ändern"
+        title={t("manage.actions.changeCategory")}
       >
         <p className="mb-6 text-gray-700">
-          Die Art von {selectedIds.size} Aktion{selectedIds.size !== 1 ? "en" : ""} wird auf
-          &bdquo;{categoryLabel(bulkCategory)}&ldquo; geändert. Es werden keine E-Mails
-          verschickt.
+          {t("manage.actions.changeCategoryText", { count: selectedIds.size, category: categoryLabel(bulkCategory) })}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setBulkConfirm(false)}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button onClick={confirmBulkCategory} disabled={bulkSaving}>
-            {bulkSaving ? "Wird geändert..." : "Ändern"}
+            {bulkSaving ? t("manage.actions.changing") : t("manage.actions.change")}
           </Button>
         </div>
       </Dialog>
@@ -610,17 +602,17 @@ export default function DashboardPage() {
       <Dialog
         open={cancelId !== null}
         onClose={() => setCancelId(null)}
-        title="Aktion absagen"
+        title={t("manage.actions.cancelTitle")}
       >
         <p className="mb-6 text-gray-700">
-          Aktion wirklich absagen? Alle Angemeldeten werden benachrichtigt.
+          {t("manage.actions.cancelText")}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setCancelId(null)}>
-            Abbrechen
+            {t("manage.actions.keep")}
           </Button>
           <Button variant="danger" onClick={confirmCancel}>
-            Absagen
+            {t("manage.actions.cancel")}
           </Button>
         </div>
       </Dialog>
@@ -628,22 +620,21 @@ export default function DashboardPage() {
       <Dialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title="Aktion endgültig löschen"
+        title={t("manage.actions.deleteTitle")}
       >
         <p className="mb-6 text-gray-700">
-          &bdquo;{deleteTarget?.title}&ldquo; wird endgültig gelöscht
-          {deleteTarget && deleteTarget._count.signups > 0
-            ? `, zusammen mit ${deleteTarget._count.signups} Anmeldung${deleteTarget._count.signups !== 1 ? "en" : ""}`
-            : ""}
-          . Es werden <strong>keine</strong> E-Mails verschickt. Das kann nicht rückgängig gemacht
-          werden. Wenn die Angemeldeten benachrichtigt werden sollen, sage die Aktion stattdessen ab.
+          {t.rich("manage.actions.deleteText", {
+            title: deleteTarget?.title ?? "",
+            count: deleteTarget?._count.signups ?? 0,
+            strong: (text) => <strong>{text}</strong>,
+          })}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-            Abbrechen
+            {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDelete}>
-            Endgültig löschen
+            {t("manage.deletePermanently")}
           </Button>
         </div>
       </Dialog>
