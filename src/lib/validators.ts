@@ -61,7 +61,7 @@ const consentSchema = z.enum(CONSENT_VERSIONS, { error: rule("required") });
 // before it could say so must keep working, so a missing or unknown one is no error
 const localeSchema = z.enum(LOCALES).optional().catch(undefined);
 
-// Team IDs (cuids) in forms; bounded so a request cannot carry huge lists
+// Team IDs in forms; bounded so a request cannot carry huge lists
 const teamIdsSchema = z.array(z.string().max(40)).max(50, rule("tooMany"));
 
 // First step of the login: the address the login link is sent to

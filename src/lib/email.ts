@@ -1,8 +1,8 @@
 import nodemailer from "nodemailer";
 import type { Locale } from "@/i18n/locales";
 import { translator } from "@/i18n/messages";
-import { getChapterSettings } from "./chapter-settings";
-import { prisma } from "./db";
+import type { ChapterInfo } from "./chapter";
+import { chapterDb } from "./chapter-db";
 import { labelled, withEnvironmentBar } from "./environment";
 import { platformConfig } from "./platform-config";
 import { htmlToText } from "./plaintext";
@@ -31,6 +31,8 @@ const transporter = nodemailer.createTransport({
 });
 
 interface SendEmailParams {
+  /** Named as the sender */
+  chapter: ChapterInfo;
   to: string;
   subject: string;
   html: string;
@@ -41,9 +43,14 @@ interface SendEmailParams {
   attachments?: { filename: string; content: string; contentType: string }[];
 }
 
-export async function sendEmail({ to, subject, html, locale, type, actionId, attachments }: SendEmailParams) {
+export async function sendEmail({ chapter, to, subject, html, locale, type, actionId, attachments }: SendEmailParams) {
+  const log = (status: string) => {
+    const db = chapterDb(chapter.id);
+    return db.emailLog.create({
+      data: { chapterId: db.chapterId, type, recipientEmail: to, actionId: actionId || null, status },
+    });
+  };
   try {
-    const chapter = await getChapterSettings();
     const { emailFrom, environment } = platformConfig();
     const markedHtml = environment
       ? withEnvironmentBar(html, environment, themeConfig(chapter.theme).email, translator(locale)(`email.environment.${environment}`))
@@ -58,25 +65,10 @@ export async function sendEmail({ to, subject, html, locale, type, actionId, att
       attachments,
     });
 
-    await prisma.emailLog.create({
-      data: {
-        type: type,
-        recipientEmail: to,
-        actionId: actionId || null,
-        status: STATUS_SENT,
-      },
-    });
-
+    await log(STATUS_SENT);
     return true;
   } catch (err) {
-    await prisma.emailLog.create({
-      data: {
-        type: type,
-        recipientEmail: to,
-        actionId: actionId || null,
-        status: failedStatus(err),
-      },
-    });
+    await log(failedStatus(err));
     return false;
   }
 }

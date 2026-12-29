@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Language } from "@prisma/client";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
+  const db = await currentDb();
   // Determine "tomorrow" in Berlin local time.
   // The cron runs at 17:00 UTC (= 19:00 CEST / 18:00 CET).
   // We compute tomorrow's date boundaries in the Europe/Berlin timezone so
@@ -45,7 +46,7 @@ async function send() {
   const dayAfterBerlinStart = new Date(Date.UTC(berlinYear, berlinMonth, berlinDay + 2));
 
   // Find all registrations for active actions happening tomorrow
-  const signups = await prisma.signup.findMany({
+  const signups = await db.signup.findMany({
     where: {
       action: {
         date: { gte: tomorrowBerlinStart, lt: dayAfterBerlinStart },
@@ -112,7 +113,7 @@ async function send() {
 
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
-  const already = await alreadyNotified("REMINDER");
+  const already = await alreadyNotified(db, "REMINDER");
   const chapter = await getChapterSettings();
   const localeFor = await recipientLocales(chapter, [...byEmail.keys()]);
   let emailsSent = 0;
@@ -124,6 +125,7 @@ async function send() {
     first = false;
     const emailData = reminderEmail(localeFor(email, language), chapter, firstName, actions);
     await sendEmail({
+      chapter,
       to: email,
       ...emailData,
       type: "REMINDER",

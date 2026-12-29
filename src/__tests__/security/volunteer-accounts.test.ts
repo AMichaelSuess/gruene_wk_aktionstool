@@ -5,6 +5,7 @@
  * - PUT /api/users/[id]: promotion and demotion
  * - DELETE /api/me: volunteers delete their own account, nobody else's
  */
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { Prisma } from "@prisma/client";
 import {
@@ -26,6 +27,7 @@ vi.mock("@/lib/email", () => ({ sendEmail }));
 
 const tokens = fakeLoginTokens();
 const mockPrisma = {
+  team: mockModel("team", "count"),
   user: mockModel("user", "findUnique", "create", "update", "updateMany", "deleteMany"),
   userTeam: mockModel("userTeam", "deleteMany"),
   signup: mockModel("signup", "deleteMany", "updateMany"),
@@ -39,6 +41,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 let info: MockInstance<typeof console.info>;
 
 beforeEach(() => {
+  mockPrisma.team.count.mockResolvedValue(1);
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
@@ -186,7 +189,10 @@ describe("changing the role (PUT /api/users/[id])", () => {
     expect(status).toBe(200);
     expect(args.where).toEqual({ id: "user-1", role: "VOLUNTEER" });
     expect(data).toMatchObject({ role, password: null, mustChangePassword: true, sessionVersion: { increment: 1 } });
-    expect(data.teams).toEqual({ deleteMany: {}, create: role === "EXPERT" ? [{ teamId: "team-a" }] : [] });
+    expect(data.teams).toEqual({
+      deleteMany: { chapterId: FIRST_CHAPTER_ID },
+      create: role === "EXPERT" ? [{ team: { connect: { id: "team-a", chapterId: FIRST_CHAPTER_ID } } }] : [],
+    });
     expect(body).toMatchObject({ passwordLink: "sent" });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: VOLUNTEER.email, type: "PASSWORD_LINK" });

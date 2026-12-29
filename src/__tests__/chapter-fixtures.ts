@@ -4,7 +4,7 @@
  */
 import type { ChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
-import { readChapterVariables, readPlatformDefaults, type Env } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID, readChapterVariables, readPlatformDefaults, type Env } from "@/lib/chapter-import";
 
 /** What the app showed without any configuration until December 2026: the golden masters are recorded with it */
 export const BERLIN_MITTE_ENV = {
@@ -95,7 +95,7 @@ export const PLATFORM_ENV = {
 export function chapterFrom(env: Env): ChapterInfo {
   const read = readChapterVariables(env);
   if (!read.ok) throw new Error(read.problems.join("\n"));
-  const resolved = resolveSettings(read.settings, readPlatformDefaults({}).defaults);
+  const resolved = resolveSettings({ id: FIRST_CHAPTER_ID, ...read.settings }, readPlatformDefaults({}).defaults);
   if (!resolved.ok) throw new Error(`missing: ${resolved.missing.join(", ")}`);
   return resolved.chapter;
 }

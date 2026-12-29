@@ -4,6 +4,7 @@ import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
+import { currentDb } from "@/lib/chapter-db";
 import { unsubscribe } from "@/lib/unsubscribe";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       return apiError("invalidUnsubscribeLink", 400);
     }
-    if (!(await unsubscribe({ cancelToken: parsed.data.token }))) {
+    if (!(await unsubscribe(await currentDb(), { cancelToken: parsed.data.token }))) {
       return apiError("signupNotFound", 404);
     }
 

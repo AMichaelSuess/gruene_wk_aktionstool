@@ -13,17 +13,23 @@ const STEPS = [
   // the longest one
   ["test", "--", "--maxWorkers=33%"],
   ["db:check-migrations"],
+  // Needs PostgreSQL, unlike "test", which also runs in the Docker build
+  ["test:isolation", { ISOLATION_PART: "1/2" }],
+  ["test:isolation", { ISOLATION_PART: "2/2" }],
 ];
 
 const seconds = (since) => `${((performance.now() - since) / 1000).toFixed(1)} s`;
 
-function run([step, ...args]) {
+function run([name, ...options]) {
+  const args = options.filter((option) => typeof option === "string");
+  const env = Object.assign({}, process.env, ...options.filter((option) => typeof option === "object"));
+  const step = [name, ...options.flatMap((option) => (typeof option === "object" ? Object.values(option) : []))].join(" ");
   const start = performance.now();
   return new Promise((resolve) => {
-    const child = spawn("npm", ["run", "--silent", step, ...args], {
+    const child = spawn("npm", ["run", "--silent", name, ...args], {
       stdio: ["ignore", "pipe", "pipe"],
       // The steps write to a pipe, where most tools drop their colors
-      env: process.stdout.isTTY && !process.env.NO_COLOR ? { ...process.env, FORCE_COLOR: "1" } : process.env,
+      env: process.stdout.isTTY && !process.env.NO_COLOR ? { ...env, FORCE_COLOR: "1" } : env,
     });
     const output = [];
     child.stdout.on("data", (chunk) => output.push(chunk));

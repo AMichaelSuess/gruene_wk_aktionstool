@@ -62,7 +62,7 @@ type NeedsDefault = (typeof FIELDS_WITHOUT_BUILT_IN_DEFAULT)[number];
 
 /** The settings with defaults filled in: chapter, then platform, then built-in. */
 export function resolveSettings(
-  settings: ChapterSettingsData,
+  settings: ChapterSettingsData & { id: string },
   defaults: PlatformDefaults
 ): { ok: true; chapter: ChapterInfo } | { ok: false; missing: NeedsDefault[] } {
   const dpo = dpoOf(settings) ?? dpoOf(defaults);
@@ -73,6 +73,7 @@ export function resolveSettings(
   return {
     ok: true,
     chapter: {
+      id: settings.id,
       shortName: settings.shortName,
       fullName: settings.fullName,
       legalName: settings.legalName,

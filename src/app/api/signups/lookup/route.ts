@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
       return apiError("invalidUnsubscribeLink", 400);
     }
 
-    const signup = await prisma.signup.findUnique({
+    const db = await currentDb();
+    const signup = await db.signup.findUnique({
       where: { cancelToken: parsed.data.token },
       select: { action: { select: { title: true, date: true, startTime: true } } },
     });

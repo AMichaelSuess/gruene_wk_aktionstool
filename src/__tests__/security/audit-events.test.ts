@@ -18,6 +18,7 @@ const mockPrisma = {
   user: mockModel("user", "findUnique", "updateMany"),
   action: mockModel("action", "findUnique", "update"),
   team: mockModel("team", "count"),
+  district: mockModel("district", "count"),
   $transaction: vi.fn(),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -57,6 +58,7 @@ async function login(password: string, ip: string) {
 }
 
 beforeEach(() => {
+  mockPrisma.district.count.mockResolvedValue(1);
   vi.resetModules();
   vi.clearAllMocks();
   process.env.NEXTAUTH_SECRET = "test-secret-with-at-least-32-characters!!";

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireStaff, staffSession } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
@@ -14,6 +14,7 @@ import { changeEmail, type ActionChange } from "@/lib/email-templates";
 import { recipientLocales } from "@/lib/recipient-locale";
 import {
   TEAMS_INCLUDE,
+  districtExists,
   flattenTeams,
   hasActionAccess,
   keepsOwnTeam,
@@ -51,10 +52,11 @@ export async function GET(
   if (isRateLimited(clientIp(req))) {
     return apiError("rateLimited", 429);
   }
+  const db = await currentDb();
 
   const { id } = await params;
 
-  const found = await prisma.action.findUnique({
+  const found = await db.action.findUnique({
     where: { id },
     include: DETAIL_INCLUDE,
   });
@@ -86,10 +88,11 @@ export async function PUT(
 ) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { id } = await params;
 
-  const existing = await prisma.action.findUnique({
+  const existing = await db.action.findUnique({
     where: { id },
     include: { signups: true, teams: { select: { teamId: true } } },
   });
@@ -147,12 +150,16 @@ export async function PUT(
         audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id] (remove team)" });
         return apiError("removeForeignTeam", 403);
       }
-      if (!(await teamsExist(newTeamIds))) {
+      if (!(await teamsExist(db, newTeamIds))) {
         return apiError("unknownTeam", 400);
       }
     }
 
-    const action = await prisma.action.update({
+    if (!(await districtExists(db, validated.districtId))) {
+      return apiError("unknownDistrict", 400);
+    }
+
+    const action = await db.action.update({
       where: { id },
       data: {
         title: validated.title,
@@ -218,6 +225,7 @@ export async function PUT(
           signup.cancelToken ?? undefined
         );
         await sendEmail({
+          chapter,
           to: signup.email,
           ...emailData,
           type: "CHANGE",
@@ -244,6 +252,7 @@ export async function DELETE(
 ) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   if (!isAdmin(session.user)) {
     audit("ACCESS_DENIED", session.user.id, { route: "DELETE /api/actions/[id]" });
@@ -252,7 +261,7 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const existing = await prisma.action.findUnique({
+  const existing = await db.action.findUnique({
     where: { id },
   });
 
@@ -260,7 +269,7 @@ export async function DELETE(
     return apiError("actionNotFound", 404);
   }
 
-  await prisma.action.delete({ where: { id } });
+  await db.action.delete({ where: { id } });
   audit("ACTION_DELETED", session.user.id, { actionId: id });
 
   return NextResponse.json({ message: "Action deleted" });

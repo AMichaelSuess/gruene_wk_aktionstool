@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
+import { isMissingRow } from "@/lib/prisma-errors";
 import { z } from "zod";
+import { districtExists } from "@/lib/action-teams";
 import { teamSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
 import { apiError, validationError } from "@/lib/api-response";
@@ -9,6 +11,7 @@ import { apiError, validationError } from "@/lib/api-response";
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const { id: pathId } = await params;
@@ -19,7 +22,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
     const { id, name, districtId } = parsed.data;
 
-    const team = await prisma.team.update({
+    if (!(await districtExists(db, districtId))) {
+      return apiError("unknownDistrict", 400);
+    }
+
+    const team = await db.team.update({
       where: { id },
       data: {
         name,
@@ -30,6 +37,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json(team);
   } catch (error) {
+    if (isMissingRow(error)) return apiError("teamNotFound", 404);
     logServerError("PUT /api/teams/[id]", error);
     return apiError("serverError", 500);
   }
@@ -38,19 +46,21 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { id } = await params;
 
   // Check if team has users or actions
-  const team = await prisma.team.findUnique({
+  const team = await db.team.findUnique({
     where: { id },
     include: { _count: { select: { members: true, actions: true } } },
   });
 
-  if (team && (team._count.members > 0 || team._count.actions > 0)) {
+  if (!team) return apiError("teamNotFound", 404);
+  if (team._count.members > 0 || team._count.actions > 0) {
     return apiError("teamInUse", 400);
   }
 
-  await prisma.team.delete({ where: { id } });
+  await db.team.delete({ where: { id } });
   return NextResponse.json({ message: "Team deleted" });
 }

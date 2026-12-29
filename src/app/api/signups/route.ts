@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import crypto from "crypto";
-import { prisma } from "@/lib/db";
+import { currentDb, lockUntilCommit } from "@/lib/chapter-db";
+import { currentId } from "@/lib/ids";
 import { hasStarted } from "@/lib/action-time";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
@@ -44,6 +45,7 @@ type PostResponse = NextResponse<
 
 interface ActionWithCount {
   id: string;
+  legacyId: string | null;
   title: string;
   description: string | null;
   date: Date;
@@ -101,7 +103,7 @@ async function sendConfirmation(
     actions,
     confirmed.map((s) => s.cancelToken)
   );
-  await sendEmail({ to: email, ...mail, type: "CONFIRMATION", attachments: calendarAttachments(locale, actions) });
+  await sendEmail({ chapter, to: email, ...mail, type: "CONFIRMATION", attachments: calendarAttachments(locale, actions) });
 }
 
 export async function POST(req: NextRequest): Promise<PostResponse> {
@@ -121,6 +123,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     }
 
     const validated = signupSchema.parse(body);
+    const db = await currentDb();
 
     // Create registrations for each action.
     // An existing registration is answered exactly like a new one, so the
@@ -130,10 +133,11 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     const successfulActions: Confirmed = [];
     const existingActions: Confirmed = [];
 
-    // Each action only once, even if the request lists it several times
-    for (const actionId of new Set(validated.actionIds)) {
+    // Each action only once, even if the request lists it several times. A form
+    // that was open during an update can still have old IDs
+    for (const actionId of new Set(validated.actionIds.map(currentId))) {
       // Check if action exists and is active
-      const action = await prisma.action.findUnique({
+      const action = await db.action.findUnique({
         where: { id: actionId },
         include: { _count: { select: { signups: true } } },
       });
@@ -154,6 +158,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
       try {
         const cancelToken = crypto.randomBytes(32).toString("hex");
         const data = {
+          chapterId: db.chapterId,
           actionId: actionId,
           firstName: validated.firstName,
           lastName: validated.lastName,
@@ -169,14 +174,14 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           // A transaction-scoped advisory lock per action serializes them,
           // so the count below sees every earlier signup. Other actions are
           // not blocked.
-          await prisma.$transaction(async (tx) => {
-            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${actionId}))`;
+          await db.$transaction(async (tx) => {
+            await lockUntilCommit(tx, actionId);
             const count = await tx.signup.count({ where: { actionId: actionId } });
             if (count >= maxParticipants) throw new ActionFullError();
             await tx.signup.create({ data });
           });
         } else {
-          await prisma.signup.create({ data });
+          await db.signup.create({ data });
         }
         successfulActions.push({ action, cancelToken });
         results.push({ actionId, success: true });
@@ -187,7 +192,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
         }
         // Unique constraint violation
         if (err instanceof Error && err.message.includes("Unique")) {
-          const existing = await prisma.signup.findUnique({
+          const existing = await db.signup.findUnique({
             where: { actionId_email: { actionId: actionId, email: validated.email } },
             select: { cancelToken: true },
           });

@@ -1,10 +1,15 @@
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { initialDistricts } from "../src/lib/initial-districts";
 import { createPrismaClient } from "../src/lib/prisma-client";
 
 const prisma = createPrismaClient();
+const chapterId = FIRST_CHAPTER_ID;
+// Fixed, so that running it again finds them
+const TEAM_ID = "0197a000-0000-7000-8000-000000000101";
+const DISTRICT_TEAM_ID = "0197a000-0000-7000-8000-000000000102";
 
 // Real districts of Berlin-Mitte, for a database without DISTRICTS_JSON
 const DEMO_DISTRICTS = [
@@ -23,9 +28,9 @@ async function main() {
   const createdDistricts = [];
   for (const dist of districts) {
     const created = await prisma.district.upsert({
-      where: { number: dist.number },
+      where: { chapterId_number: { chapterId, number: dist.number } },
       update: { name: dist.name },
-      create: dist,
+      create: { chapterId, ...dist },
     });
     createdDistricts.push(created);
   }
@@ -34,20 +39,22 @@ async function main() {
 
   // Team
   const team = await prisma.team.upsert({
-    where: { id: "seed-team-1" },
+    where: { id: TEAM_ID },
     update: {},
     create: {
-      id: "seed-team-1",
+      id: TEAM_ID,
+      chapterId,
       name: "Team Mitte",
       districtId: createdDistricts[0].id,
     },
   });
 
   const localTeam = await prisma.team.upsert({
-    where: { id: "seed-team-district" },
+    where: { id: DISTRICT_TEAM_ID },
     update: {},
     create: {
-      id: "seed-team-district",
+      id: DISTRICT_TEAM_ID,
+      chapterId,
       name: "Bezirksteam BVV",
       districtId: null,
     },
@@ -88,7 +95,7 @@ async function main() {
   await prisma.userTeam.upsert({
     where: { userId_teamId: { userId: expert.id, teamId: team.id } },
     update: {},
-    create: { userId: expert.id, teamId: team.id },
+    create: { chapterId, userId: expert.id, teamId: team.id },
   });
 
   console.log(`Created users: ${admin.email} (admin), ${expert.email} (expert)`);
@@ -146,10 +153,10 @@ async function main() {
       createdById: expert.id,
       teams: { create: [{ teamId: team.id }] },
     },
-  ] satisfies Prisma.ActionUncheckedCreateInput[];
+  ] satisfies Omit<Prisma.ActionUncheckedCreateInput, "chapterId">[];
 
   for (const action of actions) {
-    await prisma.action.create({ data: action });
+    await prisma.action.create({ data: { chapterId, ...action } });
   }
 
   console.log(`Created ${actions.length} test actions`);

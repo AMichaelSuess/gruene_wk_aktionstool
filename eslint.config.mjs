@@ -18,6 +18,35 @@ const NAVIGATION_WITHOUT_LANGUAGE = [
   { name: "next-auth/react", importNames: ["signOut"], message: "Use useLogOut(), which stays in the language of the page." },
 ];
 
+// The client in src/lib/db.ts sees the rows of every chapter
+const UNSCOPED_DATABASE = {
+  regex: "(^|/)lib/(db|prisma-client)$|^\\.{1,2}/(db|prisma-client)$",
+  message: "Use currentDb() or chapterDb() from @/lib/chapter-db, which only see one chapter. Exceptions are listed in eslint.config.mjs.",
+};
+
+// What belongs to no chapter: accounts, logins, settings and jobs across chapters.
+// Before adding a file, check that none of its queries reads or changes rows with a chapterId without naming the chapter
+const MAY_USE_UNSCOPED_DATABASE = [
+  "src/__tests__/**",
+  "src/instrumentation-node.ts",
+  // The clients themselves
+  "src/lib/{db,chapter-db}.ts",
+  // Settings
+  "src/lib/chapter-settings.ts",
+  "src/app/api/chapter/route.ts",
+  "src/app/api/health/route.ts",
+  // Logins and links
+  "src/lib/{auth,credentials,login-link,password-link,account-link,require-role}.ts",
+  "src/app/api/login-links/**",
+  "src/app/api/accounts/**",
+  // Accounts
+  "src/lib/{account-cleanup,delete-account,members,my-signups,recipient-locale}.ts",
+  "src/app/api/me/{route,language/route,password/route}.ts",
+  "src/app/api/users/**",
+  // Expired links and inactive accounts
+  "src/app/api/cron/{cleanup-accounts,cleanup-signups}/route.ts",
+];
+
 const SYNTAX_IN_PAGES = [
   {
     // `res.json()` is `any` and the lint rules for `any` miss it in `.then(setX)`
@@ -73,6 +102,12 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // A later block replaces this rule instead of adding to it, so each one lists everything
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: MAY_USE_UNSCOPED_DATABASE,
+    rules: { "no-restricted-imports": ["error", { paths: DATE_FNS_BARRELS, patterns: [UNSCOPED_DATABASE] }] },
+  },
+  {
     // No `any` may flow unchecked into typed code, e.g. a parsed request body
     // or an untyped response.
     files: ["**/*.ts", "**/*.tsx"],
@@ -93,8 +128,12 @@ const eslintConfig = defineConfig([
     rules: {
       // Takes /api/… for pages, now that every page is below [locale]. The rule for <a> below replaces it
       "@next/next/no-html-link-for-pages": "off",
-      "no-restricted-imports": ["error", { paths: [...DATE_FNS_BARRELS, ...NAVIGATION_WITHOUT_LANGUAGE] }],
+      "no-restricted-imports": ["error", { paths: [...DATE_FNS_BARRELS, ...NAVIGATION_WITHOUT_LANGUAGE], patterns: [UNSCOPED_DATABASE] }],
     },
+  },
+  {
+    files: MAY_USE_UNSCOPED_DATABASE.filter((file) => file.startsWith("src/app/")),
+    rules: { "no-restricted-imports": ["error", { paths: [...DATE_FNS_BARRELS, ...NAVIGATION_WITHOUT_LANGUAGE] }] },
   },
   {
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],

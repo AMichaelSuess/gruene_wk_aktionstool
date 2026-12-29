@@ -16,11 +16,13 @@
  * Container: node dist/bootstrap.js
  */
 import bcrypt from "bcryptjs";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { initialDistricts } from "../src/lib/initial-districts";
 import { splitName } from "../src/lib/person-name";
 import { createPrismaClient } from "../src/lib/prisma-client";
 
 const prisma = createPrismaClient();
+const chapterId = FIRST_CHAPTER_ID;
 
 function fail(message: string): never {
   console.error(`ERROR: ${message}`);
@@ -43,19 +45,19 @@ async function main() {
 
   for (const dist of districts) {
     const district = await prisma.district.upsert({
-      where: { number: dist.number },
+      where: { chapterId_number: { chapterId, number: dist.number } },
       update: { name: dist.name },
-      create: dist,
+      create: { chapterId, ...dist },
     });
     console.log(`District ${dist.number}: ${dist.name}`);
 
     // One team per district. Existing teams (renamed ones too) stay unchanged.
-    const team = await prisma.team.findFirst({ where: { districtId: district.id } });
+    const team = await prisma.team.findFirst({ where: { chapterId, districtId: district.id } });
     if (team) {
       console.log(`  Team vorhanden: ${team.name}`);
     } else {
       const created = await prisma.team.create({
-        data: { name: `Team ${dist.name}`, districtId: district.id },
+        data: { chapterId, name: `Team ${dist.name}`, districtId: district.id },
       });
       console.log(`  Team created: ${created.name}`);
     }
@@ -63,7 +65,7 @@ async function main() {
 
   const configured = new Set(districts.map((dist) => dist.number));
   const extra = await prisma.district.findMany({
-    where: { number: { notIn: [...configured] } },
+    where: { chapterId, number: { notIn: [...configured] } },
   });
   for (const dist of extra) {
     console.warn(`WARNING: district ${dist.number} (${dist.name}) is not configured, but is kept`);

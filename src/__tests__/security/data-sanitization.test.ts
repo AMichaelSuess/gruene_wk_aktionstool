@@ -79,6 +79,7 @@ describe("Passwords are never exposed in responses", () => {
     await mockAuth(ADMIN_SESSION);
 
     mockPrisma.user.findUnique.mockResolvedValue(null); // No existing user
+    mockPrisma.team.count.mockResolvedValue(1);
     mockPrisma.user.create.mockResolvedValue({
       id: "new-user",
       firstName: "Neue",

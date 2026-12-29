@@ -6,6 +6,7 @@
  * doesn't exist. Runs against a small in-memory table, so every condition a
  * route leaves out shows up as access to a foreign signup.
  */
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
@@ -219,6 +220,7 @@ describe("unsubscribing", () => {
       [
         {
           data: {
+            chapterId: FIRST_CHAPTER_ID,
             type: "UNSUBSCRIBE",
             recipientEmail: "vera@test.de",
             actionId: "action-next-week",

@@ -68,6 +68,7 @@ beforeEach(() => {
 
 describe("POST /api/signups: participant limit", () => {
   it("place free → create under a lock in a transaction", async () => {
+    const { lockUntilCommit } = await import("@/lib/chapter-db");
     tx.signup.count.mockResolvedValue(2);
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");
@@ -75,8 +76,7 @@ describe("POST /api/signups: participant limit", () => {
     const data = await jsonOf(await POST(signup()));
 
     expect(data.results).toEqual([{ actionId: "act-1", success: true }]);
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(tx.$executeRaw.mock.calls[0][0].join("?")).toContain("pg_advisory_xact_lock");
+    expect(lockUntilCommit).toHaveBeenCalledExactlyOnceWith(expect.anything(), "act-1");
     expect(tx.signup.create).toHaveBeenCalledTimes(1);
     expect(mockPrisma.signup.create).not.toHaveBeenCalled();
     expect(sendEmail).toHaveBeenCalledTimes(1);

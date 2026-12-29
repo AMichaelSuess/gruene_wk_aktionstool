@@ -12,14 +12,14 @@ import { BERLIN_MITTE, BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../chapter-fixtures
 import { mockModel, type MockClient } from "../prisma-mock";
 
 const mockPrisma = {
-  chapter: mockModel("chapter", "findUnique", "findUniqueOrThrow", "createMany"),
+  chapter: mockModel("chapter", "findUnique", "findUniqueOrThrow", "count", "updateMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 function stored(env: Env, changes: Partial<ChapterSettingsData> = {}) {
   const read = readChapterVariables(env);
   if (!read.ok) throw new Error(read.problems.join("\n"));
-  return { id: FIRST_CHAPTER_ID, createdAt: new Date(), updatedAt: new Date(), ...read.settings, ...changes };
+  return { id: FIRST_CHAPTER_ID, status: "LIVE" as const, createdAt: new Date(), updatedAt: new Date(), ...read.settings, ...changes };
 }
 
 const NO_OFFICER = {
@@ -85,8 +85,8 @@ describe("defaults for empty settings", () => {
 
 describe("start of the server", () => {
   it("imports the settings on the first start", async () => {
-    mockPrisma.chapter.findUnique.mockResolvedValue(null);
-    mockPrisma.chapter.createMany.mockResolvedValue({ count: 1 });
+    mockPrisma.chapter.count.mockResolvedValue(1);
+    mockPrisma.chapter.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
     const { problems, notes } = await prepareSettings(mockPrisma as never, LEIPZIG_ENV);
     expect(problems).toEqual([]);
@@ -94,24 +94,24 @@ describe("start of the server", () => {
   });
 
   it("names variables that no longer have an effect, without their values", async () => {
-    mockPrisma.chapter.findUnique.mockResolvedValue(stored(LEIPZIG_ENV));
+    mockPrisma.chapter.count.mockResolvedValue(0);
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
     const { problems, notes } = await prepareSettings(mockPrisma as never, { ...LEIPZIG_ENV, CONTACT_EMAIL: "new@example.org" });
     expect(problems).toEqual([]);
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatch(/: CONTACT_EMAIL$/);
-    expect(mockPrisma.chapter.createMany).not.toHaveBeenCalled();
+    expect(mockPrisma.chapter.updateMany).not.toHaveBeenCalled();
   });
 
   it("says nothing when the variables still match", async () => {
-    mockPrisma.chapter.findUnique.mockResolvedValue(stored(LEIPZIG_ENV));
+    mockPrisma.chapter.count.mockResolvedValue(0);
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
     expect(await prepareSettings(mockPrisma as never, LEIPZIG_ENV)).toEqual({ problems: [], notes: [] });
   });
 
   it("names variables that serve as defaults", async () => {
     const settings = stored(LEIPZIG_ENV, { teamNames: null });
-    mockPrisma.chapter.findUnique.mockResolvedValue(settings);
+    mockPrisma.chapter.count.mockResolvedValue(0);
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(settings);
     const { notes } = await prepareSettings(mockPrisma as never, LEIPZIG_ENV);
     expect(notes).toHaveLength(1);
@@ -160,7 +160,7 @@ describe("getChapterSettings", () => {
   it("fails without settings instead of showing another chapter", async () => {
     const { getChapterSettings } = await load();
     mockPrisma.chapter.findUnique.mockResolvedValue(null);
-    await expect(getChapterSettings()).rejects.toThrow("no chapter");
+    await expect(getChapterSettings()).rejects.toThrow("no settings");
   });
 });
 

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { Session } from "next-auth";
-import { prisma } from "@/lib/db";
+import type { ChapterDb } from "@/lib/chapter-db";
 import { isAdmin, isStaff } from "@/lib/roles";
 
 /**
@@ -99,11 +99,16 @@ export function removesForeignTeam(
   return action.teams.some((t) => !newTeamIds.includes(t.teamId) && !teamIds.includes(t.teamId));
 }
 
-// Checks whether all IDs belong to existing teams
-export async function teamsExist(teamIds: string[]): Promise<boolean> {
+// Checks whether all IDs belong to teams of the chapter
+export async function teamsExist(db: ChapterDb, teamIds: string[]): Promise<boolean> {
   if (teamIds.length === 0) return true;
-  const count = await prisma.team.count({ where: { id: { in: teamIds } } });
+  const count = await db.team.count({ where: { id: { in: teamIds } } });
   return count === teamIds.length;
+}
+
+// Checks whether the ID belongs to a district of the chapter; none = all districts
+export async function districtExists(db: ChapterDb, districtId: string | null | undefined): Promise<boolean> {
+  return !districtId || (await db.district.count({ where: { id: districtId } })) === 1;
 }
 
 // Removes duplicates and empty values

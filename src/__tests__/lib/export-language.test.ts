@@ -102,7 +102,7 @@ describe("English exports", () => {
   });
 
   it("calendar entry and Google link", () => {
-    const action = { ...ACTION, id: "a1", title: "🌻" };
+    const action = { ...ACTION, id: "a1", legacyId: null, title: "🌻" };
     const ics = icsFile("en", action, { name: "Erna", email: "erna@example.org", phone: "030" }).replace(/\r\n /g, "");
     expect(ics).toContain("Contact person: Erna · erna@example.org · 030");
     expect(ics).toContain("DESCRIPTION:Tomorrow: 🌻");

@@ -14,6 +14,8 @@ const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
 
 export interface CalendarAction {
   id: string;
+  /** The ID the entry has in calendars since before the UUIDs */
+  legacyId: string | null;
   title: string;
   description?: string | null;
   date: Date | string;
@@ -29,6 +31,7 @@ export interface CalendarAction {
 /** Prisma select for the public calendar routes: what the action list shows, no contact details */
 export const CALENDAR_SELECT = {
   id: true,
+  legacyId: true,
   title: true,
   description: true,
   date: true,
@@ -148,7 +151,7 @@ export function icsFile(locale: Locale, action: CalendarAction, contact?: Calend
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     // Same UID: a second import replaces the entry instead of duplicating it
-    `UID:${action.id}@${host}`,
+    `UID:${action.legacyId ?? action.id}@${host}`,
     `DTSTAMP:${utcStamp(now)}`,
     ...(action.updatedAt ? [`LAST-MODIFIED:${utcStamp(new Date(action.updatedAt))}`] : []),
     `DTSTART:${utcStamp(start)}`,

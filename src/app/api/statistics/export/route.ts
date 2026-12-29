@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { downloadLocale } from "@/lib/download-locale";
 import { translator } from "@/i18n/messages";
@@ -12,6 +12,7 @@ import { getISOWeekYear } from "date-fns/getISOWeekYear";
 export async function GET(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const chapter = await getChapterSettings();
   const today = new Date();
@@ -32,10 +33,10 @@ export async function GET(req: NextRequest) {
     archivedForWeek,
     signupsAllDistricts,
   ] = await Promise.all([
-    prisma.action.count(),
-    prisma.action.count({ where: { status: "CANCELLED" } }),
-    prisma.signup.count(),
-    prisma.district.findMany({
+    db.action.count(),
+    db.action.count({ where: { status: "CANCELLED" } }),
+    db.signup.count(),
+    db.district.findMany({
       include: {
         actions: {
           include: { _count: { select: { signups: true } } },
@@ -43,14 +44,14 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { number: "asc" },
     }),
-    prisma.actionStatistic.aggregate({ _sum: { signupCount: true } }),
-    prisma.actionStatistic.groupBy({
+    db.actionStatistic.aggregate({ _sum: { signupCount: true } }),
+    db.actionStatistic.groupBy({
       by: ["districtId"],
       _sum: { signupCount: true },
     }),
-    prisma.action.count({ where: { date: { lt: today } } }),
-    prisma.action.count({ where: { date: { gte: today } } }),
-    prisma.team.findMany({
+    db.action.count({ where: { date: { lt: today } } }),
+    db.action.count({ where: { date: { gte: today } } }),
+    db.team.findMany({
       select: {
         id: true,
         name: true,
@@ -62,16 +63,16 @@ export async function GET(req: NextRequest) {
       orderBy: { name: "asc" },
     }),
     // An archived action counts for each of its teams
-    prisma.actionStatisticTeam.findMany({
+    db.actionStatisticTeam.findMany({
       select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
     }),
-    prisma.action.findMany({
+    db.action.findMany({
       select: { date: true, signups: { select: { id: true } } },
     }),
-    prisma.actionStatistic.findMany({
+    db.actionStatistic.findMany({
       select: { actionDate: true, signupCount: true, actionId: true },
     }),
-    prisma.signup.count({ where: { action: { districtId: null } } }),
+    db.signup.count({ where: { action: { districtId: null } } }),
   ]);
 
   const historicalSum = historicalAggregate._sum.signupCount ?? 0;

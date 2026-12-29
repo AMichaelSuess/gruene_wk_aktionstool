@@ -1,4 +1,5 @@
 import { hasStarted } from "./action-time";
+import type { ChapterDb } from "./chapter-db";
 import { prisma } from "./db";
 
 /**
@@ -14,8 +15,8 @@ export async function ownEmail(userId: string): Promise<string | null> {
 }
 
 /** Signups of this address, upcoming ones first, then the past ones, latest first */
-export async function signupsOf(email: string) {
-  const signups = await prisma.signup.findMany({
+export async function signupsOf(db: ChapterDb, email: string) {
+  const signups = await db.signup.findMany({
     where: { email },
     // Never the cancelToken: whoever has it can unsubscribe without logging in
     select: {

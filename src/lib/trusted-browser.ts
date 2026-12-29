@@ -35,7 +35,7 @@ export function signTrustedBrowser({ userId, sessionVersion }: TrustedBrowser, n
 
 /** Null if the cookie is missing, forged or expired. */
 export function verifyTrustedBrowser(value: string | undefined, now = Date.now()): TrustedBrowser | null {
-  const match = /^((\w+)\.(\d+)\.(\d+))\.([\w-]+)$/.exec(value ?? "");
+  const match = /^(([\w-]+)\.(\d+)\.(\d+))\.([\w-]+)$/.exec(value ?? "");
   if (!match) return null;
   const [, payload, userId, sessionVersion, expiresAt, sent] = match;
   const expected = signature(payload);

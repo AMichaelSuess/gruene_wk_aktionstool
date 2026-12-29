@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
@@ -24,13 +24,14 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
+  const db = await currentDb();
   const now = new Date();
   const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const tomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
   const dayAfterTomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2));
 
   // Find all registrations from today
-  const todaysSignups = await prisma.signup.findMany({
+  const todaysSignups = await db.signup.findMany({
     where: {
       createdAt: {
         gte: todayUTC,
@@ -43,7 +44,7 @@ async function send() {
   });
 
   // Find all active actions happening tomorrow
-  const actionsTomorrow = await prisma.action.findMany({
+  const actionsTomorrow = await db.action.findMany({
     where: {
       date: { gte: tomorrowUTC, lt: dayAfterTomorrowUTC },
       status: { in: ["ACTIVE", "CHANGED"] },
@@ -52,7 +53,7 @@ async function send() {
   });
 
   // Find today's self-cancellations via EmailLog
-  const todaysUnsubscribes = await prisma.emailLog.findMany({
+  const todaysUnsubscribes = await db.emailLog.findMany({
     where: {
       type: "UNSUBSCRIBE",
       sentAt: {
@@ -151,7 +152,7 @@ async function send() {
 
   // Send one email per contact, skipping anyone who already got
   // today's summary from an earlier run
-  const already = await alreadyNotified("DAILY_SUMMARY");
+  const already = await alreadyNotified(db, "DAILY_SUMMARY");
   const chapter = await getChapterSettings();
   const localeFor = await recipientLocales(chapter, [...byContact.keys()]);
   let emailsSent = 0;
@@ -176,6 +177,7 @@ async function send() {
 
     const emailData = dailySummaryEmail(localeFor(email), chapter, name, todayUTC, actionsList, tomorrowList, unsubscribes);
     await sendEmail({
+      chapter,
       to: email,
       ...emailData,
       type: "DAILY_SUMMARY",

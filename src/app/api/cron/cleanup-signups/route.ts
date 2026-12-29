@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { currentDb } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { logServerError } from "@/lib/audit";
@@ -25,7 +26,8 @@ export async function POST(req: NextRequest) {
     return apiError("unauthorized", 401);
   }
 
-  const actionsToClean = await prisma.action.findMany({
+  const db = await currentDb();
+  const actionsToClean = await db.action.findMany({
     // Actions that were already cleaned up are included too: a registration
     // that arrived later must not stay forever.
     where: {
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
 
   for (const action of eligible) {
     try {
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         const count = await tx.signup.count({ where: { actionId: action.id } });
 
         if (action.statistic) {
@@ -68,6 +70,7 @@ export async function POST(req: NextRequest) {
         } else {
           await tx.actionStatistic.create({
             data: {
+              chapterId: db.chapterId,
               actionId: action.id,
               signupCount: count,
               actionDate: action.date,
@@ -93,7 +96,7 @@ export async function POST(req: NextRequest) {
   // confirmation logs carry no actionId, so they are deleted by age as well.
   // The daily summary only reads today's logs, so 7 days is enough.
   const emailLogCutoff = new Date(now.getTime() - EMAIL_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000);
-  const { count: emailLogsDeleted } = await prisma.emailLog.deleteMany({
+  const { count: emailLogsDeleted } = await db.emailLog.deleteMany({
     where: { sentAt: { lt: emailLogCutoff } },
   });
 

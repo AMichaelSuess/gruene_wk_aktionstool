@@ -11,7 +11,9 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
-import { adminUser } from "@/lib/admin-user";
+import { teamsExist } from "@/lib/action-teams";
+import { accountDetails, adminUser } from "@/lib/admin-user";
+import { currentChapterId, currentDb } from "@/lib/chapter-db";
 import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
@@ -22,13 +24,14 @@ const BY_NAME = [{ firstName: "asc" }, { lastName: "asc" }] satisfies Prisma.Use
 // shared teams) and all active admins as contacts.
 // Editing stays reserved for admins.
 async function teamMembers(teamIds: string[]) {
+  const chapterId = await currentChapterId();
   const members = await prisma.user.findMany({
     where: {
       active: true,
       // Never volunteers, whatever else is stored about them
       role: { in: STAFF_ROLES },
       NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
-      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
+      OR: [{ role: "ADMIN" }, { teams: { some: { chapterId, teamId: { in: teamIds } } } }],
     },
     select: {
       id: true,
@@ -39,7 +42,7 @@ async function teamMembers(teamIds: string[]) {
       platformAdmin: true,
       active: true,
       teams: {
-        where: { teamId: { in: teamIds } },
+        where: { chapterId, teamId: { in: teamIds } },
         select: { team: { select: { id: true, name: true } } },
       },
     },
@@ -54,7 +57,7 @@ async function allUsers(group: "staff" | "volunteers") {
       role: group === "staff" ? { in: STAFF_ROLES } : "VOLUNTEER",
       NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
     },
-    include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
+    include: accountDetails(await currentChapterId()),
     orderBy: group === "staff" ? { createdAt: "desc" } : BY_NAME,
   });
 
@@ -101,6 +104,11 @@ export async function POST(req: NextRequest) {
     // Admins have access to all teams through their role, memberships would be meaningless
     const teamIds = canHaveTeams(validated) ? validated.teamIds : [];
 
+    const db = await currentDb();
+    if (!(await teamsExist(db, teamIds))) {
+      return apiError("unknownTeam", 400);
+    }
+
     const user = await prisma.user.create({
       data: {
         firstName: validated.firstName,
@@ -110,10 +118,10 @@ export async function POST(req: NextRequest) {
         mustChangePassword: true,
         role: validated.role,
         teams: {
-          create: teamIds.map((teamId) => ({ teamId })),
+          create: teamIds.map((teamId) => ({ chapterId: db.chapterId, teamId })),
         },
       },
-      include: { teams: { include: { team: true } }, _count: { select: { actions: true } } },
+      include: accountDetails(db.chapterId),
     });
 
     audit("USER_CREATED", session.user.id, {

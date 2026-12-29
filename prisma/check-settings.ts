@@ -17,11 +17,13 @@ async function storedSettings(prisma: PrismaClient) {
   // The table is missing until the migration has run
   const [{ found }] = await prisma.$queryRaw<{ found: boolean }[]>`SELECT to_regclass('chapters') IS NOT NULL AS found`;
   if (!found) return null;
-  return prisma.chapter.findUnique({
+  const settings = await prisma.chapter.findUnique({
     where: { id: FIRST_CHAPTER_ID },
     // Only these: a column that a later migration adds doesn't exist yet
-    select: { dpoName: true, teamNames: true, privacyPolicyDate: true },
+    select: { shortName: true, dpoName: true, teamNames: true, privacyPolicyDate: true },
   });
+  // Still the empty draft from the migration: the server is about to import the variables
+  return settings?.shortName ? settings : null;
 }
 
 async function main() {

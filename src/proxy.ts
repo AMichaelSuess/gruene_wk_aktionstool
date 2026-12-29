@@ -7,6 +7,7 @@ import { contentSecurityPolicy, isEmbedPath } from "@/lib/csp";
 import { FALLBACK_LOCALE, isLocale, localePath, splitPath, type Locale } from "@/i18n/locales";
 import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
+import { withCurrentIds } from "@/lib/ids";
 import { platformConfig } from "@/lib/platform-config";
 import { pageRedirect } from "@/lib/roles";
 import { browserLocale, LANGUAGE_COOKIE } from "@/lib/visitor-locale";
@@ -73,6 +74,9 @@ async function chooseLocale(req: NextRequest, event: NextFetchEvent): Promise<Re
 
 async function respond(req: NextRequest, event: NextFetchEvent): Promise<Response> {
   const { pathname } = req.nextUrl;
+  // Links with an ID from before the UUIDs: shared, printed as a QR code, embedded, in emails and calendars
+  const current = req.method === "GET" || req.method === "HEAD" ? withCurrentIds(req.nextUrl) : null;
+  if (current) return NextResponse.redirect(req.nextUrl.origin + current, 308);
   if (pathname.startsWith("/api/")) {
     // Writing requests only from our own site (protection against CSRF from
     // other subdomains of the same domain; the APIs check permissions themselves)

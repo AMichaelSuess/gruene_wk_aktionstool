@@ -80,7 +80,7 @@ async function sendLoginLink(email: string, pageLocale: Locale | undefined, ip: 
   // Only the wording: what the link opens is decided again when it is used
   const recipient: LoginLinkRecipient = !method ? "newAccount" : method === "password" ? "staff" : "volunteer";
   const mail = loginLinkEmail(locale, chapter, link, recipient);
-  const sent = await sendEmail({ to: email, ...mail, type: "LOGIN_LINK" });
+  const sent = await sendEmail({ chapter, to: email, ...mail, type: "LOGIN_LINK" });
   // sent: false = the mail server refused it, the reason is in the email log
   audit("LOGIN_LINK_SENT", null, { ...who, ip, sent });
 }

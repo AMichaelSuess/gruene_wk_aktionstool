@@ -4,6 +4,7 @@
  * Checks that deactivated users lose access within 5 minutes.
  * The tests run against the jwt callback of the NextAuth configuration.
  */
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient } from "../prisma-mock";
 
@@ -79,6 +80,8 @@ async function getJwtCallback() {
   }) => Promise<Record<string, unknown> | null>;
 }
 
+const USER_ID = "0197a000-0000-7000-8000-000000000301";
+
 describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 1: if token.lastChecked is undefined (legacy token), the DB check runs immediately and lastChecked is set", async () => {
     const jwt = await getJwtCallback();
@@ -91,7 +94,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
     });
 
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       // lastChecked deliberately not set (legacy token)
@@ -100,7 +103,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
     const result = await jwt({ token });
 
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
-      where: { id: "user-1" },
+      where: { id: USER_ID },
       select: {
         active: true,
         role: true,
@@ -110,7 +113,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
         mustChangePassword: true,
         platformAdmin: true,
         locale: true,
-        teams: { select: { teamId: true } },
+        teams: { where: { chapterId: FIRST_CHAPTER_ID }, select: { teamId: true } },
       },
     });
     expect(result).not.toBeNull();
@@ -122,7 +125,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const recentTimestamp = Date.now() - 2 * 60 * 1000; // 2 minutes ago
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: recentTimestamp,
@@ -147,7 +150,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000; // 6 minutes ago
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -173,7 +176,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000;
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -192,7 +195,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000;
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -215,7 +218,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
     });
 
     const token: Record<string, unknown> = {
-      sub: "user-1",
+      sub: USER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       role: "ADMIN",
@@ -236,8 +239,8 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
   it("login sets sessionVersion and loginAt in the token", async () => {
     const jwt = await getJwtCallback();
     const result = (await jwt({
-      token: { sub: "user-1" },
-      user: { id: "user-1", role: "EXPERT", teamIds: [], sessionVersion: 3 },
+      token: { sub: USER_ID },
+      user: { id: USER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3 },
     })) as Record<string, unknown>;
 
     expect(result.sessionVersion).toBe(3);
@@ -246,8 +249,8 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
   it("the forced password change reaches the token at login and with every re-check", async () => {
     const jwt = await getJwtCallback();
-    const user = { id: "user-1", role: "EXPERT", teamIds: [], sessionVersion: 3, mustChangePassword: true };
-    expect(await jwt({ token: { sub: "user-1" }, user })).toMatchObject({ mustChangePassword: true });
+    const user = { id: USER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3, mustChangePassword: true };
+    expect(await jwt({ token: { sub: USER_ID }, user })).toMatchObject({ mustChangePassword: true });
 
     mockPrisma.user.findUnique.mockResolvedValue({
       active: true,
@@ -256,7 +259,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
       mustChangePassword: true,
       teams: [],
     });
-    const token = { sub: "user-1", loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD };
+    const token = { sub: USER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD };
     expect(await jwt({ token })).toMatchObject({ mustChangePassword: true });
   });
 
@@ -270,7 +273,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
     });
 
     const result = await jwt({
-      token: { sub: "user-1", loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD },
+      token: { sub: USER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD },
     });
 
     expect(result).toBeNull();
@@ -285,7 +288,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
       teams: [],
     });
 
-    const result = await jwt({ token: { sub: "user-1", loginAt: Date.now(), lastChecked: OLD } });
+    const result = await jwt({ token: { sub: USER_ID, loginAt: Date.now(), lastChecked: OLD } });
 
     expect(result).toBeNull();
   });
@@ -295,7 +298,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
     const result = await jwt({
       token: {
-        sub: "user-1",
+        sub: USER_ID,
         sessionVersion: 0,
         loginAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
         lastChecked: Date.now(),
@@ -306,9 +309,16 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
     expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
 
+  it("session from before the UUIDs → session ends at once, without asking the database", async () => {
+    const jwt = await getJwtCallback();
+    const token = { sub: "cmh8x2k3f0000v5l8abcd1234", role: "ADMIN", sessionVersion: 0, loginAt: Date.now(), lastChecked: Date.now() };
+    expect(await jwt({ token })).toBeNull();
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
   it("token without loginAt (issued before the maximum duration) → session ends", async () => {
     const jwt = await getJwtCallback();
-    const result = await jwt({ token: { sub: "user-1", sessionVersion: 0, lastChecked: Date.now() } });
+    const result = await jwt({ token: { sub: USER_ID, sessionVersion: 0, lastChecked: Date.now() } });
     expect(result).toBeNull();
   });
 });

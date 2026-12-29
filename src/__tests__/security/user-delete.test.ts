@@ -6,6 +6,7 @@
  * deactivated (GDPR: personal data gone, actions stay). Admins cannot
  * delete themselves.
  */
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
 import { mockModel, type MockClient } from "../prisma-mock";
@@ -14,6 +15,7 @@ import { jsonOf } from "../response";
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const mockPrisma = {
+  team: mockModel("team", "count"),
   user: mockModel("user", "findUnique", "findMany", "deleteMany", "update", "updateMany", "create"),
   userTeam: mockModel("userTeam", "deleteMany"),
   passwordToken: mockModel("passwordToken", "deleteMany"),
@@ -24,6 +26,7 @@ vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
 beforeEach(() => {
+  mockPrisma.team.count.mockResolvedValue(1);
   vi.clearAllMocks();
   mockPrisma.user.deleteMany.mockResolvedValue({ count: 1 });
   mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
@@ -138,14 +141,14 @@ describe("Admins have no team memberships", () => {
       createJsonRequest("/api/users/user-x", { role: "ADMIN", teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) }
     );
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
+    expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: { chapterId: FIRST_CHAPTER_ID }, create: [] });
   });
 
   it("teams sent for existing admins are ignored", async () => {
     mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN" });
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
-    expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: {}, create: [] });
+    expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({ deleteMany: { chapterId: FIRST_CHAPTER_ID }, create: [] });
   });
 
   it("experts keep their teams", async () => {
@@ -153,8 +156,8 @@ describe("Admins have no team memberships", () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/user-x", { teamIds: ["team-a"] }, "PUT"), { params: Promise.resolve({ id: "user-x" }) });
     expect(mockPrisma.user.update.mock.calls[0][0].data.teams).toEqual({
-      deleteMany: {},
-      create: [{ teamId: "team-a" }],
+      deleteMany: { chapterId: FIRST_CHAPTER_ID },
+      create: [{ team: { connect: { id: "team-a", chapterId: FIRST_CHAPTER_ID } } }],
     });
   });
 });

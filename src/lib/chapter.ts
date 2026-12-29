@@ -5,17 +5,8 @@
  */
 import type { DistrictType } from "@prisma/client";
 import type { Locale } from "@/i18n/locales";
-import type { ChapterSettingsData } from "@/lib/chapter-schema";
+import type { ChapterSettingsData, REQUIRED_SETTINGS } from "@/lib/chapter-schema";
 import type { ThemeName } from "@/lib/theme";
-
-type RequiredField =
-  | "shortName" | "fullName" | "legalName" | "responsibleBody" | "subtitle" | "senderName"
-  | "contactEmail" | "websiteUrl" | "imprintUrl"
-  | "addressStreet" | "addressPostalCode" | "addressCity" | "geocodingCity"
-  | "mapLatitude" | "mapLongitude" | "mapZoom"
-  | "supervisoryAuthorityName" | "supervisoryAuthorityStreet" | "supervisoryAuthorityPostalCode"
-  | "supervisoryAuthorityCity" | "supervisoryAuthorityPhone" | "supervisoryAuthorityEmail" | "supervisoryAuthorityUrl"
-  | "embedDomains";
 
 export interface DataProtectionOfficer {
   name: string;
@@ -38,7 +29,8 @@ export interface HeroTexts {
   text: string;
 }
 
-export interface ChapterInfo extends Pick<ChapterSettingsData, RequiredField>, DistrictStyle {
+export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains">, DistrictStyle {
+  id: string;
   dpo: DataProtectionOfficer;
   teamNames: string;
   theme: ThemeName;

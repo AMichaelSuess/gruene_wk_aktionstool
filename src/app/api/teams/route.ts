@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireAdmin, requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
+import { districtExists } from "@/lib/action-teams";
 import { teamSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
 import { ZodError } from "zod";
@@ -29,16 +30,17 @@ type GetResponse = NextResponse<
 export async function GET(): Promise<GetResponse> {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   if (!isAdmin(session.user)) {
-    const teams = await prisma.team.findMany({
+    const teams = await db.team.findMany({
       select: NAME_SELECT,
       orderBy: { name: "asc" },
     });
     return NextResponse.json(teams);
   }
 
-  const teams = await prisma.team.findMany({
+  const teams = await db.team.findMany({
     include: ADMIN_INCLUDE,
     orderBy: { name: "asc" },
   });
@@ -49,13 +51,19 @@ export async function GET(): Promise<GetResponse> {
 export async function POST(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const body: unknown = await req.json();
     const validated = teamSchema.parse(body);
 
-    const team = await prisma.team.create({
+    if (!(await districtExists(db, validated.districtId))) {
+      return apiError("unknownDistrict", 400);
+    }
+
+    const team = await db.team.create({
       data: {
+        chapterId: db.chapterId,
         name: validated.name,
         districtId: validated.districtId || null,
       },

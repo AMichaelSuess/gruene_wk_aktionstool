@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { audit } from "@/lib/audit";
 import { createActionsExcel, createActionsTxt } from "@/lib/excel";
 import { isCategoryValue } from "@/lib/categories";
@@ -20,6 +20,7 @@ import { isAdmin } from "@/lib/roles";
 export async function GET(req: NextRequest) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { searchParams } = new URL(req.url);
   const exportFormat = searchParams.get("format") || "xlsx";
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const actions = await prisma.action.findMany({
+  const actions = await db.action.findMany({
     where,
     include: {
       district: true,

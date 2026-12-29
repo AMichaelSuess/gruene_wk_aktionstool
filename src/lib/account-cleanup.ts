@@ -78,7 +78,7 @@ export function keepAccountLink(locale: Locale, userId: string, noticeSentAt: Da
 
 /** Keeps the account the link was sent to and returns its ID; null if the link no longer works. */
 export async function keepAccount(token: string): Promise<string | null> {
-  const match = /^((\w+)\.(\d{1,15}))\.([\w-]+)$/.exec(token);
+  const match = /^(([\w-]+)\.(\d{1,15}))\.([\w-]+)$/.exec(token);
   if (!match) return null;
   const [, payload, id, noticeSentAt, sent] = match;
   const expected = signature(payload);

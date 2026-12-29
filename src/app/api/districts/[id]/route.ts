@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
+import { isMissingRow } from "@/lib/prisma-errors";
 import { districtUpdateSchema } from "@/lib/validators";
 import { logServerError } from "@/lib/audit";
 import { ZodError } from "zod";
@@ -9,6 +10,7 @@ import { apiError, validationError } from "@/lib/api-response";
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const { id } = await params;
@@ -16,7 +18,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     // The ID comes from the path, never from the body
     const validated = districtUpdateSchema.parse({ ...body, id });
 
-    const district = await prisma.district.update({
+    const district = await db.district.update({
       where: { id: validated.id },
       data: {
         name: validated.name,
@@ -37,6 +39,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     ) {
       return apiError("districtNumberTaken", 409);
     }
+    if (isMissingRow(error)) return apiError("districtNotFound", 404);
     logServerError("PUT /api/districts/[id]", error);
     return apiError("serverError", 500);
   }

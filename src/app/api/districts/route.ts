@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { staffSession } from "@/lib/require-role";
 import { isAdmin } from "@/lib/roles";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 
 // Public (filters, forms). For the administration, admins also get the
 // number of teams and actions.
@@ -16,10 +16,11 @@ type GetResponse = NextResponse<
 
 export async function GET(): Promise<GetResponse> {
   const session = await staffSession();
+  const db = await currentDb();
   if (session && isAdmin(session.user)) {
     return NextResponse.json(
-      await prisma.district.findMany({ include: ADMIN_INCLUDE, orderBy: { number: "asc" } }),
+      await db.district.findMany({ include: ADMIN_INCLUDE, orderBy: { number: "asc" } }),
     );
   }
-  return NextResponse.json(await prisma.district.findMany({ orderBy: { number: "asc" } }));
+  return NextResponse.json(await db.district.findMany({ orderBy: { number: "asc" } }));
 }

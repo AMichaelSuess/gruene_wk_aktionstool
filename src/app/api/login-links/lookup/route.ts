@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { latestSignupDetails } from "@/lib/account-link";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
       needs: method ?? ("newAccount" as const),
       needsConsent: !user?.consentAt,
       // Fills in "Konto anlegen"
-      details: user ? null : await latestSignupDetails(token.email),
+      details: user ? null : await latestSignupDetails(await currentDb(), token.email),
     });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);

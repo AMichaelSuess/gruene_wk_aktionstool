@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { currentDb } from "@/lib/chapter-db";
 import { findAccountToken, latestSignupDetails } from "@/lib/account-link";
 import { apiError } from "@/lib/api-response";
 import { logServerError } from "@/lib/audit";
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
       return apiError("invalidLoginLink", 404);
     }
 
-    return NextResponse.json({ email: token.email, details: await latestSignupDetails(token.email) });
+    return NextResponse.json({ email: token.email, details: await latestSignupDetails(await currentDb(), token.email) });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);
     if (error instanceof SyntaxError) return apiError("invalidLoginLink", 400);

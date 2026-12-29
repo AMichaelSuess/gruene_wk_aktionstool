@@ -4,6 +4,7 @@
  * Statistics and user list are readable for EXPERT, but limited to their own
  * teams (and actions they created themselves).
  */
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createRequest, mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
 import type { Prisma } from "@prisma/client";
@@ -114,10 +115,10 @@ describe("user list (GET /api/users)", () => {
       active: true,
       role: { in: ["ADMIN", "EXPERT"] },
       NOT: { email: { endsWith: "@geloescht.invalid" } },
-      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
+      OR: [{ role: "ADMIN" }, { teams: { some: { chapterId: FIRST_CHAPTER_ID, teamId: { in: ["team-a"] } } } }],
     });
     expect(args.select?.password).toBeUndefined();
     // For each person only the shared teams
-    expect((args.select?.teams as Prisma.User$teamsArgs).where).toEqual({ teamId: { in: ["team-a"] } });
+    expect((args.select?.teams as Prisma.User$teamsArgs).where).toEqual({ chapterId: FIRST_CHAPTER_ID, teamId: { in: ["team-a"] } });
   });
 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { audit } from "@/lib/audit";
 import { createSignupsExcel, createSignupsTxt } from "@/lib/excel";
 import { translator } from "@/i18n/messages";
@@ -12,6 +12,7 @@ import { isAdmin } from "@/lib/roles";
 export async function GET(req: NextRequest) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { searchParams } = new URL(req.url);
   const exportFormat = searchParams.get("format") || "xlsx";
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest) {
   }
   where.action = actionWhere;
 
-  const signups = await prisma.signup.findMany({
+  const signups = await db.signup.findMany({
     where,
     include: { action: true },
     orderBy: { createdAt: "desc" },

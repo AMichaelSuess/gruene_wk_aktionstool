@@ -1,9 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { fullName } from "./person-name";
 
-type UserWithDetails = Prisma.UserGetPayload<{
-  include: { teams: { include: { team: true } }; _count: { select: { actions: true } } };
-}>;
+/** What adminUser() needs: the teams and the number of actions in this chapter */
+export const accountDetails = (chapterId: string) =>
+  ({
+    teams: { where: { chapterId }, include: { team: true } },
+    _count: { select: { actions: { where: { chapterId } } } },
+  }) satisfies Prisma.UserInclude;
+
+type UserWithDetails = Prisma.UserGetPayload<{ include: ReturnType<typeof accountDetails> }>;
 
 /**
  * An account as admins see it: without the password hash, the contact details

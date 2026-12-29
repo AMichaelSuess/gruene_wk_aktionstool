@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { getISOWeek } from "date-fns/getISOWeek";
 import { getISOWeekYear } from "date-fns/getISOWeekYear";
 import type { Prisma } from "@prisma/client";
 import { manageableActionWhere } from "@/lib/action-teams";
-import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
-import { isAdmin, STAFF_ROLES } from "@/lib/roles";
+import { countStaff } from "@/lib/members";
+import { isAdmin } from "@/lib/roles";
 
 // Admins see everything; experts only their teams and actions they created
 export async function GET() {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const admin = isAdmin(session.user);
   const teamIds = session.user.teamIds ?? [];
@@ -43,20 +44,13 @@ export async function GET() {
     archivedForWeek,
     signupsAllDistricts,
   ] = await Promise.all([
-    prisma.action.count({ where: actionWhere }),
-    prisma.action.count({ where: { ...actionWhere, status: { in: ["ACTIVE", "CHANGED"] } } }),
-    prisma.action.count({ where: { ...actionWhere, status: "CANCELLED" } }),
-    prisma.signup.count({ where: { action: actionWhere } }),
-    prisma.team.count({ where: teamWhere }),
-    // Neither volunteers nor deleted people whose actions remain
-    prisma.user.count({
-      where: {
-        role: { in: STAFF_ROLES },
-        NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
-        ...(admin ? {} : { teams: { some: { teamId: { in: teamIds } } } }),
-      },
-    }),
-    prisma.district.findMany({
+    db.action.count({ where: actionWhere }),
+    db.action.count({ where: { ...actionWhere, status: { in: ["ACTIVE", "CHANGED"] } } }),
+    db.action.count({ where: { ...actionWhere, status: "CANCELLED" } }),
+    db.signup.count({ where: { action: actionWhere } }),
+    db.team.count({ where: teamWhere }),
+    countStaff(db, admin ? null : teamIds),
+    db.district.findMany({
       include: {
         actions: {
           where: actionWhere,
@@ -65,15 +59,15 @@ export async function GET() {
       },
       orderBy: { number: "asc" },
     }),
-    prisma.actionStatistic.aggregate({ where: statisticWhere, _sum: { signupCount: true } }),
-    prisma.actionStatistic.groupBy({
+    db.actionStatistic.aggregate({ where: statisticWhere, _sum: { signupCount: true } }),
+    db.actionStatistic.groupBy({
       by: ["districtId"],
       where: statisticWhere,
       _sum: { signupCount: true },
     }),
-    prisma.action.count({ where: { ...actionWhere, date: { lt: today } } }),
-    prisma.action.count({ where: { ...actionWhere, date: { gte: today } } }),
-    prisma.team.findMany({
+    db.action.count({ where: { ...actionWhere, date: { lt: today } } }),
+    db.action.count({ where: { ...actionWhere, date: { gte: today } } }),
+    db.team.findMany({
       where: teamWhere,
       select: {
         id: true,
@@ -86,19 +80,19 @@ export async function GET() {
       orderBy: { name: "asc" },
     }),
     // An archived action counts for each of its teams
-    prisma.actionStatisticTeam.findMany({
+    db.actionStatisticTeam.findMany({
       where: admin ? {} : { teamId: { in: teamIds } },
       select: { teamId: true, statistic: { select: { signupCount: true, actionId: true } } },
     }),
-    prisma.action.findMany({
+    db.action.findMany({
       where: actionWhere,
       select: { date: true, signups: { select: { id: true } } },
     }),
-    prisma.actionStatistic.findMany({
+    db.actionStatistic.findMany({
       where: statisticWhere,
       select: { actionDate: true, signupCount: true, actionId: true },
     }),
-    prisma.signup.count({ where: { action: { ...actionWhere, districtId: null } } }),
+    db.signup.count({ where: { action: { ...actionWhere, districtId: null } } }),
   ]);
 
   const historicalSum = historicalAggregate._sum.signupCount ?? 0;

@@ -58,44 +58,55 @@ enum Language {
   EN
 }
 
+// DRAFT: being set up, required settings may still be missing. ARCHIVED: closed
+enum ChapterStatus {
+  DRAFT
+  LIVE
+  ARCHIVED
+}
+
 // One organization that uses the app (UI: "Kreisverband") and its settings, checked by
-// chapterSettingsSchema (src/lib/chapter-schema.ts). The first start creates the first one
-// from environment variables, with the ID FIRST_CHAPTER_ID (src/lib/chapter-import.ts)
+// chapterSettingsSchema (src/lib/chapter-schema.ts). The migration creates the first one
+// as an empty draft with the ID FIRST_CHAPTER_ID, the first start fills it in from
+// environment variables (src/lib/chapter-import.ts)
 model Chapter {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  id        String        @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  status    ChapterStatus @default(DRAFT)
 
-  shortName       String
-  fullName        String
-  legalName       String
-  responsibleBody String
+  // Required, but null while the chapter is a draft: the database refuses any
+  // other status while one is missing (chapters_complete_check)
+  shortName       String?
+  fullName        String?
+  legalName       String?
+  responsibleBody String?
   // Above the name in the header of every email
-  subtitle        String
+  subtitle        String?
   // Display name of the sender of every email
-  senderName      String
-  contactEmail    String
-  websiteUrl      String
-  imprintUrl      String
+  senderName      String?
+  contactEmail    String?
+  websiteUrl      String?
+  imprintUrl      String?
 
-  addressStreet     String
-  addressPostalCode String
-  addressCity       String
+  addressStreet     String?
+  addressPostalCode String?
+  addressCity       String?
   // Added to the address of an action to find its coordinates
-  geocodingCity     String
-  mapLatitude       Float
-  mapLongitude      Float
-  mapZoom           Int
+  geocodingCity     String?
+  mapLatitude       Float?
+  mapLongitude      Float?
+  mapZoom           Int?
 
-  supervisoryAuthorityName       String
-  supervisoryAuthorityStreet     String
-  supervisoryAuthorityPostalCode String
-  supervisoryAuthorityCity       String
-  supervisoryAuthorityPhone      String
-  supervisoryAuthorityEmail      String
-  supervisoryAuthorityUrl        String
+  supervisoryAuthorityName       String?
+  supervisoryAuthorityStreet     String?
+  supervisoryAuthorityPostalCode String?
+  supervisoryAuthorityCity       String?
+  supervisoryAuthorityPhone      String?
+  supervisoryAuthorityEmail      String?
+  supervisoryAuthorityUrl        String?
 
-  // From here on null = the platform default applies. The data protection
-  // officer is one block: all fields come from here or none
+  // From here on null = the platform default applies, whatever the status. The data
+  // protection officer is one block: all fields come from here or none
   dpoName       String?
   dpoStreet     String?
   dpoPostalCode String?
@@ -123,51 +134,57 @@ model Chapter {
   embedDomains String[]
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
+  teams      Team[]
+  districts  District[]
+  actions    Action[]
+  statistics ActionStatistic[]
+  emailLogs  EmailLog[]
+
   @@map("chapters")
 }
 
 model User {
-  id                 String     @id @default(cuid())
-  email              String     @unique
+  id                     String          @id @default(uuid(7)) @db.Uuid
+  email                  String          @unique
   // null = none: volunteers log in with the link alone, staff without a
   // password can't log in at all
-  password           String?
+  password               String?
   // The full name is built from both by fullName() in src/lib/person-name.ts.
   // null = the person has only one name
-  firstName          String
-  lastName           String?
+  firstName              String
+  lastName               String?
   // Voluntary, fill in the signup form for the person, like the name
-  phone              String?
-  signalName         String?
+  phone                  String?
+  signalName             String?
   // Language of the emails to the person, and of links without one. null =
   // never chosen, so the default of the chapter counts (src/lib/language.ts)
-  locale             Language?
-  role               Role       @default(EXPERT)
+  locale                 Language?
+  role                   Role            @default(EXPERT)
   // May change the settings of the chapter. Counts only together with the role
   // ADMIN; set by prisma/platform-admin.ts, never in the app
-  platformAdmin      Boolean    @default(false)
-  active             Boolean    @default(true)
+  platformAdmin          Boolean         @default(false)
+  active                 Boolean         @default(true)
   // Incremented on every change of password or email address; sessions and
   // trusted browsers with an older version end
-  sessionVersion     Int        @default(0)
+  sessionVersion         Int             @default(0)
   // The person has not chosen a password of their own yet: invited, or it was
   // set by the emergency script. Cleared when they choose one
-  mustChangePassword Boolean    @default(false)
+  mustChangePassword     Boolean         @default(false)
   // Consent to the account (Art. 9 GDPR) and the wording agreed to, see
   // src/lib/consent.ts. Nobody logs in without it
-  consentAt          DateTime?  @db.Timestamptz(3)
-  consentVersion     String?
+  consentAt              DateTime?       @db.Timestamptz(3)
+  consentVersion         String?
   // Last login or "Konto behalten". Inactive volunteer accounts are deleted by
   // it (src/lib/account-cleanup.ts), but only after a notice and a reminder;
   // both are cleared on any activity
-  lastActiveAt       DateTime?  @db.Timestamptz(3)
-  deletionNoticeSentAt   DateTime? @db.Timestamptz(3)
-  deletionReminderSentAt DateTime? @db.Timestamptz(3)
-  passwordTokens     PasswordToken[]
-  teams              UserTeam[]
-  actions            Action[]
-  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime   @updatedAt @db.Timestamptz(3)
+  lastActiveAt           DateTime?       @db.Timestamptz(3)
+  deletionNoticeSentAt   DateTime?       @db.Timestamptz(3)
+  deletionReminderSentAt DateTime?       @db.Timestamptz(3)
+  passwordTokens         PasswordToken[]
+  teams                  UserTeam[]
+  actions                Action[]
+  createdAt              DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime        @updatedAt @db.Timestamptz(3)
 
   @@map("users")
 }
@@ -175,7 +192,7 @@ model User {
 // Link in a login email (src/lib/login-link.ts). Holds the address instead of a
 // user ID, so it can also belong to someone without an account.
 model LoginToken {
-  id             String   @id @default(cuid())
+  id             String   @id @default(uuid(7)) @db.Uuid
   // SHA-256 of the token; the token itself is only in the email
   tokenHash      String   @unique
   email          String
@@ -189,10 +206,10 @@ model LoginToken {
 // Link to choose a password, sent by an admin (src/lib/password-link.ts). A
 // table of its own, so a login link can never set a password or the reverse.
 model PasswordToken {
-  id             String   @id @default(cuid())
+  id             String   @id @default(uuid(7)) @db.Uuid
   // SHA-256 of the token; the token itself is only in the email
   tokenHash      String   @unique
-  userId         String
+  userId         String   @db.Uuid
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   // As it was when the link was sent: a new password or address ends the link
   sessionVersion Int
@@ -206,7 +223,7 @@ model PasswordToken {
 // Link "Konto anlegen" in the confirmation of a signup (src/lib/account-link.ts).
 // A table of its own, so it can never log in to an account.
 model AccountToken {
-  id        String   @id @default(cuid())
+  id        String   @id @default(uuid(7)) @db.Uuid
   // SHA-256 of the token; the token itself is only in the email
   tokenHash String   @unique
   email     String
@@ -217,43 +234,60 @@ model AccountToken {
   @@map("account_tokens")
 }
 
+// From here on, every row belongs to a chapter. References inside a chapter include
+// chapterId, so the database refuses one to a row of another chapter. Queries go
+// through chapterDb() (src/lib/chapter-db.ts), which adds the chapter to each of them.
+
 model Team {
-  id         String                @id @default(cuid())
+  id         String                @id @default(uuid(7)) @db.Uuid
+  chapterId  String                @db.Uuid
+  chapter    Chapter               @relation(fields: [chapterId], references: [id], onDelete: Restrict)
   name       String
-  districtId String?
-  district   District?             @relation(fields: [districtId], references: [id])
+  districtId String?               @db.Uuid
+  district   District?             @relation(fields: [chapterId, districtId], references: [chapterId, id], onDelete: Restrict)
   members    UserTeam[]
   actions    ActionTeam[]
   statistics ActionStatisticTeam[]
   createdAt  DateTime              @default(now()) @db.Timestamptz(3)
 
+  @@unique([chapterId, id])
   @@map("teams")
 }
 
 model UserTeam {
-  userId String
-  teamId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  chapterId String @db.Uuid
+  userId    String @db.Uuid
+  teamId    String @db.Uuid
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team      Team   @relation(fields: [chapterId, teamId], references: [chapterId, id], onDelete: Cascade)
 
   @@id([userId, teamId])
   @@map("user_teams")
 }
 
 model District {
-  id         String            @id @default(cuid())
-  number     Int               @unique
+  id         String            @id @default(uuid(7)) @db.Uuid
+  chapterId  String            @db.Uuid
+  chapter    Chapter           @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  number     Int
   name       String
   teams      Team[]
   actions    Action[]
   statistics ActionStatistic[]
   createdAt  DateTime          @default(now()) @db.Timestamptz(3)
 
+  @@unique([chapterId, id])
+  @@unique([chapterId, number])
   @@map("districts")
 }
 
 model Action {
-  id              String           @id @default(cuid())
+  id              String           @id @default(uuid(7)) @db.Uuid
+  // ID from before the UUIDs, null for newer actions. Calendar files keep using it, so
+  // that importing one again replaces the entry instead of adding a second one
+  legacyId        String?          @unique
+  chapterId       String           @db.Uuid
+  chapter         Chapter          @relation(fields: [chapterId], references: [id], onDelete: Restrict)
   title           String
   description     String?
   date            DateTime         @db.Date
@@ -263,15 +297,15 @@ model Action {
   latitude        Float?
   longitude       Float?
   // null = all districts (e.g. a central election party, events for the whole membership)
-  districtId      String?
-  district        District?        @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  districtId      String?          @db.Uuid
+  district        District?        @relation(fields: [chapterId, districtId], references: [chapterId, id], onDelete: Restrict)
   contactName     String
   contactEmail    String
   contactPhone    String
   maxParticipants Int?
   status          ActionStatus     @default(ACTIVE)
   category        ActionCategory   @default(OTHER)
-  createdById     String
+  createdById     String           @db.Uuid
   createdBy       User             @relation(fields: [createdById], references: [id])
   teams           ActionTeam[]
   signups         Signup[]
@@ -280,16 +314,18 @@ model Action {
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
+  @@unique([chapterId, id])
   @@map("actions")
 }
 
 // An action can belong to several teams (e.g. a topic team plus a local team).
 // No row = action without a team (only admins and the person who created it).
 model ActionTeam {
-  actionId String
-  teamId   String
-  action   Action @relation(fields: [actionId], references: [id], onDelete: Cascade)
-  team     Team   @relation(fields: [teamId], references: [id])
+  chapterId String @db.Uuid
+  actionId  String @db.Uuid
+  teamId    String @db.Uuid
+  action    Action @relation(fields: [chapterId, actionId], references: [chapterId, id], onDelete: Cascade)
+  team      Team   @relation(fields: [chapterId, teamId], references: [chapterId, id])
 
   @@id([actionId, teamId])
   @@index([teamId])
@@ -297,30 +333,34 @@ model ActionTeam {
 }
 
 model Signup {
-  id          String   @id @default(cuid())
-  actionId    String
-  action      Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid(7)) @db.Uuid
+  chapterId   String    @db.Uuid
+  actionId    String    @db.Uuid
+  action      Action    @relation(fields: [chapterId, actionId], references: [chapterId, id], onDelete: Cascade)
   firstName   String
   lastName    String
   email       String
   phone       String?
   signalName  String?
-  cancelToken String?  @unique
+  cancelToken String?   @unique
   // Language of the page used to sign up, for emails to people whose account
   // has no language or who have none. null = signed up before there was a choice
   locale      Language?
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
 
   @@unique([actionId, email])
   @@map("signups")
 }
 
 model EmailLog {
-  id             String    @id @default(cuid())
+  id             String    @id @default(uuid(7)) @db.Uuid
+  chapterId      String    @db.Uuid
+  chapter        Chapter   @relation(fields: [chapterId], references: [id], onDelete: Restrict)
   type           EmailType
   recipientEmail String
-  actionId       String?
-  action         Action?   @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  // The migration limits SET NULL to actionId, chapterId stays
+  actionId       String?   @db.Uuid
+  action         Action?   @relation(fields: [chapterId, actionId], references: [chapterId, id], onDelete: SetNull)
   sentAt         DateTime  @default(now()) @db.Timestamptz(3)
   status         String
 
@@ -328,29 +368,34 @@ model EmailLog {
 }
 
 model ActionStatistic {
-  id          String                @id @default(cuid())
+  id          String                @id @default(uuid(7)) @db.Uuid
+  chapterId   String                @db.Uuid
+  chapter     Chapter               @relation(fields: [chapterId], references: [id], onDelete: Restrict)
   // Deleted with the action: a permanently deleted action (test, duplicate,
   // mistaken entry) should no longer appear in any statistics. Real
   // cancellations go through CANCELLED and keep their statistics.
-  actionId    String?               @unique
-  action      Action?               @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  actionId    String?               @db.Uuid
+  action      Action?               @relation(fields: [chapterId, actionId], references: [chapterId, id], onDelete: Cascade)
   signupCount Int
   actionDate  DateTime              @db.Date
-  districtId  String?
-  district    District?             @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  districtId  String?               @db.Uuid
+  district    District?             @relation(fields: [chapterId, districtId], references: [chapterId, id], onDelete: Restrict)
   teams       ActionStatisticTeam[]
   archivedAt  DateTime              @default(now()) @db.Timestamptz(3)
 
+  @@unique([chapterId, id])
+  @@unique([chapterId, actionId])
   @@map("action_statistics")
 }
 
 // Teams of an archived action. If a team is deleted, only the assignment
 // disappears; the statistic itself is kept.
 model ActionStatisticTeam {
-  statisticId String
-  teamId      String
-  statistic   ActionStatistic @relation(fields: [statisticId], references: [id], onDelete: Cascade)
-  team        Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  chapterId   String          @db.Uuid
+  statisticId String          @db.Uuid
+  teamId      String          @db.Uuid
+  statistic   ActionStatistic @relation(fields: [chapterId, statisticId], references: [chapterId, id], onDelete: Cascade)
+  team        Team            @relation(fields: [chapterId, teamId], references: [chapterId, id], onDelete: Cascade)
 
   @@id([statisticId, teamId])
   @@index([teamId])

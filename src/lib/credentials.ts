@@ -2,6 +2,7 @@ import type { Prisma, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import type { Locale } from "@/i18n/locales";
 import { activityFields } from "./account-cleanup";
+import { currentChapterId } from "./chapter-db";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit";
 import { audit, emailPseudonym } from "./audit";
@@ -36,14 +37,16 @@ export interface AuthorizedUser {
   locale: Locale | null;
 }
 
-const WITH_TEAMS = { teams: { select: { teamId: true } } } satisfies Prisma.UserInclude;
-type Account = Prisma.UserGetPayload<{ include: typeof WITH_TEAMS }>;
+/** The teams in this chapter */
+const withTeams = async () =>
+  ({ teams: { where: { chapterId: await currentChapterId() }, select: { teamId: true } } }) satisfies Prisma.UserInclude;
+type Account = Prisma.UserGetPayload<{ include: Awaited<ReturnType<typeof withTeams>> }>;
 
 /** The account a login link was sent to */
 async function accountOfToken(token: string): Promise<Account | null> {
   const found = await findLoginToken(token);
   if (!found) return null;
-  return prisma.user.findUnique({ where: { email: found.email }, include: WITH_TEAMS });
+  return prisma.user.findUnique({ where: { email: found.email }, include: await withTeams() });
 }
 
 /**
@@ -54,7 +57,7 @@ async function accountOfToken(token: string): Promise<Account | null> {
 async function accountOfTrustedBrowser(email: string): Promise<Account | null> {
   const trusted = await readTrustedBrowser();
   if (!trusted) return null;
-  const user = await prisma.user.findUnique({ where: { id: trusted.userId }, include: WITH_TEAMS });
+  const user = await prisma.user.findUnique({ where: { id: trusted.userId }, include: await withTeams() });
   return user && user.email === email && user.sessionVersion === trusted.sessionVersion ? user : null;
 }
 

@@ -142,6 +142,22 @@ export const platformDefaultsSchema = settingsFields
   })
   .superRefine(checkDpo);
 
+/** What only a draft may lack; the database checks the same (chapters_complete_check) */
+export const REQUIRED_SETTINGS = [
+  "shortName", "fullName", "legalName", "responsibleBody", "subtitle", "senderName",
+  "contactEmail", "websiteUrl", "imprintUrl",
+  "addressStreet", "addressPostalCode", "addressCity", "geocodingCity",
+  "mapLatitude", "mapLongitude", "mapZoom",
+  "supervisoryAuthorityName", "supervisoryAuthorityStreet", "supervisoryAuthorityPostalCode",
+  "supervisoryAuthorityCity", "supervisoryAuthorityPhone", "supervisoryAuthorityEmail", "supervisoryAuthorityUrl",
+] as const satisfies (keyof z.output<typeof settingsFields>)[];
+type RequiredSetting = (typeof REQUIRED_SETTINGS)[number];
+
+/** Whether a stored chapter has all of them */
+export const isComplete = <T extends Record<RequiredSetting, unknown>>(
+  chapter: T
+): chapter is T & { [K in RequiredSetting]: NonNullable<T[K]> } => REQUIRED_SETTINGS.every((field) => chapter[field] !== null);
+
 export type PlatformDefaults = z.output<typeof platformDefaultsSchema>;
 
 /** What the form sends and the import builds from the variables */

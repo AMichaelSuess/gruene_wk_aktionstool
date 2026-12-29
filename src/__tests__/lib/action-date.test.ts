@@ -23,7 +23,7 @@ const mockPrisma = await vi.hoisted(async () => {
   return {
     action: mockModel("action", "findUnique", "findFirst", "create", "update"),
     team: mockModel("team", "count", "findMany"),
-    district: mockModel("district", "findMany"),
+    district: mockModel("district", "count", "findMany"),
   } satisfies MockClient;
 });
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -43,6 +43,7 @@ const YESTERDAY = "2026-12-19";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPrisma.district.count.mockResolvedValue(1);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
 });

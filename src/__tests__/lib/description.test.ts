@@ -28,7 +28,7 @@ const mockPrisma = await vi.hoisted(async () => {
   return {
     action: mockModel("action", "findUnique", "findFirst", "create", "update"),
     team: mockModel("team", "count", "findMany"),
-    district: mockModel("district", "findMany"),
+    district: mockModel("district", "count", "findMany"),
   } satisfies MockClient;
 });
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
@@ -43,6 +43,7 @@ vi.mock("@/lib/excel", async (importOriginal) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockPrisma.district.count.mockResolvedValue(1);
   parseSpy.mockReturnValue(undefined);
 });
 

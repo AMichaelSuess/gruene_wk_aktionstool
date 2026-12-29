@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { parseExcelFile, convertDateToISO, xlsxUncompressedSize } from "@/lib/excel";
 import { excelRowSchema, type ExcelRowInput } from "@/lib/validators";
 import { todayInBerlin } from "@/lib/action-time";
@@ -24,6 +24,7 @@ const MAX_GEOCODED_ADDRESSES = 100;
 export async function POST(req: NextRequest) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   // Reject oversized requests before the form data is buffered
   if (Number(req.headers.get("content-length") ?? 0) > MAX_FILE_BYTES + 64 * 1024) {
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
 
     // Match the column "Wahlkreis" (number or name) to an existing entry;
     // "alle" gives null (action for all districts)
-    const districts = await prisma.district.findMany({
+    const districts = await db.district.findMany({
       select: { id: true, number: true, name: true },
       orderBy: { number: "asc" },
     });
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Translate team names from the column "Teams" into IDs (case doesn't matter)
-    const allTeams = await prisma.team.findMany({ select: { id: true, name: true } });
+    const allTeams = await db.team.findMany({ select: { id: true, name: true } });
     const teamIdByName = new Map(allTeams.map((t) => [t.name.trim().toLowerCase(), t.id]));
     const rowTeamIds = new Map<number, string[]>();
 
@@ -122,7 +123,7 @@ export async function POST(req: NextRequest) {
     for (const result of results) {
       if (!result.valid) continue;
       const isoDate = convertDateToISO(result.row.date);
-      const existing = await prisma.action.findFirst({
+      const existing = await db.action.findFirst({
         where: {
           title: result.row.title,
           date: new Date(isoDate),
@@ -153,7 +154,7 @@ export async function POST(req: NextRequest) {
       if (defaultTeamIds.length === 0 && !isAdmin(session.user) && ownTeamIds.length > 0) {
         defaultTeamIds = [ownTeamIds[0]];
       }
-      if (!(await teamsExist(defaultTeamIds))) {
+      if (!(await teamsExist(db, defaultTeamIds))) {
         return apiError("unknownTeam", 400);
       }
 
@@ -190,8 +191,9 @@ export async function POST(req: NextRequest) {
           longitude = geo.longitude;
         }
 
-        const action = await prisma.action.create({
+        const action = await db.action.create({
           data: {
+            chapterId: db.chapterId,
             title: row.title,
             description: description,
             date: new Date(isoDate),

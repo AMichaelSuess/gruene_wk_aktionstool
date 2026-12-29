@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, googleCalendarUrl } from "@/lib/calendar";
 import { downloadLocale } from "@/lib/download-locale";
@@ -21,9 +21,10 @@ export async function GET(
   if (isRateLimited(clientIp(req))) {
     return apiError("rateLimited", 429);
   }
+  const db = await currentDb();
 
   const { id } = await params;
-  const action = await prisma.action.findUnique({ where: { id }, select: CALENDAR_SELECT });
+  const action = await db.action.findUnique({ where: { id }, select: CALENDAR_SELECT });
   if (!action) {
     return apiError("actionNotFound", 404);
   }

@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { localePath, type Locale } from "@/i18n/locales";
 import { logServerError } from "./audit";
+import type { ChapterDb } from "./chapter-db";
 import { prisma } from "./db";
 import { hashToken, linkWithToken } from "./login-link";
 import { ACCOUNT_LINK_HOURS } from "./login-link-config";
@@ -77,8 +78,8 @@ export async function redeemAccountToken(token: string, db: Prisma.TransactionCl
  * to the mailbox. Someone else may have entered them, so the form shows them
  * and nothing is saved before the person presses the button.
  */
-export async function latestSignupDetails(email: string) {
-  return prisma.signup.findFirst({
+export async function latestSignupDetails(db: ChapterDb, email: string) {
+  return db.signup.findFirst({
     where: { email },
     orderBy: { createdAt: "desc" },
     select: { firstName: true, lastName: true, phone: true, signalName: true },

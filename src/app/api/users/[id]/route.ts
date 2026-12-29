@@ -8,7 +8,9 @@ import { sendEmail } from "@/lib/email";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { emailChangedEmail } from "@/lib/email-templates";
 import { activityFields } from "@/lib/account-cleanup";
-import { adminUser } from "@/lib/admin-user";
+import { teamsExist } from "@/lib/action-teams";
+import { accountDetails, adminUser } from "@/lib/admin-user";
+import { currentChapterId, currentDb } from "@/lib/chapter-db";
 import { deleteAccount } from "@/lib/delete-account";
 import { toLocale } from "@/lib/language";
 import { sendPasswordLink } from "@/lib/password-link";
@@ -16,14 +18,12 @@ import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
 
-const DETAILS = { teams: { include: { team: true } }, _count: { select: { actions: true } } } as const;
-
 // GET: one person, for the edit page
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
 
-  const user = await prisma.user.findUnique({ where: { id: (await params).id }, include: DETAILS });
+  const user = await prisma.user.findUnique({ where: { id: (await params).id }, include: accountDetails(await currentChapterId()) });
   return user ? NextResponse.json(adminUser(user)) : apiError("userNotFound", 404);
 }
 
@@ -97,12 +97,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // Only experts have team memberships: when someone gets another role, they
     // disappear; team data for people who can't have any is ignored
+    const db = await currentDb();
     let teamIds = validated.teamIds;
     if (!canHaveTeams({ role }) && (validated.role !== undefined || teamIds !== undefined)) teamIds = [];
     if (teamIds !== undefined) {
+      if (!(await teamsExist(db, teamIds))) return apiError("unknownTeam", 400);
       updateData.teams = {
-        deleteMany: {},
-        create: teamIds.map((teamId: string) => ({ teamId })),
+        deleteMany: { chapterId: db.chapterId },
+        create: teamIds.map((teamId: string) => ({ team: { connect: { id: teamId, chapterId: db.chapterId } } })),
       };
     }
 
@@ -111,7 +113,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       // and sessions, and who may do it, depends on it
       where: { id: validated.id, role: current.role, platformAdmin: current.platformAdmin },
       data: updateData,
-      include: DETAILS,
+      include: accountDetails(db.chapterId),
     });
 
     // Field names only (never the values of name or email)
@@ -130,7 +132,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         if (emailChanged && current.active) {
           const chapter = await getChapterSettings();
           const mail = emailChangedEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName);
-          await sendEmail({ to: current.email, ...mail, type: "ACCOUNT_NOTICE" });
+          await sendEmail({ chapter, to: current.email, ...mail, type: "ACCOUNT_NOTICE" });
         }
       } catch (error) {
         logServerError("PUT /api/users/[id]", error);

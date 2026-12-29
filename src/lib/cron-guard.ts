@@ -1,5 +1,5 @@
 import type { EmailType } from "@prisma/client";
-import { prisma } from "./db";
+import type { ChapterDb } from "./chapter-db";
 import { STATUS_SENT } from "./email-log";
 
 /**
@@ -25,8 +25,8 @@ export function createRunGuard() {
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
 /** Recipients who already received a mail of this type in the last 12 hours. */
-export async function alreadyNotified(type: EmailType, now = new Date()): Promise<Set<string>> {
-  const logs = await prisma.emailLog.findMany({
+export async function alreadyNotified(db: ChapterDb, type: EmailType, now = new Date()): Promise<Set<string>> {
+  const logs = await db.emailLog.findMany({
     where: {
       type: type,
       status: STATUS_SENT,

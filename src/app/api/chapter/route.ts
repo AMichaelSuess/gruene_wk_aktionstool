@@ -5,7 +5,7 @@ import { apiError, validationError, validationIssues } from "@/lib/api-response"
 import { audit, logServerError } from "@/lib/audit";
 import { defaultSettings, missingSettings } from "@/lib/chapter-defaults";
 import { comparable, FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
-import { chapterSettingsSchema, type ChapterSettingsData } from "@/lib/chapter-schema";
+import { chapterSettingsSchema, isComplete, type ChapterSettingsData } from "@/lib/chapter-schema";
 import { forgetChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { requirePlatformAdmin } from "@/lib/require-role";
@@ -16,7 +16,9 @@ const WHERE = { id: FIRST_CHAPTER_ID };
 const monthOf = (date: Date | null) => date?.toISOString().slice(0, 7) ?? null;
 
 /** The stored settings the way PUT takes them; null = the default applies */
-function formSettings({ id: _id, createdAt: _createdAt, updatedAt: _updatedAt, ...settings }: Chapter) {
+function formSettings(chapter: Chapter) {
+  if (!isComplete(chapter)) throw new Error("The chapter has no settings");
+  const { id: _id, status: _status, createdAt: _createdAt, updatedAt: _updatedAt, ...settings } = chapter;
   return { ...settings, privacyPolicyDate: monthOf(settings.privacyPolicyDate) };
 }
 

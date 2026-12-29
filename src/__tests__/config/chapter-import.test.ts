@@ -203,37 +203,37 @@ describe("a value the app can't read", () => {
 });
 
 describe("importing at the start", () => {
-  const chapter = mockModel("chapter", "findUnique", "createMany");
+  const chapter = mockModel("chapter", "count", "updateMany");
   const client = { chapter } as unknown as Pick<PrismaClient, "chapter">;
 
   beforeEach(() => {
-    chapter.findUnique.mockReset().mockResolvedValue(null);
-    chapter.createMany.mockReset().mockResolvedValue({ count: 1 });
+    chapter.count.mockReset().mockResolvedValue(1);
+    chapter.updateMany.mockReset().mockResolvedValue({ count: 1 });
   });
 
   it("first start: stores the settings for the first chapter", async () => {
     expect(await importChapterSettings(client, LEIPZIG_ENV)).toMatchObject({ result: "imported" });
-    const [{ data, skipDuplicates }] = chapter.createMany.mock.calls[0];
-    expect(data).toEqual([{ id: FIRST_CHAPTER_ID, ...settingsOf(LEIPZIG_ENV) }]);
-    // Never overwrites a row another container has just inserted
-    expect(skipDuplicates).toBe(true);
+    const [{ where, data }] = chapter.updateMany.mock.calls[0];
+    expect(data).toEqual({ ...settingsOf(LEIPZIG_ENV), status: "LIVE" });
+    // Never overwrites what another container has just stored
+    expect(where).toEqual({ id: FIRST_CHAPTER_ID, status: "DRAFT", shortName: null });
   });
 
   it("second start: changes nothing, whatever the variables say", async () => {
-    chapter.findUnique.mockResolvedValue({ id: FIRST_CHAPTER_ID });
+    chapter.count.mockResolvedValue(0);
     expect(await importChapterSettings(client, BERLIN_MITTE_ENV)).toEqual({ result: "exists" });
     expect(await importChapterSettings(client, {})).toEqual({ result: "exists" });
-    expect(chapter.createMany).not.toHaveBeenCalled();
+    expect(chapter.updateMany).not.toHaveBeenCalled();
   });
 
   it("two starts at the same time: the first one wins", async () => {
-    chapter.createMany.mockResolvedValue({ count: 0 });
+    chapter.updateMany.mockResolvedValue({ count: 0 });
     expect(await importChapterSettings(client, LEIPZIG_ENV)).toEqual({ result: "exists" });
   });
 
   it("stores nothing if a value is missing", async () => {
     const result = await importChapterSettings(client, without(LEIPZIG_ENV, "CONTACT_EMAIL"));
     expect(result).toEqual({ result: "failed", problems: ["CONTACT_EMAIL is required"] });
-    expect(chapter.createMany).not.toHaveBeenCalled();
+    expect(chapter.updateMany).not.toHaveBeenCalled();
   });
 });

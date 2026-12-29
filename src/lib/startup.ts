@@ -5,6 +5,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 import { settingsProblems } from "@/lib/chapter-defaults";
+import { isComplete } from "@/lib/chapter-schema";
 import { defaultedVariables, differingVariables, FIRST_CHAPTER_ID, importChapterSettings, type Env } from "@/lib/chapter-import";
 
 interface Prepared {
@@ -19,6 +20,7 @@ export async function prepareSettings(client: Pick<PrismaClient, "chapter">, env
   if (imported.result === "failed") return { problems: imported.problems, notes: [] };
 
   const settings = await client.chapter.findUniqueOrThrow({ where: { id: FIRST_CHAPTER_ID } });
+  if (!isComplete(settings)) return { problems: ["The first chapter has no settings"], notes: [] };
   const problems = settingsProblems(settings, env);
   const notes: string[] = [];
   if (imported.result === "imported") {

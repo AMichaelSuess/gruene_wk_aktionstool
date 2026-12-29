@@ -11,6 +11,7 @@
 import type { Page } from "@playwright/test";
 import { test, db } from "./test";
 import { LOCALES, localePath, type Locale } from "../src/i18n/locales";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { downloadPath } from "../src/lib/download-locale";
 import { ACTIONS, ADMIN, EXPERT, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 import { expectGoldenDownload, expectGoldenPage } from "./golden";
@@ -92,8 +93,8 @@ test.describe("volunteer", () => {
       const details = { email: VOLUNTEER.email, firstName: "Vera", lastName: "Freiwillig" };
       await db.signup.createMany({
         data: [
-          { ...details, actionId: publicAction.id, phone: "0170 7777777" },
-          { ...details, actionId: deleteSignup.id, phone: "0170 7777777", signalName: "vera.12" },
+          { ...details, chapterId: FIRST_CHAPTER_ID, actionId: publicAction.id, phone: "0170 7777777" },
+          { ...details, chapterId: FIRST_CHAPTER_ID, actionId: deleteSignup.id, phone: "0170 7777777", signalName: "vera.12" },
         ],
       });
     });

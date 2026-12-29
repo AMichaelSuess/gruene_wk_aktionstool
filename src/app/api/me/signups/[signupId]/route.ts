@@ -3,7 +3,7 @@ import { ZodError } from "zod";
 import { hasStarted } from "@/lib/action-time";
 import { apiError, validationError } from "@/lib/api-response";
 import { logServerError } from "@/lib/audit";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { ownEmail, signupsOf } from "@/lib/my-signups";
 import { requireUser } from "@/lib/require-role";
 import { unsubscribe } from "@/lib/unsubscribe";
@@ -19,6 +19,7 @@ type Context = { params: Promise<{ signupId: string }> };
 export async function PATCH(req: NextRequest, { params }: Context) {
   const session = await requireUser();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const { signupId } = await params;
@@ -27,7 +28,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     const email = await ownEmail(session.user.id);
     if (!email) return apiError("unauthorized", 401);
 
-    const signup = await prisma.signup.findUnique({
+    const signup = await db.signup.findUnique({
       where: { id: signupId, email },
       select: { action: { select: { date: true, startTime: true } } },
     });
@@ -35,9 +36,9 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     if (hasStarted(signup.action)) return apiError("signupLocked", 409);
 
     const ids = applyToAll
-      ? (await signupsOf(email)).filter((s) => !s.started).map((s) => s.id)
+      ? (await signupsOf(db, email)).filter((s) => !s.started).map((s) => s.id)
       : [signupId];
-    const { count } = await prisma.signup.updateMany({
+    const { count } = await db.signup.updateMany({
       // The address again, in case anything changed in the meantime
       where: { id: { in: ids }, email },
       data: { ...input, phone: input.phone || null, signalName: input.signalName || null },
@@ -61,7 +62,7 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
     const { signupId } = await params;
     const email = await ownEmail(session.user.id);
     if (!email) return apiError("unauthorized", 401);
-    if (!(await unsubscribe({ id: signupId, email }))) return apiError("signupNotFound", 404);
+    if (!(await unsubscribe(await currentDb(), { id: signupId, email }))) return apiError("signupNotFound", 404);
     return NextResponse.json({ message: "Unsubscribed" });
   } catch (error) {
     logServerError("DELETE /api/me/signups/[signupId]", error);

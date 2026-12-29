@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requireStaff, staffSession } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { initials } from "@/lib/initials";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { ZodError } from "zod";
@@ -14,6 +14,7 @@ import { parseActionIds } from "@/lib/filter-params";
 import { logServerError } from "@/lib/audit";
 import {
   TEAMS_INCLUDE,
+  districtExists,
   flattenTeams,
   manageableActionWhere,
   normalizeTeamIds,
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
     return apiError("rateLimited", 429);
   }
+  const db = await currentDb();
 
   // Logged-in people who are not staff get the public view
   const session = await staffSession();
@@ -127,7 +129,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
     where.date = dateFilter;
   }
 
-  const actions = await prisma.action.findMany({
+  const actions = await db.action.findMany({
     where,
     include: LIST_INCLUDE,
     orderBy: [{ date: "asc" }, { startTime: "asc" }],
@@ -166,6 +168,7 @@ export async function GET(req: NextRequest): Promise<GetResponse> {
 export async function POST(req: NextRequest) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const body: unknown = await req.json();
@@ -189,12 +192,16 @@ export async function POST(req: NextRequest) {
     if (teamIds.length === 0 && !isAdmin(session.user) && session.user.teamIds?.length > 0) {
       teamIds = [session.user.teamIds[0]];
     }
-    if (!(await teamsExist(teamIds))) {
+    if (!(await teamsExist(db, teamIds))) {
       return apiError("unknownTeam", 400);
     }
+    if (!(await districtExists(db, validated.districtId))) {
+      return apiError("unknownDistrict", 400);
+    }
 
-    const action = await prisma.action.create({
+    const action = await db.action.create({
       data: {
+        chapterId: db.chapterId,
         title: validated.title,
         description: validated.description ?? null,
         date: new Date(validated.date),
@@ -236,6 +243,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   try {
     const body: unknown = await req.json();
@@ -248,7 +256,7 @@ export async function PATCH(req: NextRequest) {
       id: { in: validated.ids },
     };
 
-    const result = await prisma.action.updateMany({
+    const result = await db.action.updateMany({
       where,
       data: { category: validated.category },
     });

@@ -132,7 +132,7 @@ async function notify(account: Account, kind: "notices" | "reminders"): Promise<
     link: keepAccountLink(locale, account.id, notice),
     reminder: kind === "reminders",
   });
-  if (!(await sendEmail({ to: account.email, ...mail, type: "ACCOUNT_DELETION_NOTICE" }))) return false;
+  if (!(await sendEmail({ chapter, to: account.email, ...mail, type: "ACCOUNT_DELETION_NOTICE" }))) return false;
 
   await prisma.user.updateMany({
     where,

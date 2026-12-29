@@ -45,7 +45,7 @@ export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firs
   try {
     const chapter = await getChapterSettings();
     const mail = passwordChangedEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName);
-    await sendEmail({ to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
+    await sendEmail({ chapter, to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
   } catch (error) {
     logServerError("sendPasswordChangedNotice", error);
   }
@@ -62,7 +62,7 @@ export async function sendPasswordLink(user: Recipient, adminId: string): Promis
     // Like the login link: depends on NODE_ENV only, never on the mail settings
     if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
     const mail = (invitation ? invitationEmail : passwordLinkEmail)(locale, chapter, user.firstName, link);
-    sent = await sendEmail({ to: user.email, ...mail, type: "PASSWORD_LINK" });
+    sent = await sendEmail({ chapter, to: user.email, ...mail, type: "PASSWORD_LINK" });
   } catch (error) {
     logServerError("sendPasswordLink", error);
   }

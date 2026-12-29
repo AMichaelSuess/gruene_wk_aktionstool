@@ -1,7 +1,9 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { Role } from "@prisma/client";
+import { currentChapterId } from "./chapter-db";
 import { prisma } from "./db";
+import { isUuid } from "./ids";
 import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
 import { toLocale } from "./language";
@@ -55,6 +57,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return null;
       }
 
+      // From before the change to UUIDs (December 2026): the account has another ID now
+      if (!isUuid(token.sub ?? "")) return null;
+
       // Check user status, role and teams in the DB every 5 minutes (SEC-04),
       // so that demotions, team removals and password changes also reach
       // running sessions
@@ -72,7 +77,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             mustChangePassword: true,
             platformAdmin: true,
             locale: true,
-            teams: { select: { teamId: true } },
+            teams: { where: { chapterId: await currentChapterId() }, select: { teamId: true } },
           },
         });
         // Session invalidated: deactivated or deleted user, or password or

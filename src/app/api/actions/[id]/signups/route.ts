@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { audit } from "@/lib/audit";
 import { hasActionAccess } from "@/lib/action-teams";
 import { apiError } from "@/lib/api-response";
@@ -11,10 +11,11 @@ export async function GET(
 ) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { id } = await params;
 
-  const action = await prisma.action.findUnique({
+  const action = await db.action.findUnique({
     where: { id },
     select: { createdById: true, teams: { select: { teamId: true } } },
   });
@@ -30,7 +31,7 @@ export async function GET(
 
   // Explicit fields: the cancel token is a volunteer's credential and must
   // not leave the server
-  const signups = await prisma.signup.findMany({
+  const signups = await db.signup.findMany({
     where: { actionId: id },
     select: {
       id: true,

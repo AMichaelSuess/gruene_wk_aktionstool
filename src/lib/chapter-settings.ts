@@ -6,6 +6,7 @@ import type { Chapter } from "@prisma/client";
 import type { Locale } from "@/i18n/locales";
 import type { ChapterInfo, PublicChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
+import { isComplete } from "@/lib/chapter-schema";
 import { FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
 import { prisma } from "@/lib/db";
 import { platformConfig } from "@/lib/platform-config";
@@ -43,7 +44,7 @@ export async function getChapterSettings(): Promise<ChapterInfo> {
     if (cached) return cached.chapter;
     throw error;
   }
-  if (!settings) throw new Error("There is no chapter. The server creates it when it starts, see its log");
+  if (!settings || !isComplete(settings)) throw new Error("The chapter has no settings. The server imports them when it starts, see its log");
   const resolved = resolveSettings(settings, readPlatformDefaults(process.env).defaults);
   if (!resolved.ok) throw new Error(`Settings of the chapter are incomplete: ${resolved.missing.join(", ")}`);
   store.chapterSettings = { chapter: resolved.chapter, loadedAt: Date.now() };

@@ -10,7 +10,7 @@ import net from "net";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
-import { importChapterSettings } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID, importChapterSettings } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { createPrismaClient } from "../src/lib/prisma-client";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
@@ -69,6 +69,7 @@ async function main() {
   const district = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
 
   const basis = (days: number) => ({
+    chapterId: FIRST_CHAPTER_ID,
     date: inDays(days),
     startTime: "10:00",
     endTime: "12:00",

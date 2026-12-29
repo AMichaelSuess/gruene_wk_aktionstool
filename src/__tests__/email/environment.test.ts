@@ -1,5 +1,6 @@
 /** Emails of development and staging are marked, emails of production are not */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { mockModel, type MockClient } from "../prisma-mock";
 
 interface Mail {
@@ -18,7 +19,7 @@ async function sent(appUrl: string, nodeEnv = "production"): Promise<Mail> {
   vi.stubEnv("NEXTAUTH_URL", appUrl);
   vi.stubEnv("NODE_ENV", nodeEnv);
   const { sendEmail } = await import("@/lib/email");
-  expect(await sendEmail({ to: "a@example.org", subject: "Betreff", html: HTML, locale: "de", type: "CONFIRMATION" })).toBe(true);
+  expect(await sendEmail({ chapter: BERLIN_MITTE, to: "a@example.org", subject: "Betreff", html: HTML, locale: "de", type: "CONFIRMATION" })).toBe(true);
   return sendMail.mock.calls[0][0];
 }
 

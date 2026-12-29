@@ -9,6 +9,7 @@
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:isolation": "vitest run --config vitest.isolation.config.ts",
     "check": "node tools/check.mjs",
     "test:watch": "vitest",
     "test:scripts": "node --test \".github/scripts/*.test.mjs\"",

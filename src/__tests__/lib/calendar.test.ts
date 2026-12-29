@@ -7,6 +7,7 @@ import { berlinToUtc, googleCalendarUrl, icsFile, icsFileName, period, type Cale
 // This is how Prisma returns a @db.Date field
 const ACTION = {
   id: "action-1",
+  legacyId: null,
   title: "Infostand am Markt",
   description: null,
   date: new Date("2026-12-10T00:00:00.000Z"),

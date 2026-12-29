@@ -11,6 +11,7 @@ import { createHmac } from "crypto";
 import bcrypt from "bcryptjs";
 import type { Browser, Locator, Page } from "@playwright/test";
 import type { Prisma } from "@prisma/client";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";
@@ -362,7 +363,7 @@ test.describe("Volunteer: change of role", () => {
   });
 
   test("demotion removes password, teams and the trusted browser", async ({ page, browser, baseURL }) => {
-    const account = await createAccount("demoted", { ...(await staff()), teams: { create: [{ teamId: TEAM_MITTE_ID }] } });
+    const account = await createAccount("demoted", { ...(await staff()), teams: { create: [{ chapterId: FIRST_CHAPTER_ID, teamId: TEAM_MITTE_ID }] } });
     await page.goto(await loginLink(account.email));
     await page.getByLabel(/30 Tage lang/).check();
     await submitPassword(page, account.password);
@@ -390,7 +391,7 @@ test.describe("Volunteer: delete the own account", () => {
   test("the account is gone, open signups stay", async ({ page }) => {
     const { email } = await createAccount("leaving");
     await db.signup.create({
-      data: { actionId: ACTIONS.editAction.id, email, firstName: "Lea", lastName: "Leaving", phone: "0170 5555555" },
+      data: { chapterId: FIRST_CHAPTER_ID, actionId: ACTIONS.editAction.id, email, firstName: "Lea", lastName: "Leaving", phone: "0170 5555555" },
     });
     await loginAsVolunteer(page, email);
     await page.getByRole("link", { name: "Mein Konto" }).click();
@@ -426,7 +427,7 @@ test.describe("Volunteer: delete the own account", () => {
 /** Signs the person up for actions directly in the database */
 const signUp = (email: string, ...actionIds: string[]) =>
   db.signup.createMany({
-    data: actionIds.map((actionId) => ({ actionId, email, firstName: "Sam", lastName: "Signup", phone: "0170 1212121" })),
+    data: actionIds.map((actionId) => ({ chapterId: FIRST_CHAPTER_ID, actionId, email, firstName: "Sam", lastName: "Signup", phone: "0170 1212121" })),
   });
 const cardOf = (page: Page, title: string) =>
   page.locator("main div").filter({ has: page.getByRole("heading", { name: title, level: 3 }) }).last().locator("..");
@@ -674,6 +675,7 @@ test.describe("Volunteer: narrow screens", () => {
 
     await db.signup.create({
       data: {
+        chapterId: FIRST_CHAPTER_ID,
         actionId: ACTIONS.editAction.id,
         email: VOLUNTEER.email,
         firstName: "Vera-Marie-Antoinette",

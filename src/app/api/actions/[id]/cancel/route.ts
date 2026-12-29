@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
+import { currentDb } from "@/lib/chapter-db";
 import { sendEmail } from "@/lib/email";
 import { audit } from "@/lib/audit";
 import { getChapterSettings } from "@/lib/chapter-settings";
@@ -18,10 +18,11 @@ export async function POST(
 ) {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   const { id } = await params;
 
-  const existing = await prisma.action.findUnique({
+  const existing = await db.action.findUnique({
     where: { id },
     include: { signups: true, teams: { select: { teamId: true } } },
     // createdById is a scalar field – included automatically
@@ -36,7 +37,7 @@ export async function POST(
     return apiError("forbidden", 403);
   }
 
-  await prisma.action.update({
+  await db.action.update({
     where: { id },
     data: { status: "CANCELLED" },
   });
@@ -56,6 +57,7 @@ export async function POST(
       contactPhone: existing.contactPhone,
     });
     await sendEmail({
+      chapter,
       to: signup.email,
       ...emailData,
       type: "CANCELLATION",

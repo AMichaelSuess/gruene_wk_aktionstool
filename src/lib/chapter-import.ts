@@ -1,12 +1,12 @@
 /**
- * Creates the first chapter from the environment variables that held its
- * settings before, on the first start with an empty table. Settings that exist
- * are never touched: from then on, the database counts.
+ * Fills in the first chapter from the environment variables that held its
+ * settings before, on the first start: the migrations create it as an empty
+ * draft. Settings that exist are never touched: from then on, the database counts.
  *
  * Variables are read by a computed name on purpose. Next.js replaces a literal
  * `process.env.NEXT_PUBLIC_…` with the value from the build, also in server code.
  */
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { issueMessage, type ValidationIssue } from "@/lib/api-errors";
 import { toIssues } from "@/lib/api-response";
 import {
@@ -297,20 +297,17 @@ type Client = Pick<PrismaClient, "chapter">;
 export type ImportResult = { result: "exists" } | { result: "imported"; settings: ChapterSettingsData } | { result: "failed"; problems: string[] };
 
 /**
- * Creates the first chapter from the variables if there is none yet. If two
- * containers start at the same time, the first one wins: the insert skips a
- * row that exists.
+ * Fills in the first chapter from the variables and takes it live, if it is still
+ * the empty draft from the migration. If two containers start at the same time,
+ * the first one wins: for the second, the condition no longer holds.
  */
 export async function importChapterSettings(client: Client, env: Env): Promise<ImportResult> {
-  const existing = await client.chapter.findUnique({ where: { id: FIRST_CHAPTER_ID }, select: { id: true } });
-  if (existing) return { result: "exists" };
+  const empty = { id: FIRST_CHAPTER_ID, status: "DRAFT", shortName: null } satisfies Prisma.ChapterWhereInput;
+  if ((await client.chapter.count({ where: empty })) === 0) return { result: "exists" };
 
   const read = readChapterVariables(env);
   if (!read.ok) return { result: "failed", problems: read.problems };
 
-  const { count } = await client.chapter.createMany({
-    data: [{ id: FIRST_CHAPTER_ID, ...read.settings }],
-    skipDuplicates: true,
-  });
+  const { count } = await client.chapter.updateMany({ where: empty, data: { ...read.settings, status: "LIVE" } });
   return count === 1 ? { result: "imported", settings: read.settings } : { result: "exists" };
 }
