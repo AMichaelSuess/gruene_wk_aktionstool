@@ -19,6 +19,7 @@ import {
   mockAuth,
   type MockSession,
 } from "./helpers";
+import { membership, person } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 
 /**
@@ -34,6 +35,7 @@ type Access = "public" | "user" | "staff" | "admin" | "platformAdmin" | "cron" |
 
 const ACCESS: Record<string, Access> = {
   "POST /api/accounts": "public",
+  "POST /api/accounts/join": "public",
   "POST /api/accounts/keep": "public",
   "POST /api/accounts/lookup": "public",
   "GET /api/actions": "public",
@@ -64,6 +66,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/me": "user",
   "PATCH /api/me": "user",
   "DELETE /api/me": "user",
+  "GET /api/me/chapters": "user",
   "PUT /api/me/language": "user",
   "PUT /api/me/password": "user",
   "GET /api/me/signups": "user",
@@ -97,11 +100,13 @@ vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
 
 const mockPrisma = {
-  action: mockModel("action", "findMany", "findUnique", "findFirst", "count", "create", "update", "updateMany", "delete"),
+  action: mockModel("action", "groupBy", "findMany", "findUnique", "findFirst", "count", "create", "update", "updateMany", "delete"),
   signup: mockModel("signup", "findMany", "findUnique", "count", "deleteMany"),
-  user: mockModel("user", "findMany", "findUnique", "count", "create", "update", "delete"),
+  user: mockModel("user", "findUnique", "create", "update", "updateMany", "deleteMany"),
+  membership: mockModel("membership", "findMany", "findUnique", "count", "updateMany", "delete"),
+  passwordToken: mockModel("passwordToken", "findUnique", "create", "deleteMany"),
   team: mockModel("team", "findMany", "findUnique", "count", "create", "update", "delete"),
-  userTeam: mockModel("userTeam", "findMany"),
+  userTeam: mockModel("userTeam", "findMany", "createMany", "deleteMany"),
   district: mockModel("district", "findMany", "update"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
@@ -134,6 +139,9 @@ const ACTION = {
   updatedAt: new Date("2027-01-01"),
 } satisfies MockRow<"action">;
 
+const PERSON = person({ id: "id-1", firstName: "Person", lastName: null, email: "p@test.de", role: "EXPERT", mustChangePassword: false, platformAdmin: false, _count: { actions: 0 } });
+const MEMBERSHIP = { ...membership({ role: "EXPERT" }), userId: "id-1", user: PERSON } as MockRow<"membership">;
+
 // Every mocked database operation with its name, e.g. "action.findMany"
 const OPERATIONS: [string, Mock][] = Object.entries(mockPrisma).flatMap(([model, operations]) =>
   typeof operations === "function"
@@ -155,18 +163,17 @@ beforeEach(() => {
   mockPrisma.signup.findMany.mockResolvedValue([]);
   mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.signup.deleteMany.mockResolvedValue({ count: 1 });
-  mockPrisma.user.findMany.mockResolvedValue([]);
-  mockPrisma.user.findUnique.mockResolvedValue({
-    id: "id-1",
-    firstName: "Person",
-    email: "p@test.de",
-    role: "EXPERT",
-    active: true,
-    teams: [],
-    _count: { actions: 0 },
-  });
-  mockPrisma.user.update.mockResolvedValue({ id: "id-1", firstName: "Person", teams: [] });
-  mockPrisma.user.count.mockResolvedValue(0);
+  mockPrisma.action.groupBy.mockImplementation((async () => []) as never);
+  mockPrisma.user.findUnique.mockResolvedValue(PERSON);
+  mockPrisma.user.update.mockResolvedValue(PERSON);
+  mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
+  mockPrisma.user.deleteMany.mockResolvedValue({ count: 1 });
+  mockPrisma.membership.findMany.mockResolvedValue([MEMBERSHIP]);
+  mockPrisma.membership.findUnique.mockResolvedValue(MEMBERSHIP);
+  mockPrisma.membership.updateMany.mockResolvedValue({ count: 1 });
+  mockPrisma.membership.count.mockResolvedValue(1);
+  mockPrisma.passwordToken.deleteMany.mockResolvedValue({ count: 0 });
+  mockPrisma.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(mockPrisma));
   mockPrisma.team.findMany.mockResolvedValue([]);
   mockPrisma.team.findUnique.mockResolvedValue(null);
   mockPrisma.team.count.mockResolvedValue(0);
@@ -273,12 +280,12 @@ describe("platform admin routes", () => {
     for (const session of [UNKNOWN_ROLE, VOLUNTEER_SESSION, EXPERT_TEAM_A]) await expectRefused(key, session, [403]);
 
     // The right is read from the database, a flag in the session doesn't help
-    mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN", active: true, platformAdmin: false });
+    mockPrisma.user.findUnique.mockResolvedValue(person({ role: "ADMIN", platformAdmin: false }));
     const res = await call(key, { user: { ...ADMIN_SESSION.user, platformAdmin: true } });
     expect(res.status).toBe(403);
     expect(databaseCalls().map(([name]) => name)).toEqual(["user.findUnique"]);
 
-    mockPrisma.user.findUnique.mockResolvedValue({ role: "ADMIN", active: true, platformAdmin: true });
+    mockPrisma.user.findUnique.mockResolvedValue(person({ role: "ADMIN", platformAdmin: true }));
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue({ privacyPolicyDate: null });
     await expectAllowed(key, ADMIN_SESSION);
   });

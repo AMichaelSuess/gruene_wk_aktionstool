@@ -25,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     const { signupId } = await params;
     const { applyToAll, ...input } = mySignupSchema.parse(await req.json());
 
-    const email = await ownEmail(session.user.id);
+    const email = await ownEmail(db, session.user.id);
     if (!email) return apiError("unauthorized", 401);
 
     const signup = await db.signup.findUnique({
@@ -60,9 +60,10 @@ export async function DELETE(_req: NextRequest, { params }: Context) {
 
   try {
     const { signupId } = await params;
-    const email = await ownEmail(session.user.id);
+    const db = await currentDb();
+    const email = await ownEmail(db, session.user.id);
     if (!email) return apiError("unauthorized", 401);
-    if (!(await unsubscribe(await currentDb(), { id: signupId, email }))) return apiError("signupNotFound", 404);
+    if (!(await unsubscribe(db, { id: signupId, email }))) return apiError("signupNotFound", 404);
     return NextResponse.json({ message: "Unsubscribed" });
   } catch (error) {
     logServerError("DELETE /api/me/signups/[signupId]", error);

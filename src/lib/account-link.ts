@@ -2,10 +2,12 @@ import { randomBytes } from "crypto";
 import type { Prisma } from "@prisma/client";
 import { localePath, type Locale } from "@/i18n/locales";
 import { logServerError } from "./audit";
+import type { ChapterInfo } from "./chapter";
 import type { ChapterDb } from "./chapter-db";
 import { prisma } from "./db";
 import { hashToken, linkWithToken } from "./login-link";
 import { ACCOUNT_LINK_HOURS } from "./login-link-config";
+import { asMember, findAccount } from "./members";
 
 /**
  * Link "Konto anlegen" in the confirmation of a signup. The email went to the
@@ -21,11 +23,12 @@ export interface AccountLink {
   url: string;
 }
 
-async function createAccountToken(email: string): Promise<string> {
+async function createAccountToken(chapterId: string, email: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
   await prisma.accountToken.create({
     data: {
       tokenHash: hashToken(token),
+      chapterId,
       email,
       expiresAt: new Date(Date.now() + ACCOUNT_LINK_HOURS * 60 * 60 * 1000),
     },
@@ -38,15 +41,17 @@ async function createAccountToken(email: string): Promise<string> {
  * account. Call it only after the response, because it depends on whether there
  * is an account. Never throws: the confirmation matters more than the link.
  */
-export async function accountLinkFor(locale: Locale, email: string): Promise<AccountLink | null> {
-  const page = new URL(localePath(locale, "/my-signups"), process.env.NEXTAUTH_URL ?? "http://localhost:3200");
+export async function accountLinkFor(chapter: Pick<ChapterInfo, "id" | "origin">, locale: Locale, email: string): Promise<AccountLink | null> {
+  const page = new URL(localePath(locale, "/my-signups"), chapter.origin);
   page.searchParams.set("email", email);
   const view: AccountLink = { kind: "view", url: page.href };
   try {
-    const user = await prisma.user.findUnique({ where: { email }, select: { active: true } });
-    if (user) return user.active ? view : null;
+    // An account from another chapter gets no link that works for a day either. Behind
+    // "view" is the login, whose email then asks whether to use it here, too
+    const account = await findAccount({ email });
+    if (account) return (asMember(account, chapter.id)?.active ?? true) ? view : null;
     // The address is for the page behind an expired link, so nobody has to type it again
-    const link = linkWithToken(locale, "/login/create-account", await createAccountToken(email));
+    const link = linkWithToken(chapter, locale, "/login/create-account", await createAccountToken(chapter.id, email));
     const url = `${link}&${new URLSearchParams({ email }).toString()}`;
     if (process.env.NODE_ENV === "development") console.info(`Account link for ${email}: ${url}`);
     return { kind: "create", url };
@@ -57,17 +62,17 @@ export async function accountLinkFor(locale: Locale, email: string): Promise<Acc
 }
 
 /** The address a valid token was sent to. Changes nothing. */
-export async function findAccountToken(token: string): Promise<{ email: string } | null> {
+export async function findAccountToken(chapterId: string, token: string): Promise<{ email: string } | null> {
   return prisma.accountToken.findFirst({
-    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
+    where: { chapterId, tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
     select: { email: true },
   });
 }
 
 /** Uses up the token. Only one of several parallel requests gets true. */
-export async function redeemAccountToken(token: string, db: Prisma.TransactionClient): Promise<boolean> {
+export async function redeemAccountToken(chapterId: string, token: string, db: Prisma.TransactionClient): Promise<boolean> {
   const { count } = await db.accountToken.deleteMany({
-    where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
+    where: { chapterId, tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
   });
   return count === 1;
 }

@@ -6,11 +6,9 @@
  * its own time zone, also across the daylight saving time change.
  */
 import type { ActionStatus } from "@prisma/client";
+import type { ChapterInfo } from "@/lib/chapter";
 import { TIME_ZONE, type Locale } from "@/i18n/locales";
 import { translator, type Translate } from "@/i18n/messages";
-
-// Required in production (checked at startup in src/instrumentation.ts)
-const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
 
 export interface CalendarAction {
   id: string;
@@ -139,10 +137,10 @@ function descriptionText(t: Translate, action: CalendarAction, contact?: Calenda
  * who signed up), the contact's details are in the description; the
  * public file contains only what the action list shows as well.
  */
-export function icsFile(locale: Locale, action: CalendarAction, contact?: CalendarContact, now: Date = new Date()): string {
+export function icsFile(chapter: Pick<ChapterInfo, "origin">, locale: Locale, action: CalendarAction, contact?: CalendarContact, now: Date = new Date()): string {
   const t = translator(locale);
   const { start, end } = period(action);
-  const host = new URL(baseUrl).hostname;
+  const host = new URL(chapter.origin).hostname;
   const rows = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

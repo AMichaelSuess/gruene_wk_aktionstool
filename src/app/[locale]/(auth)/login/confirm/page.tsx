@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { buttonClassName } from "@/components/ui/Button";
 import type { LoginLinkInfo } from "@/lib/api";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
+import JoinForm from "../JoinForm";
 import LinkLoginForm from "../LinkLoginForm";
 import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
 import NewAccountForm from "../NewAccountForm";
@@ -14,7 +15,8 @@ import { useLinkLookup } from "../useLinkLookup";
 /**
  * Page behind the link in the login email. Opening it changes nothing, because
  * mail scanners open links too: experts and admins enter their password,
- * volunteers press a button, and everyone else can create an account.
+ * volunteers press a button, and everyone else can create an account or use the
+ * one they have in another chapter.
  */
 export default function ConfirmLoginPage() {
   const t = useTranslations("login");
@@ -42,6 +44,12 @@ export default function ConfirmLoginPage() {
         return (
           <LoginCard title={t("title")}>
             <LinkLoginForm key={token} email={email} token={token} needsConsent={needsConsent} onRejected={lookAgain} />
+          </LoginCard>
+        );
+      case "join":
+        return (
+          <LoginCard title={t("join.title")}>
+            <JoinForm key={token} email={email} token={token} onRejected={lookAgain} />
           </LoginCard>
         );
       case "newAccount":

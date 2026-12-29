@@ -45,6 +45,8 @@ describe("reading the variables", () => {
       responsibleBody: "Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Leipzig",
       subtitle: "Wahlkampfteam",
       senderName: "BÜNDNIS 90/DIE GRÜNEN Leipzig",
+      senderAddress: null,
+      smtpProfile: null,
       contactEmail: "info@gruene-leipzig.de",
       websiteUrl: "gruene-leipzig.de",
       imprintUrl: "https://gruene-leipzig.de/impressum/",

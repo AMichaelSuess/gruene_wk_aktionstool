@@ -1,54 +1,90 @@
 /**
- * Reads the settings of the chapter for the server: pages, API routes, emails,
+ * Reads the settings of the chapters for the server: pages, API routes, emails,
  * exports and cron jobs. Pages use getPageSettings() instead.
  */
-import type { Chapter } from "@prisma/client";
+import { headers } from "next/headers";
 import type { Locale } from "@/i18n/locales";
+import { logServerError } from "@/lib/audit";
 import type { ChapterInfo, PublicChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
 import { isComplete } from "@/lib/chapter-schema";
-import { FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
+import { readPlatformDefaults } from "@/lib/chapter-import";
 import { prisma } from "@/lib/db";
+import { normalizeHost } from "@/lib/hosts";
 import { platformConfig } from "@/lib/platform-config";
 
 const MAX_AGE_MS = 60_000;
 
-interface Cached {
-  chapter: ChapterInfo;
+interface Loaded {
+  /** Only chapters that are live, by ID */
+  chapters: Map<string, ChapterInfo>;
+  /** Which chapter each hostname belongs to */
+  hosts: Map<string, string>;
   loadedAt: number;
 }
 
 // The proxy and the pages are separate bundles in the same process: only the
 // global object is shared between them
-const store = globalThis as unknown as { chapterSettings?: Cached };
+const store = globalThis as unknown as { chapters?: Loaded };
 
 /** After a change: the next request reads the database again */
 export function forgetChapterSettings() {
-  delete store.chapterSettings;
+  delete store.chapters;
 }
 
-function load(): Promise<Chapter | null> {
-  return prisma.chapter.findUnique({ where: { id: FIRST_CHAPTER_ID } });
+/** All of them at once: there are only a handful */
+async function load(): Promise<Loaded> {
+  const rows = await prisma.chapter.findMany({ where: { status: "LIVE" }, include: { domains: true }, orderBy: { createdAt: "asc" } });
+  const { defaults } = readPlatformDefaults(process.env);
+  const loaded: Loaded = { chapters: new Map(), hosts: new Map(), loadedAt: Date.now() };
+  for (const { domains, ...row } of rows) {
+    const hostname = domains.find(({ isPrimary }) => isPrimary)?.hostname;
+    const resolved = hostname && isComplete(row) ? resolveSettings({ ...row, hostname }, defaults) : null;
+    if (!resolved?.ok) {
+      // A mistake in one chapter must not take down the others
+      const missing = resolved ? resolved.missing.join(", ") : "primary domain or required settings";
+      logServerError("chapter settings", new Error(`Chapter ${row.id} is incomplete: ${missing}`));
+      continue;
+    }
+    loaded.chapters.set(row.id, resolved.chapter);
+    for (const domain of domains) loaded.hosts.set(domain.hostname, row.id);
+  }
+  return loaded;
 }
 
-/** The settings of the chapter, from the database at most every 60 seconds */
-export async function getChapterSettings(): Promise<ChapterInfo> {
-  const cached = store.chapterSettings;
-  if (cached && Date.now() - cached.loadedAt < MAX_AGE_MS) return cached.chapter;
-
-  let settings: Chapter | null;
+/** From the database at most every 60 seconds */
+async function loadedChapters(): Promise<Loaded> {
+  const cached = store.chapters;
+  if (cached && Date.now() - cached.loadedAt < MAX_AGE_MS) return cached;
   try {
-    settings = await load();
+    return (store.chapters = await load());
   } catch (error) {
     // A short outage of the database shouldn't take down pages that don't need it
-    if (cached) return cached.chapter;
+    if (cached) return cached;
     throw error;
   }
-  if (!settings || !isComplete(settings)) throw new Error("The chapter has no settings. The server imports them when it starts, see its log");
-  const resolved = resolveSettings(settings, readPlatformDefaults(process.env).defaults);
-  if (!resolved.ok) throw new Error(`Settings of the chapter are incomplete: ${resolved.missing.join(", ")}`);
-  store.chapterSettings = { chapter: resolved.chapter, loadedAt: Date.now() };
-  return resolved.chapter;
+}
+
+/** The chapter with this address; null for a host nobody has registered */
+export async function chapterOfHost(host: string | null): Promise<ChapterInfo | null> {
+  const { chapters, hosts } = await loadedChapters();
+  return chapters.get(hosts.get(normalizeHost(host) ?? "") ?? "") ?? null;
+}
+
+/**
+ * The settings of a chapter; without an ID, of the one whose address the request
+ * came to. Only the header "Host" counts: a visitor could send any
+ * "X-Forwarded-Host". Jobs and scripts have no such request and name the chapter.
+ */
+export async function getChapterSettings(id?: string): Promise<ChapterInfo> {
+  const chapter = id ? (await loadedChapters()).chapters.get(id) : await chapterOfHost((await headers()).get("host"));
+  if (!chapter) throw new Error(id ? `Chapter ${id} is not live` : "No chapter has this host");
+  return chapter;
+}
+
+/** Every chapter that is live, for the cron jobs */
+export async function liveChapters(): Promise<ChapterInfo[]> {
+  return [...(await loadedChapters()).chapters.values()];
 }
 
 /** Only what the browser needs, for a page in this language */

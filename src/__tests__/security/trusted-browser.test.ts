@@ -7,17 +7,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
+import { getChapterSettings } from "@/lib/chapter-settings";
+import { BERLIN_MITTE } from "../chapter-fixtures";
+import { fakePeople, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
 import { createJsonRequest } from "./helpers";
 import { jsonOf } from "../response";
-import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken, updateUsers } from "./login-fakes";
+import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "updateMany"),
-  loginToken: tokens.model,
-  $transaction: vi.fn(),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({ loginToken: tokens.model }) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async () => true) }));
 
@@ -34,29 +34,21 @@ const EXPERT = {
   password: "$2b$12$realhash",
   sessionVersion: 4,
   mustChangePassword: false,
-  teams: [],
   ...CONSENTED,
-} satisfies MockRow<"user">;
-const ADMIN = { ...EXPERT, id: "u2", email: "admin@example.org", role: "ADMIN" } satisfies MockRow<"user">;
+} satisfies Person;
+const ADMIN = { ...EXPERT, id: "u2", email: "admin@example.org", role: "ADMIN" } satisfies Person;
 
-const COOKIE = "trusted-browser";
+// The prefix binds it to the host
+const COOKIE = "__Host-trusted-browser";
 const DAY = 24 * 60 * 60 * 1000;
-let users: MockRow<"user">[];
-
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("NEXTAUTH_SECRET", "test-secret-with-at-least-32-characters!!");
   vi.stubEnv("AUTH_SECRET", "");
-  vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
   tokens.reset();
   browser.jar.clear();
-  users = [EXPERT, ADMIN];
-  mockPrisma.user.findUnique.mockImplementation(
-    async ({ where }) => users.find((u) => (where.email ? u.email === where.email : u.id === where.id)) ?? null
-  );
-  mockPrisma.user.updateMany.mockImplementation((args) => updateUsers(users)(args));
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
+  people.reset([EXPERT, ADMIN]);
 });
 
 afterEach(() => {
@@ -91,18 +83,19 @@ describe("trusting a browser", () => {
     expect(browser.set.mock.calls[0][0]).toBe(COOKIE);
     expect(browser.set.mock.calls[0][2]).toEqual({
       httpOnly: true,
-      secure: false,
+      secure: true,
       sameSite: "lax",
       path: "/",
       maxAge: 30 * 24 * 60 * 60,
     });
   });
 
-  it("on https the cookie is Secure and bound to the host", async () => {
-    vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
+  it("on a developer's machine it works without https", async () => {
+    vi.mocked(getChapterSettings).mockResolvedValue({ ...BERLIN_MITTE, origin: "http://localhost:3200" });
     await trust();
-    expect(browser.set.mock.calls[0][0]).toBe("__Host-trusted-browser");
-    expect(browser.set.mock.calls[0][2]).toMatchObject({ secure: true, httpOnly: true, path: "/" });
+    vi.mocked(getChapterSettings).mockResolvedValue(BERLIN_MITTE);
+    expect(browser.set.mock.calls[0][0]).toBe("trusted-browser");
+    expect(browser.set.mock.calls[0][2]).toMatchObject({ secure: false, httpOnly: true, path: "/" });
   });
 });
 
@@ -128,18 +121,20 @@ describe("login in a trusted browser", () => {
   it("not with a forged or changed cookie", async () => {
     await trust();
     const value = browser.jar.get(COOKIE)!;
-    const [, version, expiresAt, signature] = value.split(".");
+    const [chapter, , version, expiresAt, signature] = value.split(".");
     for (const forged of [
-      `u2.${version}.${expiresAt}.${signature}`,
-      `u1.5.${expiresAt}.${signature}`,
-      `u1.${version}.${Number(expiresAt) + DAY}.${signature}`,
-      `u1.${version}.${expiresAt}.`,
-      `u1.${version}.${expiresAt}`,
-      `u1.${version}.${expiresAt}.${"A".repeat(43)}`,
+      `${chapter}.u2.${version}.${expiresAt}.${signature}`,
+      `${chapter}.u1.5.${expiresAt}.${signature}`,
+      `${chapter}.u1.${version}.${Number(expiresAt) + DAY}.${signature}`,
+      `${chapter}.u1.${version}.${expiresAt}.`,
+      `${chapter}.u1.${version}.${expiresAt}`,
+      `${chapter}.u1.${version}.${expiresAt}.${"A".repeat(43)}`,
+      // The same browser in another chapter
+      value.replace(chapter, "0197a000-0000-7000-8000-0000000000bb"),
       "nonsense",
     ]) {
       browser.jar.set(COOKIE, forged);
-      await expectRefused(forged.startsWith("u2") ? ADMIN.email : EXPERT.email);
+      await expectRefused(forged.includes(".u2.") ? ADMIN.email : EXPERT.email);
     }
   });
 
@@ -160,15 +155,15 @@ describe("login in a trusted browser", () => {
 
   it("not after the password or email address changed (new session version)", async () => {
     await trust();
-    users = [{ ...EXPERT, sessionVersion: 5 }];
+    people.set([{ ...EXPERT, sessionVersion: 5 }]);
     await expectRefused();
   });
 
   it("not for an inactive account or a role the app doesn't know", async () => {
     await trust();
-    users = [{ ...EXPERT, active: false }];
+    people.set([{ ...EXPERT, active: false }]);
     await expectRefused();
-    users = [{ ...EXPERT, role: "UNKNOWN" as string as Role }];
+    people.set([{ ...EXPERT, role: "UNKNOWN" as string as Role }]);
     await expectRefused();
   });
 });

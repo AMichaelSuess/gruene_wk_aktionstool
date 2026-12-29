@@ -4,10 +4,10 @@ import { isLocale, LANGUAGE_COOKIE_MONTHS, type Locale } from "@/i18n/locales";
 /** Set only when someone chooses a language on the account page, never for other visitors */
 export const LANGUAGE_COOKIE = "language";
 
-export function languageCookieOptions() {
+export function languageCookieOptions(origin: string) {
   return {
     httpOnly: true,
-    secure: (process.env.NEXTAUTH_URL ?? "").startsWith("https://"),
+    secure: origin.startsWith("https://"),
     sameSite: "lax",
     path: "/",
     maxAge: (LANGUAGE_COOKIE_MONTHS / 12) * 365 * 24 * 60 * 60,

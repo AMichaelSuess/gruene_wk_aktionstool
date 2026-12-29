@@ -5,6 +5,7 @@
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS, ADMIN, EXPERT } from "./fixtures";
 import { login, loginAsVolunteer, loginLink, submitPassword } from "./login";
+import { as } from "./people";
 import { db, expect, test } from "./test";
 
 const { publicAction } = ACTIONS;
@@ -113,7 +114,7 @@ test("someone who creates an account in English agrees to the English text", asy
   await page.getByLabel(/^Yes, I agree: BÜNDNIS 90/).check();
   await page.getByRole("button", { name: "Create an account" }).click();
   await expect(page).toHaveURL("/en/manage/my-signups");
-  expect(await db.user.findUnique({ where: { email } })).toMatchObject({ locale: "EN", consentVersion: "2026-12-en" });
+  expect(await db.user.findUnique({ where: { email } })).toMatchObject({ locale: "EN", consentVersion: "2027-01-en" });
   await db.user.delete({ where: { email } });
 });
 
@@ -152,7 +153,7 @@ test("downloads have the language of the page", async ({ page }) => {
 
 test("only the choice on the account page is remembered", async ({ page }) => {
   const email = "language@e2e.test";
-  await db.user.create({ data: { email, firstName: "Lena", role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de) } });
+  await db.user.create({ data: { email, firstName: "Lena", ...as("VOLUNTEER"), ...consentFields(CONSENT_VERSIONS.de) } });
   await loginAsVolunteer(page, email);
   await expect(page).toHaveURL("/de/manage/my-signups");
   const savedLocale = async () => (await db.user.findUniqueOrThrow({ where: { email } })).locale;

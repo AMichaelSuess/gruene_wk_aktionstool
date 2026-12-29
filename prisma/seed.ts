@@ -71,7 +71,7 @@ async function main() {
       email: "admin@gruene-mitte.de",
       password: hashedPassword,
       firstName: "Admin",
-      role: "ADMIN",
+      memberships: { create: { chapterId, role: "ADMIN" } },
       ...consentFields(CONSENT_VERSIONS.de),
     },
   });
@@ -86,7 +86,7 @@ async function main() {
       password: expertPassword,
       firstName: "Expert",
       lastName: "Testperson",
-      role: "EXPERT",
+      memberships: { create: { chapterId, role: "EXPERT" } },
       ...consentFields(CONSENT_VERSIONS.de),
     },
   });

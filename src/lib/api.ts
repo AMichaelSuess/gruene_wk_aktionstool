@@ -21,6 +21,7 @@ import type { POST as postLoginLinkLookup } from "@/app/api/login-links/lookup/r
 import type { POST as postPasswordLinkLookup } from "@/app/api/password-links/lookup/route";
 import type { POST as postPasswordLinkRedeem } from "@/app/api/password-links/redeem/route";
 import type { GET as getMe } from "@/app/api/me/route";
+import type { GET as getMyChapters } from "@/app/api/me/chapters/route";
 import type { GET as getMySignups } from "@/app/api/me/signups/route";
 import type { GET as getMyTeams } from "@/app/api/me/teams/route";
 import type { GET as getSettings } from "@/app/api/chapter/route";
@@ -109,6 +110,7 @@ export type UpdatedUser = ApiData<typeof putUser>;
 export type CreatedUser = ApiData<typeof postUsers>;
 export type PasswordLinkSent = ApiData<typeof postUserPasswordLink>;
 export type Me = ApiData<typeof getMe>;
+export type MyChapter = ApiData<typeof getMyChapters>[number];
 export type MySignup = ApiData<typeof getMySignups>[number];
 export type Statistics = ApiData<typeof getStatistics>;
 

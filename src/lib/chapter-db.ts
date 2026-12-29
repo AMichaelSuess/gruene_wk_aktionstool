@@ -5,11 +5,16 @@
  * (src/__tests__/isolation/).
  */
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 
-/** Models with a `chapterId`. A new one in schema.prisma is missing here until it is added: a test compares both */
+/**
+ * Models with a `chapterId`, except for the addresses of the chapters and the links from
+ * emails, which only the login reads. A new one in schema.prisma is missing here until it
+ * is added: a test compares both
+ */
 export const CHAPTER_MODELS = [
+  "Membership",
   "Team",
   "UserTeam",
   "District",
@@ -58,7 +63,7 @@ function assertNoWayThroughAccounts(args: unknown, inAccount = false): void {
   if (Array.isArray(args)) return args.forEach((item) => assertNoWayThroughAccounts(item, inAccount));
   if (!isObject(args)) return;
   for (const [key, value] of Object.entries(args)) {
-    if (inAccount && (key === "teams" || key === "actions")) throw new Error(`"${key}" of an account can belong to another chapter`);
+    if (inAccount && (key === "memberships" || key === "actions")) throw new Error(`"${key}" of an account can belong to another chapter`);
     assertNoWayThroughAccounts(value, inAccount || key === "user" || key === "createdBy");
   }
 }
@@ -106,9 +111,9 @@ export function chapterDb(chapterId: string, client: PrismaClient = prisma): Cha
   return scoped as unknown as ChapterDb;
 }
 
-/** The chapter whose address the request came to. For now there is only one */
-export function currentChapterId(): Promise<string> {
-  return Promise.resolve(FIRST_CHAPTER_ID);
+/** The chapter whose address the request came to */
+export async function currentChapterId(): Promise<string> {
+  return (await getChapterSettings()).id;
 }
 
 /** The database of the chapter whose address the request came to */

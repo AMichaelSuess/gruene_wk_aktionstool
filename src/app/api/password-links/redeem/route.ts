@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import { audit, logServerError } from "@/lib/audit";
 import { apiError, validationError, validationIssues } from "@/lib/api-response";
+import { currentChapterId } from "@/lib/chapter-db";
+import { needsConsent } from "@/lib/consent";
 import { createLoginToken } from "@/lib/login-link";
 import { findPasswordToken, redeemPasswordToken, sendPasswordChangedNotice } from "@/lib/password-link";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
@@ -28,9 +30,11 @@ export async function POST(req: NextRequest) {
     const { token, newPassword, consent } = passwordLinkSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
 
     // Checked before hashing, which is slow on purpose
-    const user = await findPasswordToken(token);
-    if (user && !user.consentAt && !consent) return validationIssues([{ field: "consent", rule: "required" }]);
-    const newConsent = user?.consentAt ? null : (consent ?? null);
+    const chapterId = await currentChapterId();
+    const user = await findPasswordToken(chapterId, token);
+    const asked = !!user && needsConsent(user);
+    if (asked && !consent) return validationIssues([{ field: "consent", rule: "required" }]);
+    const newConsent = asked ? (consent ?? null) : null;
     if (!user || !(await redeemPasswordToken(token, user, await bcrypt.hash(newPassword, 12), newConsent))) {
       failures.recordFailure(ip);
       return apiError("invalidPasswordLink", 404);
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest) {
     // Not after an invitation: there was no password before
     if (!invitation) after(() => sendPasswordChangedNotice(user));
 
-    return NextResponse.json({ loginToken: await createLoginToken(user.email) });
+    return NextResponse.json({ loginToken: await createLoginToken(chapterId, user.email) });
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);

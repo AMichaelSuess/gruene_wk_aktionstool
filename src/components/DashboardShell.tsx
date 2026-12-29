@@ -11,6 +11,7 @@ import type { Role } from "@prisma/client";
 import { useLabels } from "@/components/useLabels";
 import type { DistrictLabels } from "@/lib/labels";
 import { useLogOut } from "@/components/useLogOut";
+import { useMyChapters } from "@/components/useMyChapters";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
 import { isPlatformAdmin, isStaff } from "@/lib/roles";
 import Toaster from "@/components/ui/Toaster";
@@ -85,6 +86,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
   const logOut = useLogOut();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
+  const otherChapters = useMyChapters().filter(({ current }) => !current);
   // Nothing until the role is known, so nobody sees entries that aren't theirs
   const sections = (session && SECTIONS[session.user.role]?.(t, items, words, isPlatformAdmin(session.user))) ?? [];
   const staff = !!session && isStaff(session.user);
@@ -166,6 +168,20 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
               </div>
             ))}
           </nav>
+
+          {/* Each chapter has its own address and its own login, so these leave the site */}
+          {otherChapters.length > 0 && (
+            <nav aria-labelledby="other-chapters" className="mt-4">
+              <p id="other-chapters" className="px-3 mb-2 text-xs font-bold case-ui tracking-ui text-ink/60">
+                {t("manage.nav.otherChapters")}
+              </p>
+              {otherChapters.map(({ name, url }) => (
+                <a key={url} href={url} className={`${itemClass} ${idleItemClass} break-words`}>
+                  {name}
+                </a>
+              ))}
+            </nav>
+          )}
 
           <div className="mt-auto pt-4 border-t-ui border-line">
             {session && (

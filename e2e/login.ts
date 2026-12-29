@@ -5,22 +5,23 @@
  */
 import { createHash, randomBytes } from "crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { db, expect } from "./test";
 
 /** Path of a login link for the address, like the one in the email */
-export async function loginLink(email: string, expiresAt = new Date(Date.now() + 15 * 60 * 1000)): Promise<string> {
+export async function loginLink(email: string, expiresAt = new Date(Date.now() + 15 * 60 * 1000), chapterId = FIRST_CHAPTER_ID): Promise<string> {
   const token = randomBytes(32).toString("hex");
   await db.loginToken.create({
-    data: { tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
+    data: { chapterId, tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
   });
   return `/login/confirm#token=${token}`;
 }
 
 /** Path of the link "Konto anlegen", like the one in the confirmation of a signup */
-export async function accountLink(email: string, expiresAt = new Date(Date.now() + 60 * 60 * 1000)): Promise<string> {
+export async function accountLink(email: string, expiresAt = new Date(Date.now() + 60 * 60 * 1000), chapterId = FIRST_CHAPTER_ID): Promise<string> {
   const token = randomBytes(32).toString("hex");
   await db.accountToken.create({
-    data: { tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
+    data: { chapterId, tokenHash: createHash("sha256").update(token).digest("hex"), email, expiresAt },
   });
   return `/login/create-account#token=${token}&email=${encodeURIComponent(email)}`;
 }
@@ -31,6 +32,7 @@ export async function passwordLink(email: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
   await db.passwordToken.create({
     data: {
+      chapterId: FIRST_CHAPTER_ID,
       tokenHash: createHash("sha256").update(token).digest("hex"),
       userId: user.id,
       sessionVersion: user.sessionVersion,

@@ -1,10 +1,13 @@
--- Fingerprint of all data for the migrations 20261229100000_uuids and
--- 20261229110000_chapter_id: one line per table with its name, row count and a
+-- Fingerprint of all data for the migrations from 20261229100000_uuids to
+-- 20261229170000_chapter_sender: one line per table with its name, row count and a
 -- checksum over every value. Run it before and after; both outputs must be identical.
 -- (prisma/fingerprint.sql compares old IDs with new ones and can't be used here.)
 --
 -- An old ID counts as the UUID the migration calculates from it, a UUID as it is. Left
--- out are the columns the migrations add and a first chapter without settings.
+-- out are the columns the migrations add, the new table chapter_domains and a first
+-- chapter without settings. Role and status move from the accounts to memberships: the
+-- line "memberships" is calculated from whichever of the two has them. An account of a
+-- deleted person, which only remains as the creator of actions, gets no membership.
 --
 -- It only reads and needs the state after 20261228140000_saved_language or later.
 --
@@ -25,7 +28,9 @@ WITH columns AS (
   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
   WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> '_prisma_migrations'
     AND a.attname NOT IN ('chapterId', 'legacyId')
-    AND NOT (c.relname = 'chapters' AND a.attname = 'status')
+    AND c.relname NOT IN ('chapter_domains', 'memberships')
+    AND NOT (c.relname = 'chapters' AND a.attname IN ('status', 'senderAddress', 'smtpProfile'))
+    AND NOT (c.relname = 'users' AND a.attname IN ('role', 'active'))
 ),
 queries AS (
   SELECT
@@ -38,6 +43,15 @@ queries AS (
     ) AS query
   FROM columns
   GROUP BY relname
+  UNION ALL
+  SELECT
+    'memberships',
+    'SELECT count(*) AS n, md5(coalesce(string_agg(r, E''\n'' ORDER BY r COLLATE "C"), '''')) AS h FROM (SELECT concat_ws(E''\t'', ' ||
+    CASE
+      WHEN to_regclass('public.memberships') IS NOT NULL THEN '"userId"::text, role::text, active::text, "createdAt"::text) AS r FROM public.memberships) s'
+      ELSE (SELECT value FROM columns WHERE relname = 'users' AND attname = 'id')
+        || ', role::text, active::text, "createdAt"::text) AS r FROM public.users WHERE email NOT LIKE ''%@geloescht.invalid'') s'
+    END
 )
 SELECT q.relname, r.n AS row_count, r.h AS checksum
 FROM queries q,

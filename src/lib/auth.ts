@@ -2,12 +2,13 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import type { Role } from "@prisma/client";
 import { currentChapterId } from "./chapter-db";
-import { prisma } from "./db";
+import { findMember } from "./members";
 import { isUuid } from "./ids";
 import { logAuthError } from "./auth-logger";
 import { authorizeCredentials } from "./credentials";
 import { toLocale } from "./language";
 import { fullName } from "./person-name";
+import { isStaff } from "./roles";
 import { isLocale } from "@/i18n/locales";
 
 // Duration of a session from login, without an inactivity limit. Auth.js
@@ -31,6 +32,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       authorize: (credentials, request) => authorizeCredentials(credentials, request),
     }),
   ],
+  // src/proxy.ts has checked the host and passes on the one of the chapter
+  trustHost: true,
   session: {
     strategy: "jwt",
     maxAge: MAX_SESSION_AGE_MS / 1000,
@@ -42,6 +45,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async jwt({ token, user, trigger }) {
       if (user) {
+        token.chapterId = user.chapterId;
         token.role = user.role;
         token.teamIds = user.teamIds;
         token.sessionVersion = user.sessionVersion;
@@ -60,37 +64,28 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       // From before the change to UUIDs (December 2026): the account has another ID now
       if (!isUuid(token.sub ?? "")) return null;
 
+      // Role and teams are those in one chapter. The cookie of another one is worth nothing here
+      const chapterId = await currentChapterId();
+      if (token.chapterId !== chapterId) return null;
+
       // Check user status, role and teams in the DB every 5 minutes (SEC-04),
       // so that demotions, team removals and password changes also reach
       // running sessions
       // trigger "update": the person changed their account (e.g. the name), reload right away
       const CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
       if (trigger === "update" || Date.now() - ((token.lastChecked as number | undefined) ?? 0) > CHECK_INTERVAL) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.sub! },
-          select: {
-            active: true,
-            role: true,
-            firstName: true,
-            lastName: true,
-            sessionVersion: true,
-            mustChangePassword: true,
-            platformAdmin: true,
-            locale: true,
-            teams: { where: { chapterId: await currentChapterId() }, select: { teamId: true } },
-          },
-        });
-        // Session invalidated: deactivated or deleted user, or password or
-        // email address were changed since login
+        const dbUser = await findMember(chapterId, { id: token.sub! });
+        // Session invalidated: deactivated or removed from the chapter, or password
+        // or email address were changed since login
         if (!dbUser || !dbUser.active || dbUser.sessionVersion !== token.sessionVersion) {
           return null;
         }
         token.role = dbUser.role;
         token.name = fullName(dbUser);
-        token.mustChangePassword = dbUser.mustChangePassword;
+        token.mustChangePassword = dbUser.mustChangePassword && isStaff(dbUser);
         token.platformAdmin = dbUser.platformAdmin;
         token.locale = toLocale(dbUser.locale);
-        token.teamIds = dbUser.teams.map((t) => t.teamId);
+        token.teamIds = dbUser.teamIds;
         token.lastChecked = Date.now();
       }
 

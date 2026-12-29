@@ -1,7 +1,9 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { requireUser } from "@/lib/require-role";
+import { currentChapterId } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
+import { findMember } from "@/lib/members";
 import { audit, logServerError } from "@/lib/audit";
 import { isStaff } from "@/lib/roles";
 import { sendPasswordChangedNotice } from "@/lib/password-link";
@@ -35,8 +37,8 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.active) {
+    const user = await findMember(await currentChapterId(), { id: userId });
+    if (!user?.active) {
       return apiError("unauthorized", 401);
     }
 

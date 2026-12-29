@@ -7,6 +7,7 @@ import { useErrorText } from "@/components/useErrorText";
 import { useLogOut } from "@/components/useLogOut";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
+import { useMyChapters } from "@/components/useMyChapters";
 import Dialog from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody } from "@/lib/api";
@@ -17,6 +18,7 @@ export default function DeleteAccountCard() {
   const common = useTranslations("common");
   const { apiErrorText } = useErrorText();
   const logOut = useLogOut();
+  const chapters = useMyChapters();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -49,6 +51,11 @@ export default function DeleteAccountCard() {
       <Dialog open={confirming} onClose={() => setConfirming(false)} title={t("deleteAccount.question")}>
         <div className="mb-6 space-y-3 text-gray-700">
           <p>{t("deleteAccount.permanent")}</p>
+          {chapters.length > 1 && (
+            <p>
+              <strong>{t("deleteAccount.everywhere", { chapters: chapters.map(({ name }) => name).join(", ") })}</strong>
+            </p>
+          )}
           <p>
             {t.rich("deleteAccount.signupsStay", {
               strong: (text) => <strong>{text}</strong>,

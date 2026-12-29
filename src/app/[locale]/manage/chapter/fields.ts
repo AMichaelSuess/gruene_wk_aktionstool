@@ -73,6 +73,8 @@ export const settingsSections = (t: Translate): Section[] => [
     title: t("manage.chapter.sections.emails"),
     fields: [
       { name: "senderName", label: t("manage.chapter.labels.senderName"), required: true },
+      { name: "senderAddress", label: t("manage.chapter.labels.senderAddress"), hint: t("manage.chapter.hints.senderAddress"), kind: "email", optional: true },
+      { name: "smtpProfile", label: t("manage.chapter.labels.smtpProfile"), hint: t("manage.chapter.hints.smtpProfile"), optional: true },
       { name: "subtitle", label: t("manage.chapter.labels.subtitle"), hint: t("manage.chapter.hints.subtitle"), required: true },
       { name: "teamNames", label: t("manage.chapter.labels.teamNames"), hint: t("manage.chapter.hints.teamNames"), wide: true },
     ],

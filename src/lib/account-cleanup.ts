@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { subMonths } from "date-fns/subMonths";
 import { DELETION_NOTICE_DAYS, DELETION_REMINDER_DAYS, INACTIVE_MONTHS } from "./account-cleanup-config";
 import { todayInBerlin } from "./action-time";
+import type { ChapterInfo } from "./chapter";
 import { prisma } from "./db";
 import type { Locale } from "@/i18n/locales";
 import { linkWithToken } from "./login-link";
@@ -20,6 +21,11 @@ export const activityFields = () => ({
   deletionReminderSentAt: null,
 });
 
+/** A volunteer in every chapter they belong to, and deactivated in none */
+export const ONLY_VOLUNTEER = {
+  memberships: { some: {}, every: { role: "VOLUNTEER", active: true } },
+} satisfies Prisma.UserWhereInput;
+
 /**
  * Accounts due for a notice. Never staff, and no accounts an admin has
  * deactivated: deleting one would allow the person to create a new one.
@@ -27,8 +33,7 @@ export const activityFields = () => ({
 export function inactiveAccountWhere(now: Date) {
   const cutoff = subMonths(now, INACTIVE_MONTHS);
   return {
-    role: "VOLUNTEER",
-    active: true,
+    ...ONLY_VOLUNTEER,
     // Without a recorded login, the age of the account counts
     OR: [{ lastActiveAt: { lte: cutoff } }, { lastActiveAt: null, createdAt: { lte: cutoff } }],
   } satisfies Prisma.UserWhereInput;
@@ -71,9 +76,9 @@ function signature(payload: string): Buffer {
  * Link "Konto behalten" in both emails. It belongs to one notice and stops
  * working when that is cleared. It can only keep the account, never log in.
  */
-export function keepAccountLink(locale: Locale, userId: string, noticeSentAt: Date): string {
+export function keepAccountLink(chapter: Pick<ChapterInfo, "origin">, locale: Locale, userId: string, noticeSentAt: Date): string {
   const payload = `${userId}.${noticeSentAt.getTime()}`;
-  return linkWithToken(locale, "/login/keep-account", `${payload}.${signature(payload).toString("base64url")}`);
+  return linkWithToken(chapter, locale, "/login/keep-account", `${payload}.${signature(payload).toString("base64url")}`);
 }
 
 /** Keeps the account the link was sent to and returns its ID; null if the link no longer works. */
@@ -86,7 +91,7 @@ export async function keepAccount(token: string): Promise<string | null> {
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
 
   const { count } = await prisma.user.updateMany({
-    where: { id, role: "VOLUNTEER", active: true, deletionNoticeSentAt: new Date(Number(noticeSentAt)) },
+    where: { id, ...ONLY_VOLUNTEER, deletionNoticeSentAt: new Date(Number(noticeSentAt)) },
     data: activityFields(),
   });
   return count === 1 ? id : null;

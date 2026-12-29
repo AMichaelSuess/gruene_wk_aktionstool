@@ -117,8 +117,13 @@ describe.each(LOCALES)("Golden master: emails (%s)", (locale) => {
     ["staff", "login-link"],
     ["volunteer", "login-link-volunteer"],
     ["newAccount", "login-link-new-account"],
+    ["join", "login-link-join"],
   ] as const)("login link: %s", async (recipient, file) => {
     await expectGoldenEmail(file, t.loginLinkEmail(locale, BERLIN_MITTE, `https://actions.example.org/login/confirm#token=${TOKEN_A}`, recipient));
+  });
+
+  it("invitation of someone who has a password from another chapter", async () => {
+    await expectGoldenEmail("invitation-with-password", t.membershipEmail(locale, BERLIN_MITTE, "Erna <Kontakt>", "erna+x@example.org"));
   });
 
   it("invitation to choose a password", async () => {

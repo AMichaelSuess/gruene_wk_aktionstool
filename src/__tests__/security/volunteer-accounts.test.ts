@@ -7,7 +7,7 @@
  */
 import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { Prisma } from "@prisma/client";
+import type { Account } from "@/lib/members";
 import {
   ADMIN_SESSION,
   EXPERT_TEAM_A,
@@ -16,6 +16,7 @@ import {
   createJsonRequest,
   mockAuth,
 } from "./helpers";
+import { fakePeople, membership, type Person } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { field } from "../fields";
 import { jsonOf } from "../response";
@@ -26,29 +27,27 @@ const sendEmail = vi.fn<(mail: { to: string; subject: string; html: string; type
 vi.mock("@/lib/email", () => ({ sendEmail }));
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
+const people = fakePeople();
+const mockPrisma = people.withModels({
   team: mockModel("team", "count"),
-  user: mockModel("user", "findUnique", "create", "update", "updateMany", "deleteMany"),
-  userTeam: mockModel("userTeam", "deleteMany"),
   signup: mockModel("signup", "deleteMany", "updateMany"),
   loginToken: tokens.model,
   accountToken: mockModel("accountToken", "findFirst", "deleteMany"),
   passwordToken: mockModel("passwordToken", "create", "deleteMany"),
-  $transaction: vi.fn(),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
+const ELSEWHERE = "0197a000-0000-7000-8000-0000000000bb";
 let info: MockInstance<typeof console.info>;
 
 beforeEach(() => {
   mockPrisma.team.count.mockResolvedValue(1);
   vi.resetModules();
   vi.clearAllMocks();
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   info = vi.spyOn(console, "info").mockImplementation(() => {});
   tokens.reset();
+  people.reset([]);
   sendEmail.mockResolvedValue(true);
-  mockPrisma.$transaction.mockImplementation((run: (tx: unknown) => Promise<unknown>) => run(mockPrisma));
 });
 
 afterEach(() => {
@@ -62,20 +61,9 @@ const auditLines = () =>
 
 describe("creating an account (POST /api/accounts)", () => {
   const EMAIL = "new@example.org";
-  const BODY = { firstName: "Vera", lastName: "von der Volunteer", consent: "2026-12" };
-  let addresses: Set<string>;
+  const BODY = { firstName: "Vera", lastName: "von der Volunteer", consent: "2027-01" };
 
-  // Like the unique index on users.email
-  beforeEach(() => {
-    addresses = new Set(["inactive@example.org"]);
-    mockPrisma.user.create.mockImplementation(async ({ data }) => {
-      if (addresses.has(data.email)) {
-        throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" });
-      }
-      addresses.add(data.email);
-      return { id: "new-1" };
-    });
-  });
+  beforeEach(() => people.set([{ id: "u2", email: "inactive@example.org", role: "VOLUNTEER", active: false }]));
 
   async function create(body: Record<string, unknown>) {
     const { POST } = await import("@/app/api/accounts/route");
@@ -93,11 +81,11 @@ describe("creating an account (POST /api/accounts)", () => {
       signalName: null,
       // Of the page, until the person chooses another one
       locale: "EN",
-      role: "VOLUNTEER",
+      memberships: { create: { chapterId: FIRST_CHAPTER_ID, role: "VOLUNTEER" } },
       password: null,
       lastActiveAt: expect.any(Date) as Date,
       consentAt: expect.any(Date) as Date,
-      consentVersion: "2026-12",
+      consentVersion: "2027-01",
     });
     // The page logs in with the same link right afterwards
     expect(tokens.rows()).toHaveLength(1);
@@ -106,15 +94,16 @@ describe("creating an account (POST /api/accounts)", () => {
   });
 
   it("stores the version of the consent text the page showed", async () => {
-    expect((await create({ ...BODY, token: await newToken(EMAIL), locale: "en", consent: "2026-12-en" })).status).toBe(201);
-    expect(mockPrisma.user.create.mock.calls[0][0].data).toMatchObject({ locale: "EN", consentVersion: "2026-12-en" });
-    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2026-12-en" }));
+    expect((await create({ ...BODY, token: await newToken(EMAIL), locale: "en", consent: "2027-01-en" })).status).toBe(201);
+    expect(mockPrisma.user.create.mock.calls[0][0].data).toMatchObject({ locale: "EN", consentVersion: "2027-01-en" });
+    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2027-01-en" }));
   });
 
   it("address and role come from the link and the server, never from the request", async () => {
     const token = await newToken(EMAIL);
     await create({ ...BODY, token, email: "victim@example.org", role: "ADMIN", active: false, password: "x" });
-    expect(mockPrisma.user.create.mock.calls[0][0].data).toMatchObject({ email: EMAIL, role: "VOLUNTEER", password: null });
+    expect(people.get(EMAIL)).toMatchObject({ role: "VOLUNTEER", active: true, password: null });
+    expect(people.get("victim@example.org")).toBeNull();
   });
 
   it("not without a working link", async () => {
@@ -153,6 +142,91 @@ describe("creating an account (POST /api/accounts)", () => {
   });
 });
 
+describe("using an account in another chapter, too (POST /api/accounts/join)", () => {
+  const EMAIL = "elsewhere@example.org";
+  const ACCOUNT = { id: "u1", email: EMAIL, firstName: "Vera", sessionVersion: 0, ...CONSENTED, consentVersion: "2026-12" } satisfies Person;
+  const elsewhere = (role: "VOLUNTEER" | "EXPERT", active = true) => membership({ role, active, chapterId: ELSEWHERE });
+  const stored = () => people.get(EMAIL)!;
+
+  beforeEach(() => people.set([{ ...ACCOUNT, memberships: [elsewhere("VOLUNTEER")] }]));
+
+  async function join(body: Record<string, unknown>) {
+    const { POST } = await import("@/app/api/accounts/join/route");
+    return POST(createJsonRequest("/api/accounts/join", body));
+  }
+
+  it("with a working link and consent: a volunteer here, nothing changes there", async () => {
+    const token = await newToken(EMAIL);
+    expect((await join({ token, consent: "2027-01", role: "ADMIN" })).status).toBe(201);
+    expect(stored()).toMatchObject({ firstName: "Vera", role: "VOLUNTEER", active: true, consentVersion: "2027-01", lastActiveAt: expect.any(Date) as Date });
+    expect(stored().memberships).toContainEqual(elsewhere("VOLUNTEER"));
+    // The page logs in with the same link right afterwards
+    expect(tokens.rows()).toHaveLength(1);
+    expect(auditLines().map((l) => l.event)).toEqual(["MEMBERSHIP_CREATED", "CONSENT_GIVEN"]);
+  });
+
+  it("not without a working link or the current consent", async () => {
+    const token = await newToken(EMAIL);
+    for (const consent of [undefined, "", "2026-12"]) expect((await join({ token, consent })).status).toBe(400);
+    expect((await join({ token: "f".repeat(64), consent: "2027-01" })).status).toBe(404);
+    expect(stored().memberships).toHaveLength(1);
+  });
+
+  it("not for an address without an account, and not back into a chapter that has deactivated the person", async () => {
+    expect((await join({ token: await newToken("nobody@example.org"), consent: "2027-01" })).status).toBe(404);
+    people.set([{ ...ACCOUNT, role: "VOLUNTEER", active: false, memberships: [elsewhere("VOLUNTEER")] }]);
+    expect((await join({ token: await newToken(EMAIL), consent: "2027-01" })).status).toBe(404);
+    expect(stored()).toMatchObject({ active: false });
+  });
+
+  it("parallel requests create one membership", async () => {
+    const token = await newToken(EMAIL);
+    const results = await Promise.all(Array.from({ length: 4 }, () => join({ token, consent: "2027-01" })));
+    expect(results.map((r) => r.status).sort()).toEqual([201, 404, 404, 404]);
+    expect(stored().memberships).toHaveLength(2);
+  });
+
+  it("an expert elsewhere is a volunteer here, but the link alone doesn't log them in", async () => {
+    people.set([{ ...ACCOUNT, password: "hash", mustChangePassword: false, memberships: [elsewhere("EXPERT")] }]);
+    expect((await join({ token: await newToken(EMAIL), consent: "2027-01" })).status).toBe(201);
+    const { asMember, loginMethodOf } = await import("@/lib/members");
+    const method = () => loginMethodOf(asMember(people.all()[0] as unknown as Account, FIRST_CHAPTER_ID)!);
+    expect(method()).toBe("password");
+    // Until they are deactivated there
+    people.set([{ ...ACCOUNT, password: "hash", mustChangePassword: false, role: "VOLUNTEER", memberships: [elsewhere("EXPERT", false)] }]);
+    expect(method()).toBe("link");
+  });
+});
+
+describe("inviting someone who has an account in another chapter (POST /api/users)", () => {
+  const EMAIL = "elsewhere@example.org";
+  const ACCOUNT = { id: "u1", email: EMAIL, firstName: "Vera", lastName: "Real", sessionVersion: 4, ...CONSENTED } satisfies Person;
+
+  async function invite(account: Person) {
+    people.set([account]);
+    await mockAuth(ADMIN_SESSION);
+    const { POST } = await import("@/app/api/users/route");
+    const res = await POST(createJsonRequest("/api/users", { firstName: "Typed", lastName: "Name", email: EMAIL, role: "EXPERT", teamIds: ["team-a"] }));
+    expect(res.status).toBe(201);
+    return jsonOf(res);
+  }
+  const elsewhere = (role: "VOLUNTEER" | "EXPERT") => membership({ role, chapterId: ELSEWHERE });
+
+  it("an expert there keeps password, name and sessions, and is told", async () => {
+    const answer = await invite({ ...ACCOUNT, password: "hash", mustChangePassword: false, memberships: [elsewhere("EXPERT")] });
+    expect(answer).toMatchObject({ name: "Typed Name", mustChangePassword: true, invitationSent: true });
+    expect(people.get(EMAIL)).toMatchObject({ firstName: "Vera", password: "hash", mustChangePassword: false, sessionVersion: 4, role: "EXPERT", teamIds: ["team-a"] });
+    expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: EMAIL, type: "ACCOUNT_NOTICE" });
+    expect(mockPrisma.passwordToken.create).not.toHaveBeenCalled();
+  });
+
+  it("a volunteer there gets a link to choose a password; the admin sees no difference", async () => {
+    const answer = await invite({ ...ACCOUNT, password: null, mustChangePassword: false, memberships: [elsewhere("VOLUNTEER")] });
+    expect(answer).toMatchObject({ name: "Typed Name", mustChangePassword: true, invitationSent: true });
+    expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: EMAIL, type: "PASSWORD_LINK" });
+  });
+});
+
 describe("changing the role (PUT /api/users/[id])", () => {
   const VOLUNTEER = {
     id: "user-1",
@@ -164,40 +238,36 @@ describe("changing the role (PUT /api/users/[id])", () => {
     password: null,
     sessionVersion: 1,
     mustChangePassword: false,
-    teams: [],
     ...CONSENTED,
-  } satisfies MockRow<"user">;
-  const EXPERT = { ...VOLUNTEER, role: "EXPERT", password: "$2b$12$hash" } satisfies MockRow<"user">;
+  } satisfies Person;
+  const EXPERT = { ...VOLUNTEER, role: "EXPERT", password: "$2b$12$hash", teamIds: ["team-b"] } satisfies Person;
+  const stored = () => people.get("user-1")!;
 
-  async function put(current: MockRow<"user">, body: Record<string, unknown>) {
+  async function put(current: Person, body: Record<string, unknown>) {
+    people.set([current]);
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue(current);
-    mockPrisma.user.update.mockImplementation(async ({ data }) => ({
-      ...current,
-      role: (data.role as typeof current.role) ?? current.role,
-      mustChangePassword: data.mustChangePassword === true,
-      sessionVersion: 2,
-    }));
     const { PUT } = await import("@/app/api/users/[id]/route");
     const res = await PUT(createJsonRequest("/api/users/user-1", body, "PUT"), { params: Promise.resolve({ id: "user-1" }) });
-    const [args] = mockPrisma.user.update.mock.calls[0];
-    return { body: await jsonOf(res), status: res.status, args, data: args.data };
+    return { body: await jsonOf(res), status: res.status };
   }
 
   it.each(["EXPERT", "ADMIN"] as const)("volunteer → %s: ends the sessions and sends a link to choose a password", async (role) => {
-    const { status, body, args, data } = await put(VOLUNTEER, { role, teamIds: ["team-a"] });
+    const { status, body } = await put(VOLUNTEER, { role, teamIds: ["team-a"] });
     expect(status).toBe(200);
-    expect(args.where).toEqual({ id: "user-1", role: "VOLUNTEER" });
-    expect(data).toMatchObject({ role, password: null, mustChangePassword: true, sessionVersion: { increment: 1 } });
-    expect(data.teams).toEqual({
-      deleteMany: { chapterId: FIRST_CHAPTER_ID },
-      create: role === "EXPERT" ? [{ team: { connect: { id: "team-a", chapterId: FIRST_CHAPTER_ID } } }] : [],
-    });
+    expect(stored()).toMatchObject({ role, password: null, mustChangePassword: true, sessionVersion: 2, teamIds: role === "EXPERT" ? ["team-a"] : [] });
     expect(body).toMatchObject({ passwordLink: "sent" });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0]).toMatchObject({ to: VOLUNTEER.email, type: "PASSWORD_LINK" });
     // The link belongs to the new session version, otherwise it would never work
     expect(mockPrisma.passwordToken.create.mock.calls[0][0].data).toMatchObject({ userId: "user-1", sessionVersion: 2 });
+  });
+
+  it("a volunteer with a password from another chapter keeps it and is told", async () => {
+    const elsewhere = membership({ role: "EXPERT", chapterId: ELSEWHERE });
+    const { body } = await put({ ...VOLUNTEER, password: "hash", memberships: [elsewhere] }, { role: "EXPERT" });
+    expect(stored()).toMatchObject({ role: "EXPERT", password: "hash", mustChangePassword: false, sessionVersion: 2 });
+    expect(body).toMatchObject({ passwordLink: "sent" });
+    expect(sendEmail.mock.calls[0][0]).toMatchObject({ type: "ACCOUNT_NOTICE" });
   });
 
   it("tells the admin when that email could not be sent, or the account is inactive", async () => {
@@ -209,47 +279,75 @@ describe("changing the role (PUT /api/users/[id])", () => {
   });
 
   it.each(["EXPERT", "ADMIN"] as const)("%s → volunteer: password, teams and sessions are gone", async (role) => {
-    const { status, body, data } = await put({ ...EXPERT, role }, { role: "VOLUNTEER", teamIds: ["team-a"] });
+    const { status, body } = await put({ ...EXPERT, role, deletionNoticeSentAt: new Date() }, { role: "VOLUNTEER", teamIds: ["team-a"] });
     expect(status).toBe(200);
-    expect(data).toMatchObject({
+    expect(stored()).toMatchObject({
       role: "VOLUNTEER",
       password: null,
       mustChangePassword: false,
-      sessionVersion: { increment: 1 },
-      teams: { deleteMany: {}, create: [] },
-      passwordTokens: { deleteMany: {} },
+      sessionVersion: 2,
+      teamIds: [],
       lastActiveAt: expect.any(Date) as Date,
       deletionNoticeSentAt: null,
       deletionReminderSentAt: null,
     });
+    expect(mockPrisma.passwordToken.deleteMany).toHaveBeenCalledWith({ where: { chapterId: FIRST_CHAPTER_ID, userId: "user-1" } });
     expect(body).toMatchObject({ passwordLink: "notNeeded" });
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("an expert who still manages actions elsewhere keeps the password; the sessions end", async () => {
+    await put({ ...EXPERT, memberships: [membership({ role: "ADMIN", chapterId: ELSEWHERE })] }, { role: "VOLUNTEER" });
+    expect(stored()).toMatchObject({ role: "VOLUNTEER", password: "$2b$12$hash", sessionVersion: 2 });
   });
 
   it.each([
     ["expert ↔ admin", EXPERT, { role: "ADMIN" }],
     ["same role", VOLUNTEER, { role: "VOLUNTEER", lastName: "Neu" }],
   ])("%s: password and sessions stay as they are", async (_, current, change) => {
-    const { data, body } = await put(current, change);
-    for (const key of ["password", "sessionVersion", "mustChangePassword"] as const) {
-      expect(data).not.toHaveProperty(field<Prisma.UserUpdateInput>(key));
-    }
+    const { body } = await put(current, change);
+    const { password, sessionVersion, mustChangePassword } = current;
+    expect(stored()).toMatchObject({ ...change, password, sessionVersion, mustChangePassword });
     expect(body).toMatchObject({ passwordLink: "notNeeded" });
   });
 
   it("first and last name are stored as entered; the last name may be removed", async () => {
-    expect((await put(VOLUNTEER, { firstName: "Vera", lastName: "von der Neu" })).data).toEqual({ firstName: "Vera", lastName: "von der Neu" });
-    mockPrisma.user.update.mockClear();
-    expect((await put(VOLUNTEER, { lastName: "" })).data).toEqual({ lastName: null });
+    await put(VOLUNTEER, { firstName: "Vera", lastName: "von der Neu" });
+    expect(stored()).toMatchObject({ firstName: "Vera", lastName: "von der Neu" });
+    await put(VOLUNTEER, { lastName: "" });
+    expect(stored()).toMatchObject({ firstName: "Vera", lastName: null });
+  });
+
+  it("name and address of someone in several chapters: not by an admin of one of them", async () => {
+    const both = { ...EXPERT, memberships: [membership({ role: "EXPERT", chapterId: ELSEWHERE })] };
+    for (const change of [{ lastName: "Neu" }, { email: "mine@example.org" }]) {
+      const { status, body } = await put(both, change);
+      expect(status).toBe(403);
+      expect(body).toMatchObject({ code: "accountInOtherChapter" });
+      expect(stored()).toMatchObject({ lastName: "Volunteer", email: EXPERT.email, sessionVersion: 1 });
+    }
+    // The form always sends both; role, status and teams stay open to them
+    const { firstName, lastName, email } = both;
+    expect((await put(both, { firstName, lastName, email, active: false })).status).toBe(200);
+    expect(stored()).toMatchObject({ active: false });
+  });
+
+  it("before the person has been here, the typed name changes, not the one of the account", async () => {
+    const invited = { ...membership({ role: "EXPERT" }), invitedFirstName: "Typed", invitedLastName: null };
+    const pending = { ...EXPERT, role: undefined, teamIds: undefined, memberships: [invited, membership({ role: "EXPERT", chapterId: ELSEWHERE })] };
+    const { status, body } = await put(pending, { firstName: "Better", lastName: "Typed" });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ name: "Better Typed" });
+    expect(stored()).toMatchObject({ firstName: "Vera", lastName: "Volunteer" });
   });
 
   it("the answers never contain password, contact details, consent or last login", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ ...EXPERT, lastActiveAt: new Date(), phone: "030 1", signalName: "v.1", deletionNoticeSentAt: null, _count: { actions: 0 } });
+    people.set([{ ...EXPERT, lastActiveAt: new Date(), phone: "030 1", signalName: "v.1", deletionNoticeSentAt: null }]);
     const { GET } = await import("@/app/api/users/[id]/route");
     const data = await jsonOf(await GET(createJsonRequest("/api/users/user-1", {}), { params: Promise.resolve({ id: "user-1" }) }));
     expect(data).toMatchObject({ email: EXPERT.email });
-    for (const key of ["password", "phone", "signalName", "consentAt", "consentVersion", "lastActiveAt", "deletionNoticeSentAt"] as const) {
+    for (const key of ["password", "phone", "signalName", "consentAt", "consentVersion", "lastActiveAt", "deletionNoticeSentAt", "memberships"] as const) {
       expect(data).not.toHaveProperty(field<MockRow<"user">>(key));
     }
   });
@@ -257,25 +355,21 @@ describe("changing the role (PUT /api/users/[id])", () => {
 
 describe("deleting the own account (DELETE /api/me)", () => {
   const ME = VOLUNTEER_SESSION.user.id;
+  const ACCOUNT = { id: ME, email: "v@example.org", firstName: "Vera", _count: { actions: 0 } } satisfies Person;
 
   async function deleteSelf() {
     const { DELETE } = await import("@/app/api/me/route");
     return DELETE();
   }
 
-  // Like the database: the condition on the role is part of the statement
-  function stored(user: MockRow<"user"> | null) {
-    mockPrisma.user.findUnique.mockResolvedValue(user && { email: "v@example.org", _count: { actions: 0 }, ...user });
-    const count = (where: Prisma.UserWhereInput | undefined) => ({ count: user && where?.role === user.role ? 1 : 0 });
-    mockPrisma.user.deleteMany.mockImplementation(async (args) => count(args?.where));
-    mockPrisma.user.updateMany.mockImplementation(async ({ where }) => count(where));
-  }
-
-  it("a volunteer deletes their account and no other; open signups stay", async () => {
+  it("a volunteer deletes their account and no other, in every chapter; open signups stay", async () => {
     await mockAuth(VOLUNTEER_SESSION);
-    stored({ role: "VOLUNTEER" });
+    people.set([
+      { ...ACCOUNT, role: "VOLUNTEER", memberships: [membership({ role: "VOLUNTEER", chapterId: ELSEWHERE })] },
+      { ...ACCOUNT, id: "other", email: "o@example.org", role: "VOLUNTEER" },
+    ]);
     expect((await deleteSelf()).status).toBe(200);
-    expect(mockPrisma.user.deleteMany.mock.calls).toEqual([[{ where: { id: ME, role: "VOLUNTEER" } }]]);
+    expect(people.all().map(({ id }) => id)).toEqual(["other"]);
     expect(tokens.model.deleteMany).toHaveBeenCalledWith({ where: { email: "v@example.org" } });
     expect(mockPrisma.signup.deleteMany).not.toHaveBeenCalled();
     expect(mockPrisma.signup.updateMany).not.toHaveBeenCalled();
@@ -284,32 +378,32 @@ describe("deleting the own account (DELETE /api/me)", () => {
 
   it("someone who created actions as an expert earlier is anonymized, the actions stay", async () => {
     await mockAuth(VOLUNTEER_SESSION);
-    stored({ role: "VOLUNTEER", _count: { actions: 2 } });
+    people.set([{ ...ACCOUNT, role: "VOLUNTEER", _count: { actions: 2 } }]);
     expect((await deleteSelf()).status).toBe(200);
-    expect(mockPrisma.user.deleteMany).not.toHaveBeenCalled();
-    expect(mockPrisma.user.updateMany.mock.calls[0][0]).toMatchObject({
-      where: { id: ME, role: "VOLUNTEER" },
-      data: { active: false, password: null, consentAt: null, email: `${ME}@geloescht.invalid` },
-    });
+    expect(people.get(ME)).toMatchObject({ memberships: [], password: null, consentAt: null, email: `${ME}@geloescht.invalid` });
   });
 
   it.each([EXPERT_TEAM_A, ADMIN_SESSION])("$user.role: refused", async (session) => {
     await mockAuth(session);
-    stored({ role: session.user.role });
+    people.set([{ ...ACCOUNT, id: session.user.id, role: session.user.role }]);
     const res = await deleteSelf();
     expect(res.status).toBe(403);
     expect(await jsonOf(res)).toMatchObject({ code: "staffCannotDeleteSelf" });
     // Neither the account nor its links are touched
+    expect(people.get(session.user.id)).toMatchObject({ role: session.user.role });
     expect(tokens.model.deleteMany).not.toHaveBeenCalled();
   });
 
-  it("the role in the database decides, not the one in the session", async () => {
+  it("the roles in the database decide, not the one in the session: here and in every other chapter", async () => {
     await mockAuth(VOLUNTEER_SESSION);
-    stored({ role: "ADMIN" });
+    people.set([{ ...ACCOUNT, role: "ADMIN" }]);
+    expect((await deleteSelf()).status).toBe(403);
+    people.set([{ ...ACCOUNT, role: "VOLUNTEER", memberships: [membership({ role: "EXPERT", chapterId: ELSEWHERE })] }]);
     expect((await deleteSelf()).status).toBe(403);
     await mockAuth(UNKNOWN_ROLE);
-    stored({ role: UNKNOWN_ROLE.user.role });
+    people.set([{ ...ACCOUNT, id: UNKNOWN_ROLE.user.id, role: UNKNOWN_ROLE.user.role }]);
     expect((await deleteSelf()).status).toBe(403);
+    expect(people.all()).toHaveLength(1);
     expect(tokens.model.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -317,7 +411,7 @@ describe("deleting the own account (DELETE /api/me)", () => {
     await mockAuth(null);
     expect((await deleteSelf()).status).toBe(401);
     await mockAuth(VOLUNTEER_SESSION);
-    stored(null);
+    people.set([]);
     expect((await deleteSelf()).status).toBe(401);
   });
 });

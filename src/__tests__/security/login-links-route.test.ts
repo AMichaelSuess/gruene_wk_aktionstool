@@ -6,17 +6,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { Role } from "@prisma/client";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
+import { fakePeople, type Person } from "../people";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { createRequest } from "./helpers";
 import { jsonOf } from "../response";
 import { CONSENTED, fakeCookies, fakeLoginTokens, newToken } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "create"),
-  loginToken: tokens.model,
-  signup: mockModel("signup", "findFirst"),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({ loginToken: tokens.model, signup: mockModel("signup", "findFirst") }) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const sendEmail = vi.fn<(mail: { to: string; subject: string; html: string; type: string }) => Promise<boolean>>();
@@ -30,23 +28,20 @@ const EXPERT = {
   role: "EXPERT",
   active: true,
   ...CONSENTED,
-} satisfies MockRow<"user">;
-const VOLUNTEER = { ...EXPERT, id: "u4", email: "volunteer@example.org", role: "VOLUNTEER" } satisfies MockRow<"user">;
-let users: MockRow<"user">[];
+} satisfies Person;
+const VOLUNTEER = { ...EXPERT, id: "u4", email: "volunteer@example.org", role: "VOLUNTEER" } satisfies Person;
 let info: MockInstance<typeof console.info>;
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   tokens.reset();
-  users = [
+  people.reset([
     EXPERT,
     { ...EXPERT, id: "u2", email: "inactive@example.org", active: false },
     { ...EXPERT, id: "u3", email: "unknown-role@example.org", role: "UNKNOWN" as string as Role },
     VOLUNTEER,
-  ];
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => users.find((u) => u.email === where.email) ?? null);
+  ]);
   sendEmail.mockResolvedValue(true);
   info = vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -258,10 +253,11 @@ describe("looking up a link", () => {
   ])("%s → %o, and no account is created", async (email, answer) => {
     // Only "Konto anlegen" needs the details of the signup
     mockPrisma.signup.findFirst.mockResolvedValue(DETAILS);
-    users.push(
-      { ...VOLUNTEER, email: "demoted@example.org", consentAt: null },
-      { ...EXPERT, email: "asked-later@example.org", consentAt: null }
-    );
+    people.set([
+      VOLUNTEER,
+      { ...VOLUNTEER, id: "u5", email: "demoted@example.org", consentAt: null },
+      { ...EXPERT, id: "u6", email: "asked-later@example.org", consentAt: null },
+    ]);
     expect(await jsonOf(await lookup(await newToken(email)))).toEqual({ email, details: null, ...answer });
     expect(mockPrisma.user.create).not.toHaveBeenCalled();
   });

@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { findAccountToken, redeemAccountToken } from "@/lib/account-link";
 import { apiError, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
+import { currentChapterId } from "@/lib/chapter-db";
 import { consentFields } from "@/lib/consent";
 import { prisma } from "@/lib/db";
 import { toLanguage } from "@/lib/language";
@@ -27,7 +28,7 @@ class LinkUsedError extends Error {}
  * The page logs in right afterwards, through the same checks as every other
  * login: with the login link, which isn't used up here, or with a new login
  * token from the answer, because the link from a confirmation can't log in. An address that has an account, even an
- * inactive one, never gets a second one: the database allows each only once,
+ * inactive one or one from another chapter (see ./join), never gets a second one: the database allows each only once,
  * also for parallel requests. The answer is then the same as for a link that
  * doesn't work, and the page looks the link up again.
  */
@@ -40,15 +41,16 @@ export async function POST(req: NextRequest) {
   try {
     const { token, ...person } = newAccountSchema.parse(await readJsonLimited(req, MAX_BODY_BYTES));
 
-    const loginLink = await findLoginToken(token);
-    const found = loginLink ?? (await findAccountToken(token));
+    const chapterId = await currentChapterId();
+    const loginLink = await findLoginToken(chapterId, token);
+    const found = loginLink ?? (await findAccountToken(chapterId, token));
     if (!found) {
       failures.recordFailure(ip);
       return apiError("invalidLoginLink", 404);
     }
 
     const { user, loginToken } = await prisma.$transaction(async (tx) => {
-      if (!loginLink && !(await redeemAccountToken(token, tx))) throw new LinkUsedError();
+      if (!loginLink && !(await redeemAccountToken(chapterId, token, tx))) throw new LinkUsedError();
       const user = await tx.user.create({
         data: {
           email: found.email,
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
           phone: person.phone || null,
           signalName: person.signalName || null,
           locale: toLanguage(person.locale),
-          role: "VOLUNTEER",
+          memberships: { create: { chapterId, role: "VOLUNTEER" } },
           password: null,
           lastActiveAt: new Date(),
           ...consentFields(person.consent),
@@ -66,7 +68,7 @@ export async function POST(req: NextRequest) {
       });
       // Links from other confirmations have done their job too
       await tx.accountToken.deleteMany({ where: { email: found.email } });
-      return { user, loginToken: loginLink ? token : await createLoginToken(found.email, tx) };
+      return { user, loginToken: loginLink ? token : await createLoginToken(chapterId, found.email, tx) };
     });
     audit("ACCOUNT_CREATED", user.id, { ip });
     audit("CONSENT_GIVEN", user.id, { version: person.consent });

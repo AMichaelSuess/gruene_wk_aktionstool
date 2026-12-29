@@ -1,68 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
 import { requireAdmin, requireStaff } from "@/lib/require-role";
-import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
-import { sendPasswordLink } from "@/lib/password-link";
+import { sendInvitation } from "@/lib/password-link";
 import { fullName } from "@/lib/person-name";
 import { userSchema } from "@/lib/validators";
-import { ANONYMOUS_DOMAIN } from "@/lib/anonymize";
-import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { teamsExist } from "@/lib/action-teams";
-import { accountDetails, adminUser } from "@/lib/admin-user";
-import { currentChapterId, currentDb } from "@/lib/chapter-db";
+import { adminUsers, findAdminUser, isPending, nameInChapter } from "@/lib/admin-user";
+import { currentDb, type ChapterDb } from "@/lib/chapter-db";
+import { asMember, createMember, findAccount, inviteAccount } from "@/lib/members";
 import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
+import type { Prisma } from "@prisma/client";
 
 // The order of the full name, as the lists show it
-const BY_NAME = [{ firstName: "asc" }, { lastName: "asc" }] satisfies Prisma.UserOrderByWithRelationInput[];
+const BY_NAME = [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }] satisfies Prisma.MembershipOrderByWithRelationInput[];
 
 // Experts see active members of their own teams (for each person only the
 // shared teams) and all active admins as contacts.
 // Editing stays reserved for admins.
-async function teamMembers(teamIds: string[]) {
-  const chapterId = await currentChapterId();
-  const members = await prisma.user.findMany({
+async function teamMembers(db: ChapterDb, teamIds: string[]) {
+  const members = await db.membership.findMany({
     where: {
       active: true,
       // Never volunteers, whatever else is stored about them
       role: { in: STAFF_ROLES },
-      NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
-      OR: [{ role: "ADMIN" }, { teams: { some: { chapterId, teamId: { in: teamIds } } } }],
+      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
     },
     select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      email: true,
       role: true,
-      platformAdmin: true,
       active: true,
+      invitedFirstName: true,
+      invitedLastName: true,
+      user: { select: { id: true, firstName: true, lastName: true, email: true, platformAdmin: true } },
       teams: {
-        where: { chapterId, teamId: { in: teamIds } },
+        where: { teamId: { in: teamIds } },
         select: { team: { select: { id: true, name: true } } },
       },
     },
     orderBy: BY_NAME,
   });
-  return members.map(({ firstName, lastName, ...u }) => ({ ...u, name: fullName({ firstName, lastName }), teams: u.teams.map((ut) => ut.team) }));
+  return members.map(({ user, role, active, teams, ...invited }) => ({
+    id: user.id,
+    name: fullName(nameInChapter(invited, user)),
+    email: user.email,
+    role,
+    platformAdmin: isAdmin({ role }) && !isPending(invited) && user.platformAdmin,
+    active,
+    teams: teams.map(({ team }) => team),
+  }));
 }
 
-async function allUsers(group: "staff" | "volunteers") {
-  const users = await prisma.user.findMany({
-    where: {
-      role: group === "staff" ? { in: STAFF_ROLES } : "VOLUNTEER",
-      NOT: { email: { endsWith: ANONYMOUS_DOMAIN } },
-    },
-    include: accountDetails(await currentChapterId()),
-    orderBy: group === "staff" ? { createdAt: "desc" } : BY_NAME,
-  });
-
-  return users.map(adminUser);
-}
+const allUsers = (db: ChapterDb, group: "staff" | "volunteers") =>
+  adminUsers(
+    db,
+    group === "staff"
+      ? { where: { role: { in: STAFF_ROLES } }, orderBy: { createdAt: "desc" } }
+      : { where: { role: "VOLUNTEER" }, orderBy: BY_NAME }
+  );
 
 // Declared, because TypeScript would drop the admin list from an inferred
 // return type: it has every field of the experts' one (see src/lib/api.ts)
@@ -74,14 +70,20 @@ type GetResponse = NextResponse<
 export async function GET(req: NextRequest): Promise<GetResponse> {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
+  const db = await currentDb();
 
   if (!isAdmin(session.user)) {
-    return NextResponse.json(await teamMembers(session.user.teamIds ?? []));
+    return NextResponse.json(await teamMembers(db, session.user.teamIds ?? []));
   }
 
-  return NextResponse.json(await allUsers(req.nextUrl.searchParams.get("group") === "volunteers" ? "volunteers" : "staff"));
+  return NextResponse.json(await allUsers(db, req.nextUrl.searchParams.get("group") === "volunteers" ? "volunteers" : "staff"));
 }
 
+/**
+ * POST: invites someone to manage actions in the chapter. An address that already has an
+ * account from another chapter gets a membership, not a second account. The answer is the
+ * same either way, so nobody learns here who is active elsewhere.
+ */
 export async function POST(req: NextRequest) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;
@@ -89,50 +91,39 @@ export async function POST(req: NextRequest) {
   try {
     const body: unknown = await req.json();
     const validated = userSchema.parse(body);
+    const db = await currentDb();
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email: validated.email },
-    });
-
-    if (existingUser) {
+    const account = await findAccount({ email: validated.email });
+    if (asMember(account, db.chapterId)) {
       return apiError("emailTaken", 400);
     }
 
-    // Unusable password: hash of a random value nobody knows. The person
-    // chooses their own with the link in the invitation.
-    const password = await bcrypt.hash(randomBytes(32).toString("hex"), 12);
     // Admins have access to all teams through their role, memberships would be meaningless
     const teamIds = canHaveTeams(validated) ? validated.teamIds : [];
-
-    const db = await currentDb();
     if (!(await teamsExist(db, teamIds))) {
       return apiError("unknownTeam", 400);
     }
 
-    const user = await prisma.user.create({
-      data: {
-        firstName: validated.firstName,
-        lastName: validated.lastName || null,
-        email: validated.email,
-        password,
-        mustChangePassword: true,
-        role: validated.role,
-        teams: {
-          create: teamIds.map((teamId) => ({ chapterId: db.chapterId, teamId })),
-        },
-      },
-      include: accountDetails(db.chapterId),
-    });
+    const person = {
+      firstName: validated.firstName,
+      lastName: validated.lastName || null,
+      email: validated.email,
+      role: validated.role,
+      teamIds,
+    };
+    const member = account ? await inviteAccount(db.chapterId, account, person) : await createMember(db.chapterId, person);
 
-    audit("USER_CREATED", session.user.id, {
-      userId: user.id,
-      role: user.role,
+    audit(account ? "MEMBERSHIP_CREATED" : "USER_CREATED", session.user.id, {
+      userId: member.id,
+      role: member.role,
       teamIds,
     });
 
-    const invitationSent = await sendPasswordLink(user, session.user.id);
+    const invitationSent = await sendInvitation(member, session.user.id);
 
-    return NextResponse.json({ ...adminUser(user), invitationSent }, { status: 201 });
+    const user = await findAdminUser(db, member.id);
+    if (!user) return apiError("userNotFound", 404);
+    return NextResponse.json({ ...user, invitationSent }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
       return validationError(error);
@@ -141,4 +132,3 @@ export async function POST(req: NextRequest) {
     return apiError("serverError", 500);
   }
 }
-

@@ -1,6 +1,7 @@
 /** Public pages: what volunteers see without an account. */
 import { readFile } from "fs/promises";
 import { test, expect, db } from "./test";
+import { E2E_PORT } from "./env";
 import { ACTIONS } from "./fixtures";
 import { BERLIN_MITTE } from "../src/__tests__/chapter-fixtures";
 import { signupConfirmationEmail } from "../src/lib/email-templates";
@@ -38,6 +39,13 @@ test.describe("Public pages", () => {
       await page.goto(path);
       await expect(page).toHaveURL("/de/login");
     }
+  });
+
+  test("an address that belongs to no chapter shows nothing, only the health check answers", async ({ request }) => {
+    // The same server under a name that is not registered
+    const at = (path: string) => request.get(`http://127.0.0.1:${E2E_PORT}${path}`, { maxRedirects: 0 });
+    for (const path of ["/", "/de", "/de/login", "/api/actions?public=true", "/embed/actions/x"]) expect((await at(path)).status(), path).toBe(404);
+    expect((await at("/api/health")).status()).toBe(200);
   });
 });
 

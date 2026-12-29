@@ -92,10 +92,10 @@ export const PLATFORM_ENV = {
 } satisfies Env;
 
 /** The settings as the app uses them, without any platform defaults */
-export function chapterFrom(env: Env): ChapterInfo {
+export function chapterFrom(env: Env, hostname = "actions.example.org"): ChapterInfo {
   const read = readChapterVariables(env);
   if (!read.ok) throw new Error(read.problems.join("\n"));
-  const resolved = resolveSettings({ id: FIRST_CHAPTER_ID, ...read.settings }, readPlatformDefaults({}).defaults);
+  const resolved = resolveSettings({ id: FIRST_CHAPTER_ID, hostname, ...read.settings }, readPlatformDefaults({}).defaults);
   if (!resolved.ok) throw new Error(`missing: ${resolved.missing.join(", ")}`);
   return resolved.chapter;
 }

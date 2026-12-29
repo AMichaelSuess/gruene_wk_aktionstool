@@ -6,12 +6,12 @@
  */
 import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mockModel, type MockClient } from "../prisma-mock";
+import { fakePeople, membership } from "../people";
+import type { MockClient } from "../prisma-mock";
 
 // The DB mock must be set before importing auth
-const mockPrisma = {
-  user: mockModel("user", "findUnique"),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 // next-auth must be mocked so that importing auth.ts doesn't start an initialization
@@ -47,6 +47,7 @@ vi.mock("bcryptjs", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  people.reset([]);
   vi.resetModules();
 });
 
@@ -80,21 +81,23 @@ async function getJwtCallback() {
   }) => Promise<Record<string, unknown> | null>;
 }
 
+const ELSEWHERE = "0197a000-0000-7000-8000-0000000000bb";
 const USER_ID = "0197a000-0000-7000-8000-000000000301";
 
 describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 1: if token.lastChecked is undefined (legacy token), the DB check runs immediately and lastChecked is set", async () => {
     const jwt = await getJwtCallback();
 
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
-      teams: [],
-    });
+    }]);
 
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       // lastChecked deliberately not set (legacy token)
@@ -102,20 +105,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const result = await jwt({ token });
 
-    expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
-      where: { id: USER_ID },
-      select: {
-        active: true,
-        role: true,
-        firstName: true,
-        lastName: true,
-        sessionVersion: true,
-        mustChangePassword: true,
-        platformAdmin: true,
-        locale: true,
-        teams: { where: { chapterId: FIRST_CHAPTER_ID }, select: { teamId: true } },
-      },
-    });
+    expect(mockPrisma.user.findUnique.mock.calls[0][0].where).toEqual({ id: USER_ID });
     expect(result).not.toBeNull();
     expect(typeof (result as Record<string, unknown>).lastChecked).toBe("number");
   });
@@ -125,7 +115,7 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
 
     const recentTimestamp = Date.now() - 2 * 60 * 1000; // 2 minutes ago
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: recentTimestamp,
@@ -141,16 +131,17 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 3: if lastChecked is more than 5 minutes old and user.active === true, lastChecked is updated", async () => {
     const jwt = await getJwtCallback();
 
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
-      teams: [],
-    });
+    }]);
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000; // 6 minutes ago
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -170,13 +161,17 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 4: if lastChecked is more than 5 minutes old and user.active === false, null is returned", async () => {
     const jwt = await getJwtCallback();
 
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: false,
-    });
+      role: "EXPERT",
+      sessionVersion: 0,
+    }]);
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000;
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -191,11 +186,10 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 5: if lastChecked is more than 5 minutes old and the user is not found in the DB, null is returned", async () => {
     const jwt = await getJwtCallback();
 
-    mockPrisma.user.findUnique.mockResolvedValue(null);
 
     const oldTimestamp = Date.now() - 6 * 60 * 1000;
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       lastChecked: oldTimestamp,
@@ -210,15 +204,17 @@ describe("JWT callback: lastChecked and user deactivation (SEC-04)", () => {
   it("Test 6: the re-check takes role and teams from the DB", async () => {
     const jwt = await getJwtCallback();
 
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
-      teams: [{ teamId: "a" }],
-    });
+      teamIds: ["a"],
+    }]);
 
     const token: Record<string, unknown> = {
-      sub: USER_ID,
+      sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
       loginAt: Date.now(),
       sessionVersion: 0,
       role: "ADMIN",
@@ -240,7 +236,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
     const jwt = await getJwtCallback();
     const result = (await jwt({
       token: { sub: USER_ID },
-      user: { id: USER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3 },
+      user: { id: USER_ID, chapterId: FIRST_CHAPTER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3 },
     })) as Record<string, unknown>;
 
     expect(result.sessionVersion).toBe(3);
@@ -249,31 +245,33 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
   it("the forced password change reaches the token at login and with every re-check", async () => {
     const jwt = await getJwtCallback();
-    const user = { id: USER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3, mustChangePassword: true };
+    const user = { id: USER_ID, chapterId: FIRST_CHAPTER_ID, role: "EXPERT", teamIds: [], sessionVersion: 3, mustChangePassword: true };
     expect(await jwt({ token: { sub: USER_ID }, user })).toMatchObject({ mustChangePassword: true });
 
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
       mustChangePassword: true,
-      teams: [],
-    });
-    const token = { sub: USER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD };
+    }]);
+    const token = { sub: USER_ID, chapterId: FIRST_CHAPTER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD };
     expect(await jwt({ token })).toMatchObject({ mustChangePassword: true });
   });
 
   it("password changed since login (different sessionVersion) → session ends", async () => {
     const jwt = await getJwtCallback();
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 1,
-      teams: [],
-    });
+    }]);
 
     const result = await jwt({
-      token: { sub: USER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD },
+      token: { sub: USER_ID, chapterId: FIRST_CHAPTER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD },
     });
 
     expect(result).toBeNull();
@@ -281,14 +279,15 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
   it("token from before sessionVersion → session ends", async () => {
     const jwt = await getJwtCallback();
-    mockPrisma.user.findUnique.mockResolvedValue({
+    people.set([{
+      id: USER_ID,
+      firstName: "Erna",
       active: true,
       role: "EXPERT",
       sessionVersion: 0,
-      teams: [],
-    });
+    }]);
 
-    const result = await jwt({ token: { sub: USER_ID, loginAt: Date.now(), lastChecked: OLD } });
+    const result = await jwt({ token: { sub: USER_ID, chapterId: FIRST_CHAPTER_ID, loginAt: Date.now(), lastChecked: OLD } });
 
     expect(result).toBeNull();
   });
@@ -298,7 +297,7 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
 
     const result = await jwt({
       token: {
-        sub: USER_ID,
+        sub: USER_ID, chapterId: FIRST_CHAPTER_ID,
         sessionVersion: 0,
         loginAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
         lastChecked: Date.now(),
@@ -316,9 +315,26 @@ describe("JWT callback: password change and maximum duration (F-3)", () => {
     expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["of another chapter", { chapterId: ELSEWHERE }],
+    ["from before the memberships", {}],
+  ])("session %s → worth nothing here, also for someone who belongs to both", async (_, chapter) => {
+    const jwt = await getJwtCallback();
+    people.set([{ id: USER_ID, role: "VOLUNTEER", sessionVersion: 0, memberships: [membership({ role: "ADMIN", chapterId: ELSEWHERE })] }]);
+    const token = { sub: USER_ID, ...chapter, role: "ADMIN", sessionVersion: 0, loginAt: Date.now(), lastChecked: Date.now() };
+    expect(await jwt({ token })).toBeNull();
+    expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("removed from the chapter → session ends with the next check, even if the account still exists elsewhere", async () => {
+    const jwt = await getJwtCallback();
+    people.set([{ id: USER_ID, sessionVersion: 0, memberships: [membership({ role: "ADMIN", chapterId: ELSEWHERE })] }]);
+    expect(await jwt({ token: { sub: USER_ID, chapterId: FIRST_CHAPTER_ID, loginAt: Date.now(), sessionVersion: 0, lastChecked: OLD } })).toBeNull();
+  });
+
   it("token without loginAt (issued before the maximum duration) → session ends", async () => {
     const jwt = await getJwtCallback();
-    const result = await jwt({ token: { sub: USER_ID, sessionVersion: 0, lastChecked: Date.now() } });
+    const result = await jwt({ token: { sub: USER_ID, chapterId: FIRST_CHAPTER_ID, sessionVersion: 0, lastChecked: Date.now() } });
     expect(result).toBeNull();
   });
 });

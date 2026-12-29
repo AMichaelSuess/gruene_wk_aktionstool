@@ -20,7 +20,6 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 const PARTS = ["AccountSections", "AccountRetention", "AccountCookies"] as const;
 
 const PLATFORM: ReturnType<typeof platformConfig> = {
-  environment: null,
   emailFrom: "actions@example.org",
   hostingProvider: "Hosting GmbH",
   hostingAddress: "Serverweg 1, 12345 Berlin",

@@ -232,6 +232,12 @@ export const newAccountSchema = accountSchema.extend({
   locale: localeSchema,
 });
 
+// "Konto hier auch nutzen": someone with an account from another chapter
+export const joinSchema = z.object({
+  token: z.string().min(1, rule("missing")).max(128, rule("tooLong")),
+  consent: consentSchema,
+});
+
 export const excelRowSchema = z.object({
   title: singleLine(1, 200, rule("missing")),
   description: multiLineOptional(DESCRIPTION_MAX),

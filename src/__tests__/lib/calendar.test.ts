@@ -3,6 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { berlinToUtc, googleCalendarUrl, icsFile, icsFileName, period, type CalendarAction } from "@/lib/calendar";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 
 // This is how Prisma returns a @db.Date field
 const ACTION = {
@@ -50,7 +51,7 @@ describe("berlinToUtc", () => {
 
 describe("icsFile", () => {
   it("contains the event in UTC with a fixed UID", () => {
-    const z = rows(icsFile("de", ACTION, undefined, NOW));
+    const z = rows(icsFile(BERLIN_MITTE, "de", ACTION, undefined, NOW));
     expect(z[0]).toBe("BEGIN:VCALENDAR");
     expect(z).toContain("METHOD:PUBLISH");
     expect(z).toContain("DTSTART:20261210T090000Z");
@@ -63,14 +64,14 @@ describe("icsFile", () => {
   });
 
   it("separates lines with CRLF and ends with CRLF", () => {
-    const ics = icsFile("de", ACTION, undefined, NOW);
+    const ics = icsFile(BERLIN_MITTE, "de", ACTION, undefined, NOW);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
   });
 
   it("escapes comma, semicolon, backslash and line breaks", () => {
     const z = rows(
-      icsFile("de", { ...ACTION, title: "A, B; C\\D", description: "Zeile 1\r\nZeile 2" }, undefined, NOW)
+      icsFile(BERLIN_MITTE, "de", { ...ACTION, title: "A, B; C\\D", description: "Zeile 1\r\nZeile 2" }, undefined, NOW)
     );
     expect(z).toContain("SUMMARY:A\\, B\\; C\\\\D");
     expect(z.find((l) => l.startsWith("DESCRIPTION:Zeile"))).toMatch(/^DESCRIPTION:Zeile 1\\nZeile 2\\n\\n/);
@@ -78,13 +79,13 @@ describe("icsFile", () => {
   });
 
   it("a title cannot inject fields of its own", () => {
-    const z = rows(icsFile("de", { ...ACTION, title: "X\nATTENDEE:mailto:a@b.de" }, undefined, NOW));
+    const z = rows(icsFile(BERLIN_MITTE, "de", { ...ACTION, title: "X\nATTENDEE:mailto:a@b.de" }, undefined, NOW));
     expect(z.filter((l) => l.startsWith("ATTENDEE"))).toEqual([]);
   });
 
   it("folds long lines at 75 bytes without splitting umlauts", () => {
     const description = "Wir verteilen Flyer für die Grünen am Mauerpark. ".repeat(10);
-    const ics = icsFile("de", { ...ACTION, description: description }, undefined, NOW);
+    const ics = icsFile(BERLIN_MITTE, "de", { ...ACTION, description: description }, undefined, NOW);
     for (const row of ics.split("\r\n")) {
       expect(Buffer.byteLength(row, "utf8")).toBeLessThanOrEqual(75);
     }
@@ -94,20 +95,20 @@ describe("icsFile", () => {
 
   it("public file without contact details, email attachment with them", () => {
     const contact = { name: "Lara Test", email: "lara@test.de", phone: "030 123456" };
-    expect(icsFile("de", ACTION, undefined, NOW)).not.toContain("lara@test.de");
-    const withContact = rows(icsFile("de", ACTION, contact, NOW)).join("\n");
+    expect(icsFile(BERLIN_MITTE, "de", ACTION, undefined, NOW)).not.toContain("lara@test.de");
+    const withContact = rows(icsFile(BERLIN_MITTE, "de", ACTION, contact, NOW)).join("\n");
     expect(withContact).toContain("Ansprechperson: Lara Test · lara@test.de · 030 123456");
   });
 
   it("cancelled action: STATUS:CANCELLED", () => {
-    expect(rows(icsFile("de", { ...ACTION, status: "CANCELLED" }, undefined, NOW))).toContain("STATUS:CANCELLED");
+    expect(rows(icsFile(BERLIN_MITTE, "de", { ...ACTION, status: "CANCELLED" }, undefined, NOW))).toContain("STATUS:CANCELLED");
   });
 
   it("coordinates as GEO when present", () => {
-    expect(rows(icsFile("de", { ...ACTION, latitude: 52.52, longitude: 13.41 }, undefined, NOW))).toContain(
+    expect(rows(icsFile(BERLIN_MITTE, "de", { ...ACTION, latitude: 52.52, longitude: 13.41 }, undefined, NOW))).toContain(
       "GEO:52.52;13.41"
     );
-    expect(icsFile("de", ACTION, undefined, NOW)).not.toContain("GEO:");
+    expect(icsFile(BERLIN_MITTE, "de", ACTION, undefined, NOW)).not.toContain("GEO:");
   });
 });
 

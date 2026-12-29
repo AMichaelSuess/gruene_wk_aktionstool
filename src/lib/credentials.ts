@@ -1,4 +1,4 @@
-import type { Prisma, Role } from "@prisma/client";
+import type { Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import type { Locale } from "@/i18n/locales";
 import { activityFields } from "./account-cleanup";
@@ -6,11 +6,12 @@ import { currentChapterId } from "./chapter-db";
 import { prisma } from "./db";
 import { clientIp, createFailureCounter, createRateLimiter } from "./rate-limit";
 import { audit, emailPseudonym } from "./audit";
-import { consentFields, isCurrentConsent, type ConsentVersion } from "./consent";
+import { consentFields, isCurrentConsent, needsConsent, type ConsentVersion } from "./consent";
 import { toLocale } from "./language";
 import { findLoginToken, redeemLoginToken, takeLoginAttempt } from "./login-link";
+import { findMember, loginMethodOf, stillMember, type Member } from "./members";
 import { fullName } from "./person-name";
-import { loginMethod } from "./roles";
+import { isStaff } from "./roles";
 import { readTrustedBrowser, trustThisBrowser } from "./trusted-browser";
 
 // Online guessing limits (in memory, reset on deploy/restart)
@@ -27,6 +28,8 @@ const lockedAttemptLogged = createRateLimiter(1, 60 * 1000);
 
 export interface AuthorizedUser {
   id: string;
+  /** Role and teams are those in this chapter, and the session is worth nothing in another one */
+  chapterId: string;
   email: string;
   name: string;
   role: Role;
@@ -37,16 +40,10 @@ export interface AuthorizedUser {
   locale: Locale | null;
 }
 
-/** The teams in this chapter */
-const withTeams = async () =>
-  ({ teams: { where: { chapterId: await currentChapterId() }, select: { teamId: true } } }) satisfies Prisma.UserInclude;
-type Account = Prisma.UserGetPayload<{ include: Awaited<ReturnType<typeof withTeams>> }>;
-
 /** The account a login link was sent to */
-async function accountOfToken(token: string): Promise<Account | null> {
-  const found = await findLoginToken(token);
-  if (!found) return null;
-  return prisma.user.findUnique({ where: { email: found.email }, include: await withTeams() });
+async function accountOfToken(chapterId: string, token: string): Promise<Member | null> {
+  const found = await findLoginToken(chapterId, token);
+  return found && findMember(chapterId, { email: found.email });
 }
 
 /**
@@ -54,26 +51,20 @@ async function accountOfToken(token: string): Promise<Account | null> {
  * the account of the cookie, never the address: without a valid cookie nobody
  * learns from the answer or its timing whether an address has an account.
  */
-async function accountOfTrustedBrowser(email: string): Promise<Account | null> {
+async function accountOfTrustedBrowser(chapterId: string, email: string): Promise<Member | null> {
   const trusted = await readTrustedBrowser();
-  if (!trusted) return null;
-  const user = await prisma.user.findUnique({ where: { id: trusted.userId }, include: await withTeams() });
+  if (trusted?.chapterId !== chapterId) return null;
+  const user = await findMember(chapterId, { id: trusted.userId });
   return user && user.email === email && user.sessionVersion === trusted.sessionVersion ? user : null;
 }
-
-/**
- * How this account logs in; null if it can't, because it is inactive or has a
- * role this version doesn't know.
- */
-const methodOf = (user: Account | null) => (user?.active ? loginMethod(user) : null);
 
 /**
  * Whether this browser may skip the login link for the address. Only for
  * accounts with a password: for others, the cookie alone would be the login.
  */
 export async function trustedAccount(email: string): Promise<{ needsConsent: boolean } | null> {
-  const user = await accountOfTrustedBrowser(email);
-  return user && methodOf(user) === "password" ? { needsConsent: !user.consentAt } : null;
+  const user = await accountOfTrustedBrowser(await currentChapterId(), email);
+  return user && loginMethodOf(user) === "password" ? { needsConsent: needsConsent(user) } : null;
 }
 
 class LoginRejected extends Error {}
@@ -83,14 +74,19 @@ class LoginRejected extends Error {}
  * all or nothing. False if the account or the token changed in the meantime,
  * e.g. an admin just gave a volunteer another role.
  */
-async function completeLogin(user: Account, token: string, newConsent: ConsentVersion | null): Promise<boolean> {
+async function completeLogin(user: Member, token: string, newConsent: ConsentVersion | null): Promise<boolean> {
   try {
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.user.updateMany({
-        where: { id: user.id, role: user.role, active: true, sessionVersion: user.sessionVersion },
+        where: { id: user.id, sessionVersion: user.sessionVersion, ...stillMember(user) },
         data: { ...activityFields(), ...(newConsent ? consentFields(newConsent) : {}) },
       });
-      if (count !== 1 || (token && !(await redeemLoginToken(token, tx)))) throw new LoginRejected();
+      if (count !== 1 || (token && !(await redeemLoginToken(user.chapterId, token, tx)))) throw new LoginRejected();
+      // The person is here: from now on, admins see the name in the account
+      await tx.membership.updateMany({
+        where: { chapterId: user.chapterId, userId: user.id, invitedFirstName: { not: null } },
+        data: { invitedFirstName: null, invitedLastName: null },
+      });
     });
     return true;
   } catch (error) {
@@ -107,8 +103,8 @@ const text = (value: unknown) => (typeof value === "string" ? value : "");
  * Experts and admins: the password is only checked together with a second
  * proof, a valid token from the login email or the cookie of a trusted
  * browser. Volunteers have no password, the token alone logs them in. Which of
- * the two applies is decided by the role in the database at this moment, never
- * by the token or the page. Nobody logs in without having given their consent.
+ * the two applies is decided by the memberships in the database at this moment,
+ * never by the token or the page. Nobody logs in without having given their consent.
  *
  * Returns null for every kind of failure, so the login page cannot tell them
  * apart.
@@ -129,8 +125,9 @@ export async function authorizeCredentials(
     return null;
   }
 
-  const user = token ? await accountOfToken(token) : await accountOfTrustedBrowser(email);
-  const needs = methodOf(user);
+  const chapterId = await currentChapterId();
+  const user = token ? await accountOfToken(chapterId, token) : await accountOfTrustedBrowser(chapterId, email);
+  const needs = user && loginMethodOf(user);
   if (!user || !needs || (needs === "link" && !token)) {
     // The password was not checked, so this only counts against the source,
     // not against the account: nobody can lock it with made-up requests
@@ -141,8 +138,9 @@ export async function authorizeCredentials(
   }
 
   // Also for the link: the page never asks someone who has already agreed
-  const newConsent = !user.consentAt && isCurrentConsent(credentials?.consent) ? credentials.consent : null;
-  const hasConsent = !!user.consentAt || !!newConsent;
+  const asked = needsConsent(user);
+  const newConsent = asked && isCurrentConsent(credentials?.consent) ? credentials.consent : null;
+  const hasConsent = !asked || !!newConsent;
   const reject = (reason: "noPassword" | "noConsent") => {
     audit("LOGIN_FAILED", null, { ip, emailHash: emailPseudonym(user.email), method, reason });
     return null;
@@ -168,7 +166,7 @@ export async function authorizeCredentials(
   }
 
   // Used up or expired in the meantime, e.g. by a parallel request
-  if (token && !(await takeLoginAttempt(token))) return null;
+  if (token && !(await takeLoginAttempt(chapterId, token))) return null;
 
   // Without a password in the database (e.g. just promoted) none is right
   if (!user.password || !(await bcrypt.compare(password, user.password))) {
@@ -196,12 +194,12 @@ export async function authorizeCredentials(
 
   // Only after a login by link: a trusted browser doesn't extend its own trust
   const trustBrowser = !!token && credentials?.trustBrowser === "true";
-  if (trustBrowser) await trustThisBrowser({ userId: user.id, sessionVersion: user.sessionVersion });
+  if (trustBrowser) await trustThisBrowser({ chapterId, userId: user.id, sessionVersion: user.sessionVersion });
   return succeed(user, { ip, method, trustBrowser }, newConsent);
 }
 
 function succeed(
-  user: Account,
+  user: Member,
   details: { ip: string; method: string; trustBrowser: boolean },
   newConsent: ConsentVersion | null
 ): AuthorizedUser {
@@ -210,12 +208,14 @@ function succeed(
 
   return {
     id: user.id,
+    chapterId: user.chapterId,
     email: user.email,
     name: fullName(user),
     role: user.role,
-    teamIds: user.teams.map((t) => t.teamId),
+    teamIds: user.teamIds,
     sessionVersion: user.sessionVersion,
-    mustChangePassword: user.mustChangePassword,
+    // An open invitation from another chapter doesn't concern a volunteer here
+    mustChangePassword: user.mustChangePassword && isStaff(user),
     platformAdmin: user.platformAdmin,
     locale: toLocale(user.locale),
   };

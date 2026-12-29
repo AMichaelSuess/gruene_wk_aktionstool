@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createJsonRequest, ADMIN_SESSION } from "./helpers";
+import { fakePeople } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -14,13 +15,13 @@ vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
-const mockPrisma = {
+const people = fakePeople();
+const mockPrisma = people.withModels({
   action: mockModel("action", "findUnique", "findMany", "create", "update", "updateMany", "delete", "count"),
   signup: mockModel("signup", "findMany", "create", "count"),
-  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
   district: mockModel("district", "findMany"),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
@@ -156,22 +157,21 @@ describe("input validation: public signup", () => {
 });
 
 describe("input validation: PUT /api/users (userUpdateSchema)", () => {
+  const USER = { id: "user-1", firstName: "Alter", lastName: null, email: "test@test.de", password: "hash", sessionVersion: 0, role: "EXPERT", active: true } as const;
   beforeEach(() => {
-    mockPrisma.user.findUnique.mockResolvedValue({ email: "test@test.de", role: "EXPERT", active: true });
+    people.reset([USER, { ...USER, id: "other-user", email: "other@test.de" }]);
   });
 
   it("PUT: an ID in the body is ignored, the ID from the path counts", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
-    mockPrisma.user.update.mockResolvedValue({ id: "user-1", password: "hash", teams: [] });
 
     const req = createJsonRequest("/api/users/user-1", { id: "other-user", firstName: "Test" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "user-1", role: "EXPERT" } })
-    );
+    expect(people.get("user-1")).toMatchObject({ firstName: "Test" });
+    expect(people.get("other-user")).toMatchObject({ firstName: "Alter" });
   });
 
   it("PUT with an invalid email format is rejected (400)", async () => {
@@ -182,7 +182,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(people.get("user-1")).toMatchObject(USER);
   });
 
   it("PUT ignores a password: only the person sets it, with a link", async () => {
@@ -193,10 +193,7 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({
-      firstName: "Neuer",
-      lastName: "Name",
-    });
+    expect(people.get("user-1")).toMatchObject({ ...USER, firstName: "Neuer", lastName: "Name" });
   });
 
   it("PUT with an invalid role is rejected (400)", async () => {
@@ -207,60 +204,29 @@ describe("input validation: PUT /api/users (userUpdateSchema)", () => {
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(400);
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(people.get("user-1")).toMatchObject(USER);
   });
 
   it("PUT with a valid partial update works (200)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
-    mockPrisma.user.update.mockResolvedValue({
-      id: "user-1",
-      firstName: "Neuer",
-      lastName: "Name",
-      email: "test@test.de",
-      role: "EXPERT",
-      active: true,
-      password: "hash",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      teams: [],
-    });
-
     const req = createJsonRequest("/api/users/user-1", { lastName: "Name" }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "user-1", role: "EXPERT" } })
-    );
+    expect(people.get("user-1")).toMatchObject({ ...USER, lastName: "Name" });
   });
 
   it("PUT with active=false works (boolean validation)", async () => {
     await mockAuth(ADMIN_SESSION);
     const { PUT } = await import("@/app/api/users/[id]/route");
 
-    mockPrisma.user.update.mockResolvedValue({
-      id: "user-1",
-      firstName: "Test",
-      lastName: "User",
-      email: "test@test.de",
-      role: "EXPERT",
-      active: false,
-      password: "hash",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      teams: [],
-    });
-
     const req = createJsonRequest("/api/users/user-1", { active: false }, "PUT");
     const res = await PUT(req, { params: Promise.resolve({ id: "user-1" }) });
 
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update).toHaveBeenCalledTimes(1);
-    const { where, data } = mockPrisma.user.update.mock.calls[0][0];
-    expect(where).toEqual({ id: "user-1", role: "EXPERT" });
-    expect(data).toMatchObject({ active: false });
+    expect(people.get("user-1")).toMatchObject({ ...USER, active: false });
   });
 });
 

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
 import { currentDb } from "@/lib/chapter-db";
 import { latestSignupDetails } from "@/lib/account-link";
 import { logServerError } from "@/lib/audit";
@@ -8,7 +7,8 @@ import { apiError } from "@/lib/api-response";
 import { findLoginToken } from "@/lib/login-link";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
-import { loginMethod } from "@/lib/roles";
+import { needsConsent } from "@/lib/consent";
+import { asMember, findAccount, loginMethodOf } from "@/lib/members";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
 
@@ -35,23 +35,24 @@ export async function POST(req: NextRequest) {
       return apiError("invalidLoginLink", 400);
     }
 
-    const token = await findLoginToken(parsed.data.token);
-    const user = token
-      ? await prisma.user.findUnique({ where: { email: token.email }, select: { role: true, active: true, consentAt: true } })
-      : null;
-    const method = user?.active ? loginMethod(user) : null;
-    if (!token || (user && !method)) {
+    const db = await currentDb();
+    const token = await findLoginToken(db.chapterId, parsed.data.token);
+    const account = token && (await findAccount({ email: token.email }));
+    const member = asMember(account, db.chapterId);
+    const method = member && loginMethodOf(member);
+    if (!token || (member && !method)) {
       failures.recordFailure(ip);
       return apiError("invalidLoginLink", 404);
     }
 
-    // Without an account, the link leads to "Konto anlegen"
+    // Without an account, the link leads to "Konto anlegen"; with one from another chapter,
+    // to the question whether to use it here, too (/api/accounts/join)
     return NextResponse.json({
       email: token.email,
-      needs: method ?? ("newAccount" as const),
-      needsConsent: !user?.consentAt,
+      needs: method ?? (account ? ("join" as const) : ("newAccount" as const)),
+      needsConsent: !member || needsConsent(member),
       // Fills in "Konto anlegen"
-      details: user ? null : await latestSignupDetails(await currentDb(), token.email),
+      details: account ? null : await latestSignupDetails(db, token.email),
     });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);

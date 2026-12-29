@@ -44,18 +44,18 @@
         - columnheader "Status"
         - columnheader "Aktionen"
     - rowgroup:
-      - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte Aktiv Bearbeiten Deaktivieren Löschen":
+      - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte Aktiv Bearbeiten Deaktivieren Entfernen":
         - cell "Expert Testperson"
         - cell "expert@gruene-mitte.de"
         - cell "Expert*in"
         - cell "Team Mitte"
         - cell "Aktiv"
-        - cell "Bearbeiten Deaktivieren Löschen":
+        - cell "Bearbeiten Deaktivieren Entfernen":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
             - button "Bearbeiten"
           - button "Deaktivieren"
-          - button "Löschen"
+          - button "Entfernen"
       - row "Admin admin@gruene-mitte.de Admin Alle Teams Aktiv Bearbeiten":
         - cell "Admin"
         - cell "admin@gruene-mitte.de"

@@ -11,7 +11,10 @@ const scoped = (operation: string, args?: unknown, model = "Action") => scopeArg
 it("knows every model with a chapter", () => {
   const withChapter = Prisma.dmmf.datamodel.models
     .filter((model) => model.fields.some((field) => field.name === "chapterId"))
-    .map((model) => model.name);
+    .map((model) => model.name)
+    // Which address leads to which chapter belongs to the platform, like the chapters
+    // themselves. The links from emails belong to the login, whose functions name the chapter
+    .filter((name) => !["ChapterDomain", "LoginToken", "AccountToken", "PasswordToken"].includes(name));
   expect([...CHAPTER_MODELS].sort()).toEqual(withChapter.sort());
 });
 
@@ -59,8 +62,8 @@ describe("refuses", () => {
     ["connect", "update", { where: { id: "1" }, data: { district: { connect: { id: "2" } } } }],
     ["nested connect", "create", { data: { teams: { create: [{ team: { connect: { id: "2" } } }] } } }],
     ["the chapter as a relation", "update", { where: { id: "1" }, data: { chapter: { update: {} } } }],
-    ["teams of the creator", "findMany", { include: { createdBy: { include: { teams: true } } } }],
-    ["a filter through the creator", "findMany", { where: { createdBy: { teams: { some: {} } } } }],
+    ["what the creator is in other chapters", "findMany", { include: { createdBy: { include: { memberships: true } } } }],
+    ["a filter through the creator", "findMany", { where: { createdBy: { memberships: { some: {} } } } }],
   ])("%s", (_name, operation, args) => {
     expect(() => scoped(operation, args)).toThrow();
   });

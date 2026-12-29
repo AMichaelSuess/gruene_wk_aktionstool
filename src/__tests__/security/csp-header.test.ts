@@ -7,7 +7,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import nextConfig from "../../../next.config";
-import { getChapterSettings } from "@/lib/chapter-settings";
+import { chapterOfHost } from "@/lib/chapter-settings";
 import { isEmbedPath } from "@/lib/csp";
 import { tileSourceForCsp } from "@/lib/map-config";
 import proxy, { config } from "@/proxy";
@@ -28,7 +28,7 @@ const OTHER_PAGES = [
 ];
 
 async function headersFor(path: string) {
-  const res = await proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { "accept-language": "de" } }), event);
+  const res = await proxy(new NextRequest(BERLIN_MITTE.origin + path, { headers: { host: BERLIN_MITTE.hostname, "accept-language": "de" } }), event);
   return res.headers;
 }
 
@@ -38,13 +38,13 @@ async function cspOf(path: string): Promise<string[]> {
 }
 
 function embedDomains(...domains: string[]) {
-  vi.mocked(getChapterSettings).mockResolvedValue({ ...BERLIN_MITTE, embedDomains: domains });
+  vi.mocked(chapterOfHost).mockResolvedValue({ ...BERLIN_MITTE, embedDomains: domains });
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
-  vi.mocked(getChapterSettings).mockResolvedValue(BERLIN_MITTE);
+  vi.mocked(chapterOfHost).mockResolvedValue(BERLIN_MITTE);
 });
 
 describe("Content Security Policy", () => {
@@ -82,7 +82,7 @@ describe("Framing", () => {
   });
 
   it("without the settings, only in our own site", async () => {
-    vi.mocked(getChapterSettings).mockRejectedValue(new Error("down"));
+    vi.mocked(chapterOfHost).mockRejectedValue(new Error("down"));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await cspOf("/embed/actions/a1")).at(-1)).toBe("frame-ancestors 'self'");
   });
@@ -92,7 +92,6 @@ describe("Framing", () => {
     async (path) => {
       embedDomains("https://www.example.org");
       expect((await cspOf(path)).at(-1)).toBe("frame-ancestors 'none'");
-      expect(getChapterSettings).not.toHaveBeenCalled();
     }
   );
 

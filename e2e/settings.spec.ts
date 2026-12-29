@@ -15,6 +15,7 @@ import { ACTIONS } from "./fixtures";
 import { expectGoldenPage } from "./golden";
 import { LOADING, expectFitsEveryWidth } from "./helpers";
 import { login } from "./login";
+import { as } from "./people";
 import { db, expect, test } from "./test";
 
 const PLATFORM_ADMIN = { email: "platform-admin@e2e.test", password: "platform-admin-1" };
@@ -54,7 +55,7 @@ test("log in as platform admin", async ({ page }) => {
       firstName: "Petra",
       lastName: "Plattform",
       password: await bcrypt.hash(PLATFORM_ADMIN.password, 4),
-      role: "ADMIN",
+      ...as("ADMIN"),
       platformAdmin: true,
       ...consentFields(CONSENT_VERSIONS.de),
     },

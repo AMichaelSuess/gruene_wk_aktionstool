@@ -65,6 +65,12 @@
   - heading "Emails" [level=3]
   - text: Sender name
   - textbox "Sender name" [required]: Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - text: Sender address (optional) only with a domain of your own; replies always go to the email address for questions
+  - textbox "Sender address (optional) only with a domain of your own; replies always go to the email address for questions":
+    - /placeholder: aktionen@gruene-mitte.de
+  - paragraph: "If empty, the default applies: aktionen@gruene-mitte.de"
+  - text: Own mail server (optional) Name of the access the technical team has set up; needs a sender address of your own
+  - textbox "Own mail server (optional) Name of the access the technical team has set up; needs a sender address of your own"
   - text: Line above the name at the top of every email
   - textbox "Line above the name at the top of every email" [required]: Kreisvorstand
   - text: Who signs below “Viele Grüße” (best regards)

@@ -71,16 +71,16 @@ async function main() {
     console.warn(`WARNING: district ${dist.number} (${dist.name}) is not configured, but is kept`);
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findUnique({ where: { email }, include: { memberships: { where: { chapterId } } } });
   if (existing) {
-    console.log(`Account ${email} already exists (role ${existing.role}), left unchanged`);
+    console.log(`Account ${email} already exists (role ${existing.memberships.at(0)?.role ?? "none in this chapter"}), left unchanged`);
   } else {
     await prisma.user.create({
       data: {
         email,
         ...splitName(name),
         password: await bcrypt.hash(password, 12),
-        role: "ADMIN",
+        memberships: { create: { chapterId, role: "ADMIN" } },
         // Someone has to be able to change the settings of the chapter
         platformAdmin: true,
       },

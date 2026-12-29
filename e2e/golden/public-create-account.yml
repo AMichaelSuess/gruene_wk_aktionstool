@@ -17,8 +17,8 @@
 - text: Signal-Nutzername freiwillig
 - textbox "Signal-Nutzername freiwillig":
   - /placeholder: z.B. name.123
-- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)." [required]'
-- text: "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."
+- 'checkbox "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Wenn ich mein Konto auch bei anderen Kreisverbänden nutze, gilt das auch für sie. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)." [required]'
+- text: "Ja, ich bin einverstanden: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte darf meinen Namen, meine E-Mail-Adresse und den Zeitpunkt meines letzten Logins für mein Konto speichern, außerdem Telefonnummer und Signal-Nutzernamen, wenn ich sie dort eintrage. Wenn ich mein Konto auch bei anderen Kreisverbänden nutze, gilt das auch für sie. Ich weiß: Das Konto zeigt, dass ich die Partei unterstütze. Das ist eine Angabe zu meiner politischen Meinung, und die ist besonders geschützt (Art. 9 DSGVO)."
 - paragraph:
   - text: Du kannst das jederzeit widerrufen, dann löschen wir dein Konto.
   - link "Mehr in der Datenschutzerklärung":

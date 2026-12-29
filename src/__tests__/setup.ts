@@ -43,5 +43,11 @@ vi.mock("@/lib/chapter-db", async () => {
 // as Berlin-Mitte. Tests of the module itself use vi.importActual or vi.unmock.
 vi.mock("@/lib/chapter-settings", async () => {
   const { BERLIN_MITTE } = await import("./chapter-fixtures");
-  return { getChapterSettings: vi.fn(async () => BERLIN_MITTE), forgetChapterSettings: vi.fn(), publicSettings: vi.fn() };
+  return {
+    getChapterSettings: vi.fn(async () => BERLIN_MITTE),
+    chapterOfHost: vi.fn(async () => BERLIN_MITTE),
+    liveChapters: vi.fn(async () => [BERLIN_MITTE]),
+    forgetChapterSettings: vi.fn(),
+    publicSettings: vi.fn(),
+  };
 });

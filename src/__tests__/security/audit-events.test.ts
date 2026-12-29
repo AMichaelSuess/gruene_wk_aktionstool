@@ -7,20 +7,20 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, EXPERT_TEAM_B, createJsonRequest, createRequest } from "./helpers";
-import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
+import { fakePeople, type Person } from "../people";
+import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
+const people = fakePeople();
+const mockPrisma = people.withModels({
   loginToken: tokens.model,
-  user: mockModel("user", "findUnique", "updateMany"),
   action: mockModel("action", "findUnique", "update"),
   team: mockModel("team", "count"),
   district: mockModel("district", "count"),
-  $transaction: vi.fn(),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const browser = fakeCookies();
 vi.mock("next/headers", () => ({ cookies: () => browser.cookies() }));
@@ -48,9 +48,8 @@ const VICTIM = {
   active: true,
   password: "$2b$12$hash",
   sessionVersion: 0,
-  teams: [],
   ...CONSENTED,
-} satisfies MockRow<"user">;
+} satisfies Person;
 
 async function login(password: string, ip: string) {
   const { authorizeCredentials } = await import("@/lib/credentials");
@@ -65,9 +64,7 @@ beforeEach(() => {
   infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   tokens.reset();
-  mockPrisma.user.findUnique.mockResolvedValue(VICTIM);
-  mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
+  people.reset([VICTIM]);
   compare.mockResolvedValue(false);
 });
 
@@ -106,7 +103,7 @@ describe("login log", () => {
 
   it("consent given with the login → line with the version of the text, once", async () => {
     compare.mockResolvedValue(true);
-    mockPrisma.user.findUnique.mockResolvedValue({ ...VICTIM, consentAt: null, consentVersion: null });
+    people.set([{ ...VICTIM, consentAt: null, consentVersion: null }]);
     const { authorizeCredentials } = await import("@/lib/credentials");
     const credentials = { token: await newToken(VICTIM.email), password: "correct" };
 
@@ -114,9 +111,9 @@ describe("login log", () => {
     expect(lines(infoSpy)).toContainEqual(expect.objectContaining({ event: "LOGIN_FAILED", method: "link", reason: "noConsent" }));
     expect(lines(infoSpy).filter((l) => l.event === "CONSENT_GIVEN")).toEqual([]);
 
-    await authorizeCredentials({ ...credentials, consent: "2026-12" }, loginRequest("10.1.0.4"));
+    await authorizeCredentials({ ...credentials, consent: "2027-01" }, loginRequest("10.1.0.4"));
     const [line, ...more] = lines(infoSpy).filter((l) => l.event === "CONSENT_GIVEN");
-    expect(line).toMatchObject({ actorId: "user-1", version: "2026-12" });
+    expect(line).toMatchObject({ actorId: "user-1", version: "2027-01" });
     expect(more).toEqual([]);
     expect(JSON.stringify(line).toLowerCase()).not.toContain("victim");
   });

@@ -4,10 +4,10 @@
  * Statistics and user list are readable for EXPERT, but limited to their own
  * teams (and actions they created themselves).
  */
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createRequest, mockAuth, EXPERT_TEAM_A, ADMIN_SESSION } from "./helpers";
 import type { Prisma } from "@prisma/client";
+import { membership } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
@@ -16,7 +16,7 @@ const mockPrisma = {
   action: mockModel("action", "count", "findMany"),
   signup: mockModel("signup", "count"),
   team: mockModel("team", "count", "findMany"),
-  user: mockModel("user", "count", "findMany"),
+  membership: mockModel("membership", "count", "findMany"),
   district: mockModel("district", "findMany"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
@@ -34,8 +34,8 @@ beforeEach(() => {
   mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.team.count.mockResolvedValue(0);
   mockPrisma.team.findMany.mockResolvedValue([]);
-  mockPrisma.user.count.mockResolvedValue(0);
-  mockPrisma.user.findMany.mockResolvedValue([]);
+  mockPrisma.membership.count.mockResolvedValue(0);
+  mockPrisma.membership.findMany.mockResolvedValue([]);
   mockPrisma.district.findMany.mockResolvedValue([]);
   mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 0 } });
   mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
@@ -83,14 +83,11 @@ describe("statistics (GET /api/statistics)", () => {
     expect(mockPrisma.action.findMany.mock.calls[0][0].where).toEqual({});
   });
 
-  it("the number of users counts staff, neither volunteers nor deleted accounts", async () => {
+  it("the number of users counts staff, not volunteers", async () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/statistics/route");
     await GET();
-    expect(mockPrisma.user.count.mock.calls[0][0]?.where).toMatchObject({
-      role: { in: ["ADMIN", "EXPERT"] },
-      NOT: { email: { endsWith: "@geloescht.invalid" } },
-    });
+    expect(mockPrisma.membership.count.mock.calls[0][0]?.where).toEqual({ role: { in: ["ADMIN", "EXPERT"] } });
   });
 });
 
@@ -104,21 +101,24 @@ describe("user list (GET /api/users)", () => {
   it("EXPERT sees only active members of own teams and admins, without password hash", async () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/users/route");
-    mockPrisma.user.findMany.mockResolvedValue([{ id: "u1", firstName: "Erna", lastName: "Beispiel", teams: [] }]);
+    mockPrisma.membership.findMany.mockResolvedValue([
+      { ...membership({ role: "EXPERT", teamIds: ["team-a"] }), user: { id: "u1", firstName: "Erna", lastName: "Beispiel", email: "erna@test.de", platformAdmin: false } },
+    ]);
     // Asking for the volunteers changes nothing for experts
     const res = await GET(createRequest("/api/users?group=volunteers"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual([{ id: "u1", name: "Erna Beispiel", teams: [] }]);
+    expect(await res.json()).toEqual([
+      { id: "u1", name: "Erna Beispiel", email: "erna@test.de", role: "EXPERT", platformAdmin: false, active: true, teams: [{ id: "team-a", name: "Team team-a" }] },
+    ]);
 
-    const args = mockPrisma.user.findMany.mock.calls[0][0];
+    const args = mockPrisma.membership.findMany.mock.calls[0][0]!;
     expect(args.where).toEqual({
       active: true,
       role: { in: ["ADMIN", "EXPERT"] },
-      NOT: { email: { endsWith: "@geloescht.invalid" } },
-      OR: [{ role: "ADMIN" }, { teams: { some: { chapterId: FIRST_CHAPTER_ID, teamId: { in: ["team-a"] } } } }],
+      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
     });
-    expect(args.select?.password).toBeUndefined();
+    expect((args.select?.user as Prisma.UserDefaultArgs).select?.password).toBeUndefined();
     // For each person only the shared teams
-    expect((args.select?.teams as Prisma.User$teamsArgs).where).toEqual({ chapterId: FIRST_CHAPTER_ID, teamId: { in: ["team-a"] } });
+    expect((args.select?.teams as Prisma.Membership$teamsArgs).where).toEqual({ teamId: { in: ["team-a"] } });
   });
 });

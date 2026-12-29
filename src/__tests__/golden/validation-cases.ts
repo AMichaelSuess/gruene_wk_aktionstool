@@ -145,7 +145,7 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "last name too short": { lastName: "B" },
     "neither phone nor signal name": { phone: "" },
   }),
-  ...cases("newAccount", { token: "abc", firstName: "Anna", lastName: "", phone: "", signalName: null, consent: "2026-12" }, {
+  ...cases("newAccount", { token: "abc", firstName: "Anna", lastName: "", phone: "", signalName: null, consent: "2027-01" }, {
     "first name empty": { firstName: "" },
     "first name too short": { firstName: "A" },
     "first name with line break": { firstName: "An\nna" },

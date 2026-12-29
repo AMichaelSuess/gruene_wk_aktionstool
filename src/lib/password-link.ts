@@ -1,11 +1,12 @@
 import { randomBytes } from "crypto";
-import type { User } from "@prisma/client";
+import type { Account, Member } from "./members";
+import { asMember, hasOwnPassword, stillMember, WITH_MEMBERSHIPS } from "./members";
 import { audit, logServerError } from "./audit";
 import { getChapterSettings } from "./chapter-settings";
 import { consentFields, type ConsentVersion } from "./consent";
 import { prisma } from "./db";
 import { sendEmail } from "./email";
-import { invitationEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
+import { invitationEmail, membershipEmail, passwordChangedEmail, passwordLinkEmail } from "./email-templates";
 import { toLocale } from "./language";
 import { hashToken, linkWithToken } from "./login-link";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "./login-link-config";
@@ -19,20 +20,20 @@ import { isStaff } from "./roles";
  */
 const HOUR = 60 * 60 * 1000;
 
-type Recipient = Pick<User, "id" | "email" | "firstName" | "locale" | "role" | "sessionVersion" | "mustChangePassword" | "consentAt">;
-
 /** Whoever has never chosen a password gets an invitation, everyone else a reset */
-const isInvitation = (user: Pick<User, "mustChangePassword">) => user.mustChangePassword;
+const isInvitation = (user: Pick<Account, "mustChangePassword">) => user.mustChangePassword;
 
-/** Creates a token; earlier ones of the account stop working. */
-export async function createPasswordToken(user: Recipient): Promise<string> {
+/** Creates a token; earlier ones of the account in this chapter stop working. */
+export async function createPasswordToken(user: Member): Promise<string> {
   const token = randomBytes(32).toString("hex");
   const lifetime = isInvitation(user) ? INVITATION_DAYS * 24 * HOUR : RESET_LINK_HOURS * HOUR;
-  await prisma.passwordToken.deleteMany({ where: { userId: user.id } });
+  const { chapterId, id: userId } = user;
+  await prisma.passwordToken.deleteMany({ where: { chapterId, userId } });
   await prisma.passwordToken.create({
     data: {
       tokenHash: hashToken(token),
-      userId: user.id,
+      chapterId,
+      userId,
       sessionVersion: user.sessionVersion,
       expiresAt: new Date(Date.now() + lifetime),
     },
@@ -41,7 +42,7 @@ export async function createPasswordToken(user: Recipient): Promise<string> {
 }
 
 /** Tells someone that their password was changed, in case it wasn't them. Never throws. */
-export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firstName" | "locale">): Promise<void> {
+export async function sendPasswordChangedNotice(user: Pick<Account, "email" | "firstName" | "locale">): Promise<void> {
   try {
     const chapter = await getChapterSettings();
     const mail = passwordChangedEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName);
@@ -51,14 +52,33 @@ export async function sendPasswordChangedNotice(user: Pick<User, "email" | "firs
   }
 }
 
+/**
+ * Someone is now an expert or admin of the chapter. They get a link to choose a
+ * password; whoever already has one from another chapter learns that it works here, too.
+ * The admin can't tell the two apart. Answers like sendPasswordLink().
+ */
+export async function sendInvitation(user: Member, adminId: string): Promise<boolean> {
+  if (!hasOwnPassword(user)) return sendPasswordLink(user, adminId);
+  let sent = false;
+  try {
+    const chapter = await getChapterSettings();
+    const mail = membershipEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName, user.email);
+    sent = await sendEmail({ chapter, to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
+  } catch (error) {
+    logServerError("sendInvitation", error);
+  }
+  audit("MEMBERSHIP_NOTICE_SENT", adminId, { userId: user.id, sent });
+  return sent;
+}
+
 /** Sends the link. False if it could not be sent; never throws, the account exists either way. */
-export async function sendPasswordLink(user: Recipient, adminId: string): Promise<boolean> {
+export async function sendPasswordLink(user: Member, adminId: string): Promise<boolean> {
   const invitation = isInvitation(user);
   let sent = false;
   try {
     const chapter = await getChapterSettings();
     const locale = toLocale(user.locale) ?? chapter.defaultLocale;
-    const link = linkWithToken(locale, "/login/set-password", await createPasswordToken(user));
+    const link = linkWithToken(chapter, locale, "/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings
     if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
     const mail = (invitation ? invitationEmail : passwordLinkEmail)(locale, chapter, user.firstName, link);
@@ -71,14 +91,14 @@ export async function sendPasswordLink(user: Recipient, adminId: string): Promis
 }
 
 /** The account a working link belongs to. Changes nothing. */
-export async function findPasswordToken(token: string): Promise<Recipient | null> {
+export async function findPasswordToken(chapterId: string, token: string): Promise<Member | null> {
   const found = await prisma.passwordToken.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: { user: true },
+    where: { chapterId, tokenHash: hashToken(token) },
+    include: { membership: { include: { user: { include: WITH_MEMBERSHIPS } } } },
   });
   if (!found || found.expiresAt <= new Date()) return null;
-  const { user } = found;
-  return user.active && isStaff(user) && user.sessionVersion === found.sessionVersion ? user : null;
+  const user = asMember(found.membership.user, chapterId);
+  return user?.active && isStaff(user) && user.sessionVersion === found.sessionVersion ? user : null;
 }
 
 /**
@@ -89,18 +109,18 @@ export async function findPasswordToken(token: string): Promise<Recipient | null
  */
 export async function redeemPasswordToken(
   token: string,
-  user: Recipient,
+  user: Member,
   passwordHash: string,
   newConsent: ConsentVersion | null
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const { count: redeemed } = await tx.passwordToken.deleteMany({
-      where: { tokenHash: hashToken(token), userId: user.id, expiresAt: { gt: new Date() } },
+      where: { chapterId: user.chapterId, tokenHash: hashToken(token), userId: user.id, expiresAt: { gt: new Date() } },
     });
     if (redeemed !== 1) return false;
     // Again with the conditions of findPasswordToken, in case an admin just changed the account
     const { count: updated } = await tx.user.updateMany({
-      where: { id: user.id, role: user.role, active: true, sessionVersion: user.sessionVersion },
+      where: { id: user.id, sessionVersion: user.sessionVersion, ...stillMember(user) },
       data: {
         password: passwordHash,
         mustChangePassword: false,

@@ -44,29 +44,29 @@
         - columnheader "Status"
         - columnheader "Actions"
     - rowgroup:
-      - row "Fritz Ehemals former-expert@e2e.test Volunteer – Active Edit Deactivate Delete":
+      - row "Fritz Ehemals former-expert@e2e.test Volunteer – Active Edit Deactivate Remove":
         - cell "Fritz Ehemals"
         - cell "former-expert@e2e.test"
         - cell "Volunteer"
         - cell "–"
         - cell "Active"
-        - cell "Edit Deactivate Delete":
+        - cell "Edit Deactivate Remove":
           - link "Edit":
             - /url: /en/manage/users/<ID>
             - button "Edit"
           - button "Deactivate"
-          - button "Delete"
-      - row "Vera Freiwillig volunteer@e2e.test Volunteer – Active Edit Deactivate Delete":
+          - button "Remove"
+      - row "Vera Freiwillig volunteer@e2e.test Volunteer – Active Edit Deactivate Remove":
         - cell "Vera Freiwillig"
         - cell "volunteer@e2e.test"
         - cell "Volunteer"
         - cell "–"
         - cell "Active"
-        - cell "Edit Deactivate Delete":
+        - cell "Edit Deactivate Remove":
           - link "Edit":
             - /url: /en/manage/users/<ID>
             - button "Edit"
           - button "Deactivate"
-          - button "Delete"
+          - button "Remove"
 - region "Notifications alt+T"
 - alert

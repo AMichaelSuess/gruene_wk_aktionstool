@@ -3,14 +3,14 @@ import type { Chapter } from "@prisma/client";
 import { ZodError } from "zod";
 import { apiError, validationError, validationIssues } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
+import { currentChapterId } from "@/lib/chapter-db";
 import { defaultSettings, missingSettings } from "@/lib/chapter-defaults";
-import { comparable, FIRST_CHAPTER_ID, readPlatformDefaults } from "@/lib/chapter-import";
+import { comparable, readPlatformDefaults } from "@/lib/chapter-import";
 import { chapterSettingsSchema, isComplete, type ChapterSettingsData } from "@/lib/chapter-schema";
 import { forgetChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
+import { platformConfig, smtpProfiles } from "@/lib/platform-config";
 import { requirePlatformAdmin } from "@/lib/require-role";
-
-const WHERE = { id: FIRST_CHAPTER_ID };
 
 /** "2026-10", as chapterSettingsSchema reads it */
 const monthOf = (date: Date | null) => date?.toISOString().slice(0, 7) ?? null;
@@ -28,11 +28,11 @@ export async function GET() {
   if (session instanceof NextResponse) return session;
 
   try {
-    const settings = await prisma.chapter.findUniqueOrThrow({ where: WHERE });
+    const settings = await prisma.chapter.findUniqueOrThrow({ where: { id: await currentChapterId() } });
     const defaults = defaultSettings(readPlatformDefaults(process.env).defaults);
     return NextResponse.json({
       settings: formSettings(settings),
-      defaults: { ...defaults, privacyPolicyDate: monthOf(defaults.privacyPolicyDate) },
+      defaults: { ...defaults, privacyPolicyDate: monthOf(defaults.privacyPolicyDate), senderAddress: platformConfig().emailFrom || null },
     });
   } catch (error) {
     logServerError("GET /api/chapter", error);
@@ -53,9 +53,14 @@ export async function PUT(req: NextRequest) {
     if (missing.length > 0) {
       return validationIssues(missing.map((field) => ({ field, rule: "required" as const })));
     }
+    // Without the access data, the chapter could not send any email, not even for a login
+    if (settings.smtpProfile !== null && !smtpProfiles().includes(settings.smtpProfile)) {
+      return validationIssues([{ field: "smtpProfile", rule: "unknownSmtpProfile" }]);
+    }
 
-    const current = await prisma.chapter.findUniqueOrThrow({ where: WHERE });
-    const updated = await prisma.chapter.update({ where: WHERE, data: settings });
+    const where = { id: await currentChapterId() };
+    const current = await prisma.chapter.findUniqueOrThrow({ where });
+    const updated = await prisma.chapter.update({ where, data: settings });
     forgetChapterSettings();
 
     // Names of the settings only, never their values

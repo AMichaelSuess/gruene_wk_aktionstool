@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { currentDb } from "@/lib/chapter-db";
+import { chapterDb, type ChapterDb } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
+import { jobStatus, sum } from "@/lib/cron-guard";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
 
@@ -26,7 +27,43 @@ export async function POST(req: NextRequest) {
     return apiError("unauthorized", 401);
   }
 
-  const db = await currentDb();
+  const now = new Date();
+  const results: Awaited<ReturnType<typeof cleanUp>>[] = [];
+  const failedChapters: string[] = [];
+  // Every chapter, whatever its status: the deadline also counts for one that is archived
+  for (const { id } of await prisma.chapter.findMany({ select: { id: true } })) {
+    try {
+      results.push(await cleanUp(chapterDb(id), now));
+    } catch (error) {
+      logServerError(`POST /api/cron/cleanup-signups (chapter ${id})`, error);
+      failedChapters.push(id);
+    }
+  }
+
+  // Unused links hold an email address and are worthless once expired
+  const expired = { where: { expiresAt: { lt: now } } };
+  const { count: loginTokensDeleted } = await prisma.loginToken.deleteMany(expired);
+  await prisma.passwordToken.deleteMany(expired);
+  await prisma.accountToken.deleteMany(expired);
+
+  const processed = sum(results.map((result) => result.processed));
+  const deleted = sum(results.map((result) => result.deleted));
+  const emailLogsDeleted = sum(results.map((result) => result.emailLogsDeleted));
+  return NextResponse.json(
+    {
+      message: `Cleaned up ${processed} actions, deleted ${deleted} signups, ${emailLogsDeleted} email log entries and ${loginTokensDeleted} login links`,
+      processed,
+      deleted,
+      emailLogsDeleted,
+      loginTokensDeleted,
+      errors: results.flatMap((result) => result.errors),
+      failedChapters,
+    },
+    jobStatus(failedChapters)
+  );
+}
+
+async function cleanUp(db: ChapterDb, now: Date) {
   const actionsToClean = await db.action.findMany({
     // Actions that were already cleaned up are included too: a registration
     // that arrived later must not stay forever.
@@ -44,7 +81,6 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const now = new Date();
   const eligible = actionsToClean.filter((a) => {
     try {
       return computeDeletionThreshold(a.date, a.endTime) <= now;
@@ -100,20 +136,5 @@ export async function POST(req: NextRequest) {
     where: { sentAt: { lt: emailLogCutoff } },
   });
 
-  // Unused login links hold an email address and are worthless once expired
-  const { count: loginTokensDeleted } = await prisma.loginToken.deleteMany({
-    where: { expiresAt: { lt: now } },
-  });
-
-  await prisma.passwordToken.deleteMany({ where: { expiresAt: { lt: now } } });
-  await prisma.accountToken.deleteMany({ where: { expiresAt: { lt: now } } });
-
-  return NextResponse.json({
-    message: `Cleaned up ${processed} actions, deleted ${deleted} signups, ${emailLogsDeleted} email log entries and ${loginTokensDeleted} login links`,
-    processed,
-    deleted,
-    emailLogsDeleted,
-    loginTokensDeleted,
-    errors,
-  });
+  return { processed, deleted, emailLogsDeleted, errors };
 }

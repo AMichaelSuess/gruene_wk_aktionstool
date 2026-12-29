@@ -7,8 +7,10 @@
 import { createHash } from "crypto";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { Role } from "@prisma/client";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { ADMIN_SESSION, createJsonRequest, mockAuth } from "./helpers";
 import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest } from "./login-fakes";
+import { fakePeople, membership, type Person } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { field } from "../fields";
 import { jsonOf } from "../response";
@@ -27,12 +29,11 @@ const browser = fakeCookies();
 vi.mock("next/headers", () => ({ cookies: () => browser.cookies() }));
 
 const loginTokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "create", "update", "updateMany"),
+const people = fakePeople();
+const mockPrisma = people.withModels({
   passwordToken: mockModel("passwordToken", "create", "deleteMany", "findUnique"),
   loginToken: loginTokens.model,
-  $transaction: vi.fn(),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const PERSON = {
@@ -45,68 +46,41 @@ const PERSON = {
   password: "hash:old-password-1",
   sessionVersion: 3,
   mustChangePassword: false,
-  teams: [],
   ...CONSENTED,
-} satisfies MockRow<"user">;
+} satisfies Person;
 const NEW_PASSWORD = "brand-new-password";
 const HOUR = 60 * 60 * 1000;
 
 interface Row {
+  chapterId: string;
   tokenHash: string;
   userId: string;
   sessionVersion: number;
   expiresAt: Date;
 }
 let rows: Row[];
-let person: Omit<typeof PERSON, "role" | "active" | "mustChangePassword" | "consentAt" | "consentVersion"> & {
-  role: Role;
-  active: boolean;
-  mustChangePassword: boolean;
-  consentAt: Date | null;
-  consentVersion: string | null;
-};
 let info: MockInstance<typeof console.info>;
 
 beforeEach(async () => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("NEXTAUTH_SECRET", "test-secret-with-at-least-32-characters!!");
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   info = vi.spyOn(console, "info").mockImplementation(() => {});
   await mockAuth(ADMIN_SESSION);
   sendEmail.mockResolvedValue(true);
   loginTokens.reset();
   rows = [];
-  person = { ...PERSON };
+  people.reset([PERSON]);
 
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) =>
-    where.id === person.id || where.email === person.email ? { ...person } : null
-  );
-  mockPrisma.user.updateMany.mockImplementation(async ({ where, data }) => {
-    if (
-      where!.id !== person.id ||
-      where!.role !== person.role ||
-      !person.active ||
-      where!.sessionVersion !== person.sessionVersion
-    ) {
-      return { count: 0 };
-    }
-    if (data.consentAt) Object.assign(person, { consentAt: data.consentAt, consentVersion: data.consentVersion });
-    // Without a new password it is a login
-    if (data.password === undefined) return { count: 1 };
-    person.password = data.password as string;
-    person.mustChangePassword = data.mustChangePassword as boolean;
-    person.sessionVersion++;
-    return { count: 1 };
-  });
   mockPrisma.passwordToken.create.mockImplementation(async ({ data }) => {
     rows.push(data as Row);
     return data as Row;
   });
   mockPrisma.passwordToken.findUnique.mockImplementation(async ({ where }) => {
     const row = rows.find((r) => r.tokenHash === where.tokenHash);
-    return row ? { ...row, user: { ...person } } : null;
+    if (!row || row.chapterId !== where.chapterId) return null;
+    const { role, active, ...user } = person();
+    return { ...row, membership: { ...membership({ role: role!, active }), user } } as MockRow<"passwordToken">;
   });
   mockPrisma.passwordToken.deleteMany.mockImplementation(async (args) => {
     const where = args!.where as Partial<Row>;
@@ -122,7 +96,10 @@ afterEach(() => {
   info.mockRestore();
 });
 
-async function send(id = person.id) {
+/** The account as it is stored now */
+const person = () => people.get("u1")!;
+
+async function send(id = PERSON.id) {
   const { POST } = await import("@/app/api/users/[id]/password-link/route");
   return POST(createJsonRequest("/api/users/x/password-link", {}), { params: Promise.resolve({ id }) });
 }
@@ -165,14 +142,14 @@ describe("sending the link", () => {
 
   it("changes nothing for the person: the old password keeps working", async () => {
     await send();
-    expect(person).toEqual(PERSON);
+    expect(person()).toMatchObject(PERSON);
   });
 
   it("a reset is valid for 24 hours, an invitation for 7 days", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     await send();
     expect(rows[0].expiresAt.getTime() - Date.now()).toBe(24 * HOUR);
-    person.mustChangePassword = true;
+    people.change("u1", { mustChangePassword: true });
     await send();
     expect(rows[0].expiresAt.getTime() - Date.now()).toBe(7 * 24 * HOUR);
   });
@@ -191,9 +168,9 @@ describe("sending the link", () => {
 
   it("not for oneself, inactive accounts, unknown roles or unknown people", async () => {
     expect((await send(ADMIN_SESSION.user.id)).status).toBe(400);
-    person.active = false;
+    people.change("u1", { active: false });
     expect((await send()).status).toBe(400);
-    person = { ...PERSON, role: "UNKNOWN" as string as Role };
+    people.set([{ ...PERSON, role: "UNKNOWN" as string as Role }]);
     expect((await send()).status).toBe(400);
     expect((await send("nobody")).status).toBe(404);
     expect(sendEmail).not.toHaveBeenCalled();
@@ -203,19 +180,18 @@ describe("sending the link", () => {
 
 describe("a new account", () => {
   async function create() {
-    mockPrisma.user.findUnique.mockResolvedValueOnce(null);
-    mockPrisma.user.create.mockResolvedValue({ ...PERSON, mustChangePassword: true });
+    people.set([]);
     const { POST } = await import("@/app/api/users/route");
     return POST(createJsonRequest("/api/users", { firstName: "Erna", lastName: "", email: PERSON.email, role: "EXPERT", password: NEW_PASSWORD }));
   }
 
-  it("gets an invitation and a password nobody knows, whatever the admin sends", async () => {
+  it("gets an invitation and no password, whatever the admin sends", async () => {
     const res = await create();
     expect(res.status).toBe(201);
     expect(await jsonOf(res)).toMatchObject({ invitationSent: true });
     const { data } = mockPrisma.user.create.mock.calls[0][0];
     expect(data.mustChangePassword).toBe(true);
-    expect(data.password).toMatch(/^hash:[0-9a-f]{64}$/);
+    expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(sendEmail.mock.calls[0][0].subject).toContain("Dein Konto");
     expect(sendEmail.mock.calls[0][0].html).toContain("Hallo Erna,");
@@ -237,13 +213,13 @@ describe("choosing the password", () => {
     const before = structuredClone(rows);
     for (let i = 0; i < 3; i++) expect(await jsonOf(await lookup(token))).toEqual({ email: PERSON.email, needsConsent: false });
     expect(rows).toEqual(before);
-    expect(person).toEqual(PERSON);
+    expect(person()).toMatchObject(PERSON);
   });
 
   it("sets it, ends all sessions, and the person is told", async () => {
     const res = await redeem(await sentToken());
     expect(res.status).toBe(200);
-    expect(person).toMatchObject({ password: `hash:${NEW_PASSWORD}`, mustChangePassword: false, sessionVersion: 4 });
+    expect(person()).toMatchObject({ password: `hash:${NEW_PASSWORD}`, mustChangePassword: false, sessionVersion: 4 });
     await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(2));
     expect(sendEmail.mock.calls[1][0]).toMatchObject({ to: PERSON.email, type: "ACCOUNT_NOTICE" });
     expect(sendEmail.mock.calls[1][0].html).toContain("Hallo Erna,");
@@ -259,9 +235,9 @@ describe("choosing the password", () => {
 
   it("works right after 5 wrong passwords: the lockout belonged to the old one", async () => {
     const { createLoginToken } = await import("@/lib/login-link");
-    const guesses = await createLoginToken(PERSON.email);
+    const guesses = await createLoginToken(FIRST_CHAPTER_ID, PERSON.email);
     for (let i = 0; i < 5; i++) await login({ token: guesses, password: "wrong" });
-    expect(await login({ token: await createLoginToken(PERSON.email), password: "old-password-1" })).toBeNull();
+    expect(await login({ token: await createLoginToken(FIRST_CHAPTER_ID, PERSON.email), password: "old-password-1" })).toBeNull();
 
     const { loginToken } = await jsonOf(await redeem(await sentToken()));
     expect(await login({ token: loginToken, password: NEW_PASSWORD })).toMatchObject({ id: "u1" });
@@ -272,7 +248,7 @@ describe("choosing the password", () => {
     const results = await Promise.all([redeem(token), redeem(token, "another-password")]);
     expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
     expect((await redeem(token)).status).toBe(404);
-    expect(person.sessionVersion).toBe(4);
+    expect(person().sessionVersion).toBe(4);
   });
 
   it("a password that is too short is refused, the link still works", async () => {
@@ -283,27 +259,27 @@ describe("choosing the password", () => {
 
   it.each<[string, () => void]>([
     ["expired", () => vi.advanceTimersByTime(24 * HOUR)],
-    ["account deactivated", () => (person.active = false)],
-    ["address or password changed since", () => person.sessionVersion++],
-    ["role unknown", () => (person.role = "UNKNOWN" as string as Role)],
+    ["account deactivated", () => people.change("u1", { active: false })],
+    ["address or password changed since", () => people.change("u1", { sessionVersion: 4 })],
+    ["role unknown", () => people.change("u1", { role: "UNKNOWN" as string as Role })],
   ])("no longer works: %s", async (_, change) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const token = await sentToken();
     change();
     expect((await lookup(token)).status).toBe(404);
     expect((await redeem(token)).status).toBe(404);
-    expect(person.password).toBe(PERSON.password);
+    expect(person().password).toBe(PERSON.password);
   });
 
   it("a login link can't set a password, and a password link can't log in", async () => {
     const { createLoginToken } = await import("@/lib/login-link");
-    expect((await redeem(await createLoginToken(PERSON.email))).status).toBe(404);
+    expect((await redeem(await createLoginToken(FIRST_CHAPTER_ID, PERSON.email))).status).toBe(404);
     expect(await login({ token: await sentToken(), password: "old-password-1" })).toBeNull();
-    expect(person).toEqual(PERSON);
+    expect(person()).toMatchObject(PERSON);
   });
 
   it("without earlier consent the page asks for it, and nothing happens before the person agrees", async () => {
-    Object.assign(person, { consentAt: null, consentVersion: null });
+    people.set([{ ...PERSON, consentAt: null, consentVersion: null }]);
     const token = await sentToken();
     expect(await jsonOf(await lookup(token))).toEqual({ email: PERSON.email, needsConsent: true });
 
@@ -311,32 +287,32 @@ describe("choosing the password", () => {
     expect(refused.status).toBe(400);
     expect(await jsonOf(refused)).toMatchObject({ issues: [{ field: "consent", rule: "required" }] });
     expect((await redeem(token, NEW_PASSWORD, "an-older-text")).status).toBe(400);
-    expect(person).toMatchObject({ password: PERSON.password, consentAt: null, sessionVersion: 3 });
+    expect(person()).toMatchObject({ password: PERSON.password, consentAt: null, sessionVersion: 3 });
 
-    const res = await redeem(token, NEW_PASSWORD, "2026-12");
+    const res = await redeem(token, NEW_PASSWORD, "2027-01");
     expect(res.status).toBe(200);
-    expect(person).toMatchObject({ consentAt: expect.any(Date) as Date, consentVersion: "2026-12" });
-    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", actorId: "u1", version: "2026-12" }));
+    expect(person()).toMatchObject({ consentAt: expect.any(Date) as Date, consentVersion: "2027-01" });
+    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", actorId: "u1", version: "2027-01" }));
     const { loginToken } = await jsonOf(res);
     expect(await login({ token: loginToken, password: NEW_PASSWORD })).toMatchObject({ id: "u1" });
   });
 
   it("stores the English consent, but never replaces an earlier one", async () => {
-    Object.assign(person, { consentAt: null, consentVersion: null });
-    expect((await redeem(await sentToken(), NEW_PASSWORD, "2026-12-en")).status).toBe(200);
-    expect(person.consentVersion).toBe("2026-12-en");
-    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2026-12-en" }));
+    people.set([{ ...PERSON, consentAt: null, consentVersion: null }]);
+    expect((await redeem(await sentToken(), NEW_PASSWORD, "2027-01-en")).status).toBe(200);
+    expect(person().consentVersion).toBe("2027-01-en");
+    expect(auditLines()).toContainEqual(expect.objectContaining({ event: "CONSENT_GIVEN", version: "2027-01-en" }));
 
-    expect((await redeem(await sentToken(), NEW_PASSWORD, "2026-12")).status).toBe(200);
-    expect(person.consentVersion).toBe("2026-12-en");
+    expect((await redeem(await sentToken(), NEW_PASSWORD, "2027-01")).status).toBe(200);
+    expect(person().consentVersion).toBe("2027-01-en");
   });
 
   it("a volunteer can't get or use one", async () => {
     const token = await sentToken();
-    person.role = "VOLUNTEER";
+    people.change("u1", { role: "VOLUNTEER" });
     expect((await lookup(token)).status).toBe(404);
     expect((await redeem(token)).status).toBe(404);
-    expect(person.password).toBe(PERSON.password);
+    expect(person().password).toBe(PERSON.password);
     sendEmail.mockClear();
     const res = await send();
     expect(res.status).toBe(400);

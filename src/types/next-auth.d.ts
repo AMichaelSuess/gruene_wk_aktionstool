@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/locales";
 
 declare module "next-auth" {
   interface User {
+    chapterId?: string;
     role?: Role;
     teamIds?: string[];
     sessionVersion?: number;
@@ -31,6 +32,8 @@ declare module "next-auth" {
 
 declare module "next-auth/jwt" {
   interface JWT {
+    /** The session counts only there */
+    chapterId?: string;
     locale?: Locale | null;
     platformAdmin?: boolean;
     mustChangePassword?: boolean;

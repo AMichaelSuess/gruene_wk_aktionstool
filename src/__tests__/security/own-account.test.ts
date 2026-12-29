@@ -10,7 +10,8 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import bcrypt from "bcryptjs";
 import { mockAuth, createJsonRequest, EXPERT_TEAM_A, EXPERT_TEAM_B } from "./helpers";
-import { mockModel, type MockClient } from "../prisma-mock";
+import { fakePeople, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
@@ -18,9 +19,8 @@ vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 const sendEmail = vi.fn<(mail: { to: string; subject: string; type: string }) => Promise<boolean>>();
 vi.mock("@/lib/email", () => ({ sendEmail }));
 
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "update"),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const CURRENT = "old-password-123";
@@ -31,22 +31,13 @@ beforeAll(async () => {
   hash = await bcrypt.hash(CURRENT, 4);
 });
 
+const PERSON = { firstName: "Erna", lastName: "Beispiel", role: "EXPERT", sessionVersion: 2 } satisfies Person;
+const account = (id: string, change: Partial<Person> = {}) => ({ ...PERSON, id, email: "erna@example.org", password: hash, ...change });
+
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPrisma.user.findUnique.mockImplementation(({ where }) =>
-    Promise.resolve({
-      id: where.id,
-      firstName: "Erna",
-      lastName: "Beispiel",
-      email: "erna@example.org",
-      role: "EXPERT",
-      sessionVersion: 2,
-      password: hash,
-      active: true,
-    })
-  );
+  people.reset([account(EXPERT_TEAM_A.user.id), account(EXPERT_TEAM_B.user.id, { email: "b@example.org" })]);
   sendEmail.mockResolvedValue(true);
-  mockPrisma.user.update.mockResolvedValue({});
 });
 
 async function post(body: unknown) {
@@ -117,7 +108,7 @@ describe("change password", () => {
     ["an expert who has none yet", { password: null }],
   ] as const)("%s can't set one here", async (_, change) => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "u", role: "EXPERT", active: true, password: hash, ...change });
+    people.set([account(EXPERT_TEAM_A.user.id, change)]);
     const res = await post({ currentPassword: CURRENT, newPassword: NEW });
     expect(res.status).toBe(400);
     expect(await jsonOf(res)).toMatchObject({ code: "noPasswordLogin" });
@@ -145,7 +136,6 @@ describe("own account (PATCH /api/me)", () => {
 
   async function patch(body: Record<string, unknown>) {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.user.update.mockResolvedValue({});
     const { PATCH } = await import("@/app/api/me/route");
     return PATCH(createJsonRequest("/api/me", body, "PATCH"));
   }
@@ -227,7 +217,6 @@ describe("choose a language", () => {
   }
 
   it("saves it in the own account and in a cookie for a year", async () => {
-    vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
     await mockAuth(EXPERT_TEAM_A);
     const res = await choose({ locale: "en", id: "someone-else", role: "ADMIN" });
     expect(res.status).toBe(200);

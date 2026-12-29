@@ -1,0 +1,86 @@
+/**
+ * Security tests: the address of a request decides which chapter it belongs to
+ *
+ * A host nobody has registered gets nothing, and what comes after the proxy sees
+ * the address that was checked, never one that a visitor made up.
+ */
+import { NextRequest, type NextFetchEvent } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { chapterOfHost } from "@/lib/chapter-settings";
+import proxy from "@/proxy";
+import { BERLIN_MITTE, BERLIN_MITTE_ENV, chapterFrom } from "../chapter-fixtures";
+
+vi.mock("@/lib/auth", () => ({ auth: (handler: (req: unknown) => unknown) => handler }));
+vi.mock("@/lib/db", () => ({ prisma: {} }));
+
+const { hostname, origin } = BERLIN_MITTE;
+const FORMER = "former.example.org";
+
+// Next.js behind the reverse proxy: its own address in the URL, the real one in the header
+const send = (host: string, path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
+  proxy(new NextRequest(`http://0.0.0.0:3000${path}`, { ...init, headers: { ...init.headers, host } }), {} as NextFetchEvent);
+/** What the page or handler gets to see */
+const passedOn = (res: Response, name: string) => res.headers.get(`x-middleware-request-${name}`);
+
+beforeEach(() => {
+  vi.mocked(chapterOfHost).mockImplementation(async (host) => (host === hostname || host === FORMER ? BERLIN_MITTE : null));
+});
+
+describe("a host nobody has registered", () => {
+  it.each(["/", "/de/login", "/api/actions", "/api/chapter", "/api/auth/session", "/favicon.ico", "/embed/actions/a1", "/api/healthy", "/de/api/health"])(
+    "%s → 404",
+    async (path) => {
+      const res = await send("evil.example", path, { headers: { "x-forwarded-host": hostname } });
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("Not found");
+      expect(res.headers.get("set-cookie")).toBeNull();
+      expect(res.headers.get("content-security-policy")).toContain("frame-ancestors");
+    }
+  );
+
+  it("writing requests too", async () => {
+    expect((await send("evil.example", "/api/signups", { method: "POST" })).status).toBe(404);
+  });
+
+  it("health check and cron jobs are called on the machine itself", async () => {
+    for (const path of ["/api/health", "/api/cron/daily-summary"]) {
+      expect((await send("localhost:3000", path)).headers.get("x-middleware-next"), path).toBe("1");
+    }
+  });
+});
+
+describe("a registered host", () => {
+  it("overwrites the headers that Auth.js and Next.js believe", async () => {
+    const res = await send(hostname, "/api/auth/session", { headers: { "x-forwarded-host": "evil.example", "x-forwarded-proto": "http" } });
+    expect(passedOn(res, "x-forwarded-host")).toBe(hostname);
+    expect(passedOn(res, "x-forwarded-proto")).toBe("https");
+    expect(passedOn(res, "host")).toBe(hostname);
+  });
+
+  it("redirects have the address of the chapter", async () => {
+    expect((await send(hostname, "/?actions=a1")).headers.get("location")).toBe(`${origin}/de?actions=a1`);
+    expect((await send(hostname, "/de/manage/actions")).headers.get("location")).toBe(`${origin}/de/login`);
+  });
+
+  it("another domain leads to the primary one, with everything in the link", async () => {
+    const res = await send(FORMER, "/de/unsubscribe?token=t1");
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(`${origin}/de/unsubscribe?token=t1`);
+  });
+
+  it("writes only from pages of the primary domain", async () => {
+    const post = (host: string, from: string) => send(host, "/api/signups", { method: "POST", headers: { origin: from } });
+    expect((await post(hostname, origin)).status).toBe(200);
+    expect((await post(FORMER, `https://${FORMER}`)).status).toBe(403);
+    // The page of another chapter is another site
+    const other = chapterFrom(BERLIN_MITTE_ENV, "leipzig.example.org");
+    expect((await post(hostname, other.origin)).status).toBe(403);
+  });
+});
+
+it("without the database, nothing is guessed", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(chapterOfHost).mockRejectedValue(new Error("down"));
+  expect((await send(hostname, "/de")).status).toBe(503);
+  expect((await send("localhost:3000", "/api/health")).status).toBe(200);
+});

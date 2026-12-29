@@ -65,6 +65,12 @@
   - heading "E-Mails" [level=3]
   - text: Absendername
   - textbox "Absendername" [required]: Kreisvorstand B90/GRÜNE Berlin-Mitte
+  - text: Absenderadresse (optional) nur mit einer eigenen Domain; Antworten gehen immer an die E-Mail-Adresse für Fragen
+  - textbox "Absenderadresse (optional) nur mit einer eigenen Domain; Antworten gehen immer an die E-Mail-Adresse für Fragen":
+    - /placeholder: aktionen@gruene-mitte.de
+  - paragraph: "Leer gilt der Standard: aktionen@gruene-mitte.de"
+  - text: Eigener Mailserver (optional) Name des Zugangs, den die Technik eingerichtet hat; braucht eine eigene Absenderadresse
+  - textbox "Eigener Mailserver (optional) Name des Zugangs, den die Technik eingerichtet hat; braucht eine eigene Absenderadresse"
   - text: Zeile über dem Namen im Kopf jeder E-Mail
   - textbox "Zeile über dem Namen im Kopf jeder E-Mail" [required]: Kreisvorstand
   - text: Wer unterschreibt unter „Viele Grüße“

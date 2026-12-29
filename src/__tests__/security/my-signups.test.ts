@@ -9,6 +9,7 @@
 import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
+import { fakePeople } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { field } from "../fields";
 import { jsonOf } from "../response";
@@ -16,11 +17,11 @@ import { EXPERT_TEAM_A, VOLUNTEER_SESSION, createJsonRequest, createRequest, moc
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
-const mockPrisma = {
-  user: mockModel("user", "findUnique"),
+const people = fakePeople();
+const mockPrisma = people.withModels({
   signup: mockModel("signup", "findMany", "findUnique", "updateMany", "delete"),
   emailLog: mockModel("emailLog", "create"),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 // Friday, 10:30 in Berlin
@@ -47,8 +48,8 @@ interface Row {
   action: typeof ACTION & { id: string; date: Date; startTime: string };
 }
 let rows: Row[];
-// The address of each account in the database, which can differ from the session
-let emails: Record<string, string>;
+/** The address of an account in the database, which can differ from the one in the session */
+const setEmail = (session: MockSession, email: string) => people.change(session.user.id, { email });
 
 const row = (id: string, email: string, day: string, startTime = "10:00"): Row => ({
   id,
@@ -81,7 +82,10 @@ function pick(value: object, select: object | null | undefined): Record<string, 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
-  emails = { [VOLUNTEER_SESSION.user.id]: "vera@test.de", [EXPERT_TEAM_A.user.id]: "expert@test.de" };
+  people.reset([
+    { id: VOLUNTEER_SESSION.user.id, email: "vera@test.de", role: "VOLUNTEER" },
+    { id: EXPERT_TEAM_A.user.id, email: "expert@test.de", role: "EXPERT" },
+  ]);
   rows = [
     row("past", "vera@test.de", "2027-01-14"),
     row("started", "vera@test.de", "2027-01-15"),
@@ -91,10 +95,6 @@ beforeEach(() => {
     // "_" and "%" are wildcards in a case-insensitive comparison
     row("similar", "veraXtest@test.de", "2027-01-20"),
   ];
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => {
-    const email = emails[where.id ?? ""];
-    return email ? { email, active: true } : null;
-  });
   mockPrisma.signup.findMany.mockImplementation(
     async (args) => rows.filter(matches(args?.where)).map((r) => pick(r, args?.select)) as MockRow<"signup">[]
   );
@@ -155,20 +155,20 @@ describe("reading", () => {
   });
 
   it("goes by the address in the database, not the one in the session", async () => {
-    emails[VOLUNTEER_SESSION.user.id] = "someone@test.de";
+    setEmail(VOLUNTEER_SESSION, "someone@test.de");
     expect(await jsonOf(await list())).toMatchObject([{ id: "foreign" }]);
   });
 
   it("compares the address exactly: no wildcards", async () => {
-    emails[VOLUNTEER_SESSION.user.id] = "vera_test@test.de";
+    setEmail(VOLUNTEER_SESSION, "vera_test@test.de");
     expect(await jsonOf(await list())).toEqual([]);
     expect(mockPrisma.signup.findMany.mock.calls[0][0]?.where).toEqual({ email: "vera_test@test.de" });
   });
 
   it("nothing for a deleted or deactivated account", async () => {
-    delete emails[VOLUNTEER_SESSION.user.id];
+    people.set([]);
     expect((await list()).status).toBe(401);
-    mockPrisma.user.findUnique.mockResolvedValue({ email: "vera@test.de", active: false });
+    people.set([{ id: VOLUNTEER_SESSION.user.id, email: "vera@test.de", role: "VOLUNTEER", active: false }]);
     expect((await list()).status).toBe(401);
     expect((await withdraw("next-week")).status).toBe(401);
     expect((await change("next-week", DETAILS)).status).toBe(401);

@@ -14,6 +14,10 @@ Ein Passwort hast du nicht. Zum Anmelden schicken wir dir jedes Mal einen Link p
 ## Konto für Expert*innen und Admins
 Wer Aktionen verwaltet, hat ein Konto mit denselben Angaben, dazu Rolle, Team-Zuordnung und ein verschlüsselt gespeichertes Passwort. Beim Anmelden fragen wir nach dem Link aus der E-Mail auch das Passwort ab. Einen ähnlichen Link schicken wir, wenn ein Konto angelegt wird (er gilt 7 Tage) oder jemand ein neues Passwort braucht (24 Stunden). Auch wenn das Passwort oder die E-Mail-Adresse eines Kontos geändert wurde, informieren wir die Person per E-Mail.
 
+## Ein Konto für mehrere Kreisverbände
+Auch andere Kreisverbände können diese Anwendung nutzen, jeder auf seiner eigenen Website. Machst du bei mehreren mit, hast du dort überall dasselbe Konto. Zu einem weiteren Kreisverband gehört es erst, wenn du dich auf dessen Website anmeldest und zustimmst oder wenn dessen Admins dich einladen.
+Jeder Kreisverband sieht nur, dass du zu ihm gehörst, und nur die Anmeldungen für seine eigenen Aktionen. Zu welchen anderen Kreisverbänden dein Konto gehört, siehst nur du. Löschst du dein Konto, ist es bei allen weg. Entfernt dich ein Kreisverband, bleibt es bei den anderen bestehen.
+
 ## Einwilligung in das Konto
 Ein Konto zeigt, dass du unsere Partei unterstützt. Das ist eine Angabe zu deiner politischen Meinung, und die ist besonders geschützt. Deshalb speichern wir ein Konto nur mit deiner ausdrücklichen Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO). Du gibst sie mit dem Häkchen beim Anlegen des Kontos oder beim nächsten Anmelden. Das gilt für alle Konten, auch für die von Expert*innen und Admins.
 Die Einwilligung ist freiwillig, und du kannst sie jederzeit widerrufen. Als Freiwillige*r löschst du dafür dein Konto selbst: unter „Mein Konto“ mit dem Knopf „Konto löschen“. Als Expert*in oder Admin schreibst du uns an info@gruene-mitte.de. Ohne Konto kannst du keine Aktionen mehr verwalten, aber weiter bei Aktionen mitmachen. Bis zum Widerruf bleibt die Verarbeitung rechtmäßig (Art. 7 Abs. 3 DSGVO).

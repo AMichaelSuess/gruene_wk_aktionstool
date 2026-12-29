@@ -17,6 +17,7 @@ import {
   type ChapterSettingsInput,
   type PlatformDefaults,
 } from "@/lib/chapter-schema";
+import { normalizeHost, originOf } from "@/lib/hosts";
 import { GERMAN_DISTRICT_WORDS as DISTRICT_WORDS } from "@/lib/district-match";
 
 /** Fixed, so that every start and later migrations find the same chapter. All others get a random ID */
@@ -290,6 +291,29 @@ export function defaultedVariables(env: Env, stored: ChapterSettingsData): strin
     const ownValue = field.startsWith("dpo") ? stored.dpoName : stored[field];
     return name && ownValue === null && defaults[field] !== null ? [name] : [];
   });
+}
+
+/** The first address of the first chapter, from NEXTAUTH_URL; later ones are only in the database */
+export function readFirstHostname(env: Env): { hostname: string } | { problem: string } {
+  const url = env.NEXTAUTH_URL?.trim();
+  if (!url) return { problem: "NEXTAUTH_URL is missing (the address of the first chapter)" };
+  const hostname = URL.canParse(url) ? normalizeHost(new URL(url).host) : null;
+  if (!hostname) return { problem: "NEXTAUTH_URL is not a valid URL" };
+  // Links would lead to https, where nothing answers
+  if (new URL(url).origin !== originOf(hostname)) return { problem: "NEXTAUTH_URL must start with https:// (http:// only for localhost)" };
+  return { hostname };
+}
+
+/** Registers it, if the chapter has no address yet. Two containers at once do no harm: the hostname is unique */
+export async function importFirstHostname(client: Pick<PrismaClient, "chapterDomain">, env: Env): Promise<{ problems: string[]; notes: string[] }> {
+  if ((await client.chapterDomain.count({ where: { chapterId: FIRST_CHAPTER_ID } })) > 0) {
+    const notes = env.NEXTAUTH_URL?.trim() ? ["NEXTAUTH_URL has no effect any more and can be removed: the addresses are in the database"] : [];
+    return { problems: [], notes };
+  }
+  const read = readFirstHostname(env);
+  if ("problem" in read) return { problems: [read.problem], notes: [] };
+  await client.chapterDomain.createMany({ data: { ...read, chapterId: FIRST_CHAPTER_ID, isPrimary: true }, skipDuplicates: true });
+  return { problems: [], notes: [`The first chapter has the address ${read.hostname}, from NEXTAUTH_URL. From now on, the database counts.`] };
 }
 
 type Client = Pick<PrismaClient, "chapter">;

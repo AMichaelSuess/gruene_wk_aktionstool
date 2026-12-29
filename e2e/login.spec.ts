@@ -14,6 +14,7 @@ import { db, expect, test } from "./test";
 import { ADMIN } from "./fixtures";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { callCallback, login, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
+import { as } from "./people";
 
 const PASSWORD = "e2e-login-password";
 const COULD_NOT_LOG_IN = "Die Anmeldung hat nicht geklappt.";
@@ -21,9 +22,9 @@ const LINK_USED_UP = "Dieser Link funktioniert nicht mehr";
 const NOT_FOUND = /status of 404/;
 
 /** A fresh account, so no test depends on another one */
-async function createAccount(name: string, data: { role?: Role; active?: boolean; mustChangePassword?: boolean } = {}) {
+async function createAccount(name: string, { role = "EXPERT", active, ...data }: { role?: Role; active?: boolean; mustChangePassword?: boolean } = {}) {
   const email = `${name}@login.e2e.test`;
-  const account = { firstName: "Login", lastName: name, password: await bcrypt.hash(PASSWORD, 4), role: "EXPERT" as Role, ...consentFields(CONSENT_VERSIONS.de), ...data };
+  const account = { firstName: "Login", lastName: name, password: await bcrypt.hash(PASSWORD, 4), ...as(role, { active }), ...consentFields(CONSENT_VERSIONS.de), ...data };
   await db.user.deleteMany({ where: { email } });
   await db.loginToken.deleteMany({ where: { email } });
   await db.user.create({ data: { email, ...account } });

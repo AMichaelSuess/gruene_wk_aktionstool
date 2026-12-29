@@ -1,12 +1,14 @@
 import { auth } from "@/lib/auth";
 import type { Session } from "next-auth";
-import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { logServerError } from "@/lib/audit";
-import { getChapterSettings } from "@/lib/chapter-settings";
+import type { ChapterInfo } from "@/lib/chapter";
+import { chapterOfHost } from "@/lib/chapter-settings";
 import { contentSecurityPolicy, isEmbedPath } from "@/lib/csp";
 import { FALLBACK_LOCALE, isLocale, localePath, splitPath, type Locale } from "@/i18n/locales";
-import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
+import { isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
+import { normalizeHost } from "@/lib/hosts";
 import { withCurrentIds } from "@/lib/ids";
 import { platformConfig } from "@/lib/platform-config";
 import { pageRedirect } from "@/lib/roles";
@@ -17,10 +19,10 @@ const pageGuard = auth((req) => {
   const { locale, path } = splitPath(req.nextUrl.pathname);
   const target = req.auth ? pageRedirect(req.auth.user, path) : "/login";
   if (target) {
-    return NextResponse.redirect(new URL(localePath(locale ?? FALLBACK_LOCALE, target), req.url));
+    return NextResponse.redirect(new URL(localePath(locale ?? FALLBACK_LOCALE, target), req.nextUrl.origin));
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: req.headers } });
 });
 
 // Files in public/: they have no language
@@ -39,81 +41,96 @@ function redirectToLocale(req: NextRequest, locale: Locale): NextResponse {
   return response;
 }
 
-async function defaultLocale(): Promise<Locale> {
-  try {
-    return (await getChapterSettings()).defaultLocale;
-  } catch (error) {
-    logServerError("proxy", error);
-    return FALLBACK_LOCALE;
-  }
-}
-
 /** The cookie from an earlier choice, then the browser, then the default of the chapter */
-async function visitorLocale(req: NextRequest): Promise<Locale> {
+function visitorLocale(req: NextRequest, { defaultLocale }: ChapterInfo): Locale {
   const chosen = req.cookies.get(LANGUAGE_COOKIE)?.value;
   if (isLocale(chosen)) return chosen;
-  return browserLocale(req.headers.get("accept-language")) ?? (await defaultLocale());
+  return browserLocale(req.headers.get("accept-language")) ?? defaultLocale;
 }
-
-// While the session can't be checked, `auth` may hold an error instead of a user
-const redirectLoggedIn = auth(async (req) =>
-  redirectToLocale(req, (req.auth?.user as Session["user"] | undefined)?.locale ?? (await visitorLocale(req)))
-);
 
 // "authjs.session-token", with "__Secure-" in front on https and ".0" behind if it is split
 const hasSessionCookie = (req: NextRequest) => req.cookies.getAll().some(({ name }) => name.includes("authjs.session-token"));
 
 /** An address without a language: the best one for this visitor */
-async function chooseLocale(req: NextRequest, event: NextFetchEvent): Promise<Response> {
+async function chooseLocale(req: NextRequest, event: NextFetchEvent, chapter: ChapterInfo): Promise<Response> {
   // The website around the form decides its language, not the visitor
-  if (isEmbedPath(req.nextUrl.pathname)) return redirectToLocale(req, await defaultLocale());
+  if (isEmbedPath(req.nextUrl.pathname)) return redirectToLocale(req, chapter.defaultLocale);
+  const locale = visitorLocale(req, chapter);
   // Auth.js sets cookies, which people without an account must not get
-  if (hasSessionCookie(req)) return (await redirectLoggedIn(req, event as never)) ?? redirectToLocale(req, await visitorLocale(req));
-  return redirectToLocale(req, await visitorLocale(req));
+  if (!hasSessionCookie(req)) return redirectToLocale(req, locale);
+  // While the session can't be checked, `auth` may hold an error instead of a user
+  const redirectLoggedIn = auth((r) => redirectToLocale(r, (r.auth?.user as Session["user"] | undefined)?.locale ?? locale));
+  return (await redirectLoggedIn(req, event as never)) ?? redirectToLocale(req, locale);
 }
 
-async function respond(req: NextRequest, event: NextFetchEvent): Promise<Response> {
+async function respond(req: NextRequest, event: NextFetchEvent, chapter: ChapterInfo): Promise<Response> {
   const { pathname } = req.nextUrl;
+  // The handlers get the headers as they are here
+  const goOn = () => NextResponse.next({ request: { headers: req.headers } });
   // Links with an ID from before the UUIDs: shared, printed as a QR code, embedded, in emails and calendars
   const current = req.method === "GET" || req.method === "HEAD" ? withCurrentIds(req.nextUrl) : null;
-  if (current) return NextResponse.redirect(req.nextUrl.origin + current, 308);
+  if (current) return NextResponse.redirect(chapter.origin + current, 308);
   if (pathname.startsWith("/api/")) {
     // Writing requests only from our own site (protection against CSRF from
     // other subdomains of the same domain; the APIs check permissions themselves)
-    if (isCrossOriginWrite(req.method, req.headers.get("origin"), appOrigin(req.nextUrl.origin))) {
+    if (isCrossOriginWrite(req.method, req.headers.get("origin"), chapter.origin)) {
       return apiError("forbidden", 403);
     }
-    return NextResponse.next();
+    return goOn();
   }
-  if (PUBLIC_FILE.test(pathname)) return NextResponse.next();
+  if (PUBLIC_FILE.test(pathname)) return goOn();
   const { locale, path } = splitPath(pathname);
   // So everything below, and every page, has a language we know
-  if (!locale) return chooseLocale(req, event);
+  if (!locale) return chooseLocale(req, event, chapter);
   if (path === "/manage" || path.startsWith("/manage/")) {
-    return (await pageGuard(req, event as never)) ?? NextResponse.next();
+    return (await pageGuard(req, event as never)) ?? goOn();
   }
-  return NextResponse.next();
+  return goOn();
 }
 
-/** Who may show this page in a frame: nobody, or for the sign-up form the domains in the settings */
-async function embedDomainsFor(pathname: string): Promise<string[] | null> {
-  if (!isEmbedPath(pathname)) return null;
+/** Called on this machine by the health check and the scheduled tasks: they belong to no chapter and have no address of one */
+const isWithoutChapter = (pathname: string) => pathname === "/api/health" || pathname.startsWith("/api/cron/");
+
+/**
+ * The same request at the address of the chapter. Behind the reverse proxy, Next.js takes
+ * its own address for that of the request, and Auth.js prefers a header that any visitor
+ * can send: from here on, both have the host that was checked.
+ */
+function atAddressOf(req: NextRequest, { hostname, origin }: ChapterInfo): NextRequest {
+  const headers = new Headers(req.headers);
+  headers.set("x-forwarded-host", hostname);
+  headers.set("x-forwarded-proto", new URL(origin).protocol.slice(0, -1));
+  const { pathname, search } = req.nextUrl;
+  return new NextRequest(origin + pathname + search, { method: req.method, headers });
+}
+
+async function answer(req: NextRequest, event: NextFetchEvent): Promise<{ response: Response; chapter: ChapterInfo | null }> {
+  if (isWithoutChapter(req.nextUrl.pathname)) return { response: NextResponse.next(), chapter: null };
+  let chapter: ChapterInfo | null;
   try {
-    return (await getChapterSettings()).embedDomains;
+    chapter = await chapterOfHost(req.headers.get("host"));
   } catch (error) {
-    // Without the settings, only our own site
     logServerError("proxy", error);
-    return [];
+    return { response: new NextResponse("Service unavailable", { status: 503 }), chapter: null };
   }
+  // An address nobody has registered shows nothing of any chapter
+  if (!chapter) return { response: new NextResponse("Not found", { status: 404 }), chapter: null };
+  const { pathname, search } = req.nextUrl;
+  if (normalizeHost(req.headers.get("host")) !== chapter.hostname && ["GET", "HEAD"].includes(req.method)) {
+    // Another domain of the chapter, e.g. a former one that is still in old emails
+    return { response: NextResponse.redirect(chapter.origin + pathname + search, 308), chapter };
+  }
+  return { response: await respond(atAddressOf(req, chapter), event, chapter), chapter };
 }
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent): Promise<Response> {
-  const response = await respond(req, event);
+  const { response, chapter } = await answer(req, event);
   response.headers.set(
     "Content-Security-Policy",
     contentSecurityPolicy({
       mapTileUrl: platformConfig().mapTileUrl,
-      embedDomains: await embedDomainsFor(req.nextUrl.pathname),
+      // Who may show this page in a frame: nobody, or for the sign-up form the domains in the settings
+      embedDomains: isEmbedPath(req.nextUrl.pathname) ? (chapter?.embedDomains ?? []) : null,
     })
   );
   return response;

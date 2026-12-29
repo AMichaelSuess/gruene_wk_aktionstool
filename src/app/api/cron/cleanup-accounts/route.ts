@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@prisma/client";
 import {
+  ONLY_VOLUNTEER,
   deletionDay,
   inactiveAccountWhere,
   isDeletionDue,
@@ -10,8 +11,9 @@ import {
 import { apiError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { createRunGuard } from "@/lib/cron-guard";
-import { getChapterSettings } from "@/lib/chapter-settings";
+import { createPause, createRunGuard } from "@/lib/cron-guard";
+import type { ChapterInfo } from "@/lib/chapter";
+import { liveChapters } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { deleteAccount } from "@/lib/delete-account";
 import { toLocale } from "@/lib/language";
@@ -25,6 +27,9 @@ const runExclusive = createRunGuard();
  * reminder, then deletion (deadlines: src/lib/account-cleanup.ts). Every step
  * needs the one before: without a sent notice and reminder nothing is deleted.
  * Signups are not affected, they have their own rule (cleanup-signups).
+ *
+ * An account counts once, whatever the number of its chapters: the emails come from
+ * the one the person has belonged to for the longest time.
  */
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
@@ -38,29 +43,26 @@ export async function POST(req: NextRequest) {
   return run.result;
 }
 
-type Account = Pick<User, "id" | "email" | "firstName" | "locale" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt">;
+type Account = Pick<User, "id" | "email" | "firstName" | "locale" | "lastActiveAt" | "deletionNoticeSentAt" | "deletionReminderSentAt"> & {
+  memberships: { chapterId: string }[];
+};
 
 /**
  * The account exactly as this run has read it. Any activity since then changes
  * one of the times, and nothing matches.
  */
 const unchanged = ({ lastActiveAt, deletionNoticeSentAt, deletionReminderSentAt }: Account) => ({
-  role: "VOLUNTEER" as const,
-  active: true,
+  ...ONLY_VOLUNTEER,
   lastActiveAt,
   deletionNoticeSentAt,
   deletionReminderSentAt,
 });
 
-const randomDelay = () =>
-  new Promise<void>((resolve) =>
-    setTimeout(resolve, 25_000 + Math.random() * 20_000)
-  );
-
 async function cleanUp() {
   const now = new Date();
   const result = { notices: 0, reminders: 0, deleted: 0, failed: 0 };
 
+  const chapters = new Map((await liveChapters()).map((chapter) => [chapter.id, chapter]));
   const accounts: Account[] = await prisma.user.findMany({
     where: inactiveAccountWhere(now),
     select: {
@@ -71,6 +73,7 @@ async function cleanUp() {
       lastActiveAt: true,
       deletionNoticeSentAt: true,
       deletionReminderSentAt: true,
+      memberships: { select: { chapterId: true }, orderBy: { createdAt: "asc" } },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -96,13 +99,15 @@ async function cleanUp() {
     }
   }
 
-  let first = true;
+  const pause = createPause();
   for (const account of toNotify) {
-    if (!first) await randomDelay();
-    first = false;
+    const chapter = account.memberships.map(({ chapterId }) => chapters.get(chapterId)).find((found) => found !== undefined);
+    // Nobody can log in to a chapter that isn't live, or keep the account there
+    if (!chapter) continue;
+    await pause();
     try {
       const kind = account.deletionNoticeSentAt ? "reminders" : "notices";
-      if (await notify(account, kind)) result[kind]++;
+      if (await notify(chapter, account, kind)) result[kind]++;
       else result.failed++;
     } catch (error) {
       result.failed++;
@@ -117,19 +122,18 @@ async function cleanUp() {
  * Sends the notice or the reminder. The deadline starts only after the mail
  * server took the email; otherwise the next run tries again.
  */
-async function notify(account: Account, kind: "notices" | "reminders"): Promise<boolean> {
+async function notify(chapter: ChapterInfo, account: Account, kind: "notices" | "reminders"): Promise<boolean> {
   // Someone may have logged in while the emails before this one were sent
   const where = { id: account.id, ...unchanged(account) };
   if ((await prisma.user.count({ where })) === 0) return true;
 
   const sentAt = new Date();
   const notice = account.deletionNoticeSentAt ?? sentAt;
-  const chapter = await getChapterSettings();
   const locale = toLocale(account.locale) ?? chapter.defaultLocale;
   const mail = accountDeletionEmail(locale, chapter, {
     firstName: account.firstName,
     day: deletionDay(notice, kind === "reminders" ? sentAt : undefined),
-    link: keepAccountLink(locale, account.id, notice),
+    link: keepAccountLink(chapter, locale, account.id, notice),
     reminder: kind === "reminders",
   });
   if (!(await sendEmail({ chapter, to: account.email, ...mail, type: "ACCOUNT_DELETION_NOTICE" }))) return false;

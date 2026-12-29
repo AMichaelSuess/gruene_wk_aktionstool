@@ -19,15 +19,3 @@ export function isCrossOriginWrite(
   if (!originHeader) return false;
   return originHeader !== appOrigin;
 }
-
-/** Public origin of the app (from NEXTAUTH_URL, else the request's own origin). */
-export function appOrigin(requestOrigin: string, nextAuthUrl = process.env.NEXTAUTH_URL): string {
-  if (nextAuthUrl) {
-    try {
-      return new URL(nextAuthUrl).origin;
-    } catch {
-      // invalid NEXTAUTH_URL stops a production start (config-check); fall back in dev
-    }
-  }
-  return requestOrigin;
-}

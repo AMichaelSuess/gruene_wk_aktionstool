@@ -133,7 +133,8 @@
     "invalidXlsx": "Die Datei ist keine gültige Excel-Datei (.xlsx)",
     "tooManyRows": "Zu viele Zeilen (höchstens {limit} pro Datei)",
     "noValidRows": "Keine gültigen Zeilen",
-    "importFailed": "Fehler beim Verarbeiten der Datei"
+    "importFailed": "Fehler beim Verarbeiten der Datei",
+    "accountInOtherChapter": "Diese Person nutzt ihr Konto auch bei einem anderen Kreisverband. Ihren Namen kann sie selbst ändern, die E-Mail-Adresse nur ein Plattform-Admin."
   },
   "validation": {
     "rules": {
@@ -162,6 +163,7 @@
       "invalidEmbedDomain": "Bitte gib nur die Domain an, z. B. https://www.example.org",
       "monthFormat": "{label} im Format JJJJ-MM",
       "emailOrContactUrl": "Bitte gib eine E-Mail-Adresse oder ein Kontaktformular an",
+      "unknownSmtpProfile": "Diesen Mailserver gibt es nicht. Bitte frage die Technik nach dem Namen",
       "duplicate": "Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits",
       "invalid": "{label} ist ungültig"
     },
@@ -422,6 +424,13 @@
       "alreadyDone": "<strong>Du hast dein Passwort schon gewählt?</strong> Dann melde dich ganz normal an.",
       "severalEmails": "<strong>Du hast mehrere E-Mails bekommen?</strong> Nur der Link in der neuesten funktioniert.",
       "expired": "Sonst ist der Link abgelaufen. Bitte einen Admin, dir einen neuen zu schicken."
+    },
+    "join": {
+      "title": "Dein Konto auch hier nutzen",
+      "submit": "Konto auch hier nutzen",
+      "intro": "Zu <strong>{email}</strong> gibt es schon ein Konto bei einem anderen Kreisverband. Möchtest du es auch bei {chapter} nutzen? Dann kannst du hier deine Anmeldungen für Aktionen ansehen, ändern und absagen.",
+      "other": "<strong>Du wolltest dich bei einem anderen Kreisverband anmelden?</strong> Dann öffne bitte dessen Internetseite. Hier musst du nichts tun.",
+      "failed": "Das hat nicht geklappt."
     }
   },
   "manage": {
@@ -474,7 +483,8 @@
       "failed": "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.",
       "question": "Konto wirklich löschen?",
       "permanent": "Wir löschen dein Konto mit allen Angaben darin. Das kann nicht rückgängig gemacht werden.",
-      "signupsStay": "<strong>Deine Anmeldungen für Aktionen bleiben bestehen.</strong> Möchtest du bei einer Aktion doch nicht mitmachen? Dann melde dich vorher unter <link>Meine Anmeldungen</link> ab."
+      "signupsStay": "<strong>Deine Anmeldungen für Aktionen bleiben bestehen.</strong> Möchtest du bei einer Aktion doch nicht mitmachen? Dann melde dich vorher unter <link>Meine Anmeldungen</link> ab.",
+      "everywhere": "Du nutzt dein Konto bei mehreren Kreisverbänden: {chapters}. Es wird überall gelöscht."
     },
     "deletePermanently": "Endgültig löschen",
     "nav": {
@@ -488,7 +498,8 @@
       "publicPageShort": "Öffentliche Seite →",
       "toActions": "Zu den Aktionen →",
       "loggedInAs": "Angemeldet als {role}",
-      "logOut": "Abmelden"
+      "logOut": "Abmelden",
+      "otherChapters": "Kreisverband wechseln"
     },
     "edit": "Bearbeiten",
     "delete": "Löschen",
@@ -674,18 +685,13 @@
       "activated": "{name} wurde aktiviert.",
       "deactivate": "Deaktivieren",
       "activate": "Aktivieren",
-      "deleteFailed": "Die Person konnte nicht gelöscht werden.",
-      "deleted": "{name} wurde gelöscht.",
       "noVolunteers": "Noch niemand hat ein Konto als Freiwillige*r.",
       "none": "Keine Benutzer*innen vorhanden.",
       "description": "Die Mitglieder deiner Teams und die Admins.",
       "new": "Neue*r Benutzer*in",
       "whom": "Wen möchtest du sehen?",
-      "delete": "Benutzer*in löschen",
-      "deleteWithActions": "„{name}“ hat {count, plural, one {{count} Aktion angelegt. Diese bleibt} other {{count} Aktionen angelegt. Diese bleiben}} erhalten. Name, E-Mail-Adresse und Passwort werden gelöscht, die Person wird aus allen Teams entfernt und kann sich nicht mehr anmelden. Das kann nicht rückgängig gemacht werden.",
       "volunteerSignups": "Anmeldungen der Person für Aktionen bleiben bestehen. Du kannst sie bei der jeweiligen Aktion löschen.",
       "contactStays": "Ist die Person bei Aktionen als Ansprechperson eingetragen, bleiben diese Kontaktdaten stehen. Bitte bei den Aktionen selbst ändern.",
-      "deleting": "Wird gelöscht...",
       "invited": "{name} wurde angelegt. Die Einladung ist unterwegs.",
       "invitationFailed": "{name} wurde angelegt, aber die Einladung konnte nicht verschickt werden.",
       "invitationFailedHint": "Du kannst sie unter „Bearbeiten“ noch einmal schicken.",
@@ -714,7 +720,14 @@
       "volunteersNoPassword": "Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.",
       "passwordWillBeDeleted": "Das Passwort wird beim Speichern gelöscht.",
       "saveEmailFirst": "Speichere zuerst die neue E-Mail-Adresse.",
-      "activateFirst": "Das Konto ist deaktiviert. Aktiviere und speichere es zuerst."
+      "activateFirst": "Das Konto ist deaktiviert. Aktiviere und speichere es zuerst.",
+      "remove": "Entfernen",
+      "removeText": "„{name}“ gehört dann nicht mehr zu diesem Kreisverband und kann sich hier nicht mehr anmelden. Nutzt die Person ihr Konto bei keinem anderen Kreisverband, wird es endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "removeWithActions": "„{name}“ hat {count, plural, one {{count} Aktion angelegt. Diese bleibt} other {{count} Aktionen angelegt. Diese bleiben}} erhalten. Die Person gehört dann nicht mehr zu diesem Kreisverband, wird aus allen Teams entfernt und kann sich hier nicht mehr anmelden. Nutzt sie ihr Konto bei keinem anderen Kreisverband, werden Name, E-Mail-Adresse und Passwort endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "removeTitle": "Benutzer*in entfernen",
+      "removeFailed": "Die Person konnte nicht entfernt werden.",
+      "removed": "{name} wurde entfernt.",
+      "removing": "Wird entfernt..."
     },
     "chapter": {
       "title": "Einstellungen des Kreisverbands",
@@ -735,6 +748,8 @@
         "heroTitleDe": "Überschrift der Startseite (Deutsch)",
         "heroTextDe": "Text der Startseite (Deutsch)",
         "senderName": "Absendername",
+        "senderAddress": "Absenderadresse",
+        "smtpProfile": "Eigener Mailserver",
         "subtitle": "Zeile über dem Namen",
         "teamNames": "Wer unterschreibt",
         "legalName": "Rechtlicher Name",
@@ -777,6 +792,8 @@
         "theme": "Farben, Schrift und Logo der Seiten und E-Mails",
         "heroTitleDe": "nur im Design „Kampagne Leipzig 2027“",
         "heroTextDe": "nur im Design „Kampagne Leipzig 2027“",
+        "senderAddress": "nur mit einer eigenen Domain; Antworten gehen immer an die E-Mail-Adresse für Fragen",
+        "smtpProfile": "Name des Zugangs, den die Technik eingerichtet hat; braucht eine eigene Absenderadresse",
         "subtitle": "im Kopf jeder E-Mail",
         "teamNames": "unter „Viele Grüße“",
         "legalName": "Impressum, Datenschutzerklärung",
@@ -896,6 +913,11 @@
         "notNeeded": "Um bei einer Aktion mitzumachen, brauchst du kein Konto.",
         "staff": "<strong>Du bist Expert*in oder Admin?</strong> Dann melde dich bitte mit der Adresse an, die bei uns hinterlegt ist.",
         "unexpected": "<strong>Du weißt nichts davon?</strong> Dann hat vermutlich jemand deine Adresse aus Versehen eingegeben. Du kannst diese E-Mail ignorieren, es entsteht kein Konto."
+      },
+      "join": {
+        "title": "Dein Konto auch hier nutzen",
+        "intro": "Du möchtest dich bei {chapter} anmelden? Zu dieser E-Mail-Adresse gibt es schon ein Konto bei einem anderen Kreisverband. Wenn du möchtest, kannst du es auch hier nutzen:",
+        "next": "Der Link gilt {minutes} Minuten. Er ändert noch nichts: Auf der Seite entscheidest du selbst."
       }
     },
     "unexpected": "<strong>Du weißt nichts davon?</strong> Dann melde dich bitte gleich bei uns: <link>{email}</link>",
@@ -946,6 +968,10 @@
       "newCount": "{count} neu",
       "cancelledToday": "Abmeldungen heute",
       "button": "Zum internen Bereich"
+    },
+    "membership": {
+      "intro": "du gehörst jetzt auch zum internen Bereich von {chapter}. Dort kannst du Aktionen anlegen und verwalten.",
+      "password": "Du meldest dich mit dieser E-Mail-Adresse und dem Passwort an, das du schon für dein Konto benutzt:"
     }
   },
   "excel": {

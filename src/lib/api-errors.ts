@@ -39,6 +39,7 @@ export const API_ERRORS = {
   cannotChangeOwnRole: "You cannot remove your own admin role or deactivate yourself",
   cannotDeleteSelf: "You cannot delete yourself",
   platformAdminProtected: "Only a platform admin can change this account",
+  accountInOtherChapter: "The account also belongs to another chapter, only a platform admin can change its name or address",
   wrongPassword: "The current password is wrong",
   teamNotFound: "Team not found",
   teamInUse: "The team still has members or actions",
@@ -86,6 +87,7 @@ export const VALIDATION_RULES = {
   invalidEmbedDomain: "must be a domain like https://www.example.org, without a path",
   monthFormat: "must have the format YYYY-MM",
   emailOrContactUrl: "is required without a contact form",
+  unknownSmtpProfile: "is not the name of a mail server the platform has set up",
   duplicate: "an action with this title, date and start time already exists",
   invalid: "is invalid",
 } as const;

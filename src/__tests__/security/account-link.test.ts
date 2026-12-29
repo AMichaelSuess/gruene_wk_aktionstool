@@ -5,74 +5,55 @@
  * none, once. It never logs in, and the signup itself creates no account.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { Prisma } from "@prisma/client";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { BERLIN_MITTE } from "../chapter-fixtures";
+import { fakePeople, matches } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { createJsonRequest } from "./helpers";
 import { fakeLoginTokens } from "./login-fakes";
 
 const loginTokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "create"),
+const people = fakePeople();
+const mockPrisma = people.withModels({
   signup: mockModel("signup", "findFirst"),
   loginToken: loginTokens.model,
   accountToken: mockModel("accountToken", "create", "findFirst", "deleteMany"),
-  $transaction: vi.fn(),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const EMAIL = "sina@example.org";
+const ACCOUNT = { id: "u1", email: EMAIL, role: "VOLUNTEER" } as const;
 const DETAILS = { firstName: "Sina Marie", lastName: "Signup", phone: "0170 1234567", signalName: "sina.42" };
-const BODY = { ...DETAILS, consent: "2026-12" };
+const BODY = { ...DETAILS, consent: "2027-01" };
 
-interface Row {
+type Row = {
+  chapterId: string;
   tokenHash: string;
   email: string;
   expiresAt: Date;
-}
-let rows: Row[];
-let accounts: Map<string, { active: boolean }>;
-let info: MockInstance<typeof console.info>;
-
-/** Equality and `gt`, like the database */
-const matches = (where: Prisma.AccountTokenWhereInput | undefined) => (row: Row) => {
-  const { tokenHash, email, expiresAt } = (where ?? {}) as { tokenHash?: string; email?: string; expiresAt?: { gt: Date } };
-  return (
-    (tokenHash === undefined || row.tokenHash === tokenHash) &&
-    (email === undefined || row.email === email) &&
-    (!expiresAt || row.expiresAt > expiresAt.gt)
-  );
 };
+let rows: Row[];
+let info: MockInstance<typeof console.info>;
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   info = vi.spyOn(console, "info").mockImplementation(() => {});
   loginTokens.reset();
   rows = [];
-  accounts = new Map();
+  people.reset([]);
   mockPrisma.accountToken.create.mockImplementation(async ({ data }) => {
     rows.push(data as Row);
     return {};
   });
-  mockPrisma.accountToken.findFirst.mockImplementation(async (args) => rows.find(matches(args?.where)) ?? null);
+  mockPrisma.accountToken.findFirst.mockImplementation(async (args) => rows.find((row) => matches(row, args?.where)) ?? null);
   mockPrisma.accountToken.deleteMany.mockImplementation(async (args) => {
     const before = rows.length;
-    const match = matches(args?.where);
-    rows = rows.filter((row) => !match(row));
+    rows = rows.filter((row) => !matches(row, args?.where));
     return { count: before - rows.length };
   });
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => accounts.get(where.email as string) ?? null);
-  mockPrisma.user.create.mockImplementation(async ({ data }) => {
-    if (accounts.has(data.email)) {
-      throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "test" });
-    }
-    accounts.set(data.email, { active: true });
-    return { id: "new-1" };
-  });
   mockPrisma.signup.findFirst.mockResolvedValue(DETAILS);
-  mockPrisma.$transaction.mockImplementation((run: (tx: unknown) => Promise<unknown>) => run(mockPrisma));
 });
 
 afterEach(() => {
@@ -81,7 +62,7 @@ afterEach(() => {
   info.mockRestore();
 });
 
-const offer = async (email = EMAIL) => (await import("@/lib/account-link")).accountLinkFor("de", email);
+const offer = async (email = EMAIL) => (await import("@/lib/account-link")).accountLinkFor(BERLIN_MITTE, "de", email);
 async function newLinkToken(email = EMAIL) {
   const link = await offer(email);
   return new URLSearchParams(new URL(link!.url).hash.slice(1)).get("token")!;
@@ -108,9 +89,9 @@ describe("what the confirmation email offers", () => {
   });
 
   it("with an account: the page of the account, and no token", async () => {
-    accounts.set(EMAIL, { active: true });
+    people.set([ACCOUNT]);
     expect(await offer()).toEqual({ kind: "view", url: "https://actions.example.org/de/my-signups?email=sina%40example.org" });
-    accounts.set(EMAIL, { active: false });
+    people.set([{ ...ACCOUNT, active: false }]);
     expect(await offer()).toBeNull();
     expect(rows).toEqual([]);
   });
@@ -133,7 +114,7 @@ describe("looking up the link", () => {
 
   it("not once the address has an account, even a deactivated one", async () => {
     const token = await newLinkToken();
-    accounts.set(EMAIL, { active: false });
+    people.set([{ ...ACCOUNT, active: false }]);
     const res = await lookup(token);
     expect(res.status).toBe(404);
     expect(await res.text()).toBe(await (await lookup("f".repeat(64))).text());
@@ -152,9 +133,9 @@ describe("creating the account", () => {
       lastName: "Signup",
       phone: null,
       signalName: "sina.42",
-      role: "VOLUNTEER",
+      memberships: { create: { chapterId: FIRST_CHAPTER_ID, role: "VOLUNTEER" } },
       password: null,
-      consentVersion: "2026-12",
+      consentVersion: "2027-01",
     });
     const { loginToken } = (await res.json()) as { loginToken: string };
     expect(loginToken).not.toBe(token);
@@ -186,7 +167,7 @@ describe("creating the account", () => {
 
   it("never touches an existing account or gives access to it", async () => {
     const token = await newLinkToken();
-    accounts.set(EMAIL, { active: true });
+    people.set([ACCOUNT]);
     const res = await create({ ...BODY, token });
     expect(res.status).toBe(404);
     expect(await res.text()).not.toContain("loginToken");
@@ -196,7 +177,7 @@ describe("creating the account", () => {
   it("isn't a login token", async () => {
     const { findLoginToken, redeemLoginToken } = await import("@/lib/login-link");
     const token = await newLinkToken();
-    expect(await findLoginToken(token)).toBeNull();
-    expect(await redeemLoginToken(token)).toBe(false);
+    expect(await findLoginToken(FIRST_CHAPTER_ID, token)).toBeNull();
+    expect(await redeemLoginToken(FIRST_CHAPTER_ID, token)).toBe(false);
   });
 });

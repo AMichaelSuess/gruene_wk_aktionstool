@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { apiError, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { toLanguage } from "@/lib/language";
 import { requireUser } from "@/lib/require-role";
@@ -22,7 +23,7 @@ export async function PUT(req: NextRequest) {
     await prisma.user.update({ where: { id: session.user.id }, data: { locale: toLanguage(locale) } });
     audit("USER_UPDATED", session.user.id, { userId: session.user.id, fields: ["locale"] });
     const response = NextResponse.json({ locale });
-    response.cookies.set(LANGUAGE_COOKIE, locale, languageCookieOptions());
+    response.cookies.set(LANGUAGE_COOKIE, locale, languageCookieOptions((await getChapterSettings()).origin));
     return response;
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);

@@ -65,6 +65,20 @@ export function AccountSections({ contactEmail }: { contactEmail: string }) {
       </section>
 
       <section>
+        <h2 className={HEADING}>Ein Konto für mehrere Kreisverbände</h2>
+        <p className="mb-3">
+          Auch andere Kreisverbände können diese Anwendung nutzen, jeder auf seiner eigenen Website. Machst du bei mehreren
+          mit, hast du dort überall dasselbe Konto. Zu einem weiteren Kreisverband gehört es erst, wenn du dich auf dessen
+          Website anmeldest und zustimmst oder wenn dessen Admins dich einladen.
+        </p>
+        <p>
+          Jeder Kreisverband sieht nur, dass du zu ihm gehörst, und nur die Anmeldungen für seine eigenen Aktionen. Zu
+          welchen anderen Kreisverbänden dein Konto gehört, siehst nur du. Löschst du dein Konto, ist es bei allen weg.
+          Entfernt dich ein Kreisverband, bleibt es bei den anderen bestehen.
+        </p>
+      </section>
+
+      <section>
         <h2 className={HEADING}>Einwilligung in das Konto</h2>
         <p className="mb-3">
           Ein Konto zeigt, dass du unsere Partei unterstützt. Das ist eine Angabe zu deiner politischen Meinung, und die

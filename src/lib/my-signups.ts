@@ -1,6 +1,5 @@
 import { hasStarted } from "./action-time";
 import type { ChapterDb } from "./chapter-db";
-import { prisma } from "./db";
 
 /**
  * A signup belongs to the account with the same email address. The address
@@ -9,9 +8,12 @@ import { prisma } from "./db";
  * they are compared exactly (a case-insensitive comparison would treat "_" in
  * an address as a wildcard).
  */
-export async function ownEmail(userId: string): Promise<string | null> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, active: true } });
-  return user?.active ? user.email : null;
+export async function ownEmail(db: ChapterDb, userId: string): Promise<string | null> {
+  const membership = await db.membership.findUnique({
+    where: { chapterId_userId: { chapterId: db.chapterId, userId } },
+    select: { active: true, user: { select: { email: true } } },
+  });
+  return membership?.active ? membership.user.email : null;
 }
 
 /** Signups of this address, upcoming ones first, then the past ones, latest first */

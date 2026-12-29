@@ -12,6 +12,7 @@ import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
 
 const mockPrisma = {
+  chapter: mockModel("chapter", "findMany"),
   signup: mockModel("signup", "findMany"),
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "findMany", "deleteMany"),
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
   mockPrisma.loginToken.deleteMany.mockResolvedValue({ count: 0 });
+  mockPrisma.chapter.findMany.mockResolvedValue([{ id: "chapter-1" }]);
 });
 
 describe("cron endpoint protection", () => {

@@ -10,10 +10,11 @@ import net from "net";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
-import { FIRST_CHAPTER_ID, importChapterSettings } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID, importChapterSettings, importFirstHostname } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { createPrismaClient } from "../src/lib/prisma-client";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
+import { as } from "./people";
 
 const env = { ...process.env, ...e2eEnv };
 
@@ -64,6 +65,8 @@ async function main() {
 
   const imported = await importChapterSettings(prisma, BERLIN_MITTE_ENV);
   if (imported.result !== "imported") throw new Error("The settings of the chapter could not be imported");
+  const address = await importFirstHostname(prisma, e2eEnv);
+  if (address.problems.length > 0) throw new Error(address.problems.join());
 
   const expert = await prisma.user.findUniqueOrThrow({ where: { email: "expert@gruene-mitte.de" } });
   const district = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
@@ -122,8 +125,8 @@ async function main() {
     },
   });
 
-  await prisma.user.create({ data: { ...VOLUNTEER, role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de) } });
-  await prisma.user.create({ data: { ...VOLUNTEER_NOT_ASKED, role: "VOLUNTEER" } });
+  await prisma.user.create({ data: { ...VOLUNTEER, ...as("VOLUNTEER"), ...consentFields(CONSENT_VERSIONS.de) } });
+  await prisma.user.create({ data: { ...VOLUNTEER_NOT_ASKED, ...as("VOLUNTEER") } });
 
   console.log("Created the E2E actions and volunteers");
 }

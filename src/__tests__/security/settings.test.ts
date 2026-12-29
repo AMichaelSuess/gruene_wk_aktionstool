@@ -7,6 +7,7 @@ import { forgetChapterSettings } from "@/lib/chapter-settings";
 import { FIRST_CHAPTER_ID, readChapterVariables, SETTING_VARIABLES } from "@/lib/chapter-import";
 import { BERLIN_MITTE_ENV } from "../chapter-fixtures";
 import { ADMIN_SESSION, createJsonRequest, mockAuth } from "./helpers";
+import { person } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
@@ -30,7 +31,7 @@ const NO_OFFICER = {
 beforeEach(async () => {
   vi.clearAllMocks();
   await mockAuth(ADMIN_SESSION);
-  db.user.findUnique.mockResolvedValue({ role: "ADMIN", active: true, platformAdmin: true });
+  db.user.findUnique.mockResolvedValue(person({ role: "ADMIN", platformAdmin: true }));
   db.chapter.findUniqueOrThrow.mockResolvedValue(STORED);
   db.chapter.update.mockResolvedValue(STORED);
   // The platform defaults of the machine must not decide what is missing
@@ -90,12 +91,21 @@ describe("PUT", () => {
     [{ senderName: "A\r\nBcc: x@example.org" }, "senderName", "lineBreaks"],
     [{ mapLatitude: null }, "mapLatitude", "required"],
     [{ dpoCity: null }, "dpoCity", "required"],
+    [{ senderAddress: "nobody" }, "senderAddress", "invalidEmail"],
+    [{ smtpProfile: "LEIPZIG" }, "senderAddress", "required"],
+    [{ smtpProfile: "a b", senderAddress: "a@example.org" }, "smtpProfile", "unknownSmtpProfile"],
+    [{ smtpProfile: "LEIPZIG", senderAddress: "a@example.org" }, "smtpProfile", "unknownSmtpProfile"],
   ])("refuses %o", async (changes, field, rule) => {
     const res = await put(changes);
     expect(res.status).toBe(400);
     expect(await jsonOf(res)).toMatchObject({ code: "validation", issues: [{ field, rule }] });
     expect(db.chapter.update).not.toHaveBeenCalled();
     expect(forgetChapterSettings).not.toHaveBeenCalled();
+  });
+
+  it("takes the name of a mail server that is set up", async () => {
+    vi.stubEnv("SMTP_PROFILE_LEIPZIG_HOST", "smtp.example.org");
+    expect((await put({ smtpProfile: "LEIPZIG", senderAddress: "a@example.org" })).status).toBe(200);
   });
 
   it("refuses to empty a setting without a default, or the server could not start again", async () => {

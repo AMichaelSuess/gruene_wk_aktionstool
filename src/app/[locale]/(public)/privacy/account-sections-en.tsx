@@ -45,6 +45,19 @@ export function AccountSections({ contactEmail }: { contactEmail: string }) {
         </p>
       </Section>
 
+      <Section title="One account for several local chapters">
+        <p className="mb-3">
+          Other local chapters can use this application too, each on its own website. If you take part in several of them,
+          you have the same account everywhere. It only becomes part of another chapter when you log in on its website and
+          agree, or when its admins invite you.
+        </p>
+        <p>
+          Each chapter only sees that you belong to it, and only the signups for its own actions. Only you can see which
+          other chapters your account belongs to. If you delete your account, it is gone everywhere. If one chapter removes
+          you, it stays in place at the others.
+        </p>
+      </Section>
+
       <Section title="Consent to having an account">
         <p className="mb-3">
           An account shows that you support our party. That is information about your political opinions, which has

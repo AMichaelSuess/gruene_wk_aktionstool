@@ -8,7 +8,7 @@ import EnvironmentBar from "@/components/EnvironmentBar";
 import { publicSettings } from "@/lib/chapter-settings";
 import { labelled } from "@/lib/environment";
 import { getPageSettings } from "@/lib/page-settings";
-import { platformConfig } from "@/lib/platform-config";
+import { testEnvironment } from "@/lib/platform-config";
 import { isLocale } from "@/i18n/locales";
 
 import Providers from "../providers";
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const chapter = await getPageSettings();
   const t = await getTranslations("common");
   return {
-    title: labelled(t("pageTitle", { chapter: chapter.shortName }), platformConfig().environment),
+    title: labelled(t("pageTitle", { chapter: chapter.shortName }), testEnvironment(chapter)),
     description: t("pageDescription", { chapter: chapter.fullName }),
     icons: {
       icon: "/favicon.ico",
@@ -42,8 +42,9 @@ export default async function RootLayout({
   const { locale } = await params;
   // Any first part of an address ends up here, e.g. "/unknown.txt"
   if (!isLocale(locale)) notFound();
-  const chapter = publicSettings(await getPageSettings(), locale);
-  const { environment } = platformConfig();
+  const settings = await getPageSettings();
+  const chapter = publicSettings(settings, locale);
+  const environment = testEnvironment(settings);
   return (
     <html
       lang={locale}

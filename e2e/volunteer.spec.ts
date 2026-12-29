@@ -10,13 +10,14 @@
 import { createHmac } from "crypto";
 import bcrypt from "bcryptjs";
 import type { Browser, Locator, Page } from "@playwright/test";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";
 import { atEveryWidth } from "./helpers";
 import { accountLink, callCallback, login, loginAsVolunteer, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
+import { as, findPerson } from "./people";
 import { db, expect, test } from "./test";
 
 const headersFor = (ip: string) => ({ "x-forwarded-for": ip });
@@ -30,14 +31,19 @@ const REMEMBER = /^Angaben für die nächste Anmeldung merken/;
 const CONSENT = /^Ja, ich bin einverstanden/;
 
 /** A fresh account, by default a volunteer who has agreed */
-async function createAccount(name: string, data: Partial<Prisma.UserUncheckedCreateInput> = {}) {
+async function createAccount(
+  name: string,
+  { role = "VOLUNTEER", active, teamIds, ...data }: Partial<Prisma.UserUncheckedCreateInput> & { role?: Role; active?: boolean; teamIds?: string[] } = {}
+) {
   const email = `${name}${DOMAIN}`;
   await db.user.deleteMany({ where: { email } });
-  await db.user.create({ data: { email, firstName: "Person", lastName: name, role: "VOLUNTEER", ...consentFields(CONSENT_VERSIONS.de), ...data } });
+  await db.user.create({ data: { email, firstName: "Person", lastName: name, ...as(role, { active, teamIds }), ...consentFields(CONSENT_VERSIONS.de), ...data } });
   return { email, password: PASSWORD };
 }
 const staff = async (role: "EXPERT" | "ADMIN" = "EXPERT") => ({ role, password: await bcrypt.hash(PASSWORD, 4) });
-const stored = (email: string) => db.user.findUniqueOrThrow({ where: { email }, include: { teams: true } });
+const stored = (email: string) => findPerson(db, { email });
+/** Someone else changes the role in the chapter */
+const setRole = async (email: string, role: Role) => void (await db.membership.updateMany({ where: { user: { email } }, data: { role } }));
 
 // Leave the data as the other specs expect it
 test.afterAll(async () => {
@@ -254,13 +260,14 @@ test.describe("Volunteer: login", () => {
     // The link was sent to a volunteer; then an admin made them staff
     for (const role of ["EXPERT", "ADMIN"] as const) {
       const link = tokenOf(await loginLink(volunteer.email));
-      await db.user.update({ where: { email: volunteer.email }, data: { role, password: null } });
+      await setRole(volunteer.email, role);
       expect(await attempt({ token: link }), `${role}, link alone`).toBe(false);
       expect(await attempt({ token: link, password: PASSWORD }), `${role} without a password`).toBe(false);
       await db.user.update({ where: { email: volunteer.email }, data: { password: (await staff()).password } });
       expect(await attempt({ token: link }), `${role} with a password, link alone`).toBe(false);
       expect(await attempt({ token: link, password: PASSWORD }), `${role}, link and password`).toBe(true);
-      await db.user.update({ where: { email: volunteer.email }, data: { role: "VOLUNTEER", password: null } });
+      await db.user.update({ where: { email: volunteer.email }, data: { password: null } });
+      await setRole(volunteer.email, "VOLUNTEER");
     }
   });
 
@@ -363,7 +370,7 @@ test.describe("Volunteer: change of role", () => {
   });
 
   test("demotion removes password, teams and the trusted browser", async ({ page, browser, baseURL }) => {
-    const account = await createAccount("demoted", { ...(await staff()), teams: { create: [{ chapterId: FIRST_CHAPTER_ID, teamId: TEAM_MITTE_ID }] } });
+    const account = await createAccount("demoted", { ...(await staff()), teamIds: [TEAM_MITTE_ID] });
     await page.goto(await loginLink(account.email));
     await page.getByLabel(/30 Tage lang/).check();
     await submitPassword(page, account.password);

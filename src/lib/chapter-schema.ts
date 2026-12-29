@@ -62,6 +62,8 @@ export const settingsFields = z.object({
   responsibleBody: line(),
   subtitle: line(),
   senderName: line(),
+  senderAddress: optional(email()),
+  smtpProfile: optional(line(40).pipe(z.string().regex(/^[A-Z0-9]+$/, rule("unknownSmtpProfile")))),
   contactEmail: email(),
   websiteUrl: website(),
   imprintUrl: webUrl(),
@@ -117,7 +119,13 @@ function checkDpo(settings: DpoValues, ctx: z.RefinementCtx) {
   }
 }
 
-export const chapterSettingsSchema = settingsFields.superRefine(checkDpo);
+export const chapterSettingsSchema = settingsFields.superRefine((settings, ctx) => {
+  checkDpo(settings, ctx);
+  // The mail server of a chapter may not send in the name of the platform
+  if (settings.smtpProfile !== null && settings.senderAddress === null) {
+    ctx.addIssue({ code: "custom", path: ["senderAddress"], message: rule("required") });
+  }
+});
 
 /** The settings a chapter may leave empty, because the platform has a default */
 export const platformDefaultsSchema = settingsFields

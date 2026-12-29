@@ -7,7 +7,8 @@
  */
 import { NextRequest } from "next/server";
 import { describe, it, expect, vi } from "vitest";
-import { appOrigin, isCrossOriginWrite } from "@/lib/same-origin";
+import { isCrossOriginWrite } from "@/lib/same-origin";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 
 vi.mock("@/lib/auth", () => ({ auth: (handler: unknown) => handler }));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
@@ -48,29 +49,17 @@ describe("isCrossOriginWrite", () => {
   });
 });
 
-describe("appOrigin", () => {
-  it("takes the origin from NEXTAUTH_URL, without the path", () => {
-    expect(appOrigin("http://localhost:3000", "https://aktionen.gruene-mitte.de/")).toBe(APP);
-  });
-
-  it("falls back to the origin of the request without NEXTAUTH_URL", () => {
-    expect(appOrigin("http://localhost:3200", "")).toBe("http://localhost:3200");
-  });
-});
-
 describe("proxy.ts", () => {
   async function send(method: string, path: string, origin: string) {
     const { default: proxy } = await import("@/proxy");
-    return proxy(new NextRequest(`http://localhost:3000${path}`, { method, headers: { origin } }), {} as never);
+    return proxy(new NextRequest(BERLIN_MITTE.origin + path, { method, headers: { host: BERLIN_MITTE.hostname, origin } }), {} as never);
   }
 
   it("refuses writing API requests from other sites", async () => {
-    vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
     for (const path of ["/api/signups", "/api/me/password", "/api/actions/a1/cancel"]) {
       expect((await send("POST", path, "https://evil.example.org")).status, path).toBe(403);
-      expect((await send("POST", path, "http://localhost:3000")).status, path).toBe(200);
+      expect((await send("POST", path, BERLIN_MITTE.origin)).status, path).toBe(200);
       expect((await send("GET", path, "https://evil.example.org")).status, path).toBe(200);
     }
-    vi.unstubAllEnvs();
   });
 });

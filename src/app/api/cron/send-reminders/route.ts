@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Language } from "@prisma/client";
-import { currentDb } from "@/lib/chapter-db";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
+import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, sum, type ChapterRun } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
-import { getChapterSettings } from "@/lib/chapter-settings";
 import { reminderEmail } from "@/lib/email-templates";
 import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
@@ -24,7 +22,20 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
-  const db = await currentDb();
+  const { results, failedChapters } = await forEachChapter("POST /api/cron/send-reminders", sendForChapter);
+  const emailsSent = sum(results.map((result) => result.emailsSent));
+  return NextResponse.json(
+    {
+      message: `Sent ${emailsSent} reminder email(s)`,
+      emailsSent,
+      signups: sum(results.map((result) => result.signups)),
+      failedChapters,
+    },
+    jobStatus(failedChapters)
+  );
+}
+
+async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   // Determine "tomorrow" in Berlin local time.
   // The cron runs at 17:00 UTC (= 19:00 CEST / 18:00 CET).
   // We compute tomorrow's date boundaries in the Europe/Berlin timezone so
@@ -59,7 +70,7 @@ async function send() {
   });
 
   if (signups.length === 0) {
-    return NextResponse.json({ message: "No signups for tomorrow", emailsSent: 0 });
+    return { emailsSent: 0, signups: 0 };
   }
 
   // Group by volunteer email – one person may be registered for several actions tomorrow
@@ -106,23 +117,15 @@ async function send() {
     });
   }
 
-  const randomDelay = () =>
-    new Promise<void>((resolve) =>
-      setTimeout(resolve, 25_000 + Math.random() * 20_000)
-    );
-
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
   const already = await alreadyNotified(db, "REMINDER");
-  const chapter = await getChapterSettings();
   const localeFor = await recipientLocales(chapter, [...byEmail.keys()]);
   let emailsSent = 0;
-  let first = true;
 
   for (const [email, { firstName, language, actions }] of byEmail) {
     if (already.has(email)) continue;
-    if (!first) await randomDelay();
-    first = false;
+    await pause();
     const emailData = reminderEmail(localeFor(email, language), chapter, firstName, actions);
     await sendEmail({
       chapter,
@@ -133,9 +136,5 @@ async function send() {
     emailsSent++;
   }
 
-  return NextResponse.json({
-    message: `Sent ${emailsSent} reminder email(s)`,
-    emailsSent,
-    signups: signups.length,
-  });
+  return { emailsSent, signups: signups.length };
 }

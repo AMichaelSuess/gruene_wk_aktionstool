@@ -18,7 +18,7 @@ const mockPrisma = {
   action: mockModel("action", "count", "findMany"),
   signup: mockModel("signup", "count"),
   team: mockModel("team", "count", "findMany"),
-  user: mockModel("user", "count"),
+  membership: mockModel("membership", "count"),
   district: mockModel("district", "findMany"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
@@ -32,7 +32,7 @@ beforeEach(() => {
   mockPrisma.action.count.mockResolvedValue(0);
   mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.team.count.mockResolvedValue(0);
-  mockPrisma.user.count.mockResolvedValue(0);
+  mockPrisma.membership.count.mockResolvedValue(0);
   mockPrisma.district.findMany.mockResolvedValue([]);
   mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 5 } });
   mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);

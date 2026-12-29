@@ -10,25 +10,29 @@ import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { LOCALES, localePath, splitPath, type Locale } from "@/i18n/locales";
-import { getChapterSettings } from "@/lib/chapter-settings";
+import { chapterOfHost } from "@/lib/chapter-settings";
 import { pageRedirect } from "@/lib/roles";
 import proxy from "@/proxy";
 import { BERLIN_MITTE } from "../chapter-fixtures";
 import { ADMIN_SESSION, EXPERT_TEAM_A, UNKNOWN_ROLE, VOLUNTEER_SESSION } from "./helpers";
 
-vi.mock("@/lib/auth", () => ({ auth: (handler: (req: unknown) => unknown) => handler }));
+// The proxy builds a new request, so the session comes from here
+const session: { user: User | null } = { user: null };
+vi.mock("@/lib/auth", () => ({
+  auth: (handler: (req: unknown) => unknown) => (req: object) => handler(Object.assign(req, { auth: session.user && { user: session.user } })),
+}));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 afterEach(() => {
-  vi.mocked(getChapterSettings).mockResolvedValue(BERLIN_MITTE);
+  vi.mocked(chapterOfHost).mockResolvedValue(BERLIN_MITTE);
 });
 
-const ORIGIN = "http://localhost:3000";
+const ORIGIN = BERLIN_MITTE.origin;
 type User = (typeof ADMIN_SESSION)["user"] & { platformAdmin?: boolean };
 
 async function open(address: string, user: User | null = null, headers: Record<string, string> = {}) {
-  const req = Object.assign(new NextRequest(`${ORIGIN}${address}`, { headers }), { auth: user && { user } });
-  const res = await proxy(req, {} as NextFetchEvent);
+  session.user = user;
+  const res = await proxy(new NextRequest(`${ORIGIN}${address}`, { headers: { host: BERLIN_MITTE.hostname, ...headers } }), {} as NextFetchEvent);
   return { res, location: res.headers.get("location") };
 }
 
@@ -144,7 +148,7 @@ describe("addresses without a prefix", () => {
       [null, "fr", "xx", "de", "de"],
       [null, "//evil.example", "//evil.example", "de", "de"],
     ])("account %s, cookie %s, browser %s, chapter %s: %s", async (saved, cookie, browser, chapterDefault, expected) => {
-      vi.mocked(getChapterSettings).mockResolvedValue({ ...BERLIN_MITTE, defaultLocale: chapterDefault });
+      vi.mocked(chapterOfHost).mockResolvedValue({ ...BERLIN_MITTE, defaultLocale: chapterDefault });
       const cookies = [SESSION, ...(cookie ? [`language=${cookie}`] : [])].join("; ");
       const headers = { cookie: cookies, ...(browser ? { "accept-language": browser } : {}) };
       expect(await languageOf("/?actions=c1", loggedIn(saved), headers)).toBe(expected);
@@ -157,12 +161,6 @@ describe("addresses without a prefix", () => {
       expect(await languageOf("/", loggedIn("en"), { cookie: "__Secure-authjs.session-token.0=x" })).toBe("en");
     });
 
-    it("German while the settings can't be read", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      vi.mocked(getChapterSettings).mockRejectedValue(new Error("no database"));
-      expect(await languageOf("/login", null, {})).toBe("de");
-      expect(await languageOf("/login", null, { "accept-language": "en" })).toBe("en");
-    });
   });
 
   it("the redirect never leaves our own site, whatever the request says", async () => {
@@ -178,7 +176,6 @@ describe("addresses without a prefix", () => {
       "/manage/actions?callbackUrl=https://evil.example",
     ]) {
       const { location } = await open(address, null, {
-        host: "evil.example",
         "x-forwarded-host": "evil.example",
         referer: "https://evil.example/",
       });

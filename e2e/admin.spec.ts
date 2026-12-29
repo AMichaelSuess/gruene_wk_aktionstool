@@ -5,6 +5,7 @@ import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS } from "./fixtures";
 import { card } from "./helpers";
 import { login, loginLink } from "./login";
+import { as, findPerson } from "./people";
 
 test.use({ storageState: "e2e/.auth/admin.json" });
 
@@ -35,7 +36,7 @@ test.describe("Admin: administration", () => {
     await expect(page.getByRole("cell", { name: "Erik E2E" })).toBeVisible();
     // The mail server of the tests refuses every mail, so the page must say so
     await expect(page.getByText("die Einladung konnte nicht verschickt werden")).toBeVisible();
-    const user = await db.user.findUniqueOrThrow({ where: { email: "erik@e2e.test" }, include: { passwordTokens: true } });
+    const user = await findPerson(db, { email: "erik@e2e.test" });
     expect(user).toMatchObject({ role: "EXPERT", mustChangePassword: true });
     expect(user.passwordTokens).toHaveLength(1);
 
@@ -47,7 +48,7 @@ test.describe("Admin: administration", () => {
 
   test("change someone's address, then send a link for a new password", async ({ page }) => {
     const before = await db.user.create({
-      data: { email: "reset@e2e.test", firstName: "Rita", lastName: "Reset", password: "unused", role: "EXPERT" },
+      data: { email: "reset@e2e.test", firstName: "Rita", lastName: "Reset", password: "unused", ...as("EXPERT") },
     });
     const sendLink = page.getByRole("button", { name: "Link schicken", exact: true });
     await page.goto(`/manage/users/${before.id}`);
@@ -66,7 +67,7 @@ test.describe("Admin: administration", () => {
     await dialog.getByRole("button", { name: "Ja, Link schicken" }).click();
     await expect(page.getByText("Der Link konnte nicht verschickt werden.")).toBeVisible();
 
-    const user = await db.user.findUniqueOrThrow({ where: { id: before.id }, include: { passwordTokens: true } });
+    const user = await findPerson(db, { id: before.id });
     // The old password keeps working until the person has chosen a new one
     expect(user).toMatchObject({ password: "unused", mustChangePassword: false, sessionVersion: 1 });
     expect(user.passwordTokens).toHaveLength(1);
@@ -85,7 +86,7 @@ test.describe("Admin: administration", () => {
         firstName: "Mona",
         lastName: "Move",
         password: await bcrypt.hash(password, 4),
-        role: "EXPERT",
+        ...as("EXPERT"),
         ...consentFields(CONSENT_VERSIONS.de),
       },
     });
@@ -108,7 +109,7 @@ test.describe("Admin: administration", () => {
 
   test("a deactivated account can't be sent a link", async ({ page }) => {
     const user = await db.user.create({
-      data: { email: "inactive@e2e.test", firstName: "Ina", lastName: "Aktiv", password: "unused", role: "EXPERT", active: false },
+      data: { email: "inactive@e2e.test", firstName: "Ina", lastName: "Aktiv", password: "unused", ...as("EXPERT", { active: false }) },
     });
     await page.goto(`/manage/users/${user.id}`);
     await expect(page.getByText("Das Konto ist deaktiviert. Aktiviere und speichere es zuerst.")).toBeVisible();

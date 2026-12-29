@@ -6,6 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest, createRequest } from "./helpers";
+import { fakePeople } from "../people";
 import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { jsonOf } from "../response";
@@ -15,13 +16,14 @@ vi.mock("@/lib/auth", () => ({
   auth: vi.fn(),
 }));
 
-const mockPrisma = {
+const people = fakePeople();
+const mockPrisma = people.withModels({
   action: mockModel("action", "findUnique", "findMany", "create", "update", "delete", "count"),
   signup: mockModel("signup", "findMany", "create", "count"),
-  user: mockModel("user", "findMany", "findUnique", "create", "update", "delete", "count"),
+  passwordToken: mockModel("passwordToken", "create", "deleteMany"),
   team: mockModel("team", "findMany", "findUnique", "create", "delete", "count"),
   district: mockModel("district", "findMany"),
-} satisfies MockClient;
+}) satisfies MockClient;
 
 vi.mock("@/lib/db", () => ({
   prisma: mockPrisma,
@@ -43,13 +45,14 @@ vi.mock("bcryptjs", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  people.reset([]);
 });
 
 describe("Passwords are never exposed in responses", () => {
   it("GET /api/users → passwords removed", async () => {
     await mockAuth(ADMIN_SESSION);
 
-    mockPrisma.user.findMany.mockResolvedValue([
+    people.set([
       {
         id: "user-1",
         firstName: "Max",
@@ -58,9 +61,7 @@ describe("Passwords are never exposed in responses", () => {
         password: "$2a$12$secretHash",
         role: "ADMIN",
         active: true,
-        teams: [{ team: { id: "team-1", name: "Team 1" } }],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        teamIds: ["team-1"],
       },
     ]);
 
@@ -78,21 +79,7 @@ describe("Passwords are never exposed in responses", () => {
   it("POST /api/users → password not in the response", async () => {
     await mockAuth(ADMIN_SESSION);
 
-    mockPrisma.user.findUnique.mockResolvedValue(null); // No existing user
     mockPrisma.team.count.mockResolvedValue(1);
-    mockPrisma.user.create.mockResolvedValue({
-      id: "new-user",
-      firstName: "Neue",
-      lastName: "Person",
-      email: "new@test.de",
-      password: "$2a$12$newHash",
-      role: "EXPERT",
-      active: true,
-      teams: [{ team: { id: "team-1", name: "Team 1" } }],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
     const { POST } = await import("@/app/api/users/route");
     const req = createJsonRequest("/api/users", {
       firstName: "Neue",
@@ -107,24 +94,12 @@ describe("Passwords are never exposed in responses", () => {
 
     expect(res.status).toBe(201);
     expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
-    expect(JSON.stringify(data)).not.toContain("newHash");
+    expect(JSON.stringify(data)).not.toContain("password\"");
   });
 
   it("PUT /api/users → password not in the response", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ email: "max@test.de", role: "ADMIN", active: true });
-
-    mockPrisma.user.update.mockResolvedValue({
-      id: "user-1",
-      firstName: "Geändert",
-      email: "max@test.de",
-      password: "$2a$12$updatedHash",
-      role: "ADMIN",
-      active: true,
-      teams: [{ team: { id: "team-1", name: "Team 1" } }],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    people.set([{ id: "user-1", firstName: "Max", email: "max@test.de", password: "$2a$12$secretHash", role: "ADMIN" }]);
 
     const { PUT } = await import("@/app/api/users/[id]/route");
     const req = createJsonRequest("/api/users/user-1", { firstName: "Geändert" }, "PUT");
@@ -133,7 +108,7 @@ describe("Passwords are never exposed in responses", () => {
 
     expect(res.status).toBe(200);
     expect(data).not.toHaveProperty(field<MockRow<"user">>("password"));
-    expect(JSON.stringify(data)).not.toContain("updatedHash");
+    expect(JSON.stringify(data)).not.toContain("secretHash");
   });
 });
 

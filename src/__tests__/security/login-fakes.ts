@@ -1,13 +1,15 @@
 /**
- * In-memory stand-ins for what the login needs: the tables of login tokens and
- * accounts, and the cookies of one browser. The test mocks `@/lib/db` and `next/headers` and
+ * In-memory stand-ins for what the login needs: the table of login tokens and
+ * the cookies of one browser. Accounts are in ../people.ts. The test mocks `@/lib/db` and `next/headers` and
  * wires them to these.
  */
 import type { Prisma } from "@prisma/client";
 import { vi } from "vitest";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { mockModel, type MockRow } from "../prisma-mock";
 
 interface TokenRow {
+  chapterId: string;
   tokenHash: string;
   email: string;
   failedAttempts: number;
@@ -20,13 +22,17 @@ export function fakeLoginTokens() {
   let rows: TokenRow[] = [];
 
   const matches = (where: Prisma.LoginTokenWhereInput | undefined) => (row: TokenRow) => {
-    const { tokenHash, expiresAt, failedAttempts } = (where ?? {}) as {
-      tokenHash: string;
+    const { chapterId, email, tokenHash, expiresAt, failedAttempts } = (where ?? {}) as {
+      chapterId?: string;
+      email?: string;
+      tokenHash?: string;
       expiresAt?: { gt: Date };
       failedAttempts?: { lt: number };
     };
     return (
-      row.tokenHash === tokenHash &&
+      (!chapterId || row.chapterId === chapterId) &&
+      (!email || row.email === email) &&
+      (!tokenHash || row.tokenHash === tokenHash) &&
       (!expiresAt || row.expiresAt > expiresAt.gt) &&
       (!failedAttempts || row.failedAttempts < failedAttempts.lt)
     );
@@ -60,25 +66,8 @@ export function fakeLoginTokens() {
 /** Consent given long ago: the login doesn't ask again */
 export const CONSENTED = {
   consentAt: new Date("2026-12-01T10:00:00Z"),
-  consentVersion: "2026-12",
+  consentVersion: "2027-01",
 } satisfies MockRow<"user">;
-
-/**
- * `user.updateMany` as the login uses it: changes the accounts in the list that
- * still match every condition, like the database would.
- */
-export function updateUsers(users: MockRow<"user">[]) {
-  return async ({ where, data }: Prisma.UserUpdateManyArgs) => {
-    let count = 0;
-    users.forEach((user, i) => {
-      const values: Record<string, unknown> = { ...user };
-      if (!Object.entries(where ?? {}).every(([key, value]) => values[key] === value)) return;
-      users[i] = { ...user, ...(data as MockRow<"user">) };
-      count++;
-    });
-    return { count };
-  };
-}
 
 /** The cookies of one browser, for `vi.mock("next/headers")` */
 export function fakeCookies() {
@@ -107,5 +96,5 @@ export function loginRequest(ip = "10.0.0.1") {
 /** Creates a login link like the email contains it and returns its token */
 export async function newToken(email: string): Promise<string> {
   const { createLoginLink } = await import("@/lib/login-link");
-  return new URL(await createLoginLink("de", email)).hash.replace("#token=", "");
+  return new URL(await createLoginLink(BERLIN_MITTE, "de", email)).hash.replace("#token=", "");
 }

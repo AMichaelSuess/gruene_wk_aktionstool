@@ -11,6 +11,7 @@ import { toLanguage } from "@/lib/language";
 import { recipientLocales } from "@/lib/recipient-locale";
 import { accountLinkFor } from "@/lib/account-link";
 import { sendEmail } from "@/lib/email";
+import type { ChapterInfo } from "@/lib/chapter";
 import { getChapterSettings } from "@/lib/chapter-settings";
 import { signupConfirmationEmail } from "@/lib/email-templates";
 import { icsFile, icsFileName } from "@/lib/calendar";
@@ -68,11 +69,11 @@ interface ActionWithCount {
  * file with several). The signups are already saved here: a broken calendar
  * file must not cost the confirmation email, so it is left out instead.
  */
-function calendarAttachments(locale: Locale, actions: ActionWithCount[]) {
+function calendarAttachments(chapter: ChapterInfo, locale: Locale, actions: ActionWithCount[]) {
   try {
     return actions.map((action) => ({
       filename: icsFileName(locale, action),
-      content: icsFile(locale, action, {
+      content: icsFile(chapter, locale, action, {
         name: action.contactName,
         email: action.contactEmail,
         phone: action.contactPhone,
@@ -99,11 +100,11 @@ async function sendConfirmation(
     locale,
     chapter,
     firstName,
-    await accountLinkFor(locale, email),
+    await accountLinkFor(chapter, locale, email),
     actions,
     confirmed.map((s) => s.cancelToken)
   );
-  await sendEmail({ chapter, to: email, ...mail, type: "CONFIRMATION", attachments: calendarAttachments(locale, actions) });
+  await sendEmail({ chapter, to: email, ...mail, type: "CONFIRMATION", attachments: calendarAttachments(chapter, locale, actions) });
 }
 
 export async function POST(req: NextRequest): Promise<PostResponse> {

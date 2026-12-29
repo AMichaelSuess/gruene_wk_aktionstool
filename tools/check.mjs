@@ -14,8 +14,10 @@ const STEPS = [
   ["test", "--", "--maxWorkers=33%"],
   ["db:check-migrations"],
   // Needs PostgreSQL, unlike "test", which also runs in the Docker build
-  ["test:isolation", { ISOLATION_PART: "1/2" }],
-  ["test:isolation", { ISOLATION_PART: "2/2" }],
+  ["test:isolation", { ISOLATION_PART: "1/4" }],
+  ["test:isolation", { ISOLATION_PART: "2/4" }],
+  ["test:isolation", { ISOLATION_PART: "3/4" }],
+  ["test:isolation", { ISOLATION_PART: "4/4" }],
 ];
 
 const seconds = (since) => `${((performance.now() - since) / 1000).toFixed(1)} s`;

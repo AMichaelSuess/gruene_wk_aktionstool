@@ -8,15 +8,13 @@
  * (login-two-steps.test.ts).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mockModel, type MockRow, type MockClient } from "../prisma-mock";
+import { fakePeople, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
 import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "updateMany"),
-  loginToken: tokens.model,
-  $transaction: vi.fn(),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({ loginToken: tokens.model }) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const browser = fakeCookies();
 vi.mock("next/headers", () => ({ cookies: () => browser.cookies() }));
@@ -31,9 +29,9 @@ const USER = {
   role: "EXPERT",
   active: true,
   password: "$2b$12$realhash",
-  teams: [{ teamId: "t1" }],
+  teamIds: ["t1"],
   ...CONSENTED,
-} satisfies MockRow<"user">;
+} satisfies Person;
 
 /** A login with a new link for the address */
 async function attempt(email: string, password: string, ip: string) {
@@ -45,9 +43,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   tokens.reset();
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => ({ ...USER, email: where.email as string }));
-  mockPrisma.user.updateMany.mockResolvedValue({ count: 1 });
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
+  people.reset([USER, ...Array.from({ length: 20 }, (_, i) => ({ ...USER, id: `p${i}`, email: `person${i}@example.org` }))]);
   compare.mockImplementation(async (pw: string, hash: string) => pw === "correct" && hash === USER.password);
 });
 

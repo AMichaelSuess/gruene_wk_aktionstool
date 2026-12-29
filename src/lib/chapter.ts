@@ -29,8 +29,12 @@ export interface HeroTexts {
   text: string;
 }
 
-export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains">, DistrictStyle {
+export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains" | "senderAddress" | "smtpProfile">, DistrictStyle {
   id: string;
+  /** Primary domain, with the port if it isn't the default one */
+  hostname: string;
+  /** Base of every link: "https://…", without a slash at the end */
+  origin: string;
   dpo: DataProtectionOfficer;
   teamNames: string;
   theme: ThemeName;

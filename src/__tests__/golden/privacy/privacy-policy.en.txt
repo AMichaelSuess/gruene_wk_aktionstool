@@ -69,6 +69,10 @@ You don't have a password. Each time you log in, we send you a link by email. On
 ## Accounts for experts and admins
 People who manage actions have an account with the same details, plus their role, their teams and a password, which is stored in encrypted form. When they log in, we ask for the password as well as the link from the email. We send a similar link when an account is created (it is valid for 7 days) or when someone needs a new password (24 hours). We also let the person know by email when the password or the email address of an account has been changed.
 
+## One account for several local chapters
+Other local chapters can use this application too, each on its own website. If you take part in several of them, you have the same account everywhere. It only becomes part of another chapter when you log in on its website and agree, or when its admins invite you.
+Each chapter only sees that you belong to it, and only the signups for its own actions. Only you can see which other chapters your account belongs to. If you delete your account, it is gone everywhere. If one chapter removes you, it stays in place at the others.
+
 ## Consent to having an account
 An account shows that you support our party. That is information about your political opinions, which has special protection. So we only store an account with your explicit consent (Art. 6(1)(a) and Art. 9(2)(a) GDPR). You give it by ticking the box when you create the account or the next time you log in. This applies to all accounts, including those of experts and admins.
 Your consent is voluntary, and you can withdraw it at any time. As a volunteer, you do this by deleting your account yourself: under “My account” with the button “Delete account”. As an expert or admin, write to us at info@gruene-mitte.de. Without an account you can no longer manage actions, but you can still take part in them. The processing up to the withdrawal remains lawful (Art. 7(3) GDPR).

@@ -133,7 +133,8 @@
     "invalidXlsx": "This is not a valid Excel file (.xlsx)",
     "tooManyRows": "Too many rows ({limit} per file at most)",
     "noValidRows": "No valid rows",
-    "importFailed": "Something went wrong while processing the file"
+    "importFailed": "Something went wrong while processing the file",
+    "accountInOtherChapter": "This person also uses their account in another chapter. They can change their name themselves, but only a platform admin can change the email address."
   },
   "validation": {
     "rules": {
@@ -162,6 +163,7 @@
       "invalidEmbedDomain": "Please enter only the domain, for example https://www.example.org",
       "monthFormat": "“{label}” must have the format YYYY-MM",
       "emailOrContactUrl": "Please enter an email address or a contact form",
+      "unknownSmtpProfile": "This mail server does not exist. Please ask the technical team for the name",
       "duplicate": "Duplicate: there is already an action with this title, date and start time",
       "invalid": "“{label}” is not valid"
     },
@@ -422,6 +424,13 @@
       "alreadyDone": "<strong>Have you already chosen your password?</strong> Then log in as usual.",
       "severalEmails": "<strong>Did you get several emails?</strong> Only the link in the latest one works.",
       "expired": "Otherwise the link has expired. Please ask an admin to send you a new one."
+    },
+    "join": {
+      "title": "Use your account here, too",
+      "submit": "Use my account here, too",
+      "intro": "There is already an account for <strong>{email}</strong> in another chapter. Would you like to use it at {chapter}, too? Then you can see, change and cancel your signups for actions here.",
+      "other": "<strong>Did you want to log in to another chapter?</strong> Then please open its website. You don't have to do anything here.",
+      "failed": "That didn't work."
     }
   },
   "manage": {
@@ -474,7 +483,8 @@
       "failed": "The account could not be deleted. Please try again.",
       "question": "Really delete your account?",
       "permanent": "We will delete your account with all details in it. This can't be undone.",
-      "signupsStay": "<strong>Your signups for actions stay in place.</strong> Would you rather not take part in an action after all? Then cancel your signup first under <link>My signups</link>."
+      "signupsStay": "<strong>Your signups for actions stay in place.</strong> Would you rather not take part in an action after all? Then cancel your signup first under <link>My signups</link>.",
+      "everywhere": "You use your account in several chapters: {chapters}. It will be deleted everywhere."
     },
     "deletePermanently": "Delete permanently",
     "nav": {
@@ -488,7 +498,8 @@
       "publicPageShort": "Public page →",
       "toActions": "To the actions →",
       "loggedInAs": "Logged in as {role}",
-      "logOut": "Log out"
+      "logOut": "Log out",
+      "otherChapters": "Switch chapter"
     },
     "edit": "Edit",
     "delete": "Delete",
@@ -674,18 +685,13 @@
       "activated": "{name} has been activated.",
       "deactivate": "Deactivate",
       "activate": "Activate",
-      "deleteFailed": "The person could not be deleted.",
-      "deleted": "{name} has been deleted.",
       "noVolunteers": "Nobody has a volunteer account yet.",
       "none": "There are no users.",
       "description": "The members of your teams and the admins.",
       "new": "New user",
       "whom": "Who would you like to see?",
-      "delete": "Delete user",
-      "deleteWithActions": "“{name}” has created {count, plural, one {{count} action, which} other {{count} actions, which}} will be kept. The name, email address and password will be deleted. The person will be removed from all teams and can no longer log in. This can't be undone.",
       "volunteerSignups": "This person's signups for actions stay in place. You can delete them on the page of each action.",
       "contactStays": "If this person is the contact person for any actions, those contact details stay. Please change them in the actions themselves.",
-      "deleting": "Deleting...",
       "invited": "{name} has been added. The invitation is on its way.",
       "invitationFailed": "{name} has been added, but the invitation could not be sent.",
       "invitationFailedHint": "You can send it again under “Edit”.",
@@ -714,7 +720,14 @@
       "volunteersNoPassword": "Volunteers have no password. They log in only with the link from the email.",
       "passwordWillBeDeleted": "The password will be deleted when you save.",
       "saveEmailFirst": "Save the new email address first.",
-      "activateFirst": "The account is deactivated. Activate it and save first."
+      "activateFirst": "The account is deactivated. Activate it and save first.",
+      "remove": "Remove",
+      "removeText": "“{name}” will no longer belong to this chapter and can no longer log in here. If they use their account in no other chapter, it is permanently deleted. This can't be undone.",
+      "removeWithActions": "“{name}” has created {count, plural, one {{count} action, which stays} other {{count} actions, which stay}}. They will no longer belong to this chapter, are removed from all teams and can no longer log in here. If they use their account in no other chapter, their name, email address and password are permanently deleted. This can't be undone.",
+      "removeTitle": "Remove user",
+      "removeFailed": "The person could not be removed.",
+      "removed": "{name} has been removed.",
+      "removing": "Removing..."
     },
     "chapter": {
       "title": "Settings of the local chapter",
@@ -735,6 +748,8 @@
         "heroTitleDe": "Heading of the home page (German)",
         "heroTextDe": "Text of the home page (German)",
         "senderName": "Sender name",
+        "senderAddress": "Sender address",
+        "smtpProfile": "Own mail server",
         "subtitle": "Line above the name",
         "teamNames": "Who signs",
         "legalName": "Legal name",
@@ -777,6 +792,8 @@
         "theme": "Colors, font and logo of the pages and emails",
         "heroTitleDe": "only in the design “Leipzig 2027 campaign”",
         "heroTextDe": "only in the design “Leipzig 2027 campaign”",
+        "senderAddress": "only with a domain of your own; replies always go to the email address for questions",
+        "smtpProfile": "Name of the access the technical team has set up; needs a sender address of your own",
         "subtitle": "at the top of every email",
         "teamNames": "below “Viele Grüße” (best regards)",
         "legalName": "Imprint, privacy policy",
@@ -896,6 +913,11 @@
         "notNeeded": "You don't need an account to take part in an action.",
         "staff": "<strong>Are you an expert or admin?</strong> Then please log in with the address we have on file for you.",
         "unexpected": "<strong>You don't know anything about this?</strong> Then someone probably entered your address by mistake. You can ignore this email, no account will be created."
+      },
+      "join": {
+        "title": "Use your account here, too",
+        "intro": "Would you like to log in to {chapter}? There is already an account for this email address in another chapter. If you like, you can use it here, too:",
+        "next": "The link is valid for {minutes} minutes. It doesn't change anything yet: you decide on the page."
       }
     },
     "unexpected": "<strong>You don't know anything about this?</strong> Then please contact us right away: <link>{email}</link>",
@@ -946,6 +968,10 @@
       "newCount": "{count} new",
       "cancelledToday": "Cancelled signups today",
       "button": "To the internal area"
+    },
+    "membership": {
+      "intro": "You now also belong to the internal area of {chapter}. There you can create and manage actions.",
+      "password": "You log in with this email address and the password you already use for your account:"
     }
   },
   "excel": {

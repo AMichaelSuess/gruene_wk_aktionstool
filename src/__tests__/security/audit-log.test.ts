@@ -7,17 +7,17 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { mockAuth, EXPERT_TEAM_A, ADMIN_SESSION, createJsonRequest } from "./helpers";
+import { fakePeople } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 
-const mockPrisma = {
+const people = fakePeople();
+const mockPrisma = people.withModels({
   signup: mockModel("signup", "findMany"),
-  user: mockModel("user", "update", "deleteMany", "findUnique"),
   loginToken: mockModel("loginToken", "deleteMany"),
-  $transaction: vi.fn((run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(mockPrisma)),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 vi.mock("@/lib/excel", () => ({
@@ -37,6 +37,7 @@ function auditLines(): Record<string, unknown>[] {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  people.reset([]);
   infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
 });
 
@@ -84,18 +85,7 @@ describe("audit log", () => {
 
   it("account change → field names and new role, but never name or email", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique
-      .mockResolvedValueOnce({ email: "old@test.de", role: "EXPERT", active: true })
-      .mockResolvedValueOnce(null); // nobody else has the new address
-    mockPrisma.user.update.mockResolvedValue({
-      id: "user-9",
-      firstName: "Neuer",
-      lastName: "Name",
-      email: "new@test.de",
-      password: "$2a$12$hash",
-      role: "ADMIN",
-      teams: [],
-    });
+    people.set([{ id: "user-9", firstName: "Alter", email: "old@test.de", password: "$2a$12$hash", role: "EXPERT", mustChangePassword: false }]);
 
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(
@@ -120,8 +110,7 @@ describe("audit log", () => {
 
   it("deleting an account → line USER_DELETED", async () => {
     await mockAuth(ADMIN_SESSION);
-    mockPrisma.user.findUnique.mockResolvedValue({ id: "user-9", _count: { actions: 0 } });
-    mockPrisma.user.deleteMany.mockResolvedValue({ count: 1 });
+    people.set([{ id: "user-9", email: "old@test.de", role: "EXPERT", _count: { actions: 0 } }]);
 
     const { DELETE } = await import("@/app/api/users/[id]/route");
     await DELETE(new NextRequest("http://localhost:3000/api/users/user-9", { method: "DELETE" }), {

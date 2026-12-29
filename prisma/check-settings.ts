@@ -9,7 +9,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 import { settingsProblems } from "../src/lib/chapter-defaults";
-import { FIRST_CHAPTER_ID, readChapterVariables } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID, readChapterVariables, readFirstHostname } from "../src/lib/chapter-import";
 import { checkConfig } from "../src/lib/config-check";
 import { createPrismaClient } from "../src/lib/prisma-client";
 
@@ -26,6 +26,11 @@ async function storedSettings(prisma: PrismaClient) {
   return settings?.shortName ? settings : null;
 }
 
+async function hasAddress(prisma: PrismaClient): Promise<boolean> {
+  const [{ found }] = await prisma.$queryRaw<{ found: boolean }[]>`SELECT to_regclass('chapter_domains') IS NOT NULL AS found`;
+  return found && (await prisma.chapterDomain.count({ where: { chapterId: FIRST_CHAPTER_ID } })) > 0;
+}
+
 async function main() {
   const problems = checkConfig();
   // Without a database URL there is nothing to ask
@@ -39,6 +44,8 @@ async function main() {
         const read = readChapterVariables(process.env);
         if (!read.ok) problems.push(...read.problems);
       }
+      const hostname = readFirstHostname(process.env);
+      if ("problem" in hostname && !(await hasAddress(prisma))) problems.push(hostname.problem);
     } finally {
       await prisma.$disconnect();
     }

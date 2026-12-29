@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { currentDb } from "@/lib/chapter-db";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { alreadyNotified, createRunGuard } from "@/lib/cron-guard";
+import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, sum, type ChapterRun } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { unsubscribedName } from "@/lib/email-log";
-import { getChapterSettings } from "@/lib/chapter-settings";
 import { dailySummaryEmail } from "@/lib/email-templates";
 import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
@@ -24,7 +22,21 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
-  const db = await currentDb();
+  const { results, failedChapters } = await forEachChapter("POST /api/cron/daily-summary", sendForChapter);
+  const total = (key: keyof (typeof results)[number]) => sum(results.map((result) => result[key]));
+  return NextResponse.json(
+    {
+      message: `Sent ${total("emailsSent")} email(s)`,
+      signups: total("signups"),
+      actionsTomorrow: total("actionsTomorrow"),
+      unsubscribes: total("unsubscribes"),
+      failedChapters,
+    },
+    jobStatus(failedChapters)
+  );
+}
+
+async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   const now = new Date();
   const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const tomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
@@ -67,7 +79,7 @@ async function send() {
   });
 
   if (todaysSignups.length === 0 && actionsTomorrow.length === 0 && todaysUnsubscribes.length === 0) {
-    return NextResponse.json({ message: "No new signups and no actions tomorrow" });
+    return { emailsSent: 0, signups: 0, actionsTomorrow: 0, unsubscribes: 0 };
   }
 
   // Group by contactEmail
@@ -145,23 +157,15 @@ async function send() {
     });
   }
 
-  const randomDelay = () =>
-    new Promise<void>((resolve) =>
-      setTimeout(resolve, 25_000 + Math.random() * 20_000)
-    );
-
   // Send one email per contact, skipping anyone who already got
   // today's summary from an earlier run
   const already = await alreadyNotified(db, "DAILY_SUMMARY");
-  const chapter = await getChapterSettings();
   const localeFor = await recipientLocales(chapter, [...byContact.keys()]);
   let emailsSent = 0;
-  let first = true;
 
   for (const [email, { name, actions, actionsTomorrow: tomorrowList, unsubscribes }] of byContact) {
     if (already.has(email)) continue;
-    if (!first) await randomDelay();
-    first = false;
+    await pause();
     const actionsList = Array.from(actions.values()).map((a) => ({
       title: a.title,
       date: a.date,
@@ -185,10 +189,10 @@ async function send() {
     emailsSent++;
   }
 
-  return NextResponse.json({
-    message: `Sent ${emailsSent} email(s)`,
+  return {
+    emailsSent,
     signups: todaysSignups.length,
     actionsTomorrow: actionsTomorrow.length,
     unsubscribes: todaysUnsubscribes.length,
-  });
+  };
 }

@@ -6,15 +6,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
-import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken, updateUsers } from "./login-fakes";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { fakePeople, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
+import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "updateMany"),
-  loginToken: tokens.model,
-  $transaction: vi.fn(),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({ loginToken: tokens.model }) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const browser = fakeCookies();
@@ -33,11 +32,9 @@ const EXPERT = {
   password: "$2b$12$realhash",
   sessionVersion: 4,
   mustChangePassword: false,
-  teams: [{ teamId: "t1" }],
+  teamIds: ["t1"],
   ...CONSENTED,
-} satisfies MockRow<"user">;
-
-let users: MockRow<"user">[];
+} satisfies Person;
 
 beforeEach(() => {
   vi.resetModules();
@@ -45,12 +42,7 @@ beforeEach(() => {
   vi.stubEnv("NEXTAUTH_SECRET", "test-secret-with-at-least-32-characters!!");
   tokens.reset();
   browser.jar.clear();
-  users = [EXPERT];
-  mockPrisma.user.findUnique.mockImplementation(
-    async ({ where }) => users.find((u) => (where.email ? u.email === where.email : u.id === where.id)) ?? null
-  );
-  mockPrisma.user.updateMany.mockImplementation((args) => updateUsers(users)(args));
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
+  people.reset([EXPERT]);
   compare.mockImplementation(async (password) => password === "correct");
 });
 
@@ -69,6 +61,7 @@ describe("one step alone is not enough", () => {
     const token = await newToken(EXPERT.email);
     expect(await login({ token, password: "correct" })).toEqual({
       id: "u1",
+      chapterId: FIRST_CHAPTER_ID,
       email: EXPERT.email,
       name: "Erika Expert",
       role: "EXPERT",
@@ -80,7 +73,7 @@ describe("one step alone is not enough", () => {
   });
 
   it.each(["EXPERT", "ADMIN"] as const)("%s: address and password without the link → no login", async (role) => {
-    users = [{ ...EXPERT, role }];
+    people.set([{ ...EXPERT, role }]);
     expect(await login({ email: EXPERT.email, password: "correct" })).toBeNull();
     // Refused before the password is checked: guessing is pointless
     expect(compare).not.toHaveBeenCalled();
@@ -88,7 +81,7 @@ describe("one step alone is not enough", () => {
   });
 
   it.each(["EXPERT", "ADMIN"] as const)("%s: link without or with a wrong password → no login", async (role) => {
-    users = [{ ...EXPERT, role }];
+    people.set([{ ...EXPERT, role }]);
     const token = await newToken(EXPERT.email);
     expect(await login({ token })).toBeNull();
     expect(await login({ token, password: "" })).toBeNull();
@@ -102,7 +95,7 @@ describe("one step alone is not enough", () => {
   });
 
   it("the token decides whose account it is, not the address sent along", async () => {
-    users = [EXPERT, { ...EXPERT, id: "u2", email: "admin@example.org", role: "ADMIN" }];
+    people.set([EXPERT, { ...EXPERT, id: "u2", email: "admin@example.org", role: "ADMIN" }]);
     const token = await newToken(EXPERT.email);
     expect((await login({ token, email: "admin@example.org", password: "correct" }))?.id).toBe("u1");
   });
@@ -111,27 +104,27 @@ describe("one step alone is not enough", () => {
 describe("the account in the database decides", () => {
   it("inactive account → no login", async () => {
     const token = await newToken(EXPERT.email);
-    users = [{ ...EXPERT, active: false }];
+    people.set([{ ...EXPERT, active: false }]);
     expect(await login({ token, password: "correct" })).toBeNull();
   });
 
   it("address changed since the link was sent → no login", async () => {
     const token = await newToken(EXPERT.email);
-    users = [{ ...EXPERT, email: "new@example.org" }];
+    people.set([{ ...EXPERT, email: "new@example.org" }]);
     expect(await login({ token, password: "correct" })).toBeNull();
   });
 
   it("a role the app doesn't know → no login", async () => {
     const token = await newToken(EXPERT.email);
-    users = [{ ...EXPERT, role: "UNKNOWN" as string as Role }];
+    people.set([{ ...EXPERT, role: "UNKNOWN" as string as Role }]);
     expect(await login({ token, password: "correct" })).toBeNull();
     expect(compare).not.toHaveBeenCalled();
   });
 
   it("role changed since the link was sent → the new role", async () => {
-    users = [{ ...EXPERT, role: "ADMIN" }];
+    people.set([{ ...EXPERT, role: "ADMIN" }]);
     const token = await newToken(EXPERT.email);
-    users = [EXPERT];
+    people.set([EXPERT]);
     expect((await login({ token, password: "correct" }))?.role).toBe("EXPERT");
   });
 });

@@ -3,7 +3,8 @@ import type { Session } from "next-auth";
 import { auth } from "@/lib/auth";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { apiError } from "@/lib/api-response";
-import { prisma } from "@/lib/db";
+import { currentChapterId } from "@/lib/chapter-db";
+import { findMember } from "@/lib/members";
 import { isAdmin, isPlatformAdmin, isStaff } from "@/lib/roles";
 
 /**
@@ -34,12 +35,9 @@ export async function requireAdmin(): Guarded {
 }
 
 /** Asks the database, not the session: a right that was taken away ends at once */
-async function hasPlatformRights(session: Session): Promise<boolean> {
+export async function isActingPlatformAdmin(session: Session): Promise<boolean> {
   if (!isAdmin(session.user)) return false;
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { role: true, active: true, platformAdmin: true },
-  });
+  const user = await findMember(await currentChapterId(), { id: session.user.id });
   return !!user && user.active && isPlatformAdmin(user);
 }
 
@@ -47,7 +45,7 @@ async function hasPlatformRights(session: Session): Promise<boolean> {
 export async function requirePlatformAdmin(): Guarded {
   const session = await auth();
   if (!session) return apiError("unauthorized", 401);
-  return (await hasPlatformRights(session)) ? session : apiError("forbidden", 403);
+  return (await isActingPlatformAdmin(session)) ? session : apiError("forbidden", 403);
 }
 
 /**
@@ -56,7 +54,7 @@ export async function requirePlatformAdmin(): Guarded {
  * take over such an account by changing its email address.
  */
 export async function mayManageAccount(session: Session, account: Parameters<typeof isPlatformAdmin>[0]): Promise<boolean> {
-  return !isPlatformAdmin(account) || hasPlatformRights(session);
+  return !isPlatformAdmin(account) || isActingPlatformAdmin(session);
 }
 
 /**

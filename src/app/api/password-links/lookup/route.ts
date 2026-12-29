@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
+import { currentChapterId } from "@/lib/chapter-db";
+import { needsConsent } from "@/lib/consent";
 import { findPasswordToken } from "@/lib/password-link";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
@@ -20,12 +22,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const parsed = tokenSchema.safeParse(await readJsonLimited(req, MAX_BODY_BYTES));
-    const user = parsed.success ? await findPasswordToken(parsed.data.token) : null;
+    const user = parsed.success ? await findPasswordToken(await currentChapterId(), parsed.data.token) : null;
     if (!user) {
       failures.recordFailure(ip);
       return apiError("invalidPasswordLink", 404);
     }
-    return NextResponse.json({ email: user.email, needsConsent: !user.consentAt });
+    return NextResponse.json({ email: user.email, needsConsent: needsConsent(user) });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);
     if (error instanceof SyntaxError) return apiError("invalidRequest", 400);

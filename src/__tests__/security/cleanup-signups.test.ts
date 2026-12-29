@@ -19,6 +19,7 @@ const tx = {
 } satisfies MockClient;
 
 const mockPrisma = {
+  chapter: mockModel("chapter", "findMany"),
   action: mockModel("action", "findMany"),
   emailLog: mockModel("emailLog", "deleteMany"),
   loginToken: mockModel("loginToken", "deleteMany"),
@@ -58,6 +59,7 @@ async function runCleanup() {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
+  mockPrisma.chapter.findMany.mockResolvedValue([{ id: "chapter-1" }]);
   mockPrisma.emailLog.deleteMany.mockResolvedValue({ count: 0 });
   mockPrisma.loginToken.deleteMany.mockResolvedValue({ count: 0 });
   tx.signup.count.mockResolvedValue(1);
@@ -116,5 +118,19 @@ describe("cleanup-signups", () => {
     mockPrisma.action.findMany.mockResolvedValue([action({ date: new Date(), endTime: "23:59" })]);
     await runCleanup();
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("goes through every chapter, whatever its status; an error in one doesn't stop the others", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.chapter.findMany.mockResolvedValue([{ id: "chapter-1" }, { id: "chapter-2" }]);
+    mockPrisma.action.findMany.mockRejectedValueOnce(new Error("connection lost")).mockResolvedValueOnce([action()]);
+
+    const res = await runCleanup();
+
+    expect(mockPrisma.chapter.findMany.mock.calls[0][0]).not.toHaveProperty(field<Prisma.ChapterFindManyArgs>("where"));
+    expect(res.status).toBe(500);
+    expect(await jsonOf(res)).toMatchObject({ processed: 1, deleted: 1, failedChapters: ["chapter-1"] });
+    expect(mockPrisma.loginToken.deleteMany).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });

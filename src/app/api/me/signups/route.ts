@@ -11,9 +11,10 @@ export async function GET() {
   if (session instanceof NextResponse) return session;
 
   try {
-    const email = await ownEmail(session.user.id);
+    const db = await currentDb();
+    const email = await ownEmail(db, session.user.id);
     if (!email) return apiError("unauthorized", 401);
-    return NextResponse.json(await signupsOf(await currentDb(), email));
+    return NextResponse.json(await signupsOf(db, email));
   } catch (error) {
     logServerError("GET /api/me/signups", error);
     return apiError("serverError", 500);

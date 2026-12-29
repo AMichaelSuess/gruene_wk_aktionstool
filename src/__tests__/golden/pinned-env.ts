@@ -24,12 +24,11 @@ function envNamesReadBy(dir: string): string[] {
 }
 
 /**
- * Blanks the configuration, fixes base URL, time zone and clock, then imports
+ * Blanks the configuration, fixes time zone and clock, then imports
  * the module under test fresh, so it reads the fixed values.
  */
 export async function importPinned<T>(load: () => Promise<T>): Promise<T> {
   for (const name of envNamesReadBy(LIB)) vi.stubEnv(name, "");
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   vi.stubEnv("TZ", "Europe/Berlin");
   vi.resetModules();
   const loaded = await load();

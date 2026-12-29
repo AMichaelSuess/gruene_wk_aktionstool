@@ -16,12 +16,17 @@ export interface Rows {
   action: string;
   signup: string;
   cancelToken: string;
+  /** Someone who belongs to this chapter only */
   user: string;
   /** Someone who signed up in this chapter only */
   email: string;
   /** Links to that address, which has no account */
   loginToken: string;
   accountToken: string;
+  /** Link to choose a password, for `user` */
+  passwordToken: string;
+  /** Login link of this chapter, for someone who belongs to the other one only */
+  joinToken: string;
 }
 
 export type Role = "anonymous" | "volunteer" | "expert" | "admin" | "platformAdmin";
@@ -40,8 +45,6 @@ interface Tested {
   calls: (rows: Rows) => Call[];
   /** The answer (or an email) then contains text of chapter A; false for handlers that only confirm */
   shows?: false;
-  /** Handled in a later stage: accounts have no memberships yet, so admins see all of them */
-  accountsOpen?: true;
 }
 /** Why there is nothing to test */
 interface NotTested {
@@ -67,7 +70,9 @@ const action = (rows: Rows) => ({
 const person = { firstName: "Changed", lastName: "Name", phone: "0170 1234567" };
 const id = (value: string) => ({ params: { id: value } });
 
-const ACCOUNT_ONLY = "only touches the account of the person, which belongs to no chapter";
+const ACCOUNT_ONLY = "only touches the account of the person, which is the same in every chapter";
+
+const ALL_CHAPTERS = "works on every chapter; handlers.db.ts tests that it doesn't mix them";
 
 export const HANDLERS: Record<string, Tested | NotTested> = {
   "GET /api/actions": {
@@ -140,35 +145,40 @@ export const HANDLERS: Record<string, Tested | NotTested> = {
   "POST /api/login-links": { as: "anonymous", calls: (r) => [{ body: { email: r.email } }], shows: false },
   "POST /api/accounts": { as: "anonymous", calls: (r) => [{ body: { ...person, token: r.accountToken, consent: CONSENT_VERSIONS.en } }], shows: false },
 
-  "GET /api/users": { as: "admin", calls: () => [{}, { query: "group=volunteers" }], accountsOpen: true },
+  "POST /api/accounts/join": { as: "anonymous", calls: (r) => [{ body: { token: r.joinToken, consent: CONSENT_VERSIONS.en } }], shows: false },
+  "POST /api/password-links/lookup": { as: "anonymous", calls: (r) => [{ body: { token: r.passwordToken } }], shows: false },
+  "POST /api/password-links/redeem": {
+    as: "anonymous",
+    calls: (r) => [{ body: { token: r.passwordToken, newPassword: "a-new-password", consent: CONSENT_VERSIONS.en } }],
+    shows: false,
+  },
+
+  "GET /api/users": { as: "admin", calls: () => [{}, { query: "group=volunteers" }] },
   "POST /api/users": {
     as: "admin",
     calls: (r) => [{ body: { firstName: "New", lastName: "Person", email: "new@example.org", role: "EXPERT", teamIds: [r.team] } }],
-    accountsOpen: true,
   },
-  "GET /api/users/[id]": { as: "admin", calls: (r) => [id(r.user)], accountsOpen: true },
-  "PUT /api/users/[id]": { as: "admin", calls: (r) => [{ ...id(r.user), body: { teamIds: [r.team] } }], accountsOpen: true },
-  "DELETE /api/users/[id]": { because: "accounts have no memberships yet, so an admin may delete every one of them (stage C)" },
-  "POST /api/users/[id]/password-link": { because: "accounts have no memberships yet, so an admin may invite every one of them (stage C)" },
+  "GET /api/users/[id]": { as: "admin", calls: (r) => [id(r.user)] },
+  "PUT /api/users/[id]": { as: "admin", calls: (r) => [{ ...id(r.user), body: { teamIds: [r.team] } }] },
+  "DELETE /api/users/[id]": { as: "admin", calls: (r) => [id(r.user)], shows: false },
+  "POST /api/users/[id]/password-link": { as: "admin", calls: (r) => [id(r.user)] },
 
   "GET /api/chapter": { as: "platformAdmin", calls: () => [{}] },
-  "PUT /api/chapter": { because: "has no ID to name another chapter with; settings.spec.ts and platform-admin.test.ts test it" },
+  "PUT /api/chapter": { because: "has no ID to name another chapter with; tested in handlers.db.ts" },
 
-  // They run for the chapter A until every job goes through all of them (stage C)
-  "POST /api/cron/cleanup-signups": { as: "anonymous", calls: () => [{}], shows: false },
-  "POST /api/cron/daily-summary": { as: "anonymous", calls: () => [{}] },
-  "POST /api/cron/send-reminders": { as: "anonymous", calls: () => [{}] },
-  "POST /api/cron/cleanup-accounts": { because: ACCOUNT_ONLY },
+  "POST /api/cron/cleanup-signups": { because: ALL_CHAPTERS },
+  "POST /api/cron/daily-summary": { because: ALL_CHAPTERS },
+  "POST /api/cron/send-reminders": { because: ALL_CHAPTERS },
+  "POST /api/cron/cleanup-accounts": { because: "goes through the accounts, not the chapters; cleanup-accounts.test.ts tests it" },
 
   "GET /api/me": { because: ACCOUNT_ONLY },
   "PATCH /api/me": { because: ACCOUNT_ONLY },
-  "DELETE /api/me": { because: ACCOUNT_ONLY },
+  "DELETE /api/me": { because: "deletes the account in every chapter, as the page says; volunteer-accounts.test.ts tests who may" },
+  "GET /api/me/chapters": { because: "names the other chapters of the person, that is what it is for; tested in handlers.db.ts" },
   "PUT /api/me/language": { because: ACCOUNT_ONLY },
   "PUT /api/me/password": { because: ACCOUNT_ONLY },
   "POST /api/accounts/keep": { because: ACCOUNT_ONLY },
-  "POST /api/password-links/lookup": { because: ACCOUNT_ONLY },
-  "POST /api/password-links/redeem": { because: ACCOUNT_ONLY },
-  "GET /api/auth/[...nextauth]": { because: "Auth.js itself; the session is limited to the chapter in stage C" },
-  "POST /api/auth/[...nextauth]": { because: "Auth.js itself; the session is limited to the chapter in stage C" },
+  "GET /api/auth/[...nextauth]": { because: "Auth.js itself; jwt-invalidation.test.ts tests that a session counts in one chapter only" },
+  "POST /api/auth/[...nextauth]": { because: "Auth.js itself; jwt-invalidation.test.ts tests that a session counts in one chapter only" },
   "GET /api/health": { because: "reads no data" },
 };

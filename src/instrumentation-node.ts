@@ -15,6 +15,9 @@ export async function start() {
       problems.push("The settings of the chapter could not be read from the database");
     }
   }
+  // Only for the import above. Auth.js would replace the host of every request with it
+  delete process.env.NEXTAUTH_URL;
+  delete process.env.AUTH_URL;
   if (problems.length === 0) return;
 
   const message = `Configuration incomplete:\n- ${problems.join("\n- ")}`;

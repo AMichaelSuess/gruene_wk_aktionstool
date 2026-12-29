@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentDb } from "@/lib/chapter-db";
+import { getChapterSettings } from "@/lib/chapter-settings";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/calendar";
 import { downloadLocale } from "@/lib/download-locale";
@@ -25,7 +26,7 @@ export async function GET(
   }
 
   const locale = downloadLocale(req.url);
-  return new NextResponse(icsFile(locale, action), {
+  return new NextResponse(icsFile(await getChapterSettings(), locale, action), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `attachment; filename="${icsFileName(locale, action)}"`,

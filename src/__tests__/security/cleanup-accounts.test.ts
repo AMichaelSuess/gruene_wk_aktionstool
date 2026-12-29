@@ -7,35 +7,28 @@
  * in-memory table that applies the conditions like the database would.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import type { Prisma, User } from "@prisma/client";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { fakePeople, membership, type Person } from "../people";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { createJsonRequest, createRequest } from "./helpers";
 
 const sendEmail = vi.fn<(mail: { to: string; subject: string; html: string; type: string }) => Promise<boolean>>();
 vi.mock("@/lib/email", () => ({ sendEmail }));
 
-const mockPrisma = {
-  user: mockModel("user", "findMany", "findUnique", "count", "updateMany", "deleteMany"),
-  userTeam: mockModel("userTeam", "deleteMany"),
+const people = fakePeople();
+const mockPrisma = people.withModels({
   loginToken: mockModel("loginToken", "deleteMany"),
-  passwordToken: mockModel("passwordToken", "deleteMany"),
   signup: mockModel("signup", "deleteMany"),
-  $transaction: vi.fn(),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const CRON_SECRET = "test-cron-secret-0123456789abcdef";
+const ELSEWHERE = "0197a000-0000-7000-8000-0000000000bb";
 const DAY = 24 * 60 * 60 * 1000;
 const START = new Date("2028-01-10T03:00:00Z");
 
-type Row = Pick<
-  User,
-  "id" | "email" | "firstName" | "lastName" | "role" | "active" | "lastActiveAt" | "createdAt" | "deletionNoticeSentAt" | "deletionReminderSentAt"
-> & { _count: { actions: number } };
-let users: Row[];
-
-const user = (id: string, change: Partial<Row> = {}): Row => ({
+const user = (id: string, change: Partial<Person> = {}): Person => ({
   id,
   email: `${id}@test.de`,
   firstName: "Person",
@@ -50,20 +43,6 @@ const user = (id: string, change: Partial<Row> = {}): Row => ({
   ...change,
 });
 
-/** Equality, `lte` and OR. Any other condition fails the test instead of being ignored */
-function matches(where: Prisma.UserWhereInput | undefined, row: Row): boolean {
-  return Object.entries(where ?? {}).every(([key, wanted]) => {
-    if (key === "OR") return (wanted as Prisma.UserWhereInput[]).some((w) => matches(w, row));
-    const value = row[key as keyof Row];
-    if (wanted instanceof Date) return value instanceof Date && value.getTime() === wanted.getTime();
-    if (wanted !== null && typeof wanted === "object") {
-      expect(Object.keys(wanted)).toEqual(["lte"]);
-      return value instanceof Date && value <= (wanted as { lte: Date }).lte;
-    }
-    return value === wanted;
-  });
-}
-
 let info: MockInstance<typeof console.info>;
 
 beforeEach(() => {
@@ -72,32 +51,12 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
   vi.stubEnv("NEXTAUTH_SECRET", "test-secret-test-secret-test-secret");
   vi.stubEnv("AUTH_SECRET", "");
-  vi.stubEnv("NEXTAUTH_URL", "https://actions.example.org");
   vi.useFakeTimers({ toFake: ["Date"], now: START });
   // No pause between the emails
   vi.stubGlobal("setTimeout", (run: () => void) => queueMicrotask(run));
   info = vi.spyOn(console, "info").mockImplementation(() => {});
   sendEmail.mockResolvedValue(true);
-  users = [user("inactive")];
-
-  // Copies, like rows read from a database
-  mockPrisma.user.findMany.mockImplementation(async (args) =>
-    users.filter((u) => matches(args?.where, u)).map((u) => ({ ...u }))
-  );
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => users.find((u) => u.id === where.id) ?? null);
-  mockPrisma.user.count.mockImplementation(((args: Prisma.UserCountArgs) =>
-    Promise.resolve(users.filter((u) => matches(args.where, u)).length)) as never);
-  mockPrisma.user.updateMany.mockImplementation(async ({ where, data }) => {
-    const found = users.filter((u) => matches(where, u));
-    for (const u of found) Object.assign(u, data);
-    return { count: found.length };
-  });
-  mockPrisma.user.deleteMany.mockImplementation(async (args) => {
-    const before = users.length;
-    users = users.filter((u) => !matches(args?.where, u));
-    return { count: before - users.length };
-  });
-  mockPrisma.$transaction.mockImplementation((run: (tx: unknown) => Promise<unknown>) => run(mockPrisma));
+  people.reset([user("inactive")]);
 });
 
 afterEach(() => {
@@ -107,7 +66,7 @@ afterEach(() => {
   info.mockRestore();
 });
 
-const get = (id: string) => users.find((u) => u.id === id);
+const { get } = people;
 const inDays = (days: number) => vi.setSystemTime(START.getTime() + days * DAY);
 
 async function run() {
@@ -146,11 +105,11 @@ describe("the usual course", () => {
       inDays(day);
       expect(await run(), `day ${day}`).toMatchObject({ reminders: 0, deleted: 0 });
     }
-    expect(get("inactive")).toBeDefined();
+    expect(get("inactive")).not.toBeNull();
 
     inDays(30);
     expect(await run()).toMatchObject({ deleted: 1 });
-    expect(users).toEqual([]);
+    expect(people.all()).toEqual([]);
     expect(sendEmail).toHaveBeenCalledTimes(2);
     for (const [mail] of sendEmail.mock.calls) expect(mail.html).toContain("Hallo Person,");
     // Signups have their own rule
@@ -162,21 +121,21 @@ describe("the usual course", () => {
   });
 
   it("not a day before the 12 months are over; without a recorded login the age of the account counts", async () => {
-    users = [
+    people.set([
       user("recent", { lastActiveAt: new Date("2027-01-10T03:00:01Z") }),
       user("never-logged-in", { lastActiveAt: null }),
       user("new", { lastActiveAt: null, createdAt: new Date("2028-01-01") }),
-    ];
+    ]);
     await run();
     expect(sendEmail.mock.calls.map(([mail]) => mail.to)).toEqual(["never-logged-in@test.de"]);
   });
 
   it("someone who created actions as an expert earlier is anonymized", async () => {
     const sent = { deletionNoticeSentAt: START, deletionReminderSentAt: new Date(START.getTime() + 23 * DAY) };
-    users = [user("former", { ...sent, _count: { actions: 2 } })];
+    people.set([user("former", { ...sent, _count: { actions: 2 } })]);
     inDays(30);
     expect(await run()).toMatchObject({ deleted: 1 });
-    expect(get("former")).toMatchObject({ active: false, email: "former@geloescht.invalid", deletionNoticeSentAt: null });
+    expect(get("former")).toMatchObject({ memberships: [], email: "former@geloescht.invalid", deletionNoticeSentAt: null });
   });
 });
 
@@ -185,12 +144,27 @@ describe("who is never touched", () => {
     ["expert", { role: "EXPERT" }],
     ["admin", { role: "ADMIN" }],
     ["deactivated account", { active: false }],
-  ] as const)("%s", async (_, change) => {
+    ["expert in another chapter", { memberships: [membership({ role: "EXPERT", chapterId: ELSEWHERE })] }],
+    ["deactivated in another chapter", { memberships: [membership({ role: "VOLUNTEER", active: false, chapterId: ELSEWHERE })] }],
+  ] as [string, Partial<Person>][])("%s", async (_, change) => {
     const due = { deletionNoticeSentAt: START, deletionReminderSentAt: START };
-    users = [user("a", change), user("b", { ...change, ...due })];
+    people.set([user("a", change), user("b", { ...change, ...due })]);
     inDays(100);
     expect(await run()).toEqual({ notices: 0, reminders: 0, deleted: 0, failed: 0 });
-    expect(users).toHaveLength(2);
+    expect(people.all()).toHaveLength(2);
+  });
+});
+
+describe("a volunteer in several chapters", () => {
+  it("gets each email once, and the account ends in all of them", async () => {
+    people.set([user("both", { memberships: [membership({ role: "VOLUNTEER", chapterId: ELSEWHERE })] })]);
+    expect(await run()).toMatchObject({ notices: 1 });
+    inDays(23);
+    expect(await run()).toMatchObject({ reminders: 1 });
+    inDays(30);
+    expect(await run()).toMatchObject({ deleted: 1 });
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(people.all()).toEqual([]);
   });
 });
 
@@ -226,7 +200,7 @@ describe("no deletion without a sent notice and reminder", () => {
 
   it("one failure doesn't stop the others", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    users = [user("a"), user("b")];
+    people.set([user("a"), user("b")]);
     sendEmail.mockRejectedValueOnce(new Error("database gone"));
     expect(await run()).toMatchObject({ notices: 1, failed: 1 });
   });
@@ -259,7 +233,7 @@ describe("activity stops it", () => {
 
   it("a login while the job runs counts, at every step", async () => {
     const { activityFields } = await import("@/lib/account-cleanup");
-    const logIn = () => Object.assign(get("inactive")!, activityFields());
+    const logIn = () => people.change("inactive", activityFields());
 
     // While the notice is being sent
     sendEmail.mockImplementationOnce(async () => {
@@ -270,21 +244,21 @@ describe("activity stops it", () => {
     expect(get("inactive")?.deletionNoticeSentAt).toBeNull();
 
     // Between reading the list and deleting
-    users = [user("inactive", { deletionNoticeSentAt: START, deletionReminderSentAt: START })];
+    people.set([user("inactive", { deletionNoticeSentAt: START, deletionReminderSentAt: START })]);
     inDays(30);
     mockPrisma.user.findUnique.mockImplementationOnce(async () => {
       logIn();
       return { ...get("inactive")! };
     });
     expect(await run()).toMatchObject({ deleted: 0 });
-    expect(get("inactive")).toBeDefined();
+    expect(get("inactive")).not.toBeNull();
   });
 
   it("someone who logged in before their email was due gets none", async () => {
-    users = [user("a"), user("b")];
+    people.set([user("a"), user("b")]);
     const { activityFields } = await import("@/lib/account-cleanup");
     sendEmail.mockImplementationOnce(async () => {
-      Object.assign(get("b")!, activityFields());
+      people.change("b", activityFields());
       return true;
     });
     await run();
@@ -294,7 +268,7 @@ describe("activity stops it", () => {
 
 describe("the link to keep the account", () => {
   it("can't be forged, changed or used for another purpose", async () => {
-    users = [user("inactive"), user("other", { deletionNoticeSentAt: START })];
+    people.set([user("inactive"), user("other", { deletionNoticeSentAt: START })]);
     await run();
     const [id, time, signature] = tokenIn(lastMail()).split(".");
     const { signTrustedBrowser } = await import("@/lib/trusted-browser");
@@ -305,17 +279,17 @@ describe("the link to keep the account", () => {
       `${id}.${Number(time) + 1}.${signature}`,
       `${id}.${time}.${signature.slice(0, -2)}AA`,
       `${id}.${time}.`,
-      signTrustedBrowser({ userId: id, sessionVersion: 0 }),
+      signTrustedBrowser({ chapterId: FIRST_CHAPTER_ID, userId: id, sessionVersion: 0 }),
     ];
     for (const token of wrong) expect((await keep(token)).status, token).toBe(404);
-    expect(users.every((u) => u.deletionNoticeSentAt)).toBe(true);
+    expect(people.all().every((u) => u.deletionNoticeSentAt)).toBe(true);
   });
 
   it("does nothing for an account that became staff or was deactivated", async () => {
     await run();
     const token = tokenIn(lastMail());
-    for (const change of [{ role: "EXPERT" }, { role: "VOLUNTEER", active: false }] as MockRow<"user">[]) {
-      Object.assign(users[0], change);
+    for (const change of [{ role: "EXPERT" }, { role: "VOLUNTEER", active: false }] as const) {
+      people.change("inactive", change);
       expect((await keep(token)).status).toBe(404);
     }
   });

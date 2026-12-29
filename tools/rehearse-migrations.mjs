@@ -82,7 +82,9 @@ async function checkResult(label, query) {
   check(`${label}: every action keeps its old ID`, ids.n === 60 && ids.missing === 0);
   const tables = await query(`SELECT table_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'chapterId'`);
   const other = await Promise.all(tables.map(({ name }) => query(`SELECT 1 FROM "${name}" WHERE "chapterId" <> '${FIRST_CHAPTER_ID}'`)));
-  check(`${label}: ${tables.length} tables belong to the first chapter`, tables.length === 9 && other.every((rows) => rows.length === 0));
+  check(`${label}: ${tables.length} tables belong to the first chapter`, tables.length === 14 && other.every((rows) => rows.length === 0));
+  const [members] = await query(`SELECT count(*)::int AS n, (SELECT count(*)::int FROM users WHERE email NOT LIKE '%@geloescht.invalid') AS people FROM memberships`);
+  check(`${label}: everyone but deleted people is a member`, members.n > 0 && members.n === members.people);
   const textIds = await query(
     `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name <> '_prisma_migrations'
      AND data_type = 'text' AND (column_name = 'id' OR column_name LIKE '%Id') AND column_name <> 'legacyId'`
@@ -111,7 +113,7 @@ async function stepByStep() {
       INSERT INTO password_tokens SELECT (jsonb_populate_record(NULL::password_tokens, '{"id": "cmpass0000000000000000001", "tokenHash": "a", "userId": "cmadmin000000000000000001", "createdAt": "2026-12-28", "expiresAt": "2026-12-28", "sessionVersion": 0}')).*;
       INSERT INTO account_tokens SELECT (jsonb_populate_record(NULL::account_tokens, '{"id": "cmacco0000000000000000001", "tokenHash": "a", "email": "person1@example.org", "createdAt": "2026-12-28", "expiresAt": "2026-12-28"}')).*;`);
     const before = await fingerprint(query);
-    check("step by step: the fingerprint sees the data", JSON.parse(before).length === 14 && before.includes('"row_count": "615"'));
+    check("step by step: the fingerprint sees the data", JSON.parse(before).length === 15 && before.includes('"row_count": "615"'));
     await deploy(name, LATEST);
     const after = await fingerprint(query);
     check("step by step: same data before and after", before === after);

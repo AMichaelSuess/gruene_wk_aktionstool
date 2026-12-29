@@ -12,37 +12,34 @@ import { labels } from "@/lib/labels";
 import { isPlatformAdmin, pageRedirect } from "@/lib/roles";
 import { BERLIN_MITTE } from "../chapter-fixtures";
 import { ADMIN_SESSION, EXPERT_TEAM_A, UNKNOWN_ROLE, VOLUNTEER_SESSION, createJsonRequest, createRequest, mockAuth } from "./helpers";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
+import { fakePeople, type Person } from "../people";
+import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async () => true) }));
-const deleteAccount = vi.fn<typeof import("@/lib/delete-account").deleteAccount>(async () => "deleted");
-vi.mock("@/lib/delete-account", () => ({ deleteAccount }));
-
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "update"),
+const people = fakePeople();
+const mockPrisma = people.withModels({
+  loginToken: mockModel("loginToken", "deleteMany"),
   passwordToken: mockModel("passwordToken", "deleteMany", "create"),
-} satisfies MockClient;
+}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 // After the mocks it uses
 const { mayManageAccount, requirePlatformAdmin } = await import("@/lib/require-role");
 
 const ME = ADMIN_SESSION.user.id;
 const TARGET = {
-  id: "user-1", firstName: "Paula", email: "paula@example.org", role: "ADMIN", active: true, platformAdmin: true, teams: [],
-} satisfies MockRow<"user">;
+  id: "user-1", firstName: "Paula", email: "paula@example.org", role: "ADMIN", active: true, platformAdmin: true, _count: { actions: 0 },
+} satisfies Person;
 
 /** The acting admin and the account they want to change, as the database has them */
-function database(me: MockRow<"user">, target: MockRow<"user"> = TARGET) {
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) =>
-    where.id === ME ? { id: ME, role: "ADMIN", active: true, platformAdmin: false, ...me } : where.id ? target : null
-  );
-  mockPrisma.user.update.mockResolvedValue(target);
+function database(me: Partial<Person>, target: Person = TARGET) {
+  people.set([{ id: ME, email: "me@example.org", role: "ADMIN", active: true, platformAdmin: false, ...me }, target]);
 }
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  people.reset([]);
   await mockAuth(ADMIN_SESSION);
 });
 
@@ -91,34 +88,40 @@ describe("account of a platform admin", () => {
       expect(res.status).toBe(403);
       expect(await jsonOf(res)).toMatchObject({ code: "platformAdminProtected" });
     }
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(people.get(TARGET.id)).toMatchObject(TARGET);
     expect(mockPrisma.passwordToken.create).not.toHaveBeenCalled();
-    expect(deleteAccount).not.toHaveBeenCalled();
   });
 
   it("another platform admin can", async () => {
     database({ platformAdmin: true });
-    for (const call of Object.values(await calls())) expect((await call()).status).toBe(200);
+    const { sendLink, change, remove } = await calls();
+    for (const call of [sendLink, change, remove]) expect((await call()).status).toBe(200);
+    expect(people.get(TARGET.id)).toBeNull();
   });
 
   it("deleting fails if the person became a platform admin in the meantime", async () => {
     database({ platformAdmin: false }, { ...TARGET, platformAdmin: false });
-    await (await calls()).remove();
-    expect(deleteAccount).toHaveBeenCalledWith(TARGET.id, { platformAdmin: false });
+    // Between reading the account and removing it
+    mockPrisma.user.updateMany.mockImplementationOnce(async () => {
+      people.change(TARGET.id, { platformAdmin: true });
+      return { count: 1 };
+    });
+    expect((await (await calls()).remove()).status).toBe(404);
+    expect(people.get(TARGET.id)).toMatchObject({ role: "ADMIN", platformAdmin: true });
   });
 
   it("losing the admin role ends the right for good", async () => {
     database({ platformAdmin: true });
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/x", { role: "EXPERT" }, "PUT"), params);
-    expect(mockPrisma.user.update.mock.calls[0][0].data).toMatchObject({ role: "EXPERT", platformAdmin: false });
+    expect(people.get(TARGET.id)).toMatchObject({ role: "EXPERT", platformAdmin: false });
   });
 
   it("nobody can give the right through the API", async () => {
     database({ platformAdmin: true }, { ...TARGET, platformAdmin: false });
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/x", { firstName: "Paul", platformAdmin: true }, "PUT"), params);
-    expect(mockPrisma.user.update.mock.calls[0][0].data).toEqual({ firstName: "Paul" });
+    expect(people.get(TARGET.id)).toMatchObject({ firstName: "Paul", platformAdmin: false });
   });
 
   it("every other account stays open to all admins", async () => {

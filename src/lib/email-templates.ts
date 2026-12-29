@@ -26,11 +26,8 @@ interface ActionInfo {
   contactPhone: string;
 }
 
-// Required in production (checked at startup in src/instrumentation.ts)
-const baseUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3200";
-
 /** Address of a page, in the language of the email */
-const pageUrl = (locale: Locale, path: string) => baseUrl + localePath(locale, path);
+const pageUrl = ({ origin }: ChapterInfo, locale: Locale, path: string) => origin + localePath(locale, path);
 
 /** Ready to send: sendEmail() takes it as it is */
 export interface Email {
@@ -79,8 +76,8 @@ export function phoneLink(phone: string): string {
 // Opens the confirmation page; only its button unsubscribes. Mail link
 // scanners (e.g. Outlook Safe Links) open every link, so the link itself must
 // not change anything.
-function cancelUrl(locale: Locale, token: string): string {
-  return pageUrl(locale, `/unsubscribe?token=${encodeURIComponent(token)}`);
+function cancelUrl(chapter: ChapterInfo, locale: Locale, token: string): string {
+  return pageUrl(chapter, locale, `/unsubscribe?token=${encodeURIComponent(token)}`);
 }
 
 /** Colors and shapes of the chapter's theme (src/lib/theme.ts) */
@@ -165,7 +162,7 @@ function baseLayout({ locale, t: text }: Texts, chapter: ChapterInfo, content: s
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
           <tr>
             ${logo ? `<td width="64" valign="middle" style="padding-right: 16px;">
-              <img src="${baseUrl}${logo.onDark}" alt="${text("common.logo")}" width="48" height="48" style="display:block; border:0;" />
+              <img src="${chapter.origin}${logo.onDark}" alt="${text("common.logo")}" width="48" height="48" style="display:block; border:0;" />
             </td>` : ""}
             <td valign="middle">
               <p class="subtitle" style="color: ${t.headerSubtitle}; font-size: 16px; letter-spacing: ${ls("0.2em")}; text-transform: ${t.textTransform}; margin: 0 0 4px 0; font-weight: 700;">${e(chapter.subtitle)}</p>
@@ -181,7 +178,7 @@ function baseLayout({ locale, t: text }: Texts, chapter: ChapterInfo, content: s
         <p>${e(chapter.fullName)}</p>
         <p>${text("email.footer.automatic")}</p>
         <div class="footer-links">
-          <a href="${pageUrl(locale, "/privacy")}">${text("email.footer.privacy")}</a><span class="footer-separator">·</span><a href="${e(chapter.imprintUrl)}">${text("email.footer.imprint")}</a>
+          <a href="${pageUrl(chapter, locale, "/privacy")}">${text("email.footer.privacy")}</a><span class="footer-separator">·</span><a href="${e(chapter.imprintUrl)}">${text("email.footer.imprint")}</a>
         </div>
       </div>
     </div>
@@ -193,14 +190,14 @@ function baseLayout({ locale, t: text }: Texts, chapter: ChapterInfo, content: s
 
 // Calendar links lead through our own routes, which build the file or the
 // Google URL from the current state of the action
-function calendarLinks({ locale, t }: Texts, actionId: string): string {
+function calendarLinks({ locale, t }: Texts, chapter: ChapterInfo, actionId: string): string {
   const id = encodeURIComponent(actionId);
-  const ics = baseUrl + downloadPath(locale, `/api/actions/${id}/calendar`);
-  const google = baseUrl + downloadPath(locale, `/api/actions/${id}/calendar/google`);
+  const ics = chapter.origin + downloadPath(locale, `/api/actions/${id}/calendar`);
+  const google = chapter.origin + downloadPath(locale, `/api/actions/${id}/calendar/google`);
   return `<p>📆 <a href="${e(ics)}">${t("email.action.addToCalendar")}</a> · <a href="${e(google)}">${t("email.action.google")}</a></p>`;
 }
 
-function formatActionCard(texts: Texts, action: ActionInfo, cancelToken?: string | null): string {
+function formatActionCard(texts: Texts, chapter: ChapterInfo, action: ActionInfo, cancelToken?: string | null): string {
   const { locale, t } = texts;
   return `<div class="action-card">
     <div class="action-card-title">${e(action.title)}</div>
@@ -212,8 +209,8 @@ function formatActionCard(texts: Texts, action: ActionInfo, cancelToken?: string
     <p>🕐 ${t("common.timeRange", { start: e(action.startTime), end: e(action.endTime) })}</p>
     <p>📍 ${e(action.address)}</p>
     <p>👋 ${t("email.action.contact")} ${e(action.contactName)} · <a href="mailto:${e(action.contactEmail)}">${e(action.contactEmail)}</a> · ${phoneLink(action.contactPhone)}</p>
-    ${action.id ? calendarLinks(texts, action.id) : ""}
-    ${cancelToken ? `<p><a href="${e(cancelUrl(locale, cancelToken))}" class="cancel-link">❌ ${t("email.action.cancelSignup")} →</a></p>` : ""}
+    ${action.id ? calendarLinks(texts, chapter, action.id) : ""}
+    ${cancelToken ? `<p><a href="${e(cancelUrl(chapter, locale, cancelToken))}" class="cancel-link">❌ ${t("email.action.cancelSignup")} →</a></p>` : ""}
   </div>`;
 }
 
@@ -252,7 +249,7 @@ export function signupConfirmationEmail(
     <hr class="section-divider" />` : ""}
     <p>${t("email.confirmation.signedUpFor", { count })}</p>
     <p>${t("email.confirmation.attachment", { count })}</p>
-    ${actions.map((a, i) => formatActionCard(texts, a, cancelTokens?.[i])).join("")}
+    ${actions.map((a, i) => formatActionCard(texts, chapter, a, cancelTokens?.[i])).join("")}
   `;
 
   return email(texts, chapter, t("email.confirmation.subject", { chapter: chapter.shortName, count }), content);
@@ -295,7 +292,7 @@ export function changeEmail(
     ${changesList}
     <hr class="section-divider" />
     <h3>${t("email.change.details")}</h3>
-    ${formatActionCard(texts, action, cancelToken)}
+    ${formatActionCard(texts, chapter, action, cancelToken)}
     <p>${t("email.change.questions")}</p>
   `;
 
@@ -311,9 +308,9 @@ export function cancellationEmail(locale: Locale, chapter: ChapterInfo, firstNam
     <span class="badge-cancelled">${t("email.cancellation.badge")}</span>
     <h2 style="margin-top: 12px;">${t("email.cancellation.title")}</h2>
     <p>${t("email.cancellation.intro")}</p>
-    ${formatActionCard(texts, action)}
+    ${formatActionCard(texts, chapter, action)}
     <hr class="section-divider" />
-    <p>${t.markup("email.cancellation.others", { link: (text) => `<a href="${pageUrl(locale, "/")}">${text}</a>` })}</p>
+    <p>${t.markup("email.cancellation.others", { link: (text) => `<a href="${pageUrl(chapter, locale, "/")}">${text}</a>` })}</p>
   `;
 
   const date = formatDate(locale, action.date, "date");
@@ -332,7 +329,7 @@ export function reminderEmail(
   const content = `
     ${greeting(texts, firstName)}
     <p>${t("email.reminder.intro", { count: actions.length })}</p>
-    ${actions.map((a) => formatActionCard(texts, a, a.cancelToken)).join("")}
+    ${actions.map((a) => formatActionCard(texts, chapter, a, a.cancelToken)).join("")}
     <hr class="section-divider" />
     <p>${t("email.reminder.cannotCome")}</p>
     ${signature(texts, chapter)}
@@ -342,13 +339,25 @@ export function reminderEmail(
 }
 
 /** What the link in a login email will lead to, as far as known when it is sent */
-export type LoginLinkRecipient = "staff" | "volunteer" | "newAccount";
+export type LoginLinkRecipient = "staff" | "volunteer" | "newAccount" | "join";
 
 /** Opening the link changes nothing yet: the page asks for the password or a click. */
 export function loginLinkEmail(locale: Locale, chapter: ChapterInfo, link: string, recipient: LoginLinkRecipient): Email {
   const texts = textsIn(locale);
   const { t } = texts;
   const minutes = LOGIN_LINK_MINUTES;
+
+  if (recipient === "join") {
+    return email(texts, chapter, t("email.loginLink.subject", { chapter: chapter.shortName }), `
+    <h2>${t("email.loginLink.join.title")}</h2>
+    <p>${t("email.loginLink.join.intro", { chapter: e(chapter.fullName) })}</p>
+    <p>${ctaButton(chapter, link, t("email.loginLink.newAccount.button"))}</p>
+    <p>${t("email.loginLink.join.next", { minutes })}</p>
+    <hr class="section-divider" />
+    <p>${t.markup("email.loginLink.notYou", { strong })}</p>
+    <p>${t("email.doNotForwardAccount")}</p>
+  `);
+  }
 
   if (recipient === "newAccount") {
     return email(texts, chapter, t("email.loginLink.newAccount.subject", { chapter: chapter.shortName }), `
@@ -395,6 +404,24 @@ export function invitationEmail(locale: Locale, chapter: ChapterInfo, firstName:
     <p>${t("email.invitation.next", { days: INVITATION_DAYS })}</p>
     <hr class="section-divider" />
     <p>${t("email.doNotForwardAccount")}</p>
+    ${unexpectedNotice(texts, chapter)}
+  `;
+
+  return email(texts, chapter, t("email.invitation.subject", { chapter: chapter.shortName }), content);
+}
+
+/** To someone who became an expert or admin and already has a password, from another chapter. */
+export function membershipEmail(locale: Locale, chapter: ChapterInfo, firstName: string, address: string): Email {
+  const texts = textsIn(locale);
+  const { t } = texts;
+  const link = `${pageUrl(chapter, locale, "/login")}?${new URLSearchParams({ email: address }).toString()}`;
+
+  const content = `
+    ${greeting(texts, firstName)}
+    <p>${t("email.membership.intro", { chapter: e(chapter.fullName) })}</p>
+    <p>${t("email.membership.password")}</p>
+    <p>${ctaButton(chapter, link, t("email.loginLink.button"))}</p>
+    <hr class="section-divider" />
     ${unexpectedNotice(texts, chapter)}
   `;
 
@@ -584,7 +611,7 @@ export function dailySummaryEmail(
     ${newSignupsHtml && unsubscribesHtml ? '<hr class="section-divider" />' : ""}
     ${unsubscribesHtml}
     <hr class="section-divider" />
-    <p>${ctaButton(chapter, pageUrl(locale, "/manage/actions"), t("email.dailySummary.button"))}</p>
+    <p>${ctaButton(chapter, pageUrl(chapter, locale, "/manage/actions"), t("email.dailySummary.button"))}</p>
   `;
 
   return email(texts, chapter, t("email.dailySummary.subject", { date: dateStr }), content);

@@ -6,10 +6,9 @@
  * replace it.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Prisma } from "@prisma/client";
 import { ADMIN_SESSION, EXPERT_TEAM_A, createJsonRequest, mockAuth } from "./helpers";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
-import { field } from "../fields";
+import { fakePeople, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
 import { pageRedirect } from "@/lib/roles";
 
@@ -18,7 +17,8 @@ const sendEmail = vi.fn<(mail: { to: string; subject: string; html: string; type
 vi.mock("@/lib/email", () => ({ sendEmail }));
 vi.mock("bcryptjs", () => ({ default: { hash: vi.fn(async () => "$2b$12$hash"), compare: vi.fn(async () => true) } }));
 
-const mockPrisma = { user: mockModel("user", "findUnique", "update") } satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({}) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
 const PASSWORD = "generated-password-1";
@@ -30,40 +30,35 @@ const PERSON = {
   role: "EXPERT",
   active: true,
   password: "$2b$12$old",
-  teams: [],
-} satisfies MockRow<"user">;
+  sessionVersion: 1,
+  mustChangePassword: false,
+} satisfies Person;
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  people.reset([PERSON]);
   await mockAuth(ADMIN_SESSION);
   sendEmail.mockResolvedValue(true);
 });
 
-async function put(body: Record<string, unknown>, person: MockRow<"user"> = PERSON) {
-  // Nobody else has the new address
-  mockPrisma.user.findUnique.mockImplementation(async ({ where }) => (where.id ? person : null));
-  mockPrisma.user.update.mockResolvedValue({ ...person, ...body, teams: [] });
+async function put(body: Record<string, unknown>, id = PERSON.id) {
   const { PUT } = await import("@/app/api/users/[id]/route");
-  const res = await PUT(createJsonRequest("/api/users/x", body, "PUT"), {
-    params: Promise.resolve({ id: person.id! }),
-  });
+  const res = await PUT(createJsonRequest("/api/users/x", body, "PUT"), { params: Promise.resolve({ id }) });
   await vi.waitFor(() => Promise.resolve());
-  return { status: res.status, data: mockPrisma.user.update.mock.calls[0]?.[0].data };
+  return res;
 }
-
-const mustChange = field<Prisma.UserUpdateInput>("mustChangePassword");
-const version = field<Prisma.UserUpdateInput>("sessionVersion");
+const stored = () => people.get(PERSON.id)!;
 
 describe("email address changed by an admin", () => {
   it("inactive accounts get no email", async () => {
-    await put({ email: "new@example.org" }, { ...PERSON, active: false });
+    people.change(PERSON.id, { active: false });
+    expect((await put({ email: "new@example.org" })).status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("ends all sessions; the old address is told, without the new one", async () => {
-    const { data } = await put({ email: "New@Example.org" });
-    expect(data).toMatchObject({ email: "new@example.org", sessionVersion: { increment: 1 } });
-    expect(data).not.toHaveProperty(mustChange);
+    await put({ email: "New@Example.org" });
+    expect(stored()).toMatchObject({ email: "new@example.org", sessionVersion: 2, mustChangePassword: false });
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const mail = sendEmail.mock.calls[0][0];
     expect(mail).toMatchObject({ to: "old@example.org", type: "ACCOUNT_NOTICE" });
@@ -72,30 +67,21 @@ describe("email address changed by an admin", () => {
   });
 
   it("an address that already has an account is refused", async () => {
-    mockPrisma.user.findUnique.mockImplementation(async ({ where }) => (where.id ? PERSON : { id: "user-2" }));
-    const { PUT } = await import("@/app/api/users/[id]/route");
-    const res = await PUT(createJsonRequest("/api/users/x", { email: "taken@example.org" }, "PUT"), {
-      params: Promise.resolve({ id: PERSON.id }),
-    });
+    people.set([PERSON, { ...PERSON, id: "user-2", email: "taken@example.org" }]);
+    const res = await put({ email: "taken@example.org" });
     expect(res.status).toBe(400);
     expect(await jsonOf(res)).toMatchObject({ code: "emailTaken" });
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect(stored()).toMatchObject(PERSON);
   });
 
   it("the same address (the form always sends it) or other fields end no session", async () => {
-    const { data } = await put({ firstName: "Neuer", lastName: "Name", email: " Old@example.org ", role: "EXPERT", active: true });
-    expect(data).not.toHaveProperty(version);
+    await put({ firstName: "Neuer", lastName: "Name", email: " Old@example.org ", role: "EXPERT", active: true });
+    expect(stored()).toMatchObject({ firstName: "Neuer", sessionVersion: 1 });
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("a person that doesn't exist → 404", async () => {
-    mockPrisma.user.findUnique.mockResolvedValue(null);
-    const { PUT } = await import("@/app/api/users/[id]/route");
-    const res = await PUT(createJsonRequest("/api/users/x", { firstName: "Neu" }, "PUT"), {
-      params: Promise.resolve({ id: "x" }),
-    });
-    expect(res.status).toBe(404);
-    expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    expect((await put({ firstName: "Neu" }, "x")).status).toBe(404);
   });
 });
 
@@ -110,16 +96,12 @@ describe("while the password must be changed", () => {
 
   it("changing it clears the flag", async () => {
     await mockAuth(EXPERT_TEAM_A);
-    mockPrisma.user.findUnique.mockResolvedValue({ ...PERSON, mustChangePassword: true });
-    mockPrisma.user.update.mockResolvedValue({});
+    people.set([{ ...PERSON, id: EXPERT_TEAM_A.user.id, mustChangePassword: true }]);
     const { PUT } = await import("@/app/api/me/password/route");
     const res = await PUT(
       createJsonRequest("/api/me/password", { currentPassword: PASSWORD, newPassword: "my-own-password-1" }, "PUT")
     );
     expect(res.status).toBe(200);
-    expect(mockPrisma.user.update.mock.calls[0][0].data).toMatchObject({
-      mustChangePassword: false,
-      sessionVersion: { increment: 1 },
-    });
+    expect(people.get(EXPERT_TEAM_A.user.id)).toMatchObject({ mustChangePassword: false, sessionVersion: 2 });
   });
 });

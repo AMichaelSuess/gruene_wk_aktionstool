@@ -10,6 +10,7 @@ import { Role } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 import { hasActionAccess, keepsOwnTeam, manageableActionWhere, removesForeignTeam } from "@/lib/action-teams";
 import { STAFF_ROLES, canHaveTeams, isAdmin, isStaff, loginMethod, pageRedirect } from "@/lib/roles";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { ADMIN_SESSION, EXPERT_TEAM_A, EXPERT_TEAM_B, UNKNOWN_ROLE, VOLUNTEER_SESSION } from "./helpers";
 
 vi.mock("@/lib/db", () => ({ prisma: {} }));
@@ -93,22 +94,24 @@ describe("pages of the internal area", () => {
   });
 
   it("the proxy redirects by role and sends anonymous visitors to the login", async () => {
-    vi.doMock("@/lib/auth", () => ({ auth: (handler: unknown) => handler }));
+    let session: { user: typeof admin } | null = null;
+    vi.doMock("@/lib/auth", () => ({ auth: (handler: (req: object) => unknown) => (req: object) => handler(Object.assign(req, { auth: session })) }));
     const { default: proxy } = await import("@/proxy");
     const { NextRequest } = await import("next/server");
     const open = async (page: string, user: typeof admin | null) => {
-      const req = Object.assign(new NextRequest(`http://localhost:3000${page}`), { auth: user && { user } });
+      session = user && { user };
+      const req = new NextRequest(`${BERLIN_MITTE.origin}${page}`, { headers: { host: BERLIN_MITTE.hostname } });
       const res = await proxy(req, {} as never);
       return res?.headers.get("location") ?? null;
     };
 
-    expect(await open("/de/manage/actions", null)).toBe("http://localhost:3000/de/login");
-    expect(await open("/de/manage/actions", unknown)).toBe("http://localhost:3000/de/manage/my-signups");
+    expect(await open("/de/manage/actions", null)).toBe(BERLIN_MITTE.origin + "/de/login");
+    expect(await open("/de/manage/actions", unknown)).toBe(BERLIN_MITTE.origin + "/de/manage/my-signups");
     expect(await open("/de/manage/account", unknown)).toBeNull();
-    expect(await open("/de/manage", volunteer)).toBe("http://localhost:3000/de/manage/my-signups");
-    expect(await open("/de/manage/users", volunteer)).toBe("http://localhost:3000/de/manage/my-signups");
+    expect(await open("/de/manage", volunteer)).toBe(BERLIN_MITTE.origin + "/de/manage/my-signups");
+    expect(await open("/de/manage/users", volunteer)).toBe(BERLIN_MITTE.origin + "/de/manage/my-signups");
     expect(await open("/de/manage/account", volunteer)).toBeNull();
-    expect(await open("/de/manage/teams", expert)).toBe("http://localhost:3000/de/manage/actions");
+    expect(await open("/de/manage/teams", expert)).toBe(BERLIN_MITTE.origin + "/de/manage/actions");
     expect(await open("/de/manage/actions", expert)).toBeNull();
     expect(await open("/de/manage/teams", admin)).toBeNull();
   });

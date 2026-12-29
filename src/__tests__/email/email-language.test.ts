@@ -7,8 +7,11 @@ import type { Language } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import { getChapterSettings } from "@/lib/chapter-settings";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import type { Account } from "@/lib/members";
 import type { Email } from "@/lib/email-templates";
 import { BERLIN_MITTE } from "../chapter-fixtures";
+import { person } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { ADMIN_SESSION, createJsonRequest, createRequest, mockAuth } from "../security/helpers";
 
@@ -182,7 +185,7 @@ describe("emails about a signup", () => {
 describe("other emails", () => {
   it.each(["de", "en"] as const)("a login link requested on a page in %s stays in this language", async (locale) => {
     // The other language is saved in the account
-    mockPrisma.user.findUnique.mockResolvedValue({ id: locale, email: "mia@example.org", role: "VOLUNTEER", active: true, locale: locale === "de" ? "EN" : "DE" });
+    mockPrisma.user.findUnique.mockResolvedValue(person({ id: locale, email: "mia@example.org", role: "VOLUNTEER", locale: locale === "de" ? "EN" : "DE" }));
     const { POST } = await import("@/app/api/login-links/route");
     await POST(createJsonRequest("/api/login-links", { email: "mia@example.org", locale }));
     await vi.waitFor(() => expect(sentIn()).toEqual({ mia: locale }));
@@ -193,7 +196,9 @@ describe("other emails", () => {
     ["EN", "en"],
     [null, "de"],
   ] as const)("a password link and the notice follow the account (%s)", async (locale, expected) => {
-    const user = { id: "u1", email: "erna@example.org", firstName: "Erna", role: "EXPERT", sessionVersion: 0, mustChangePassword: true, consentAt: null, locale } as const;
+    const account = person({ id: "u1", email: "erna@example.org", firstName: "Erna", role: "EXPERT", password: null, sessionVersion: 0, mustChangePassword: true, locale });
+    const { asMember } = await import("@/lib/members");
+    const user = asMember(account as unknown as Account, FIRST_CHAPTER_ID)!;
     const { sendPasswordChangedNotice, sendPasswordLink } = await import("@/lib/password-link");
     expect(await sendPasswordLink(user, "admin-1")).toBe(true);
     await sendPasswordChangedNotice(user);

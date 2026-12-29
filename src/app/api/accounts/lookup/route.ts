@@ -30,14 +30,15 @@ export async function POST(req: NextRequest) {
       return apiError("invalidLoginLink", 400);
     }
 
-    const token = await findAccountToken(parsed.data.token);
+    const db = await currentDb();
+    const token = await findAccountToken(db.chapterId, parsed.data.token);
     const user = token && (await prisma.user.findUnique({ where: { email: token.email }, select: { id: true } }));
     if (!token || user) {
       failures.recordFailure(ip);
       return apiError("invalidLoginLink", 404);
     }
 
-    return NextResponse.json({ email: token.email, details: await latestSignupDetails(await currentDb(), token.email) });
+    return NextResponse.json({ email: token.email, details: await latestSignupDetails(db, token.email) });
   } catch (error) {
     if (error instanceof BodyTooLargeError) return apiError("bodyTooLarge", 413);
     if (error instanceof SyntaxError) return apiError("invalidLoginLink", 400);

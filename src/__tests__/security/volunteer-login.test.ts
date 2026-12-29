@@ -7,17 +7,16 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
-import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
+import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { fakePeople, person, type Person } from "../people";
+import type { MockClient } from "../prisma-mock";
 import { createJsonRequest } from "./helpers";
 import { jsonOf } from "../response";
-import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken, updateUsers } from "./login-fakes";
+import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest, newToken } from "./login-fakes";
 
 const tokens = fakeLoginTokens();
-const mockPrisma = {
-  user: mockModel("user", "findUnique", "updateMany"),
-  loginToken: tokens.model,
-  $transaction: vi.fn(),
-} satisfies MockClient;
+const people = fakePeople();
+const mockPrisma = people.withModels({ loginToken: tokens.model }) satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async () => true) }));
 
@@ -38,29 +37,20 @@ const VOLUNTEER = {
   password: null,
   sessionVersion: 2,
   mustChangePassword: false,
-  teams: [],
   ...CONSENTED,
-} satisfies MockRow<"user">;
-const EXPERT = { ...VOLUNTEER, id: "u1", email: "expert@example.org", role: "EXPERT", password: "$2b$12$hash" } satisfies MockRow<"user">;
-const NOT_ASKED = { consentAt: null, consentVersion: null } satisfies MockRow<"user">;
-const CONSENT = "2026-12";
-
-let users: MockRow<"user">[];
+} satisfies Person;
+const EXPERT = { ...VOLUNTEER, id: "u1", email: "expert@example.org", role: "EXPERT", password: "$2b$12$hash" } satisfies Person;
+const NOT_ASKED = { consentAt: null, consentVersion: null } satisfies Person;
+const CONSENT = "2027-01";
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.stubEnv("NEXTAUTH_SECRET", "test-secret-with-at-least-32-characters!!");
-  vi.stubEnv("NEXTAUTH_URL", "http://localhost:3000");
   vi.spyOn(console, "info").mockImplementation(() => {});
   tokens.reset();
   browser.jar.clear();
-  users = [VOLUNTEER, EXPERT];
-  mockPrisma.user.findUnique.mockImplementation(
-    async ({ where }) => users.find((u) => (where.email ? u.email === where.email : u.id === where.id)) ?? null
-  );
-  mockPrisma.user.updateMany.mockImplementation((args) => updateUsers(users)(args));
-  mockPrisma.$transaction.mockImplementation((run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma));
+  people.reset([VOLUNTEER, EXPERT]);
   compare.mockImplementation(async (password, hash) => {
     if (typeof hash !== "string") throw new Error("Illegal arguments");
     return password === "correct";
@@ -78,13 +68,14 @@ async function login(credentials: Record<string, unknown>) {
   return authorizeCredentials(credentials, loginRequest());
 }
 
-const account = (email: string) => users.find((u) => u.email === email)!;
+const account = (email: string) => people.get(email)!;
 
 describe("a volunteer", () => {
   it("logs in with the link alone, once", async () => {
     const token = await newToken(VOLUNTEER.email);
     expect(await login({ token })).toEqual({
       id: "v1",
+      chapterId: FIRST_CHAPTER_ID,
       email: VOLUNTEER.email,
       name: "Vera Volunteer",
       role: "VOLUNTEER",
@@ -110,7 +101,7 @@ describe("a volunteer", () => {
     expect(await login({ token: expired })).toBeNull();
 
     const token = await newToken(VOLUNTEER.email);
-    users = [{ ...VOLUNTEER, active: false }];
+    people.set([{ ...VOLUNTEER, active: false }]);
     expect(await login({ token })).toBeNull();
   });
 
@@ -125,7 +116,7 @@ describe("a volunteer", () => {
     expect(browser.jar.size).toBe(1);
 
     // Even if the session version had not gone up with the new role
-    users = [{ ...EXPERT, role: "VOLUNTEER", password: null }];
+    people.set([{ ...EXPERT, role: "VOLUNTEER", password: null }]);
     expect(await login({ email: EXPERT.email, password: "correct" })).toBeNull();
     const { POST } = await import("@/app/api/login-links/route");
     const res = await POST(createJsonRequest("/api/login-links", { email: EXPERT.email }));
@@ -136,7 +127,7 @@ describe("a volunteer", () => {
 describe("the link alone never opens a staff account", () => {
   it.each(["EXPERT", "ADMIN"] as const)("%s, with or without a password in the database", async (role) => {
     for (const password of ["$2b$12$hash", null]) {
-      users = [{ ...EXPERT, role, password }];
+      people.set([{ ...EXPERT, role, password }]);
       const token = await newToken(EXPERT.email);
       expect(await login({ token })).toBeNull();
       expect(await login({ token, password: "" })).toBeNull();
@@ -147,7 +138,7 @@ describe("the link alone never opens a staff account", () => {
 
   it("a volunteer who became an expert after the link was sent needs a password", async () => {
     const token = await newToken(VOLUNTEER.email);
-    users = [{ ...VOLUNTEER, role: "EXPERT", mustChangePassword: true, sessionVersion: 3 }];
+    people.set([{ ...VOLUNTEER, role: "EXPERT", mustChangePassword: true, sessionVersion: 3 }]);
     expect(await login({ token })).toBeNull();
     // There is none yet: whatever is sent is wrong
     for (const password of ["correct", "null", "undefined", " "]) expect(await login({ token, password })).toBeNull();
@@ -158,8 +149,8 @@ describe("the link alone never opens a staff account", () => {
     const token = await newToken(VOLUNTEER.email);
     // The login has read the volunteer; before it finishes, an admin promotes them
     mockPrisma.user.findUnique.mockImplementationOnce(async () => {
-      users = [{ ...VOLUNTEER, role: "ADMIN", sessionVersion: 3 }];
-      return VOLUNTEER;
+      people.set([{ ...VOLUNTEER, role: "ADMIN", sessionVersion: 3 }]);
+      return person(VOLUNTEER);
     });
     expect(await login({ token })).toBeNull();
   });
@@ -183,7 +174,7 @@ describe("consent", () => {
   ];
 
   it.each(roles)("%s without it: no login; the link still works afterwards", async (role, proof) => {
-    users = [{ ...EXPERT, role, password: role === "VOLUNTEER" ? null : EXPERT.password, ...NOT_ASKED }];
+    people.set([{ ...EXPERT, role, password: role === "VOLUNTEER" ? null : EXPERT.password, ...NOT_ASKED }]);
     const token = await newToken(EXPERT.email);
     for (const consent of [undefined, "", "true", "on", "2020-01"]) {
       expect(await login({ token, ...proof, consent })).toBeNull();
@@ -197,12 +188,12 @@ describe("consent", () => {
   });
 
   it("the version that was shown is stored, so the language is known too", async () => {
-    users = [{ ...VOLUNTEER, ...NOT_ASKED }];
-    expect(await login({ token: await newToken(VOLUNTEER.email), consent: "2026-12-en" })).not.toBeNull();
-    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2026-12-en" });
+    people.set([{ ...VOLUNTEER, ...NOT_ASKED }]);
+    expect(await login({ token: await newToken(VOLUNTEER.email), consent: "2027-01-en" })).not.toBeNull();
+    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2027-01-en" });
     // Someone who has agreed keeps their version, whatever a later request says
     expect(await login({ token: await newToken(VOLUNTEER.email), consent: CONSENT })).not.toBeNull();
-    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2026-12-en" });
+    expect(account(VOLUNTEER.email)).toMatchObject({ consentVersion: "2027-01-en" });
   });
 
   it("is asked once: later logins neither need nor change it", async () => {
@@ -212,7 +203,7 @@ describe("consent", () => {
 
   it("is also asked in a trusted browser, where nobody sends an email", async () => {
     expect(await login({ token: await newToken(EXPERT.email), password: "correct", trustBrowser: "true" })).not.toBeNull();
-    users = [{ ...EXPERT, ...NOT_ASKED }];
+    people.set([{ ...EXPERT, ...NOT_ASKED }]);
 
     const { POST } = await import("@/app/api/login-links/route");
     const res = await POST(createJsonRequest("/api/login-links", { email: EXPERT.email }));

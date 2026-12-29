@@ -4,10 +4,14 @@
  * - A second start while a run is still going → 409
  * - Whoever already got a reminder/summary today doesn't get a second one on
  *   another run
+ * - Every chapter gets its turn, and an error in one doesn't stop the others
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { NextRequest } from "next/server";
+import { liveChapters } from "@/lib/chapter-settings";
+import { BERLIN_MITTE, LEIPZIG } from "../chapter-fixtures";
+import { jsonOf } from "../response";
 
 const mockPrisma = {
   signup: mockModel("signup", "findMany"),
@@ -54,6 +58,7 @@ beforeEach(() => {
   vi.resetModules();
   mockPrisma.user.findMany.mockResolvedValue([]);
   vi.stubEnv("CRON_SECRET", CRON_SECRET);
+  vi.mocked(liveChapters).mockResolvedValue([BERLIN_MITTE]);
 });
 
 describe("send-reminders", () => {
@@ -113,5 +118,54 @@ describe("daily-summary", () => {
 
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("several chapters", () => {
+  const SECOND = { ...LEIPZIG, id: "0197a000-0000-7000-8000-0000000000bb" };
+  /** Who got an email from which chapter, and how long each one had to wait */
+  const sent = () => sendEmail.mock.calls.map((args) => (args as unknown as [{ chapter: { id: string }; to: string }])[0]).map(({ chapter, to }) => [chapter.id, to]);
+
+  async function remind(chapters: (typeof SECOND)[]) {
+    vi.mocked(liveChapters).mockResolvedValue(chapters);
+    const waits: number[] = [];
+    vi.stubGlobal("setTimeout", (work: () => void, ms: number) => {
+      waits.push(ms);
+      queueMicrotask(work);
+    });
+    try {
+      const { POST } = await import("@/app/api/cron/send-reminders/route");
+      return { res: await POST(cronRequest("send-reminders")), waits };
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+
+  beforeEach(() => mockPrisma.emailLog.findMany.mockResolvedValue([]));
+
+  it("each reminds its volunteers in its own name; one mail server → a pause between them", async () => {
+    mockPrisma.signup.findMany.mockResolvedValueOnce([SIGNUP("a@test.de")]).mockResolvedValueOnce([SIGNUP("a@test.de"), SIGNUP("b@test.de")]);
+    const { res, waits } = await remind([BERLIN_MITTE, SECOND]);
+    expect(sent()).toEqual([[BERLIN_MITTE.id, "a@test.de"], [SECOND.id, "a@test.de"], [SECOND.id, "b@test.de"]]);
+    expect(await jsonOf(res)).toMatchObject({ emailsSent: 3, signups: 3, failedChapters: [] });
+    expect(waits).toHaveLength(2);
+    expect(Math.min(...waits)).toBeGreaterThanOrEqual(25_000);
+  });
+
+  it("different mail servers → they don't wait for each other", async () => {
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("a@test.de")]);
+    const { waits } = await remind([BERLIN_MITTE, { ...SECOND, smtpProfile: "LEIPZIG" }]);
+    expect(sent()).toHaveLength(2);
+    expect(waits).toEqual([]);
+  });
+
+  it("an error in one → the others get their emails, the answer is 500 and names it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.signup.findMany.mockRejectedValueOnce(new Error("broken")).mockResolvedValueOnce([SIGNUP("b@test.de")]);
+    const { res } = await remind([BERLIN_MITTE, SECOND]);
+    expect(sent()).toEqual([[SECOND.id, "b@test.de"]]);
+    expect(res.status).toBe(500);
+    expect(await jsonOf(res)).toMatchObject({ emailsSent: 1, failedChapters: [BERLIN_MITTE.id] });
+    log.mockRestore();
   });
 });

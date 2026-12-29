@@ -23,19 +23,17 @@ export const REQUIRED_PLATFORM_VARIABLES = [
 
 /**
  * null in production. Follows from what is set anyway: `next dev` sets NODE_ENV,
- * and staging is an instance whose address starts with "staging.".
+ * and staging is an instance whose chapters have addresses that start with "staging.".
  */
-function testEnvironment(env: Env): TestEnvironment | null {
+export function testEnvironment({ hostname }: { hostname: string }, env: Env = process.env): TestEnvironment | null {
   if (env.NODE_ENV === "development") return "development";
-  const url = env.NEXTAUTH_URL ?? "";
-  return URL.canParse(url) && new URL(url).hostname.startsWith("staging.") ? "staging" : null;
+  return hostname.startsWith("staging.") ? "staging" : null;
 }
 
 export function platformConfig(env: Env = process.env) {
   const text = (name: string) => env[name]?.trim() || undefined;
   const required = (name: (typeof REQUIRED_PLATFORM_VARIABLES)[number]) => text(name) ?? "";
   return {
-    environment: testEnvironment(env),
     emailFrom: required("EMAIL_FROM"),
     hostingProvider: required("HOSTING_PROVIDER"),
     hostingAddress: required("HOSTING_ADDRESS"),
@@ -55,9 +53,52 @@ export function platformConfig(env: Env = process.env) {
   };
 }
 
+/** Mail servers of single chapters: SMTP_PROFILE_<NAME>_HOST and so on, chosen by name in the settings */
+const PROFILE_VARIABLE = /^SMTP_PROFILE_([A-Z0-9]+)_(HOST|PORT|SECURE|USER|PASSWORD|PROVIDER|PROVIDER_PRIVACY_URL)$/;
+const REQUIRED_IN_PROFILE = ["HOST", "USER", "PASSWORD", "PROVIDER", "PROVIDER_PRIVACY_URL"];
+
+/** The names of the profiles that are set */
+export function smtpProfiles(env: Env = process.env): string[] {
+  const names = Object.keys(env).filter((name) => env[name]?.trim()).map((name) => PROFILE_VARIABLE.exec(name)?.[1]);
+  return [...new Set(names.filter((name) => name !== undefined))].sort();
+}
+
+/** Access data of a mail server; null = the one of the platform */
+export function smtpServer(profile: string | null, env: Env = process.env) {
+  if (profile !== null && !smtpProfiles(env).includes(profile)) throw new Error(`The SMTP profile ${profile} is not set`);
+  const prefix = profile === null ? "SMTP" : `SMTP_PROFILE_${profile}`;
+  return {
+    host: env[`${prefix}_HOST`],
+    port: Number(env[`${prefix}_PORT`]) || 587,
+    secure: env[`${prefix}_SECURE`] === "true",
+    user: env[`${prefix}_USER`],
+    password: env[`${prefix}_PASSWORD`],
+  };
+}
+
+/** Who sends the emails of a chapter, for its privacy policy */
+export function emailProviderOf({ smtpProfile }: { smtpProfile: string | null }, env: Env = process.env) {
+  const { emailProvider, emailProviderPrivacyUrl } = platformConfig(env);
+  if (smtpProfile === null) return { emailProvider, emailProviderPrivacyUrl };
+  return {
+    emailProvider: env[`SMTP_PROFILE_${smtpProfile}_PROVIDER`]?.trim() || emailProvider,
+    emailProviderPrivacyUrl: env[`SMTP_PROFILE_${smtpProfile}_PROVIDER_PRIVACY_URL`]?.trim() || emailProviderPrivacyUrl,
+  };
+}
+
 /** Everything that must stop a production server from starting */
 export function platformProblems(env: Env): string[] {
   const problems = REQUIRED_PLATFORM_VARIABLES.filter((name) => !env[name]?.trim()).map((name) => `${name} is missing`);
+  for (const name of Object.keys(env)) {
+    // Otherwise a typo would only show when the first email isn't sent
+    if (name.startsWith("SMTP_PROFILE_") && !PROFILE_VARIABLE.test(name)) {
+      problems.push(`${name} is unknown: SMTP_PROFILE_<NAME>_HOST etc., the name with capital letters and digits only`);
+    }
+  }
+  for (const profile of smtpProfiles(env)) {
+    const missing = REQUIRED_IN_PROFILE.map((key) => `SMTP_PROFILE_${profile}_${key}`).filter((name) => !env[name]?.trim());
+    problems.push(...missing.map((name) => `${name} is missing`));
+  }
   try {
     tileSourceForCsp(platformConfig(env).mapTileUrl);
   } catch (error) {

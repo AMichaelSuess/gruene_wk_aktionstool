@@ -84,6 +84,10 @@ model Chapter {
   subtitle        String?
   // Display name of the sender of every email
   senderName      String?
+  // Both optional: null = the address and the mail server of the platform. The profile
+  // names variables with the access data, SMTP_PROFILE_<NAME>_…, and needs an own address
+  senderAddress   String?
+  smtpProfile     String?
   contactEmail    String?
   websiteUrl      String?
   imprintUrl      String?
@@ -134,18 +138,39 @@ model Chapter {
   embedDomains String[]
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
+  domains    ChapterDomain[]
   teams      Team[]
   districts  District[]
   actions    Action[]
   statistics ActionStatistic[]
   emailLogs  EmailLog[]
 
+  memberships   Membership[]
+  loginTokens   LoginToken[]
+  accountTokens AccountToken[]
+
   @@map("chapters")
 }
 
+// An address of the app. The host of a request decides which chapter it belongs to
+// (src/lib/chapter-settings.ts); a host that is not in this table gets a 404
+model ChapterDomain {
+  // In lower case, with the port if it isn't the default one: "localhost:3200"
+  hostname  String   @id
+  chapterId String   @db.Uuid
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  // Links in emails use this one, the others redirect to it. true or null, never false:
+  // so the index allows one primary domain and any number of others
+  isPrimary Boolean?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([chapterId, isPrimary])
+  @@map("chapter_domains")
+}
+
 model User {
-  id                     String          @id @default(uuid(7)) @db.Uuid
-  email                  String          @unique
+  id                     String       @id @default(uuid(7)) @db.Uuid
+  email                  String       @unique
   // null = none: volunteers log in with the link alone, staff without a
   // password can't log in at all
   password               String?
@@ -159,40 +184,63 @@ model User {
   // Language of the emails to the person, and of links without one. null =
   // never chosen, so the default of the chapter counts (src/lib/language.ts)
   locale                 Language?
-  role                   Role            @default(EXPERT)
-  // May change the settings of the chapter. Counts only together with the role
-  // ADMIN; set by prisma/platform-admin.ts, never in the app
-  platformAdmin          Boolean         @default(false)
-  active                 Boolean         @default(true)
+  // May change the settings of a chapter. Counts only together with the role ADMIN
+  // in that chapter; set by prisma/platform-admin.ts, never in the app
+  platformAdmin          Boolean      @default(false)
   // Incremented on every change of password or email address; sessions and
   // trusted browsers with an older version end
-  sessionVersion         Int             @default(0)
+  sessionVersion         Int          @default(0)
   // The person has not chosen a password of their own yet: invited, or it was
   // set by the emergency script. Cleared when they choose one
-  mustChangePassword     Boolean         @default(false)
+  mustChangePassword     Boolean      @default(false)
   // Consent to the account (Art. 9 GDPR) and the wording agreed to, see
   // src/lib/consent.ts. Nobody logs in without it
-  consentAt              DateTime?       @db.Timestamptz(3)
+  consentAt              DateTime?    @db.Timestamptz(3)
   consentVersion         String?
   // Last login or "Konto behalten". Inactive volunteer accounts are deleted by
   // it (src/lib/account-cleanup.ts), but only after a notice and a reminder;
   // both are cleared on any activity
-  lastActiveAt           DateTime?       @db.Timestamptz(3)
-  deletionNoticeSentAt   DateTime?       @db.Timestamptz(3)
-  deletionReminderSentAt DateTime?       @db.Timestamptz(3)
-  passwordTokens         PasswordToken[]
-  teams                  UserTeam[]
+  lastActiveAt           DateTime?    @db.Timestamptz(3)
+  deletionNoticeSentAt   DateTime?    @db.Timestamptz(3)
+  deletionReminderSentAt DateTime?    @db.Timestamptz(3)
+  memberships            Membership[]
   actions                Action[]
-  createdAt              DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt              DateTime        @updatedAt @db.Timestamptz(3)
+  createdAt              DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime     @updatedAt @db.Timestamptz(3)
 
   @@map("users")
 }
 
+// What someone may do in a chapter. An account without a membership can't log in there;
+// the last one that ends takes the account with it (src/lib/members.ts)
+model Membership {
+  chapterId        String          @db.Uuid
+  chapter          Chapter         @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  userId           String          @db.Uuid
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role             Role
+  active           Boolean         @default(true)
+  // The name an admin typed when they invited an address that already had an account.
+  // They see this one until the first login here clears it: what the account says, and
+  // that there was one, is none of their business before the person comes
+  invitedFirstName String?
+  invitedLastName  String?
+  teams            UserTeam[]
+  passwordTokens   PasswordToken[]
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@id([chapterId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
 // Link in a login email (src/lib/login-link.ts). Holds the address instead of a
-// user ID, so it can also belong to someone without an account.
+// user ID, so it can also belong to someone without an account. Like every token,
+// it works only in the chapter that sent it.
 model LoginToken {
   id             String   @id @default(uuid(7)) @db.Uuid
+  chapterId      String   @db.Uuid
+  chapter        Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   // SHA-256 of the token; the token itself is only in the email
   tokenHash      String   @unique
   email          String
@@ -206,17 +254,18 @@ model LoginToken {
 // Link to choose a password, sent by an admin (src/lib/password-link.ts). A
 // table of its own, so a login link can never set a password or the reverse.
 model PasswordToken {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String     @id @default(uuid(7)) @db.Uuid
   // SHA-256 of the token; the token itself is only in the email
-  tokenHash      String   @unique
-  userId         String   @db.Uuid
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash      String     @unique
+  chapterId      String     @db.Uuid
+  userId         String     @db.Uuid
+  membership     Membership @relation(fields: [chapterId, userId], references: [chapterId, userId], onDelete: Cascade)
   // As it was when the link was sent: a new password or address ends the link
   sessionVersion Int
-  expiresAt      DateTime @db.Timestamptz(3)
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt      DateTime   @db.Timestamptz(3)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
 
-  @@index([userId])
+  @@index([chapterId, userId])
   @@map("password_tokens")
 }
 
@@ -224,6 +273,8 @@ model PasswordToken {
 // A table of its own, so it can never log in to an account.
 model AccountToken {
   id        String   @id @default(uuid(7)) @db.Uuid
+  chapterId String   @db.Uuid
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
   // SHA-256 of the token; the token itself is only in the email
   tokenHash String   @unique
   email     String
@@ -255,13 +306,14 @@ model Team {
 }
 
 model UserTeam {
-  chapterId String @db.Uuid
-  userId    String @db.Uuid
-  teamId    String @db.Uuid
-  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team      Team   @relation(fields: [chapterId, teamId], references: [chapterId, id], onDelete: Cascade)
+  chapterId  String     @db.Uuid
+  userId     String     @db.Uuid
+  teamId     String     @db.Uuid
+  membership Membership @relation(fields: [chapterId, userId], references: [chapterId, userId], onDelete: Cascade)
+  team       Team       @relation(fields: [chapterId, teamId], references: [chapterId, id], onDelete: Cascade)
 
   @@id([userId, teamId])
+  @@index([chapterId, userId])
   @@map("user_teams")
 }
 

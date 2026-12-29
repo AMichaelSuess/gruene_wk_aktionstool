@@ -1,31 +1,66 @@
+import type { ChapterDb } from "./chapter-db";
 import type { Prisma } from "@prisma/client";
 import { fullName } from "./person-name";
+import { isAdmin, isStaff } from "./roles";
 
-/** What adminUser() needs: the teams and the number of actions in this chapter */
-export const accountDetails = (chapterId: string) =>
-  ({
-    teams: { where: { chapterId }, include: { team: true } },
-    _count: { select: { actions: { where: { chapterId } } } },
-  }) satisfies Prisma.UserInclude;
+const DETAILS = {
+  user: { select: { id: true, firstName: true, lastName: true, email: true, mustChangePassword: true, platformAdmin: true } },
+  teams: { include: { team: true } },
+} satisfies Prisma.MembershipInclude;
 
-type UserWithDetails = Prisma.UserGetPayload<{ include: ReturnType<typeof accountDetails> }>;
+type MembershipWithDetails = Prisma.MembershipGetPayload<{ include: typeof DETAILS }>;
+
+/** Has not logged in here since the invitation: admins see the name they typed, and nothing the account says */
+export const isPending = (membership: { invitedFirstName: string | null }) => membership.invitedFirstName !== null;
+
+/** The name admins and experts of the chapter see */
+export const nameInChapter = (
+  membership: Pick<MembershipWithDetails, "invitedFirstName" | "invitedLastName">,
+  user: { firstName: string; lastName: string | null }
+) =>
+  membership.invitedFirstName !== null
+    ? { firstName: membership.invitedFirstName, lastName: membership.invitedLastName }
+    : { firstName: user.firstName, lastName: user.lastName };
 
 /**
- * An account as admins see it: without the password hash, the contact details
- * people store for the signup form, and what only the app itself needs (when
- * someone was last active or gave their consent).
+ * A member as admins of the chapter see it: without what belongs to the person or to the
+ * app alone (contact details, consent, last login), and without a hint at other chapters.
  */
-export function adminUser({
-  password: _password,
-  phone: _phone,
-  signalName: _signalName,
-  locale: _locale,
-  lastActiveAt: _lastActiveAt,
-  consentAt: _consentAt,
-  consentVersion: _consentVersion,
-  deletionNoticeSentAt: _deletionNoticeSentAt,
-  deletionReminderSentAt: _deletionReminderSentAt,
-  ...user
-}: UserWithDetails) {
-  return { ...user, name: fullName(user), teams: user.teams.map((ut) => ut.team) };
+function adminUser({ user, teams, ...membership }: MembershipWithDetails, actions: number) {
+  const pending = isPending(membership);
+  const name = nameInChapter(membership, user);
+  return {
+    id: user.id,
+    email: user.email,
+    ...name,
+    name: fullName(name),
+    role: membership.role,
+    active: membership.active,
+    createdAt: membership.createdAt,
+    platformAdmin: isAdmin(membership) && !pending && user.platformAdmin,
+    // Invited, but has not chosen a password or, with one from another chapter, not been here yet
+    mustChangePassword: isStaff(membership) && (pending || user.mustChangePassword),
+    teams: teams.map(({ team }) => team),
+    // Actions the person created in this chapter
+    _count: { actions },
+  };
 }
+
+type Query = Pick<Prisma.MembershipFindManyArgs, "where" | "orderBy">;
+
+export async function adminUsers(db: ChapterDb, { where, orderBy }: Query) {
+  const members = await db.membership.findMany({ where, orderBy, include: DETAILS });
+  const created = await db.action.groupBy({
+    by: ["createdById"],
+    where: { createdById: { in: members.map(({ userId }) => userId) } },
+    _count: true,
+  });
+  const actions = new Map(created.map(({ createdById, _count }) => [createdById, _count]));
+  return members.map((member) => adminUser(member, actions.get(member.userId) ?? 0));
+}
+
+/** One member; null if the person doesn't belong to the chapter */
+export async function findAdminUser(db: ChapterDb, userId: string) {
+  return (await adminUsers(db, { where: { userId } })).at(0) ?? null;
+}
+

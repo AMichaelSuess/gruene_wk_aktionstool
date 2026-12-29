@@ -6,6 +6,7 @@ import { FALLBACK_LOCALE } from "@/i18n/locales";
 import type { ChapterInfo, DataProtectionOfficer } from "@/lib/chapter";
 import { FIELDS_WITHOUT_BUILT_IN_DEFAULT, readPlatformDefaults, SETTING_VARIABLES, type Env } from "@/lib/chapter-import";
 import type { ChapterSettingsData, PlatformDefaults } from "@/lib/chapter-schema";
+import { originOf } from "@/lib/hosts";
 import { toLocale } from "@/lib/language";
 import type { ThemeName } from "@/lib/theme";
 
@@ -62,7 +63,7 @@ type NeedsDefault = (typeof FIELDS_WITHOUT_BUILT_IN_DEFAULT)[number];
 
 /** The settings with defaults filled in: chapter, then platform, then built-in. */
 export function resolveSettings(
-  settings: ChapterSettingsData & { id: string },
+  settings: ChapterSettingsData & { id: string; hostname: string },
   defaults: PlatformDefaults
 ): { ok: true; chapter: ChapterInfo } | { ok: false; missing: NeedsDefault[] } {
   const dpo = dpoOf(settings) ?? dpoOf(defaults);
@@ -74,12 +75,16 @@ export function resolveSettings(
     ok: true,
     chapter: {
       id: settings.id,
+      hostname: settings.hostname,
+      origin: originOf(settings.hostname),
       shortName: settings.shortName,
       fullName: settings.fullName,
       legalName: settings.legalName,
       responsibleBody: settings.responsibleBody,
       subtitle: settings.subtitle,
       senderName: settings.senderName,
+      senderAddress: settings.senderAddress,
+      smtpProfile: settings.smtpProfile,
       contactEmail: settings.contactEmail,
       websiteUrl: settings.websiteUrl,
       imprintUrl: settings.imprintUrl,

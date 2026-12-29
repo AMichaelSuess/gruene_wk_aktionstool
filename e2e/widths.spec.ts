@@ -14,7 +14,7 @@ test.use({ storageState: "e2e/.auth/admin.json" });
 const actionId = async () => (await db.action.findFirstOrThrow()).id;
 const teamId = async () => (await db.team.findFirstOrThrow()).id;
 const districtId = async () => (await db.district.findFirstOrThrow()).id;
-const userId = async (role: "EXPERT" | "VOLUNTEER") => (await db.user.findFirstOrThrow({ where: { role } })).id;
+const userId = async (role: "EXPERT" | "VOLUNTEER") => (await db.membership.findFirstOrThrow({ where: { role } })).userId;
 
 /** The name in the test title, and the address if it contains an ID */
 const PAGES: [name: string, path?: () => Promise<string>][] = [

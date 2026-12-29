@@ -53,8 +53,8 @@ export default function UsersPage() {
   const [group, setGroup] = useState<Group>("staff");
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<User | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -92,24 +92,23 @@ export default function UsersPage() {
     toast.success(t(user.active ? "manage.users.deactivated" : "manage.users.activated", { name: user.name }));
   }
 
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    const { id, name } = deleteTarget;
-    setDeleting(true);
+  async function confirmRemoval() {
+    if (!removeTarget) return;
+    const { id, name } = removeTarget;
+    setRemoving(true);
     const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
-    setDeleting(false);
-    setDeleteTarget(null);
+    setRemoving(false);
+    setRemoveTarget(null);
     if (!res.ok) {
       const data = await readJson<ErrorBody>(res).catch((): ErrorBody => ({}));
-      toast.error(apiErrorText(data, t("manage.users.deleteFailed")));
+      toast.error(apiErrorText(data, t("manage.users.removeFailed")));
       return;
     }
-    // Anonymized accounts no longer appear in the list
     setUsers((prev) => prev.filter((u) => u.id !== id));
-    toast.success(t("manage.users.deleted", { name }));
+    toast.success(t("manage.users.removed", { name }));
   }
 
-  const actionCount = deleteTarget && "_count" in deleteTarget ? deleteTarget._count.actions : 0;
+  const actionCount = removeTarget && "_count" in removeTarget ? removeTarget._count.actions : 0;
 
   function renderActions(user: User, align: string) {
     return (
@@ -117,14 +116,14 @@ export default function UsersPage() {
         <Link href={`/manage/users/${user.id}`}>
           <Button variant="outline" size="sm">{t("manage.edit")}</Button>
         </Link>
-        {/* Deactivating or deleting yourself locks you out */}
+        {/* Deactivating or removing yourself locks you out */}
         {user.id !== session?.user.id && (
           <>
             <Button variant="outline" size="sm" onClick={() => toggleActive(user)}>
               {user.active ? t("manage.users.deactivate") : t("manage.users.activate")}
             </Button>
-            <Button variant="danger" size="sm" onClick={() => setDeleteTarget(user)}>
-              {t("manage.delete")}
+            <Button variant="danger" size="sm" onClick={() => setRemoveTarget(user)}>
+              {t("manage.users.remove")}
             </Button>
           </>
         )}
@@ -239,17 +238,17 @@ export default function UsersPage() {
       {loading ? <div className="text-gray-500">{t("manage.users.loading")}</div> : renderList()}
 
       <Dialog
-        open={deleteTarget !== null}
-        onClose={() => setDeleteTarget(null)}
-        title={t("manage.users.delete")}
+        open={removeTarget !== null}
+        onClose={() => setRemoveTarget(null)}
+        title={t("manage.users.removeTitle")}
       >
         {actionCount === 0 ? (
           <p className="mb-6 text-gray-700">
-            {t("manage.deleteText", { name: deleteTarget?.name ?? "" })}
+            {t("manage.users.removeText", { name: removeTarget?.name ?? "" })}
           </p>
         ) : (
           <p className="mb-6 text-gray-700">
-            {t("manage.users.deleteWithActions", { name: deleteTarget?.name ?? "", count: actionCount })}
+            {t("manage.users.removeWithActions", { name: removeTarget?.name ?? "", count: actionCount })}
           </p>
         )}
         <p className="mb-6 text-sm text-gray-600">
@@ -258,11 +257,11 @@ export default function UsersPage() {
             : t("manage.users.contactStays")}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
-          <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+          <Button variant="secondary" onClick={() => setRemoveTarget(null)}>
             {t("common.cancel")}
           </Button>
-          <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
-            {deleting ? t("manage.users.deleting") : t("manage.deletePermanently")}
+          <Button variant="danger" onClick={confirmRemoval} disabled={removing}>
+            {removing ? t("manage.users.removing") : t("manage.users.remove")}
           </Button>
         </div>
       </Dialog>
