@@ -2,7 +2,7 @@
 
 | What | Where | Changing it |
 |---|---|---|
-| Server: database, secrets, mail server, hosting provider, map tiles | environment variables | restart |
+| Server: database, secrets, mail servers, hosting provider, map tiles | environment variables | restart |
 | Chapter: names, contact, imprint, map, theme, district type, data protection officer, … | database, page "Kreisverband" (`/manage/chapter`) | on the page, effective at once |
 
 Nothing is baked into the build: the same image runs for every chapter. An annotated template of all variables is in [`.env.example`](../.env.example); the setup in Coolify is described in [deployment/coolify-deployment.md](deployment/coolify-deployment.md).
@@ -18,6 +18,7 @@ A new or updated instance has no settings in the database yet. The first start c
 - A variable that is changed later has no effect. The log names it at every start (`These variables differ from the
   settings in the database …`), without its value. The variables can be removed after the import.
 - A setting that is empty in the database uses the platform default, see below.
+- `NEXTAUTH_URL` becomes the address of the chapter, see [Addresses](#addresses).
 
 If a required value is missing or unreadable, a production server doesn't start. The log lists every problem
 (`Configuration incomplete`). The container checks this before it runs the migrations, so the database is still
@@ -36,6 +37,44 @@ decides where the language of a person is unknown: emails to people who never ch
 German nor English, and embedded forms. It and the English hero texts have no variable, only the field on the page.
 
 An unreadable platform default (e.g. `NEXT_PUBLIC_THEME=emerlad`) stops the start as well.
+
+### Addresses
+
+Each chapter has its own domain, and the host name of a request decides which chapter it belongs to. The domains are in
+the table `chapter_domains`:
+
+- One domain of a chapter is the primary one. All links in emails and calendar entries use it, and the others redirect to
+  it, so old links keep working after a change.
+- The first start takes the address of the first chapter from `NEXTAUTH_URL`. After that the variable has no effect; the
+  log says so, and it can be removed.
+- A host name that isn't in the table gets the answer 404. Only `/api/health` and `/api/cron/*` answer at every address:
+  the server calls them itself, via `localhost`.
+- Only the `Host` header counts, never `X-Forwarded-Host`: a visitor can send any value in it.
+- Links start with `https://`, except for `localhost` and names below it such as `leipzig.localhost:3200`.
+- Settings and addresses are cached for up to 60 seconds.
+
+### Emails
+
+| What | Setting of the chapter | Empty |
+|---|---|---|
+| Sender name | "Absendername" | not possible |
+| Sender address | "Absenderadresse" | `EMAIL_FROM` |
+| Replies (Reply-To) | "E-Mail-Adresse für Fragen" | not possible |
+| Mail server | "Eigener Mailserver" | the one in `SMTP_*` |
+
+A chapter with its own domain usually wants to send from it. If the mail server of the platform may do that, the sender
+address is enough. Otherwise the chapter gets an SMTP profile: its access data are in variables, and the setting
+only has the name of the profile, so there is no password in the database. A profile needs a sender address.
+
+| Variable | Description | Example for the profile `LEIPZIG` |
+|---|---|---|
+| `SMTP_PROFILE_<NAME>_HOST` | Mail server | `SMTP_PROFILE_LEIPZIG_HOST=smtp.example.org` |
+| `…_USER`, `…_PASSWORD` | Login at the mail server | |
+| `…_PROVIDER`, `…_PROVIDER_PRIVACY_URL` | Named in the privacy policy of the chapter, instead of `EMAIL_PROVIDER` | `Mail eG` |
+| `…_PORT`, `…_SECURE` | Optional, like `SMTP_PORT` and `SMTP_SECURE` | `587`, `false` |
+
+The name has capital letters and digits only. An incomplete profile stops the start. If a chapter names one that isn't
+set, its emails fail; they never go through another mail server. The log names such a chapter at the start.
 
 ### Who may change the settings
 
@@ -56,14 +95,14 @@ a platform admin.
 |-------------------|-----------------------------------------------|------------------------------------------------|
 | `DATABASE_URL`    | PostgreSQL connection string                  | `postgresql://user:pass@localhost:5432/dbname` |
 | `NEXTAUTH_SECRET` | Key for signing JWTs (min. 32 characters)     | `openssl rand -base64 32`                      |
-| `NEXTAUTH_URL`    | Public URL of the app. If the host name starts with `staging.`, every page and email is marked as coming from a test system | `https://aktionen.gruene-mitte.de`             |
-| `AUTH_TRUST_HOST` | Trust proxy headers (behind a reverse proxy)  | `true`                                         |
+| `NEXTAUTH_URL`    | Only for the first start: address of the first chapter, see [Addresses](#addresses). If its host name starts with `staging.`, every page and email is marked as coming from a test system | `https://aktionen.gruene-mitte.de`             |
 | `SMTP_HOST`       | SMTP server. Required in production: every login starts with an email | `smtp.example.com`     |
 | `SMTP_PORT`       | SMTP port                                     | `587`                                          |
 | `SMTP_SECURE`     | TLS from the start of the connection (port 465); otherwise STARTTLS is required, except for a mail catcher on `localhost` | `false`      |
 | `SMTP_USER`       | SMTP user name (empty: no login at the mail server)    | `user@example.com`                             |
 | `SMTP_PASSWORD`   | SMTP password                                 | *(secret)*                                     |
-| `EMAIL_FROM`      | Sender address. Required in production; the sender name is a setting of the chapter | `aktionen@gruene-mitte.de`                     |
+| `EMAIL_FROM`      | Sender address of chapters without their own. Required in production; the sender name is a setting of the chapter | `aktionen@gruene-mitte.de`                     |
+| `SMTP_PROFILE_…`  | Mail servers of single chapters, optional, see [Emails](#emails) | |
 | `CRON_SECRET`     | Bearer token for the cron endpoints (min. 32 characters, otherwise locked) | `openssl rand -hex 32` |
 
 ### Processors

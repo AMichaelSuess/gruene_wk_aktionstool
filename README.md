@@ -68,7 +68,7 @@ npm install
 cp .env.example .env          # adjust DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL
 npx prisma migrate dev        # create the database
 npx prisma db seed            # load test data and test accounts
-npm run dev -- -p 3200        # http://localhost:3200 (must match NEXTAUTH_URL)
+npm run dev -- -p 3200        # http://localhost:3200 (the address in NEXTAUTH_URL at the first start)
 npm run db:platform-admin -- admin@gruene-mitte.de   # optional: open the page "Kreisverband"
 ```
 

@@ -24,6 +24,8 @@ the password alone; one without a password can't log in at all. What each role n
 Opening a link never changes anything, because mail scanners open links too. A volunteer presses
 "Jetzt anmelden", someone without an account "Konto anlegen".
 
+The role is the one in the chapter whose address is open, see [Several chapters](#several-chapters).
+
 Taking part in an action needs no account. Unsubscribing works with the personal link from the email.
 
 ## Volunteer accounts
@@ -92,6 +94,31 @@ unsubscribe links keep working.
 
 A login that is running while an admin changes the role fails: the last step checks role and session version again.
 
+## Several chapters
+
+One account per address, for all chapters. What someone is in a chapter is their membership (`src/lib/members.ts`): role,
+active or not, teams. Name, password, consent, language and last activity belong to the account.
+
+- **A session counts in one chapter.** It names the chapter, and at any other address it is worth nothing, although
+  all use the same signing secret. The same goes for login links, password links, links from a signup confirmation and
+  trusted browsers. Whoever belongs to several chapters logs in once at each address; the menu leads to the others.
+- **A link alone never opens an account that manages actions anywhere.** An expert in one chapter who is a volunteer in
+  another needs the password there, too, if they have chosen one.
+- **Joining:** behind a login link, someone with an account from another chapter gets "Konto auch hier nutzen" instead of
+  "Konto anlegen", with the consent, and becomes a volunteer there (`POST /api/accounts/join`). The link in a signup
+  confirmation can't do that: it works for a day and never opens an existing account.
+- **Inviting:** if the address already has an account, the admin gets the same answer as for a new one and sees the name
+  they typed until the person logs in there. The person gets an email.
+- **Removing:** "Entfernen" ends the membership with its teams. The account is deleted, or anonymized if the person
+  created actions, with the last one. "Konto löschen" under "Mein Konto" deletes it in every chapter, and the page names them.
+- **Name and address** of someone who also belongs to another chapter are changed only by a platform admin; otherwise an
+  admin here could take over an account there. Accepted: changing the address of an account to one that exists
+  elsewhere answers that it is taken, so an admin can find out that there is an account.
+- **The password** is changed under "Mein Konto" only in a chapter where the person manages actions.
+- **Inactive accounts** count as one, whatever the number of chapters: only accounts that are a volunteer everywhere are
+  deleted, and the emails come from the chapter they have belonged to longest.
+- **Limits:** those for login emails count per chapter, the one for wrong passwords per account.
+
 ## Consent
 
 An account shows that someone supports the party, which is a political opinion (Art. 9 GDPR). So everyone agrees
@@ -100,9 +127,10 @@ server refuses the login without it. **Whoever doesn't agree can't log in any mo
 
 The database stores when someone agreed and to which version of the text (`consentAt`, `consentVersion`), nothing
 else. The texts are in `src/lib/consent.ts`; one that was live must never be changed, only followed by a new version.
-A new version doesn't ask people again by itself.
+A new version doesn't ask people again by itself. One exception: the texts of 2026-12 named one chapter only, so whoever agreed to
+one of them is asked again as soon as they belong to a second chapter (`needsConsent()`).
 
-Each language has its own version (`2026-12` is German, `2026-12-en` English), so the database also shows in which
+Each language has its own version (`2027-01` is German, `2027-01-en` English), so the database also shows in which
 language someone agreed. The form sends the version it showed, the server accepts the current version of every language
 and stores exactly the one it was sent. Someone who has agreed in one language is not asked again in the other.
 

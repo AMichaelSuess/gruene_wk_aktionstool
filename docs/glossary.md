@@ -87,12 +87,18 @@ terms are for the code that still uses German names.
 | bezirksweit | team without a district | `districtId: null` of a team. English UI: "Whole area" |
 | Team | team | Schema |
 | Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter`. Every team, district, action and signup belongs to one (`chapterId`). Schema |
+| Absenderadresse | sender address | `Chapter.senderAddress`. Schema |
+| Eigener Mailserver | SMTP profile | `Chapter.smtpProfile`, the name of variables with the access data. Schema |
+| (not shown) | domain, hostname | Address of a chapter, `ChapterDomain`; one is the primary one. Schema |
 | (not shown) | draft, live, archived | `Chapter.status`: `DRAFT` until all required settings are there. Schema |
 
 ### People and accounts
 
 | UI (German) | Code (English) | Notes |
 |---|---|---|
+| (not shown) | membership, member | What an account is in one chapter: role, status and teams. `Membership`, table `memberships`; `Member` (`src/lib/members.ts`) is an account together with one. Schema |
+| Konto auch hier nutzen | join | With an account from another chapter: `joinChapter()`, `POST /api/accounts/join` |
+| Entfernen (Benutzer*in) | remove | Ends the membership; the account is deleted only with the last one. `endMembership()`, `DELETE /api/users/[id]` |
 | Freiwillige | volunteer | Signs up without an account or has one with `Role.VOLUNTEER`. Schema |
 | Konto anlegen, Konto löschen | create an account, delete an account | Only volunteers do it themselves; `POST /api/accounts`, `DELETE /api/me` |
 | Einwilligung (in das Konto) | consent | `consentAt`, `consentVersion`, texts in `src/lib/consent.ts`. Schema |

@@ -27,7 +27,7 @@ npm run e2e                                   # End-to-end tests (Playwright, ow
 npx prisma migrate dev --name <n>             # Create migration, then run "npx prisma generate"
 npx prisma migrate reset                      # Empty the DB, then "npx prisma db seed" fills it
 npx prisma studio --port 3201                 # DB browser
-npm run db:login-link -- <email>              # print a login link (--reset-password also sets a new password)
+npm run db:login-link -- <email>              # print a login link (--reset-password also sets a new password, --chapter <hostname> with several chapters)
 npm run db:platform-admin -- <email>          # let an admin change the settings of the chapter (--remove)
 npm run db:check-settings                     # check .env the way the container does before it starts
 ```
@@ -37,7 +37,7 @@ Run a single test file:
 npx vitest run src/__tests__/security/route-access.test.ts
 ```
 
-The app runs at `http://localhost:3200` (must match `NEXTAUTH_URL` in `.env`).
+The app runs at `http://localhost:3200`, the address in `NEXTAUTH_URL` at the first start; after that the table `chapter_domains` counts. Names like `leipzig.localhost:3200` work without DNS, once they are in it.
 
 Test credentials (after seeding):
 - Admin: `admin@gruene-mitte.de` / `admin1234`
@@ -75,23 +75,26 @@ API routes (English, resource-style; response fields follow the Prisma model, re
 - `/api/statistics`, `/api/statistics/export` — statistics (experts: own teams)
 - `/api/login-links` — first login step: emails a link, same answer for every address; `/api/login-links/lookup` — what the page behind a link asks for (read-only)
 - `/api/password-links/lookup`, `/api/password-links/redeem` — the page behind an invitation or reset link: whose password it is (read-only), set it; `POST /api/users/[id]/password-link` emails one (ADMIN)
+- `POST /api/accounts/join` — someone with an account from another chapter joins this one as a volunteer, with a login link (public)
 - `POST /api/accounts` — "Konto anlegen" with a login link or the link from a signup confirmation (public); `/api/accounts/lookup` — what to fill in behind the latter (read-only); `POST /api/accounts/keep` — "Konto behalten" with the signed link from the deletion notice (public)
-- `/api/me`, `/api/me/password`, `/api/me/language`, `/api/me/teams` — own account, `GET /api/me` also fills in the signup form; `DELETE /api/me` deletes it (volunteers only)
+- `/api/me`, `/api/me/password`, `/api/me/language`, `/api/me/teams` — own account, `GET /api/me` also fills in the signup form; `DELETE /api/me` deletes it in every chapter (volunteers only); `GET /api/me/chapters` — the chapters of the person, for the menu
 - `/api/me/signups`, `PATCH`/`DELETE /api/me/signups/[signupId]` — "Meine Anmeldungen": signups with the email address of the account (every role, only the own ones, others answer 404)
-- `/api/users`, `/api/users/[id]` — list (experts: members of their teams; ADMIN: staff, volunteers with `?group=volunteers`), read/create/update/delete (ADMIN)
+- `/api/users`, `/api/users/[id]` — list (experts: members of their teams; ADMIN: staff, volunteers with `?group=volunteers`), read/create/update (ADMIN); `POST` with an address that has an account adds a membership, same answer; `DELETE` ends the membership, and the account with the last one
 - `/api/teams`, `/api/teams/[id]` — list (ADMIN also gets the district and counts), create/update/delete (ADMIN)
 - `/api/districts`, `/api/districts/[id]` — public list (ADMIN also gets counts), update (ADMIN)
-- `/api/chapter` — settings of the chapter with the defaults, read and replace (platform admins)
+- `/api/chapter` — settings of the chapter whose address is used, with the defaults, read and replace (platform admins)
 - `/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts`, `/api/cron/send-reminders` — cron jobs
 
 ### Data Model
 
 Core entities in `prisma/schema.prisma` (English names in Prisma and the database; tables are snake_case plural via `@@map`, e.g. `actions`, `signups`; the UI term in brackets, see `docs/glossary.md`):
-- **User** (ADMIN | EXPERT | VOLUNTEER roles) → experts belong to Teams via UserTeam; volunteers have no password and no teams; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form; `locale` is the language of the emails to the person (null = never chosen); `platformAdmin` may change the settings and only counts together with the role ADMIN
+- **User** — an account, the same in every chapter. Role, status and teams are not here but in its memberships; `consentAt`/`consentVersion` (agreed to having an account), `lastActiveAt` (last login or "Konto behalten"), `deletionNoticeSentAt`/`deletionReminderSentAt` (inactive volunteers, cleared on any activity); `firstName`/`lastName` (null for people with one name) are the only stored names, the full name is built by `fullName()` in `src/lib/person-name.ts`; `phone`/`signalName` (voluntary) prefill the signup form; `locale` is the language of the emails to the person (null = never chosen); `platformAdmin` may change the settings and only counts together with the role ADMIN in the chapter whose address is used
+- **Membership** — an account in one chapter: `role` (ADMIN | EXPERT | VOLUNTEER), `active`; experts belong to Teams via UserTeam, volunteers have no teams. `invitedFirstName`/`invitedLastName`: the name an admin typed for an existing account, shown to admins until the person logs in there
+- **ChapterDomain** — the addresses of a chapter, one of them primary
 - **Chapter** — the chapter with its settings (exactly one for now, `FIRST_CHAPTER_ID`; the first table with UUIDs as IDs), see "Settings of the chapter"
-- **LoginToken** — hash of a link from a login email, valid 15 minutes and once; holds the address, no user ID
-- **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once; holds the address
-- **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a user and ends with their `sessionVersion`
+- **LoginToken** — hash of a link from a login email, valid 15 minutes and once, in one chapter; holds the address, no user ID
+- **AccountToken** — hash of the link "Konto anlegen" in a signup confirmation, valid 24 hours and once, in one chapter; holds the address
+- **PasswordToken** — hash of a link to choose a password (invitation 7 days, reset 24 hours, once); belongs to a membership and ends with the `sessionVersion` of the user
 - **Team** → belongs to a District; linked to Actions many-to-many via ActionTeam (an action can belong to several teams, e.g. a topic team plus a local team)
 - **District** (UI: "Wahlkreis") — electoral district
 - **Action** (UI: "Aktion") — campaign action with geocoordinates, contact person, status (ACTIVE/CANCELLED/CHANGED), category (CANVASSING/FLYERING/INFO_STAND/POSTERING/DISCUSSION/OTHER)
@@ -101,11 +104,13 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 
 ### Several Chapters
 
-One database holds the data of all chapters; the plan and its state are in `docs/planning/multi-tenancy.md`. There is one chapter so far, and `currentChapterId()` always returns it. Teams, districts, actions, signups, the email log, the statistics and their join tables have a `chapterId`; accounts, tokens and settings don't. Three safeguards keep chapters apart:
+One database holds the data of all chapters; the plan and its state are in `docs/planning/multi-tenancy.md`. There is one chapter so far. The `Host` header of a request decides the chapter (`src/proxy.ts`, `chapterOfHost()`): an unknown host gets a 404 except for `/api/health` and `/api/cron/*`, a second domain redirects to the primary one, and `x-forwarded-host` is never trusted. `currentChapterId()` returns the chapter of the request; jobs and scripts have none and name it. Memberships, teams, districts, actions, signups, the email log, the statistics, their join tables and the tokens of links have a `chapterId`; accounts don't. Links are built with `chapter.origin`, never from the request.
+
+Accounts are read as members (`findMember(chapterId, …)`, `asMember()` in `src/lib/members.ts`), which is where role, status and teams come from. Whatever changes memberships first takes `lockAccount()`. Three safeguards keep chapters apart:
 
 1. **Scoped client:** routes use `const db = await currentDb()` (`src/lib/chapter-db.ts`), which adds the chapter to every filter and every new row, also inside of `db.$transaction()`. It refuses what could lead out of the chapter: `connect`, relations of accounts (`user.teams`), models without a chapter, raw SQL. Lib functions get `db` as a parameter. The unscoped `prisma` from `@/lib/db` is only for accounts, logins, settings and jobs; ESLint refuses it outside of the files in `MAY_USE_UNSCOPED_DATABASE` (`eslint.config.mjs`), and every query there that touches a table with a `chapterId` must name the chapter itself.
 2. **Composite foreign keys:** a reference between two such tables includes the `chapterId`, so the database refuses a team or district of another chapter. New rows therefore name it (`chapterId: db.chapterId`), nested ones get it from the relation.
-3. **Isolation test** (`src/__tests__/isolation/`): calls every handler as every role with the IDs of a second chapter, on PostgreSQL. A new handler goes into `handlers.ts`; one that is missing fails `npm test`. A new table with a `chapterId` goes into `CHAPTER_MODELS` and into `TABLES` of the test.
+3. **Isolation test** (`src/__tests__/isolation/`): calls every handler as every role with the IDs of a second chapter, on PostgreSQL. A new handler goes into `handlers.ts`; one that is missing fails `npm test`. The parts run at the same time in `npm run check`, GET handlers share their data. A new table with a `chapterId` goes into `CHAPTER_MODELS` and into `TABLES` of the test.
 
 **IDs are UUIDs** in PostgreSQL's type `uuid`. An ID from a request that is no UUID matches nothing in a filter (`withValidIds()`), so it needs no check of its own; IDs that are written are checked first (`teamsExist()`, `districtExists()`). Before December 2026 they were cuids: `src/lib/ids.ts` calculates the UUID from an old ID, `src/proxy.ts` redirects old links to actions, and `Action.legacyId` keeps the UID of calendar entries.
 
@@ -114,11 +119,12 @@ One database holds the data of all chapters; the plan and its state are in `docs
 - `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session (7 days from login)
 - `src/lib/credentials.ts` — the login check, see "Login"; `src/lib/login-link.ts` — tokens of the login emails; `src/lib/trusted-browser.ts` — signed cookie that replaces the email for 30 days
 - `src/lib/roles.ts` — what a role may do, in the table `ROLES`: `isStaff()`, `isAdmin()`, `loginMethod()`, which internal pages it may open
-- `src/lib/consent.ts` — versioned texts of the consent to having an account; `src/lib/delete-account.ts` — delete or anonymize an account; `src/lib/account-cleanup.ts` — inactive volunteer accounts (deadlines, "Konto behalten")
+- `src/lib/members.ts` — an account as a member of a chapter, invite, join, `loginMethodOf()`; `src/lib/hosts.ts` — how host names are written; `src/lib/smtp.ts` — connections to the mail servers
+- `src/lib/consent.ts` — versioned texts of the consent to having an account; `src/lib/delete-account.ts` — `deleteAccount()` deletes or anonymizes an account, `endMembership()` removes it from one chapter; `src/lib/account-cleanup.ts` — inactive volunteer accounts (deadlines, "Konto behalten")
 - `src/lib/my-signups.ts` — which signups belong to an account; `src/lib/unsubscribe.ts` — withdraw a signup, shared by the email link and "Meine Anmeldungen"
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
 - `src/lib/chapter-db.ts` — the database of one chapter, `src/lib/db.ts` — the one without this limit, see "Several Chapters"; `src/lib/prisma-errors.ts` — `isMissingRow()`, for the answer 404 to an ID that doesn't exist
-- `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
+- `src/lib/email.ts` — sends as the chapter it is given (name, address, Reply-To, mail server), always logs to EmailLog
 - `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`). The first parameter is the language of the email; they return `{ subject, html, locale }` for `sendEmail()`
 - `src/lib/excel.ts` — ExcelJS import parser (columns, categories and districts in every language) and export generation (Excel + Signal text, language first; English files write dates as `2026-04-15`)
 - `src/lib/geocoding.ts` — address-to-coordinates via Nominatim
@@ -140,9 +146,9 @@ One database holds the data of all chapters; the plan and its state are in `docs
 Names, contact, imprint, map, theme, district type, data protection officer etc. are in the database and are read at runtime. Nothing is baked into the build, so one image serves every chapter. Full reference: `docs/configuration.md`.
 
 - **Order:** value of the chapter → platform default from the environment (only for settings that may stay empty) → neutral built-in value. A missing required value stops a production server; there is never a fallback to the values of another chapter.
-- **First start:** `prepareSettings()` (`src/lib/startup.ts`, called by `src/instrumentation-node.ts`) creates the first chapter from the variables. Existing settings are never overwritten. The container checks everything with `prisma/check-settings.ts` before the migrations.
-- **Reading them:** server code calls `getChapterSettings()` (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
-- **Server settings** (sender address, hosting and email provider, map tiles) stay in the environment: `platformConfig()`. Read variables named `NEXT_PUBLIC_*` only there and in `chapter-import.ts`, by a computed name: Next.js replaces a literal `process.env.NEXT_PUBLIC_…` during the build.
+- **First start:** `prepareSettings()` (`src/lib/startup.ts`, called by `src/instrumentation-node.ts`) creates the first chapter from the variables and its address from `NEXTAUTH_URL`. Existing settings are never overwritten. The container checks everything with `prisma/check-settings.ts` before the migrations.
+- **Reading them:** server code calls `getChapterSettings()` for the chapter of the request, `getChapterSettings(id)` or `liveChapters()` in jobs (cached for 60 seconds, `forgetChapterSettings()` after a change), server components `getPageSettings()`, client components `useChapter()`, which has only what the browser needs. Lib functions (`excel.ts`, `email-templates.ts`, `geocoding.ts`, …) get the chapter as their first parameter and never read it themselves.
+- **Server settings** (default sender address, mail servers, hosting and email provider, map tiles) stay in the environment: `platformConfig()`, `smtpServer()`, `emailProviderOf(chapter)`. Read variables named `NEXT_PUBLIC_*` only there and in `chapter-import.ts`, by a computed name: Next.js replaces a literal `process.env.NEXT_PUBLIC_…` during the build.
 - **New setting:** column in `Chapter`, `chapter-schema.ts` (its checks are security checks: values end up in links, email HTML and the CSP), `chapter-defaults.ts`, the field in `src/app/[locale]/manage/chapter/fields.ts`, `docs/configuration.md`.
 - `npm test` and `npm run build` run in the Docker build and must work without a database: every page renders at request time.
 
@@ -154,6 +160,8 @@ The UI is themed. The setting `theme` selects `brutalist` (default, Soft Brutali
 
 Experts and admins need two steps: a link sent to their address **and** their password. `authorizeCredentials()` checks a password only together with a valid login token or the cookie of a trusted browser; for them there is no login with address and password alone, and none with the link alone. Volunteers have no password: the link and a click are their login. Rules that must stay:
 
+- Role and status are those in the chapter of the address. Sessions, login, account and password links and trusted browsers count in that chapter only.
+- A link alone never opens an account that is staff in any chapter (`loginMethodOf()`).
 - The role and status in the database decide at login, never the token or the page, and again in the transaction that completes it (`completeLogin()`). A role the app doesn't know can't log in, and neither can an expert or admin without a password.
 - A volunteer account is created only by `POST /api/accounts` with a valid login token or account token (`src/lib/account-link.ts`), never by a signup, by requesting or opening a link, or by an admin.
 - An account token only creates an account for an address that has none. It never logs in and never gets into the table of the login tokens.
@@ -163,6 +171,7 @@ Experts and admins need two steps: a link sent to their address **and** their pa
 - Nobody logs in without consent (`consentAt`), whatever their role. Never change a consent text that was live, add a version. Each language has its own (`CONSENT_VERSIONS` in `src/lib/consent.ts`): the form sends the version it shows, and that one is stored.
 - `/api/login-links` answers the same for every address and does everything that depends on the account after the response (`after()`), so text and timing reveal nothing. Only a browser trusted for that address gets another answer. Addresses without an account get an email too, with their own limits; inactive accounts get none.
 - Opening a link changes nothing (mail scanners open links). A token is used up by a successful login or 5 wrong passwords.
+- An account in several chapters: only a platform admin changes its name or address, an admin removes it only from their own chapter, and no answer tells an admin that it exists elsewhere (exception: changing an address to one that is taken).
 - `sessionVersion` goes up when the password or the email address changes, or someone becomes or stops being a volunteer; that ends all sessions and trusted browsers.
 - Admins never set or see a password: they send a link to choose one (`src/lib/password-link.ts`), in a table separate from the login links, so neither kind can do the other's job.
 - `mustChangePassword` means the person has no password of their own yet (invited, or set by the emergency script). After a login with a password from the script, `pageRedirect()` opens only the account page.
@@ -191,7 +200,7 @@ A route that sends different shapes (public vs. full action, admin vs. expert li
 
 ### Cron Jobs
 
-`/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts` and `/api/cron/send-reminders` are protected by `Authorization: Bearer <CRON_SECRET>`. Triggered externally via server cron or curl.
+`/api/cron/daily-summary`, `/api/cron/cleanup-signups`, `/api/cron/cleanup-accounts` and `/api/cron/send-reminders` are protected by `Authorization: Bearer <CRON_SECRET>`. Triggered externally via server cron or curl. They have no chapter of their own: the mail jobs go through all live chapters with `forEachChapter()` (`src/lib/cron-guard.ts`), `cleanup-signups` through all chapters, archived ones too, `cleanup-accounts` through the accounts. An error in one chapter must not stop the others.
 
 ## Tests
 
@@ -202,6 +211,7 @@ Two layers:
 - **Vitest** (`src/__tests__/`, `npm test`, runs in the Docker build): unit tests and route handler tests with mocked `auth()` and Prisma — auth protection, role authorization, data sanitization, input validation, team isolation, rate limiting, cron auth. Environment `node` (no jsdom), see `vitest.config.ts`. `src/__tests__/routing/route-links.test.ts` checks that every path in the code (`fetch`, `href`, `router.push`, email links) resolves to a page, API route or file in `public/`.
   Tests are typed like the app code (same lint rules, no `any`), so a field renamed in `schema.prisma` or in a route is a compile error in every test that still uses the old name:
   - Prisma mocks: `const mockPrisma = { action: mockModel("action", "findUnique", "update") } satisfies MockClient` (`src/__tests__/prisma-mock.ts`; `satisfies MockClient` rejects a model key that is not on the client). Call arguments have the real Prisma type (`mock.calls[0][0].where`), mocked results may leave out fields but not invent them. Fixtures: `const ACTION = { … } satisfies MockRow<"action">`: without `satisfies`, a fixture in a variable is not checked for unknown keys, and neither are keys spread in with `...`. A row built from a request body uses `...actionRow(body)` (`src/__tests__/action-row.ts`), never `...body`.
+  - Accounts and memberships: `fakePeople()` (`src/__tests__/people.ts`) is an in-memory table that applies filters and changes, so a test looks at what is stored.
   - Requests are `NextRequest` (`createRequest`/`createJsonRequest` in `security/helpers.ts`, or `new NextRequest(…)`), never cast.
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
   - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
@@ -220,7 +230,8 @@ See `.env.example`. Key variables:
 - `DATABASE_URL` — PostgreSQL connection (local: `postgresql://postgres:<pw>@localhost:5432/gruene_aktionen`)
 - `NEXTAUTH_SECRET` — JWT signing key (min 32 chars)
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` — SMTP credentials (local dev: Mailpit on `localhost:1025`, inbox at `http://localhost:8025`; production does not start without `SMTP_HOST`)
-- `EMAIL_FROM` — sender address; `HOSTING_*`, `EMAIL_PROVIDER*` — named in the privacy policy, required in production
+- `NEXTAUTH_URL` — address of the first chapter, only read on the first start
+- `EMAIL_FROM` — sender address of chapters without their own; `SMTP_PROFILE_<NAME>_*` — mail server of a single chapter (optional); `HOSTING_*`, `EMAIL_PROVIDER*` — named in the privacy policy, required in production
 - `CRON_SECRET` — bearer token for cron endpoints
 - Everything about the chapter is only read on the first start and as a platform default, see "Settings of the chapter"
 
@@ -294,8 +305,6 @@ A web app for coordinating campaign actions of BÜNDNIS 90/DIE GRÜNEN Berlin-Mi
 ## Configuration
 - `DATABASE_URL` — PostgreSQL connection string
 - `NEXTAUTH_SECRET` — JWT signing secret (min 32 chars required)
-- `NEXTAUTH_URL` — canonical app URL
-- `AUTH_TRUST_HOST=true` — required for DDEV/proxy setups
 - SMTP credentials: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`
 - `EMAIL_FROM`, `EMAIL_FROM_NAME` — sender identity
 - `CRON_SECRET` — bearer token protecting cron endpoints
@@ -430,7 +439,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Data fetching is imperative `fetch()` in `useEffect` hooks, not React Query or SWR
 ## Key Abstractions
 - Purpose: Restrict EXPERTs to only their team's data
-- Implementation: `session.user.teamIds` (array of team IDs) embedded in JWT at login (`src/lib/auth.ts`)
+- Implementation: `session.user.teamIds` (array of team IDs in the chapter of the session) embedded in JWT at login (`src/lib/auth.ts`)
 - Enforcement: list/export queries use `manageableActionWhere()` and single-action handlers use `hasActionAccess()` from `src/lib/action-teams.ts` (admins: all; experts: member of any assigned team, or creator; any other role: none, not even as creator). Experts may assign any team; when editing someone else's Aktion they must keep one of their own teams (`keepsOwnTeam()`) and may only remove their own teams (`removesForeignTeam()`; only the creator or an ADMIN removes others). Without access, `GET /api/actions/[id]` returns the public shape (no contact email/phone, no `createdById`), also to logged-in experts
 - Examples: `src/app/api/actions/route.ts`, `src/app/api/actions/[id]/route.ts`, `src/app/api/signups/export/route.ts`
 - Purpose: Single source of truth for all input shapes

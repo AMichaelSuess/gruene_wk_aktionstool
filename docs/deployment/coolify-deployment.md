@@ -250,13 +250,13 @@ image's metadata, and secrets don't belong there.
 
 | Variable | Example | Note |
 |---|---|---|
-| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set.** Base for all links in emails (unsubscribe links!). If the value is missing, the app does not start. If the host name starts with `staging.`, every page and email is marked as coming from a test system. |
-| `AUTH_TRUST_HOST` | `true` | needed behind the reverse proxy |
+| `NEXTAUTH_URL` | `https://<DOMAIN>` | **Must be set for the first start**, which stores it as the address of the first chapter; after that it has no effect. Base for all links in emails (unsubscribe links!). If the host name starts with `staging.`, every page and email is marked as coming from a test system. |
 | `SMTP_HOST` | `smtp.example.org` | **Must be set.** Every login starts with an email; if the value is missing, the app does not start. |
 | `SMTP_PORT` | `587` | |
 | `SMTP_SECURE` | `false` | `true` only for port 465. With `false` (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
 | `EMAIL_FROM` | `aktionen@<DOMAIN>` | **Must be set.** Must match the SMTP account |
+| `SMTP_PROFILE_<NAME>_…` | | optional: mail server of a single chapter, see [configuration.md](../configuration.md#emails). The password is a secret (5.1) |
 | `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | see [5.5](#55-configuration-for-the-leipzig-mayoral-election-2027) | **Must be set.** Processor for hosting, named in the privacy policy: the provider of the Coolify server |
 | `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | `Verdigado eG` | **Must be set.** Processor for email, named in the privacy policy |
 | `BOOTSTRAP_ADMIN_EMAIL` | `first.last@example.org` | only for the initial setup |
@@ -304,6 +304,7 @@ for Leipzig in [section 5.5](#55-configuration-for-the-leipzig-mayoral-election-
 | Variable | Reason |
 |---|---|
 | `ACCOUNT_DELETION_DATE` | no longer used |
+| `AUTH_TRUST_HOST` | no longer used: the app checks the host name itself |
 | `NODE_ENV` | is set to `production` in the Dockerfile; during the build, `production` would leave out the devDependencies (tests, TypeScript) |
 | `PORT` | is set to `3000` in the Dockerfile |
 | `TZ` | the container must run in UTC (see [section 1](#what-the-container-does)) |
@@ -328,7 +329,6 @@ BOOTSTRAP_ADMIN_PASSWORD=<openssl rand -base64 18, delete after the initial setu
 
 # ── Required values ──
 NEXTAUTH_URL=https://aktionen.gruene-leipzig.de
-AUTH_TRUST_HOST=true
 SMTP_HOST=<SMTP server>
 SMTP_PORT=587
 SMTP_SECURE=false
@@ -507,7 +507,8 @@ server → **General** → **Timezone**. The times above assume **UTC**: check t
 once.
 
 **Check:** Start each task once via **Execute Now**. The **Executions** must show a
-JSON response such as `{"message":"Cleaned up 0 actions, ..."}`. If `401` or `Not signed in`
+JSON response such as `{"message":"Cleaned up 0 actions, ..."}`. Each task works on all chapters; an error in one
+doesn't stop the others, but the task then answers `500` and lists the chapter under `failedChapters`. If `401` or `Not signed in`
 appears instead, `$CRON_SECRET` was not resolved: then enter the command as
 `sh -c '<command>'`.
 Starting a task again doesn't send anyone a second reminder, daily summary or deletion notice: whoever already got one
@@ -786,6 +787,40 @@ After:
 **Rollback:** the old version can't read the new database. Stop the application, restore the backup and start the
 previous image. Everything entered since the release is lost.
 
+### Release with addresses and memberships
+
+For the release with the migrations `20261229150000_chapter_domains`, `20261229160000_memberships` and
+`20261229170000_chapter_sender`. Best released on its own, after the one before has run without problems; together with
+earlier ones it works too.
+
+Before:
+
+1. **Check `NEXTAUTH_URL`** in Coolify: exactly the public address, with `https://`. The first start stores it, and from
+   then on every other host name gets "Not found". If the application has more than one domain in Coolify, the others stop
+   working until they are added to the table `chapter_domains`.
+2. **Have the new consent text and the privacy policy checked:** the version `2027-01` in `src/lib/consent.ts`, which
+   can't be changed once somebody has agreed to it, and the section "Ein Konto für mehrere Kreisverbände". Who already has
+   an account is not asked again. Set the date of the privacy policy on the page "Kreisverband".
+3. Rehearse on a copy of the production database as for the release before, with the three new migrations between the
+   two fingerprints. `prisma/fingerprint-uuids.sql` covers them, too.
+4. Tell the experts: everybody logs in once more with the link from the email, also in trusted browsers. Replies to
+   emails of the app now go to the contact address of the chapter instead of the sender's mailbox. In the user list, "Löschen" is now
+   called "Entfernen".
+5. Stop the application and take a database backup (**Backup Now**). It is the only way back.
+
+After:
+
+1. The log says `The first chapter has the address …, from NEXTAUTH_URL`. Then delete `NEXTAUTH_URL` and
+   `AUTH_TRUST_HOST` in Coolify and restart: the log must not name any problem.
+2. `https://<DOMAIN>/api/health` answers, the home page opens, and `http://<DOMAIN>` leads to `https`.
+3. Log in as an admin and as an expert, look at the user list, sign up for a test action. In the confirmation, check
+   sender, links, and that a reply goes to the contact address.
+4. Run all four scheduled tasks once: `failedChapters` must be empty.
+
+**Rollback:** the old version can't read the new database, because role and status are no longer in the table of the
+accounts. Stop the application, restore the backup, set `NEXTAUTH_URL` and `AUTH_TRUST_HOST` again and start the
+previous image. Everything entered since the release is lost.
+
 ### Keeping images up to date
 
 Image scanning in Coolify, deployments without build cache for OS security updates, the monthly
@@ -878,6 +913,8 @@ remaining admin forgot theirs, the script can also set a new one, which must be 
 node dist/login-link.js first.last@example.org --reset-password
 ```
 
+With several chapters, `--chapter <hostname>` says where the link is for; without it, the script lists them.
+
 The script refuses volunteers: they have no password, and the printed link alone would open their account.
 
 Pass the link and password on to nobody but the owner of the account, and confirm who is asking, for
@@ -890,10 +927,10 @@ example with a call. A reset request is a classic trick.
 | Build aborts at `npm test` | A test fails: reproduce it locally with `npm test`. The previous deployment keeps running. |
 | Container doesn't start, log shows a Prisma error | `DATABASE_URL` wrong or database not started; for `migrate deploy` errors, check the migration. |
 | Health check fails, `/api/health` returns 503 | The app is running, but the database is not reachable. The container log shows a JSON line with `"route":"GET /api/health"` and the error. |
-| Login fails, log shows `[auth][error] MissingCSRF` | The app is opened at a different address than the one in `NEXTAUTH_URL`: usually via `http://` (e.g. via the sslip.io domain generated by Coolify, or before the certificate is issued), while `NEXTAUTH_URL` starts with `https://`. Auth.js then sets the CSRF cookie as a `__Host-`/`Secure` cookie, which the browser discards over http. Solution: open the app only at the domain from `NEXTAUTH_URL` via https; remove the generated domain in Coolify. |
-| Login keeps redirecting to `/login` | `NEXTAUTH_URL` doesn't match the domain, or `AUTH_TRUST_HOST` is missing. |
+| Every page shows only "Not found" | The host name is not an address of a chapter (table `chapter_domains`), e.g. the sslip.io domain generated by Coolify. Open the app at its own domain and remove the generated one in Coolify. |
+| Login fails, log shows `[auth][error] MissingCSRF` | The app is opened via `http://`, e.g. before the certificate is issued. The cookies are for https only, so the browser discards them. Open it via https. |
 | All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
-| Links in emails point to the wrong domain | `NEXTAUTH_URL` is missing or wrong. |
+| Links in emails point to the wrong domain | They use the primary domain of the chapter in the table `chapter_domains`, which the first start took from `NEXTAUTH_URL`. A changed variable has no effect. |
 | No emails, or nobody gets a login link | SMTP server not reachable or credentials wrong. To log in anyway, see [below](#nobody-can-log-in-emergency-access). Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
 | Header, map, area name, privacy policy or imprint wrong | A platform admin corrects it on the page "Kreisverband". A changed variable has no effect after the first start; the log names it (`These variables differ from the settings in the database`). The hosting and email provider come from the variables in [5.2](#52-required-values-runtime): Restart after a change. |
 | Nobody sees "Kreisverband" | Only platform admins do. **Terminal** → `node dist/platform-admin.js <email>` for an existing admin; `--remove` takes it away again. The menu shows it within 5 minutes. |
