@@ -22,6 +22,7 @@
     "db:platform-admin": "npx tsx --env-file=.env prisma/platform-admin.ts",
     "db:check-settings": "npx tsx --env-file=.env prisma/check-settings.ts",
     "naming:baseline": "UPDATE_GERMAN_BASELINE=1 vitest run src/__tests__/naming",
+    "db:rehearse-migrations": "node tools/rehearse-migrations.mjs",
     "db:check-migrations": "npx tsx --env-file=.env prisma/check-migrations.ts"
   },
   "dependencies": {
