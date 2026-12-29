@@ -86,7 +86,8 @@ terms are for the code that still uses German names.
 | alle Wahlkreise | all districts | `districtId: null`. Schema |
 | bezirksweit | team without a district | `districtId: null` of a team. English UI: "Whole area" |
 | Team | team | Schema |
-| Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter` |
+| Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter`. Every team, district, action and signup belongs to one (`chapterId`). Schema |
+| (not shown) | draft, live, archived | `Chapter.status`: `DRAFT` until all required settings are there. Schema |
 
 ### People and accounts
 

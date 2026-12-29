@@ -748,6 +748,44 @@ After:
 **Rollback:** start the previous image, it works with the new columns. Links with `/de` or `/en` from emails sent in
 the meantime then lead nowhere, among them the ones for unsubscribing.
 
+### Release with UUIDs and the chapter in every table
+
+For the release with the migrations `20261229100000_uuids` and `20261229110000_chapter_id`. They change the type of every
+ID and assign every row to the chapter. Release them after the releases described above have run without problems. All
+of them at once works too, but if something goes wrong, there are more places to look.
+
+Before:
+
+1. **Rehearse on a copy of the production database** on the server, made as in
+   [rename-migration.md](rename-migration.md#1-rehearse-on-a-copy-on-the-server). If production isn't at
+   `20261228140000_saved_language` yet, run the migrations up to that one first. Then:
+
+   ```bash
+   ssh <SERVER> "$PSQL -d <DB>_rehearsal -At -F '|'" < prisma/fingerprint-uuids.sql > before.txt
+   ssh <SERVER> "$PSQL -d <DB>_rehearsal -q" < prisma/migrations/20261229100000_uuids/migration.sql
+   ssh <SERVER> "$PSQL -d <DB>_rehearsal -q" < prisma/migrations/20261229110000_chapter_id/migration.sql
+   ssh <SERVER> "$PSQL -d <DB>_rehearsal -At -F '|'" < prisma/fingerprint-uuids.sql > after.txt
+   diff before.txt after.txt && echo "fingerprint identical"
+   ```
+
+   It must be `prisma/fingerprint-uuids.sql`: the other file compares the IDs themselves, which all change. Remove the
+   copy afterwards, it holds personal data.
+2. Tell the experts: everybody has to log in again once, with the link from the email.
+3. Stop the application, so nobody signs up between backup and migration, and take a database backup
+   (**Backup Now**). It is the only way back.
+
+No environment variable has to be added or removed.
+
+After:
+
+1. Log in, open an action and its signups, and look at the statistics.
+2. Open an old link to an action, an old calendar link from an email and, if there is one, a website with an embedded
+   form. They contain the old IDs and must still lead to the right action.
+3. Restart once. The log must say that there are no pending migrations.
+
+**Rollback:** the old version can't read the new database. Stop the application, restore the backup and start the
+previous image. Everything entered since the release is lost.
+
 ### Keeping images up to date
 
 Image scanning in Coolify, deployments without build cache for OS security updates, the monthly

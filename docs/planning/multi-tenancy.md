@@ -1,6 +1,6 @@
 # Plan: several chapters in one app
 
-Status: stage A is built (2026-12-28), stages B to D are proposed. Extends the current app; it does not replace [rewrite.md](rewrite.md),
+Status: stages A (2026-12-28) and B (2026-12-29) are built, stages C and D are being built. Extends the current app; it does not replace [rewrite.md](rewrite.md),
 which stays the plan for a platform with hundreds of chapters.
 
 ## Decisions
@@ -23,9 +23,9 @@ There is one chapter today, and nobody knows how many will follow. So:
 | Stage | Content | When |
 |---|---|---|
 | A | Settings at runtime (fail-closed authorization is done) | Done: see [configuration.md](../configuration.md); the [translation](../implementation/languages.md) builds on it |
-| B | `chapterId`, scoped database access | When a second chapter commits |
-| C | Hostnames, memberships, switcher, emails and cron per chapter | With B |
-| D | Platform area to manage chapters | With B |
+| B | UUIDs, `chapterId`, scoped database access | Done, see [Database](#database) |
+| C | Hostnames, memberships, switcher, emails and cron per chapter | Now (decided 2026-12-28), without waiting for a second chapter |
+| D | Platform area to manage chapters | Now, after C |
 
 **No second chapter goes into the shared database before B and C are finished.** If one needs the app
 sooner, it gets its own instance. After stage A that is the same image with other settings.
@@ -108,7 +108,7 @@ In the code:
 model Membership {
   userId    String
   chapterId String
-  role      Role    // ADMIN | EXPERT, later VOLUNTEER
+  role      Role    // ADMIN | EXPERT | VOLUNTEER
   active    Boolean @default(true)
 
   @@id([userId, chapterId])
@@ -116,8 +116,10 @@ model Membership {
 ```
 
 `User` keeps email, name, password, `sessionVersion` and `platformAdmin` (built in stage A; it only counts
-together with the role ADMIN). `role` moves to
-the membership. `UserTeam` gets a `chapterId`, so removing a membership also removes its teams.
+together with the role ADMIN in the chapter whose address is used). `role` and `active` move to
+the membership. Consent, last activity and the deletion notices stay on `User` (decided 2026-12-28): there is one
+account, and one consent to having it. Who its controller is, the chapters, the operator or later the Bundesverband, is
+a question for the data protection officer; the consent text and the privacy page have to match the answer. `UserTeam` gets a `chapterId`, so removing a membership also removes its teams.
 
 - **The session belongs to one chapter.** All domains share one signing secret, so a cookie copied to
   another domain would otherwise be valid there. The chapter in the session must match the host.
@@ -136,29 +138,35 @@ the membership. `UserTeam` gets a `chapterId`, so removing a membership also rem
 
 ## Database
 
-**First, all IDs become UUIDs**, as `Chapter` already has: afterwards, `chapterId` would be part of many more
-keys. Actions keep their old ID in a second field, because it is in shared links, calendar links in emails
-and embedded forms. Sessions end once, and the API must check the format of an ID before it asks the database.
+Stage B built this section.
 
-`chapterId` goes on `Team`, `District`, `Action`, `Signup`, `EmailLog`, `ActionStatistic` and the
-join tables. `District.number` becomes unique per chapter. Three safeguards against mixing chapters:
+**All IDs are UUIDs.** The migration calculates each one from the old ID (`src/lib/ids.ts` has the same formula), so
+shared links, calendar links in emails and embedded forms with an old ID are redirected without asking the database.
+Actions also keep the old ID in `legacyId`, which is the UID of calendar entries that people have already saved.
+Sessions and trusted browsers end once. An ID that is no UUID matches nothing.
+
+`chapterId` is on `Team`, `District`, `Action`, `Signup`, `EmailLog`, `ActionStatistic` and the
+join tables. `District.number` is unique per chapter. Three safeguards against mixing chapters:
 
 1. **Scoped client:** `chapterDb(chapterId)` adds the chapter to every query and every new row. A lint
-   rule forbids the raw `prisma` client outside a short list of files (login, cron, platform area).
+   rule forbids the raw `prisma` client outside a list of files (accounts, logins, settings, cleanup jobs).
+   The client also refuses `connect` and relations that lead through an account.
 2. **Composite foreign keys**, for example `(chapterId, districtId)`. The database refuses an action
    that points to another chapter's district or team, so included relations stay in the chapter too.
 3. **Isolation test:** calls every route with IDs from a second chapter. A route missing from the list
-   fails the test. It extends the route list from the volunteer plan.
+   fails the test.
 
 Row-Level Security would be a fourth safeguard. It is postponed because it needs a separate
 database role and a transaction around every query. The columns are laid out so that it can be added
 later without changing the data.
 
-Migration: the app creates the first chapter with a fixed ID (`FIRST_CHAPTER_ID`) from the
-existing environment variables on the first start. The district label "Wahlkreis" (or none) and
+Migration: it creates the first chapter with a fixed ID (`FIRST_CHAPTER_ID`) and assigns all existing rows to it.
+If there were no settings yet, the chapter is an empty `DRAFT`, and the app fills it from the
+environment variables on the first start. The district label "Wahlkreis" (or none) and
 "Stadtbezirk" become the matching type; with any other label the start stops with a clear message
-instead of guessing. The same goes for dates it can't read. Stage B assigns all existing rows to that chapter.
-Compare `prisma/fingerprint.sql` before and after on a copy of the production database.
+instead of guessing. The same goes for dates it can't read.
+`npm run db:rehearse-migrations` tests the migration with invented data in production's state;
+`prisma/fingerprint-uuids.sql` compares the data before and after on a copy of the production database.
 
 ## Emails and cron jobs
 
@@ -183,7 +191,8 @@ Compare `prisma/fingerprint.sql` before and after on a copy of the production da
 
 ## Platform area
 
-`/platform`, for platform admins only and only on one configured host:
+`/manage/platform`, a page of the internal area that only platform admins see and that the API checks as well. No host of its
+own (decided 2026-12-28): it is there at the address of every chapter. The chapter whose address is used can't be archived.
 
 | Operation | Behavior |
 |---|---|
@@ -221,7 +230,7 @@ Compare `prisma/fingerprint.sql` before and after on a copy of the production da
 1. Stage A (done): the table `Chapter` with its settings, settings at runtime, fallbacks removed, a page to
    change them for platform admins, fail-closed authorization (`8a442f0`). The
    [translation](../implementation/languages.md) followed.
-2. Stage B: `chapterId` with composite keys, scoped client, lint rule, isolation test.
+2. Stage B (done): UUIDs, `chapterId` with composite keys, scoped client, lint rule, isolation test.
 3. Stage C: hostnames and `ChapterDomain`, memberships and invitations, switcher, emails and cron.
 4. Stage D: platform area.
 5. A second, invented chapter in the seed and E2E tests, then a trial run before a real one joins.

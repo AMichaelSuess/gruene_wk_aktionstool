@@ -12,6 +12,8 @@ Nothing is baked into the build: the same image runs for every chapter. An annot
 A new or updated instance has no settings in the database yet. The first start copies them from the variables under
 [Chapter settings](#chapter-settings) into the database. From then on the database counts:
 
+- The migrations create the chapter without settings (status `DRAFT`), because existing teams and actions have to
+  belong to one. The start fills it in and sets it to `LIVE`.
 - Existing settings are never overwritten, whatever the variables say.
 - A variable that is changed later has no effect. The log names it at every start (`These variables differ from the
   settings in the database …`), without its value. The variables can be removed after the import.

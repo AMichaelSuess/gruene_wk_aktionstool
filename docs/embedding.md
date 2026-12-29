@@ -6,7 +6,7 @@ Individual signup forms can be embedded directly in the chapter's website.
 
 This address shows the form in the default language of the chapter (page "Kreisverband" → "Standardsprache"), whatever language the visitor prefers. `/de/embed/actions/<actionId>` and `/en/embed/actions/<actionId>` always show it in German or English.
 
-The action ID is shown with every action in the internal area.
+The action ID is shown with every action in the internal area. Codes embedded before December 2026 contain an older kind of ID and keep working: the app redirects them.
 
 ## Embed code
 

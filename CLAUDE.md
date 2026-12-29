@@ -15,8 +15,10 @@ This fork runs natively (no DDEV): Node.js 24 via nvm (`.nvmrc`) and a shared lo
 ```bash
 npm run dev -- -p 3200                        # Start Next.js dev server (VS Code task "Dev: Next.js" auto-starts it)
 npm run build                                 # Production build
-npm run check                                 # typecheck + lint + vitest + db:check-migrations at the same time (tools/check.mjs): run after every change
+npm run check                                 # typecheck + lint + vitest + db:check-migrations + test:isolation at the same time (tools/check.mjs): run after every change
 npm run db:check-migrations                   # schema.prisma must match the migrations (own <db>_shadow database)
+npm run test:isolation                        # calls every API route with the IDs of another chapter (own throwaway database)
+npm run db:rehearse-migrations                # upgrades invented data in production's state on throwaway databases
 npm run naming:baseline                       # rewrite the naming test's baseline (refuses to add German)
 npm run typecheck                             # tsc --noEmit (vitest does not type-check)
 npm run lint                                  # ESLint, fails on any warning
@@ -97,6 +99,16 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - **EmailLog** — audit trail for sent emails (types: CONFIRMATION, CHANGE, CANCELLATION, DAILY_SUMMARY, UNSUBSCRIBE, REMINDER, LOGIN_LINK, ACCOUNT_NOTICE, PASSWORD_LINK, ACCOUNT_DELETION_NOTICE)
 - **ActionStatistic** — snapshot preserved when an action is deleted (for historical reporting)
 
+### Several Chapters
+
+One database holds the data of all chapters; the plan and its state are in `docs/planning/multi-tenancy.md`. There is one chapter so far, and `currentChapterId()` always returns it. Teams, districts, actions, signups, the email log, the statistics and their join tables have a `chapterId`; accounts, tokens and settings don't. Three safeguards keep chapters apart:
+
+1. **Scoped client:** routes use `const db = await currentDb()` (`src/lib/chapter-db.ts`), which adds the chapter to every filter and every new row, also inside of `db.$transaction()`. It refuses what could lead out of the chapter: `connect`, relations of accounts (`user.teams`), models without a chapter, raw SQL. Lib functions get `db` as a parameter. The unscoped `prisma` from `@/lib/db` is only for accounts, logins, settings and jobs; ESLint refuses it outside of the files in `MAY_USE_UNSCOPED_DATABASE` (`eslint.config.mjs`), and every query there that touches a table with a `chapterId` must name the chapter itself.
+2. **Composite foreign keys:** a reference between two such tables includes the `chapterId`, so the database refuses a team or district of another chapter. New rows therefore name it (`chapterId: db.chapterId`), nested ones get it from the relation.
+3. **Isolation test** (`src/__tests__/isolation/`): calls every handler as every role with the IDs of a second chapter, on PostgreSQL. A new handler goes into `handlers.ts`; one that is missing fails `npm test`. A new table with a `chapterId` goes into `CHAPTER_MODELS` and into `TABLES` of the test.
+
+**IDs are UUIDs** in PostgreSQL's type `uuid`. An ID from a request that is no UUID matches nothing in a filter (`withValidIds()`), so it needs no check of its own; IDs that are written are checked first (`teamsExist()`, `districtExists()`). Before December 2026 they were cuids: `src/lib/ids.ts` calculates the UUID from an old ID, `src/proxy.ts` redirects old links to actions, and `Action.legacyId` keeps the UID of calendar entries.
+
 ### Key Lib Modules
 
 - `src/lib/auth.ts` — NextAuth config, JWT strategy, role-based session (7 days from login)
@@ -105,7 +117,7 @@ Core entities in `prisma/schema.prisma` (English names in Prisma and the databas
 - `src/lib/consent.ts` — versioned texts of the consent to having an account; `src/lib/delete-account.ts` — delete or anonymize an account; `src/lib/account-cleanup.ts` — inactive volunteer accounts (deadlines, "Konto behalten")
 - `src/lib/my-signups.ts` — which signups belong to an account; `src/lib/unsubscribe.ts` — withdraw a signup, shared by the email link and "Meine Anmeldungen"
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
-- `src/lib/db.ts` — Prisma client singleton
+- `src/lib/chapter-db.ts` — the database of one chapter, `src/lib/db.ts` — the one without this limit, see "Several Chapters"; `src/lib/prisma-errors.ts` — `isMissingRow()`, for the answer 404 to an ID that doesn't exist
 - `src/lib/email.ts` — nodemailer SMTP email sending, always logs to EmailLog
 - `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`). The first parameter is the language of the email; they return `{ subject, html, locale }` for `sendEmail()`
 - `src/lib/excel.ts` — ExcelJS import parser (columns, categories and districts in every language) and export generation (Excel + Signal text, language first; English files write dates as `2026-04-15`)
@@ -193,6 +205,7 @@ Two layers:
   - Requests are `NextRequest` (`createRequest`/`createJsonRequest` in `security/helpers.ts`, or `new NextRequest(…)`), never cast.
   - Responses: `const data = await jsonOf(res)` (`src/__tests__/response.ts`) types the body from the handler.
   - Field names in negative assertions are typed: `expect(data).not.toHaveProperty(field<MockRow<"action">>("contactEmail"))` (`src/__tests__/fields.ts`); a plain string would keep passing after a rename.
+- **Isolation** (`src/__tests__/isolation/`, `npm run test:isolation`, part of `npm run check` but not of the Docker build): see "Several Chapters". It creates its own database and removes it. Unit tests use the mocked `prisma` for `currentDb()` too (`src/__tests__/setup.ts`), without the chapter in the filters.
 - **Migrations:** `src/__tests__/db/migrations.test.ts` pins the checksum of every applied migration (never edit one, add a new one), requires new migrations to sort after them, and fails on `DROP TABLE/COLUMN/TYPE`, `TRUNCATE` or `DELETE FROM` unless the migration has a line `-- data loss reviewed: <reason>`. `npm run db:check-migrations` fails when `schema.prisma` and the migrations differ. Before a migration that renames or moves data, compare `prisma/fingerprint.sql` (row count and checksum per table) before and after on a copy of the production database.
 - **Playwright** (`e2e/`, `npm run e2e`): the main flows in a browser against a production build. While working, run only the affected spec; run the full suite once before committing a change to pages, the login, API routes or dependencies. `e2e/prepare-db.ts` resets the database `<name>_e2e` (from `DATABASE_URL`, refuses any other name), runs the seed and adds the actions from `e2e/fixtures.ts`. The build goes to `.next-e2e` and runs on port 3300, so a dev server on 3200 is unaffected. Mail goes to a local sink that drops it (logged as `FAILED` in `EmailLog`), so tests log in with a token they write to the database (`e2e/login.ts`). Addresses are looked up in `e2e/geocoding-stub.mjs`, never on the real Nominatim. A test fails on any browser console error; expected ones are allowed per test via `allowedErrors`. `E2E_SKIP_BUILD=1` reuses the last build, even if the code or a dependency has changed since: use it only after changes to the tests themselves. The build skips the type check, which `npm run check` does. Only the project `golden-pages` (golden masters and `e2e/widths.spec.ts`) runs tests side by side; everything else runs one test at a time, because the specs share one database and the rate limits. A spec must not depend on the order of the files, so a test that changes a shared fixture restores it. One spec, after the login setup and the golden masters: `npx playwright test --project=flows e2e/expert.spec.ts` (with `--no-deps` without them, only for specs that need no stored login: `public`, `login`, `locale`). The E2E server takes only the database URL from `.env` and blanks everything else, and `prepare-db.ts` imports the settings of Berlin-Mitte (`src/__tests__/chapter-fixtures.ts`), so it runs the same on every machine. `e2e/settings.spec.ts` runs last: it needs an account the golden masters must not count, and switches the running build to the settings of Leipzig and back.
 
