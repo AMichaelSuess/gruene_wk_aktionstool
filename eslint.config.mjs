@@ -33,14 +33,14 @@ const MAY_USE_UNSCOPED_DATABASE = [
   "src/lib/{db,chapter-db}.ts",
   // Settings
   "src/lib/chapter-settings.ts",
-  "src/app/api/chapter/route.ts",
+  "src/lib/{chapter-form,platform-chapters,delete-chapter}.ts",
   "src/app/api/health/route.ts",
   // Logins and links
   "src/lib/{auth,credentials,login-link,password-link,account-link,require-role}.ts",
   "src/app/api/login-links/**",
   "src/app/api/accounts/**",
   // Accounts
-  "src/lib/{account-cleanup,delete-account,members,my-signups,recipient-locale}.ts",
+  "src/lib/{account-cleanup,delete-account,members,my-signups,platform-admins,recipient-locale}.ts",
   "src/app/api/me/{route,language/route,password/route}.ts",
   "src/app/api/users/**",
   // Expired links and inactive accounts

@@ -117,7 +117,7 @@
     "emailTaken": "Es gibt schon ein Konto mit dieser E-Mail-Adresse. Schau auch in der Liste der Freiwilligen nach.",
     "cannotChangeOwnRole": "Du kannst dir die Admin-Rolle nicht selbst entziehen und dich nicht selbst deaktivieren.",
     "cannotDeleteSelf": "Du kannst dich nicht selbst löschen.",
-    "platformAdminProtected": "Dieses Konto gehört einem Plattform-Admin. Nur ein anderer Plattform-Admin kann es ändern.",
+    "isPlatformAdmin": "Diese Person ist Plattform-Admin und hat schon Zugriff auf diesen Kreisverband.",
     "wrongPassword": "Das aktuelle Passwort ist falsch.",
     "teamNotFound": "Team nicht gefunden",
     "teamInUse": "Team kann nicht gelöscht werden, da es noch Mitglieder oder Aktionen hat.",
@@ -125,8 +125,6 @@
     "unknownDistrict": "Der ausgewählte {districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} existiert nicht. Lade die Seite neu und wähle noch einmal.",
     "keepOwnTeam": "Mindestens eines deiner eigenen Teams muss der Aktion zugeordnet bleiben, sonst kannst du sie nicht mehr bearbeiten.",
     "removeForeignTeam": "Teams, denen du nicht angehörst, kann nur die Person entfernen, die die Aktion angelegt hat, oder ein Admin.",
-    "districtNotFound": "{districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} nicht gefunden",
-    "districtNumberTaken": "Diese Nummer ist bereits für einen anderen {districtType, select, CITY_DISTRICT {Stadtbezirk} other {Wahlkreis}} vergeben.",
     "noFile": "Keine Datei hochgeladen",
     "fileTooLarge": "Datei zu groß (höchstens 5 MB)",
     "notXlsx": "Bitte eine Excel-Datei im Format .xlsx hochladen",
@@ -134,7 +132,16 @@
     "tooManyRows": "Zu viele Zeilen (höchstens {limit} pro Datei)",
     "noValidRows": "Keine gültigen Zeilen",
     "importFailed": "Fehler beim Verarbeiten der Datei",
-    "accountInOtherChapter": "Diese Person nutzt ihr Konto auch bei einem anderen Kreisverband. Ihren Namen kann sie selbst ändern, die E-Mail-Adresse nur ein Plattform-Admin."
+    "accountInOtherChapter": "Diese Person nutzt ihr Konto auch bei einem anderen Kreisverband. Ihren Namen kann sie selbst ändern, die E-Mail-Adresse nur ein Plattform-Admin.",
+    "districtInUse": "Ein Eintrag fehlt in der Liste, der noch Teams, Aktionen oder eine Statistik hat. Er kann nicht gelöscht werden.",
+    "chapterNotFound": "Kreisverband nicht gefunden",
+    "chapterClosed": "Dieser Kreisverband nutzt die Seite nicht mehr.",
+    "chapterIncomplete": "Der Kreisverband kann noch nicht live gehen, weil etwas fehlt. Lade die Seite neu.",
+    "chapterHasActions": "Der Kreisverband hat noch kommende Aktionen. Bitte sage sie zuerst ab oder warte, bis sie vorbei sind.",
+    "chapterStatus": "Das geht im aktuellen Status des Kreisverbands nicht. Lade die Seite neu.",
+    "cannotArchiveOwnChapter": "Diesen Kreisverband kannst du nicht archivieren, weil du gerade seine Adresse benutzt.",
+    "hostnameTaken": "Diese Adresse gehört schon zu einem anderen Kreisverband.",
+    "mapSearchFailed": "Die Kartensuche antwortet gerade nicht. Es wurde nichts gespeichert. Bitte versuche es in ein paar Minuten noch einmal."
   },
   "validation": {
     "rules": {
@@ -163,9 +170,11 @@
       "invalidEmbedDomain": "Bitte gib nur die Domain an, z. B. https://www.example.org",
       "monthFormat": "{label} im Format JJJJ-MM",
       "emailOrContactUrl": "Bitte gib eine E-Mail-Adresse oder ein Kontaktformular an",
-      "unknownSmtpProfile": "Diesen Mailserver gibt es nicht. Bitte frage die Technik nach dem Namen",
       "duplicate": "Duplikat: Eine Aktion mit diesem Titel, Datum und Startzeit existiert bereits",
-      "invalid": "{label} ist ungültig"
+      "invalid": "{label} ist ungültig",
+      "invalidHostname": "Bitte gib nur die Adresse an, z. B. aktionen.example.org",
+      "duplicateEntry": "{label}: Ein Eintrag kommt doppelt vor",
+      "placeNotFound": "Diesen Ort findet die Kartensuche nicht. Bitte prüfe die Schreibweise"
     },
     "special": {
       "password": "Bitte gib dein Passwort ein",
@@ -339,6 +348,12 @@
       "title": "Diese Seite gibt es nicht",
       "text": "Vielleicht ist der Link veraltet, oder in der Adresse ist ein Tippfehler.",
       "toStart": "Zur Startseite"
+    },
+    "closed": {
+      "title": "Diese Seite ist geschlossen",
+      "text": "{chapter} nutzt diese Seite zurzeit nicht. Aktionen und Anmeldungen gibt es hier nicht mehr.",
+      "unsubscribe": "Links zum Abmelden aus unseren E-Mails funktionieren weiter.",
+      "contact": "Fragen? Schreib uns an <mail>{email}</mail>."
     }
   },
   "login": {
@@ -459,6 +474,14 @@
     "contactPerson": "Ansprechperson",
     "loadingSignups": "Lade Anmeldungen...",
     "saving": "Wird gespeichert...",
+    "myChapters": {
+      "title": "Meine Kreisverbände",
+      "description": "Zu diesen Kreisverbänden hast du Zugang. Jeder hat eine eigene Adresse, an der du dich extra anmeldest.",
+      "loading": "Lade Kreisverbände...",
+      "current": "Du bist gerade hier",
+      "switch": "Wechseln",
+      "switchTo": "Wechseln: {name}"
+    },
     "myAccount": "Mein Konto",
     "account": {
       "loading": "Lade Konto...",
@@ -491,7 +514,6 @@
       "statistics": "Statistik",
       "users": "Benutzer*innen",
       "chapter": "Kreisverband",
-      "administration": "Verwaltung",
       "menu": "Menü",
       "internalArea": "Interner Bereich",
       "publicPage": "Öffentliche Seite ansehen →",
@@ -499,7 +521,10 @@
       "toActions": "Zu den Aktionen →",
       "loggedInAs": "Angemeldet als {role}",
       "logOut": "Abmelden",
-      "otherChapters": "Kreisverband wechseln"
+      "platform": "Kreisverbände",
+      "campaign": "Kampagne",
+      "platformArea": "Plattform",
+      "personal": "Mein Bereich"
     },
     "edit": "Bearbeiten",
     "delete": "Löschen",
@@ -667,14 +692,6 @@
       "notYet": "„{name}“ kann noch nicht gelöscht werden, weil das Team noch {parts} hat. Bitte entferne sie zuerst aus dem Team."
     },
     "deleteText": "„{name}“ wird endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
-    "districts": {
-      "loading": "Lade {type, select, ELECTORAL_DISTRICT {Wahlkreise} other {Stadtbezirke}}...",
-      "loadingOne": "Lade {type, select, ELECTORAL_DISTRICT {Wahlkreis} other {Stadtbezirk}}...",
-      "edit": "{type, select, ELECTORAL_DISTRICT {Wahlkreis} other {Stadtbezirk}} bearbeiten",
-      "details": "{type, select, ELECTORAL_DISTRICT {Wahlkreis} other {Stadtbezirk}}-Daten ändern",
-      "numberInvalid": "Nummer muss eine positive ganze Zahl sein",
-      "position": "Position in der Reihenfolge"
-    },
     "users": {
       "loading": "Lade Benutzer*innen...",
       "loadingOne": "Lade Daten...",
@@ -707,7 +724,6 @@
         "failedHint": "Du kannst ihn unter „Bearbeiten“ noch einmal schicken.",
         "inactiveHint": "Das Konto ist deaktiviert. Aktiviere es und schicke dann unter „Bearbeiten“ die Einladung."
       },
-      "platformAdmin": "Diese Person ist Plattform-Admin und darf die Einstellungen des Kreisverbands ändern. Nur ein Plattform-Admin kann ihr Konto bearbeiten. Bekommt sie eine andere Rolle, verliert sie dieses Recht.",
       "emailSelf": "Nach dem Speichern wirst du abgemeldet und meldest dich mit der neuen Adresse wieder an.",
       "emailOther": "Nach dem Speichern wird die Person abgemeldet und meldet sich mit der neuen Adresse wieder an.",
       "emailNotice": "An die alte Adresse schicken wir einen Hinweis. Prüfe die neue Adresse genau: An sie geht künftig der Link zum Anmelden.",
@@ -730,8 +746,6 @@
       "removing": "Wird entfernt..."
     },
     "chapter": {
-      "title": "Einstellungen des Kreisverbands",
-      "description": "Änderungen gelten sofort für alle Seiten und E-Mails.",
       "saved": "Die Einstellungen sind gespeichert.",
       "notSaved": "Nicht gespeichert. Bitte prüfe: {fields}",
       "saveFailed": "Die Einstellungen konnten nicht gespeichert werden.",
@@ -745,11 +759,7 @@
         "fullName": "Voller Name",
         "shortName": "Kurzer Name",
         "theme": "Design",
-        "heroTitleDe": "Überschrift der Startseite (Deutsch)",
-        "heroTextDe": "Text der Startseite (Deutsch)",
         "senderName": "Absendername",
-        "senderAddress": "Absenderadresse",
-        "smtpProfile": "Eigener Mailserver",
         "subtitle": "Zeile über dem Namen",
         "teamNames": "Wer unterschreibt",
         "legalName": "Rechtlicher Name",
@@ -763,9 +773,6 @@
         "districtType": "Gebiete heißen",
         "showDistrictNumbers": "Nummern der Gebiete",
         "geocodingCity": "Stadt für die Suche nach Adressen",
-        "mapLatitude": "Kartenmitte: Breitengrad",
-        "mapLongitude": "Kartenmitte: Längengrad",
-        "mapZoom": "Zoomstufe der Karte",
         "dpoName": "Name der*des Datenschutzbeauftragten",
         "dpoStreet": "Straße der*des Datenschutzbeauftragten",
         "dpoPostalCode": "Postleitzahl der*des Datenschutzbeauftragten",
@@ -782,32 +789,49 @@
         "supervisoryAuthorityEmail": "E-Mail der Aufsichtsbehörde",
         "supervisoryAuthorityUrl": "Website der Aufsichtsbehörde",
         "embedDomains": "Erlaubte Websites",
-        "heroTitleEn": "Überschrift der Startseite (Englisch)",
-        "heroTextEn": "Text der Startseite (Englisch)",
-        "defaultLanguage": "Standardsprache"
+        "defaultLanguage": "Standardsprache",
+        "districts": "Nummern und Namen der Gebiete",
+        "mainAddress": "Hauptadresse",
+        "otherAddresses": "Weitere Adressen"
       },
       "hints": {
-        "fullName": "Kopfzeile, Fußzeile, E-Mails",
-        "shortName": "auf Handys und in Betreffzeilen",
+        "fullName": "Kopfzeile, Fußzeile, E-Mails, z. B. BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+        "shortName": "auf Handys und in Betreffzeilen, z. B. B90/GRÜNE Musterstadt",
         "theme": "Farben, Schrift und Logo der Seiten und E-Mails",
-        "heroTitleDe": "nur im Design „Kampagne Leipzig 2027“",
-        "heroTextDe": "nur im Design „Kampagne Leipzig 2027“",
-        "senderAddress": "nur mit einer eigenen Domain; Antworten gehen immer an die E-Mail-Adresse für Fragen",
-        "smtpProfile": "Name des Zugangs, den die Technik eingerichtet hat; braucht eine eigene Absenderadresse",
-        "subtitle": "im Kopf jeder E-Mail",
-        "teamNames": "unter „Viele Grüße“",
-        "legalName": "Impressum, Datenschutzerklärung",
-        "responsibleBody": "Impressum, Unterschrift in E-Mails",
-        "imprintUrl": "mit https://",
-        "geocodingCity": "wird an jede Adresse angehängt",
-        "mapLatitude": "z. B. 51.3397",
-        "mapLongitude": "z. B. 12.3731",
-        "mapZoom": "1 bis 19, eine Stadt etwa 12",
-        "dpoContactUrl": "mit https://",
+        "subtitle": "im Kopf jeder E-Mail, z. B. Wahlkampfteam",
+        "teamNames": "unter „Viele Grüße“, z. B. Euer Team Musterstadt",
+        "legalName": "Impressum, Datenschutzerklärung, z. B. BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt",
+        "responsibleBody": "Impressum, Unterschrift in E-Mails, z. B. Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+        "imprintUrl": "z. B. https://www.gruene-musterstadt.de/impressum",
+        "geocodingCity": "z. B. Musterstadt. Wird an jede Adresse angehängt; die Karte zeigt diese Stadt, solange es keine Aktionen gibt.",
+        "dpoContactUrl": "z. B. https://www.gruene-musterstadt.de/datenschutz",
         "privacyPolicyDate": "Jahr und Monat, z. B. 2026-10",
-        "supervisoryAuthorityUrl": "mit https://",
+        "supervisoryAuthorityUrl": "z. B. https://www.datenschutz.musterland.de",
         "embedDomains": "eine pro Zeile, z. B. https://www.example.org",
-        "defaultLanguage": "wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare"
+        "defaultLanguage": "wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare",
+        "districts": "Eine Zeile pro Gebiet, z. B. „1 Zentrum“. Mit derselben Nummer änderst du den Namen.",
+        "senderName": "Von wem die E-Mails kommen, z. B. Wahlkampfteam Musterstadt. Antworten gehen an die E-Mail-Adresse für Fragen.",
+        "addressStreet": "z. B. Musterstraße 1",
+        "addressPostalCode": "z. B. 12345",
+        "addressCity": "z. B. Musterstadt",
+        "contactEmail": "z. B. info@gruene-musterstadt.de",
+        "websiteUrl": "z. B. www.gruene-musterstadt.de",
+        "districtType": "so nennt die Seite eure Gebiete, z. B. in Filtern",
+        "showDistrictNumbers": "z. B. „Wahlkreis 1: Zentrum“ oder nur „Zentrum“",
+        "dpoName": "z. B. Kim Beispiel oder Datenschutz Muster GmbH",
+        "dpoStreet": "z. B. Musterstraße 2",
+        "dpoPostalCode": "z. B. 12345",
+        "dpoCity": "z. B. Musterstadt",
+        "dpoEmail": "z. B. datenschutz@gruene-musterstadt.de",
+        "dpoPhone": "z. B. 01234 567890",
+        "supervisoryAuthorityName": "die Behörde eures Bundeslandes, z. B. Datenschutzbeauftragte*r des Landes Musterland",
+        "supervisoryAuthorityStreet": "z. B. Amtsweg 3",
+        "supervisoryAuthorityPostalCode": "z. B. 12345",
+        "supervisoryAuthorityCity": "z. B. Musterstadt",
+        "supervisoryAuthorityPhone": "z. B. 01234 98765",
+        "supervisoryAuthorityEmail": "z. B. poststelle@datenschutz.musterland.de",
+        "mainAddress": "ohne https://, z. B. aktionen.gruene-musterstadt.de. Links in E-Mails führen hierher.",
+        "otherAddresses": "eine pro Zeile, z. B. wahlkampf.gruene-musterstadt.de. Sie leiten zur Hauptadresse weiter."
       },
       "sections": {
         "nameAndDesign": "Name und Aussehen",
@@ -817,7 +841,7 @@
         "dpo": "Ansprechperson für Datenschutz",
         "privacy": "Datenschutzerklärung",
         "embed": "Anmeldeformular auf anderen Websites",
-        "dpoHint": "Lass entweder alle Felder leer oder gib die ganze Adresse an, dazu eine E-Mail-Adresse oder ein Kontaktformular.",
+        "dpoHint": "Gib die ganze Adresse an, dazu eine E-Mail-Adresse oder ein Kontaktformular.",
         "embedHint": "Nur diese Websites dürfen das Anmeldeformular einer Aktion einbetten. Alle anderen blockiert der Browser."
       },
       "options": {
@@ -826,13 +850,75 @@
         "show": "Anzeigen",
         "hide": "Nicht anzeigen"
       },
-      "otherLanguageApplies": "Leer gilt der Text der anderen Sprache: {value}"
+      "save": "Einstellungen speichern",
+      "placeFound": "Gefunden: {place}",
+      "invalidDistrict": "Bitte prüfe diese Zeile: „{line}“. Sie braucht eine Nummer und einen Namen.",
+      "saveDraft": "Entwurf speichern",
+      "required": "Felder mit * sind Pflicht.",
+      "requiredInDraft": "Felder mit * sind Pflicht. Einen Entwurf kannst du auch speichern, wenn noch etwas fehlt."
     },
     "language": {
       "title": "Sprache",
       "hint": "In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.",
       "saved": "Deine Sprache ist gespeichert.",
       "failed": "Die Sprache konnte nicht gespeichert werden. Bitte versuche es erneut."
+    },
+    "platform": {
+      "title": "Kreisverbände",
+      "description": "Alle Kreisverbände, die diese Plattform nutzen. Du bist in jedem automatisch Admin.",
+      "loading": "Lade Kreisverbände...",
+      "loadingOne": "Lade Kreisverband...",
+      "loadFailed": "Die Daten konnten nicht geladen werden. Bitte lade die Seite neu.",
+      "new": "Neuer Kreisverband",
+      "createTitle": "Kreisverband anlegen",
+      "createHint": "Der Kreisverband ist zuerst ein Entwurf, den niemand sehen kann. Alles Weitere trägst du danach ein.",
+      "fullName": "Voller Name",
+      "fullNameHint": "z. B. BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+      "shortName": "Kurzname",
+      "shortNameHint": "z. B. B90/GRÜNE Musterstadt",
+      "address": "Adresse der Seite",
+      "addressHint": "Ohne https://, z. B. aktionen.gruene-musterstadt.de",
+      "open": "Verwalten",
+      "current": "Du bist gerade hier",
+      "status": {
+        "DRAFT": "Entwurf",
+        "LIVE": "Live",
+        "ARCHIVED": "Archiviert"
+      },
+      "statusText": {
+        "DRAFT": "Noch nicht erreichbar.",
+        "LIVE": "Erreichbar unter {address}.",
+        "ARCHIVED": "Geschlossen: keine Anmeldungen und keine Logins mehr. Links zum Abmelden funktionieren weiter."
+      },
+      "ready": "Bereit für den Start",
+      "todo": "Es fehlt noch etwas",
+      "missing": {
+        "title": "Das fehlt noch, bevor der Kreisverband live gehen kann:",
+        "settings": "Einstellungen: {fields}",
+        "domain": "Eine Adresse",
+        "districts": "Mindestens ein Wahlkreis oder Stadtbezirk",
+        "operator": "Der Betreiber der Plattform. Die Technik trägt ihn auf dem Server ein (OPERATOR_NAME und OPERATOR_ADDRESS)."
+      },
+      "goLive": "Live schalten",
+      "goLiveText": "{name} ist danach für alle erreichbar. Danach kannst du unter „Meine Kreisverbände“ dorthin wechseln und unter „Benutzer*innen“ Admins einladen. Prüfe vorher, ob die Adresse schon funktioniert.",
+      "wentLive": "{name} ist jetzt live.",
+      "archive": "Archivieren",
+      "archiveText": "{name} ist danach geschlossen: Niemand kann sich mehr anmelden oder einloggen. Die Daten bleiben gespeichert und werden wie bisher nach und nach gelöscht. Du kannst den Kreisverband wieder öffnen.",
+      "archived": "{name} ist jetzt archiviert.",
+      "archiveCurrent": "Diesen Kreisverband kannst du nicht archivieren, weil du gerade seine Adresse benutzt.",
+      "archiveUpcoming": "{count, plural, one {Archivieren geht noch nicht: Es gibt noch eine kommende Aktion.} other {Archivieren geht noch nicht: Es gibt noch {count} kommende Aktionen.}}",
+      "reopen": "Wieder öffnen",
+      "reopenText": "{name} ist danach wieder für alle erreichbar.",
+      "actionFailed": "Das hat nicht geklappt. Bitte versuche es erneut.",
+      "domains": {
+        "title": "Adressen",
+        "hint": "Unter diesen Adressen ist die Seite erreichbar. Jede muss zuerst auf dem Server eingerichtet sein.",
+        "check": "Zum Testen anklicken: Erscheint „ok“, ist die Adresse richtig eingerichtet.",
+        "primaryText": "Alle Links führen danach zu {address}. Wer angemeldet ist, muss sich dort neu anmelden. Teste vorher, ob die Adresse funktioniert.",
+        "removeText": "{address} funktioniert danach nicht mehr, auch nicht in alten E-Mails und QR-Codes.",
+        "none": "Noch keine Adresse"
+      },
+      "back": "Zurück"
     }
   },
   "email": {
@@ -972,6 +1058,14 @@
     "membership": {
       "intro": "du gehörst jetzt auch zum internen Bereich von {chapter}. Dort kannst du Aktionen anlegen und verwalten.",
       "password": "Du meldest dich mit dieser E-Mail-Adresse und dem Passwort an, das du schon für dein Konto benutzt:"
+    },
+    "platformAdmins": {
+      "subject": "Die Plattform-Admins haben sich geändert",
+      "added": "{name} ({email}) ist jetzt Plattform-Admin und hat damit Zugriff auf alle Kreisverbände.",
+      "removed": "{name} ({email}) ist nicht mehr Plattform-Admin.",
+      "newAddress": "{name} ist Plattform-Admin und benutzt jetzt die E-Mail-Adresse {email}.",
+      "list": "Du bekommst diese E-Mail, weil du auch Plattform-Admin bist. Die ganze Liste findest du im internen Bereich unter „Plattform-Admins“.",
+      "unexpected": "Weißt du nichts von dieser Änderung? Dann wende dich bitte sofort an die Person, die den Server betreut."
     }
   },
   "excel": {

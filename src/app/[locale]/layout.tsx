@@ -43,7 +43,7 @@ export default async function RootLayout({
   // Any first part of an address ends up here, e.g. "/unknown.txt"
   if (!isLocale(locale)) notFound();
   const settings = await getPageSettings();
-  const chapter = publicSettings(settings, locale);
+  const chapter = publicSettings(settings);
   const environment = testEnvironment(settings);
   return (
     <html

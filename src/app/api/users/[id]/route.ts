@@ -1,6 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
-import { isActingPlatformAdmin, mayManageAccount, requireAdmin } from "@/lib/require-role";
+import { isActingPlatformAdmin, requireAdmin } from "@/lib/require-role";
 import { prisma } from "@/lib/db";
 import { audit, logServerError } from "@/lib/audit";
 import { userUpdateSchema } from "@/lib/validators";
@@ -12,7 +12,7 @@ import { findAdminUser, isPending, nameInChapter } from "@/lib/admin-user";
 import { currentDb } from "@/lib/chapter-db";
 import { endMembership } from "@/lib/delete-account";
 import { toLocale } from "@/lib/language";
-import { afterDemotion, findAccount, findMember, hasOwnPassword, lockAccount } from "@/lib/members";
+import { afterDemotion, findAccount, findStoredMember, hasOwnPassword, lockAccount, MANAGED_IN_CHAPTER } from "@/lib/members";
 import { sendInvitation } from "@/lib/password-link";
 import { canHaveTeams, isStaff } from "@/lib/roles";
 import { ZodError } from "zod";
@@ -59,14 +59,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const db = await currentDb();
     const { chapterId } = db;
-    const current = await findMember(chapterId, { id: validated.id });
+    const current = await findStoredMember(chapterId, validated.id);
     const membership = current?.memberships.find((m) => m.chapterId === chapterId);
     if (!current || !membership) {
       return apiError("userNotFound", 404);
-    }
-    if (!(await mayManageAccount(session, current))) {
-      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "PUT /api/users/[id]" });
-      return apiError("platformAdminProtected", 403);
     }
 
     const shown = nameInChapter(membership, current);
@@ -112,9 +108,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       if (!(await lockAccount(tx, { id: current.id, email: current.email }))) throw new ChangedMeanwhileError();
       const key = { chapterId, userId: current.id };
       // Fails if the role changed in the meantime: what has to happen to password
-      // and sessions, and who may do it, depends on it
+      // and sessions depends on it. Nobody changes a platform admin here
       const { count } = await tx.membership.updateMany({
-        where: { ...key, role: current.role, user: { platformAdmin: current.platformAdmin } },
+        where: { ...key, ...MANAGED_IN_CHAPTER, role: current.role },
         data: membershipData,
       });
       if (count !== 1) throw new ChangedMeanwhileError();
@@ -126,9 +122,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       if (demoted) {
         await tx.passwordToken.deleteMany({ where: key });
         await afterDemotion(tx, current.id);
-      } else if (current.platformAdmin && role !== "ADMIN" && (await tx.membership.count({ where: { userId: current.id, role: "ADMIN" } })) === 0) {
-        // The right belongs to an admin: who becomes one again later doesn't get it back
-        await tx.user.update({ where: { id: current.id }, data: { platformAdmin: false } });
       }
     });
 
@@ -155,7 +148,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     });
 
-    const updated = await findMember(chapterId, { id: current.id });
+    const updated = await findStoredMember(chapterId, current.id);
     const user = await findAdminUser(db, current.id);
     if (!updated || !user) return apiError("userNotFound", 404);
 
@@ -191,14 +184,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   try {
     const { chapterId } = await currentDb();
-    const target = await findMember(chapterId, { id });
+    const target = await findStoredMember(chapterId, id);
     if (!target) return apiError("userNotFound", 404);
-    if (!(await mayManageAccount(session, target))) {
-      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "DELETE /api/users/[id]" });
-      return apiError("platformAdminProtected", 403);
-    }
     // Not if the person got another role or became a platform admin just now
-    const result = await endMembership(chapterId, id, { role: target.role, user: { platformAdmin: target.platformAdmin } });
+    const result = await endMembership(chapterId, id, { ...MANAGED_IN_CHAPTER, role: target.role });
     if (result === "notFound" || result === "conditionNotMet") return apiError("userNotFound", 404);
     // The log says what happened to the account, the answer doesn't: it could show that there are other chapters
     audit("USER_DELETED", session.user.id, { userId: id, result });

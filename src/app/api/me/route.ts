@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/require-role";
 import { currentChapterId } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
 import { findMember } from "@/lib/members";
-import { isAdmin, isStaff } from "@/lib/roles";
+import { isStaff } from "@/lib/roles";
 import { audit, logServerError } from "@/lib/audit";
 import { accountSchema } from "@/lib/validators";
 import { fullName } from "@/lib/person-name";
@@ -30,7 +30,7 @@ export async function GET() {
     signalName,
     email,
     role,
-    platformAdmin: isAdmin(user) && user.platformAdmin,
+    platformAdmin: user.platformAdmin,
     mustChangePassword: isStaff(user) && user.mustChangePassword,
     name: fullName(user),
   });
@@ -77,7 +77,7 @@ export async function DELETE() {
   if (session instanceof NextResponse) return session;
 
   try {
-    const result = await deleteAccount(session.user.id, { memberships: { some: {}, every: { role: "VOLUNTEER" } } });
+    const result = await deleteAccount(session.user.id, { platformAdmin: false, memberships: { some: {}, every: { role: "VOLUNTEER" } } });
     if (result === "notFound") return apiError("unauthorized", 401);
     if (result === "conditionNotMet") return apiError("staffCannotDeleteSelf", 403);
     audit("USER_DELETED", session.user.id, { userId: session.user.id, anonymized: result === "anonymized", self: true });

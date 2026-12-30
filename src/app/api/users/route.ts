@@ -7,9 +7,9 @@ import { userSchema } from "@/lib/validators";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { teamsExist } from "@/lib/action-teams";
-import { adminUsers, findAdminUser, isPending, nameInChapter } from "@/lib/admin-user";
+import { adminUsers, findAdminUser, nameInChapter } from "@/lib/admin-user";
 import { currentDb, type ChapterDb } from "@/lib/chapter-db";
-import { asMember, createMember, findAccount, inviteAccount } from "@/lib/members";
+import { asStoredMember, createMember, findAccount, inviteAccount, MANAGED_IN_CHAPTER } from "@/lib/members";
 import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 import type { Prisma } from "@prisma/client";
@@ -23,6 +23,7 @@ const BY_NAME = [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }] 
 async function teamMembers(db: ChapterDb, teamIds: string[]) {
   const members = await db.membership.findMany({
     where: {
+      ...MANAGED_IN_CHAPTER,
       active: true,
       // Never volunteers, whatever else is stored about them
       role: { in: STAFF_ROLES },
@@ -33,7 +34,7 @@ async function teamMembers(db: ChapterDb, teamIds: string[]) {
       active: true,
       invitedFirstName: true,
       invitedLastName: true,
-      user: { select: { id: true, firstName: true, lastName: true, email: true, platformAdmin: true } },
+      user: { select: { id: true, firstName: true, lastName: true, email: true } },
       teams: {
         where: { teamId: { in: teamIds } },
         select: { team: { select: { id: true, name: true } } },
@@ -46,7 +47,6 @@ async function teamMembers(db: ChapterDb, teamIds: string[]) {
     name: fullName(nameInChapter(invited, user)),
     email: user.email,
     role,
-    platformAdmin: isAdmin({ role }) && !isPending(invited) && user.platformAdmin,
     active,
     teams: teams.map(({ team }) => team),
   }));
@@ -94,7 +94,8 @@ export async function POST(req: NextRequest) {
     const db = await currentDb();
 
     const account = await findAccount({ email: validated.email });
-    if (asMember(account, db.chapterId)) {
+    if (account?.platformAdmin) return apiError("isPlatformAdmin", 400);
+    if (asStoredMember(account, db.chapterId)) {
       return apiError("emailTaken", 400);
     }
 

@@ -1,5 +1,5 @@
 import type { ChapterInfo } from "@/lib/chapter";
-import type { platformConfig } from "@/lib/platform-config";
+import type { operatorOf, platformConfig } from "@/lib/platform-config";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections-de";
 
 const DEFAULT_MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Deutschland), Server in Deutschland und Finnland";
@@ -7,12 +7,14 @@ const DEFAULT_MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Deutschland), Ser
 export interface PrivacyPolicyProps {
   chapter: ChapterInfo;
   platform: ReturnType<typeof platformConfig>;
+  /** Who runs the app for the chapter; null if the chapter does it itself */
+  operator: ReturnType<typeof operatorOf>;
   /** Month and year of the text */
   date: string;
 }
 
 /** Whoever changes this text has to change privacy-policy-en.tsx too */
-export default function PrivacyPolicyDe({ chapter, platform, date }: PrivacyPolicyProps) {
+export default function PrivacyPolicyDe({ chapter, platform, operator, date }: PrivacyPolicyProps) {
   return (
     <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-2">
@@ -132,6 +134,19 @@ export default function PrivacyPolicyDe({ chapter, platform, date }: PrivacyPoli
             Auftragsverarbeiter ein, mit denen Auftragsverarbeitungsverträge gemäß Art. 28 DSGVO
             geschlossen wurden:
           </p>
+          {operator && (
+            <>
+              <p className="font-bold mb-1">Betrieb der Plattform</p>
+              <p className="mb-3">
+                {operator.name}<br />
+                {operator.address}<br />
+                Betreibt diese Plattform in unserem Auftrag gemeinsam für mehrere Kreisverbände. Wer dort die
+                Plattform betreut, hat Zugriff auf alle Daten, um sie einzurichten, zu warten und uns zu helfen. Unsere
+                E-Mails werden von der Adresse des Betreibers verschickt; kann eine nicht zugestellt werden, geht die
+                Meldung darüber an sein Postfach.
+              </p>
+            </>
+          )}
           <p className="font-bold mb-1">Hosting</p>
           <p className="mb-3">
             {platform.hostingProvider}<br />

@@ -1,5 +1,6 @@
 /** Internal area as an expert (member of "Team Mitte"). */
 import ExcelJS from "exceljs";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card, dateInDays } from "./helpers";
@@ -105,7 +106,7 @@ test.describe("Expert: actions", () => {
     await expect(page.getByRole("combobox").nth(0)).toHaveValue("all");
 
     // Public list filtered to a district without the fixture actions: only the party remains
-    const otherDistrict = await db.district.findFirstOrThrow({ orderBy: { number: "desc" } });
+    const otherDistrict = await db.district.findFirstOrThrow({ where: { chapterId: FIRST_CHAPTER_ID }, orderBy: { number: "desc" } });
     await page.goto(`/?district=${otherDistrict.number}`);
     const party = page.getByRole("heading", { name: title, exact: true });
     await expect(party).toBeVisible();

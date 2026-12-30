@@ -8,19 +8,19 @@
     - text: View the public page →
 - complementary:
   - navigation:
+    - paragraph: Campaign
     - link "Actions":
       - /url: /en/manage/actions
     - link "Statistics":
       - /url: /en/manage/statistics
-    - paragraph: Administration
+    - paragraph: Local chapter
     - link "Teams":
       - /url: /en/manage/teams
-    - link "Electoral districts":
-      - /url: /en/manage/districts
     - link "Users":
       - /url: /en/manage/users
   - paragraph: Admin
   - paragraph: Logged in as Admin
+  - paragraph: My area
   - link "My signups":
     - /url: /en/manage/my-signups
   - link "My account":

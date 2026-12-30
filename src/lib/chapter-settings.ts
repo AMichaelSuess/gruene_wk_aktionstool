@@ -3,7 +3,6 @@
  * exports and cron jobs. Pages use getPageSettings() instead.
  */
 import { headers } from "next/headers";
-import type { Locale } from "@/i18n/locales";
 import { logServerError } from "@/lib/audit";
 import type { ChapterInfo, PublicChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
@@ -16,7 +15,7 @@ import { platformConfig } from "@/lib/platform-config";
 const MAX_AGE_MS = 60_000;
 
 interface Loaded {
-  /** Only chapters that are live, by ID */
+  /** Chapters that are live or archived, by ID. A draft has no address yet */
   chapters: Map<string, ChapterInfo>;
   /** Which chapter each hostname belongs to */
   hosts: Map<string, string>;
@@ -34,7 +33,7 @@ export function forgetChapterSettings() {
 
 /** All of them at once: there are only a handful */
 async function load(): Promise<Loaded> {
-  const rows = await prisma.chapter.findMany({ where: { status: "LIVE" }, include: { domains: true }, orderBy: { createdAt: "asc" } });
+  const rows = await prisma.chapter.findMany({ where: { status: { in: ["LIVE", "ARCHIVED"] } }, include: { domains: true }, orderBy: { createdAt: "asc" } });
   const { defaults } = readPlatformDefaults(process.env);
   const loaded: Loaded = { chapters: new Map(), hosts: new Map(), loadedAt: Date.now() };
   for (const { domains, ...row } of rows) {
@@ -46,7 +45,7 @@ async function load(): Promise<Loaded> {
       logServerError("chapter settings", new Error(`Chapter ${row.id} is incomplete: ${missing}`));
       continue;
     }
-    loaded.chapters.set(row.id, resolved.chapter);
+    loaded.chapters.set(row.id, row.status === "ARCHIVED" ? { ...resolved.chapter, archived: true } : resolved.chapter);
     for (const domain of domains) loaded.hosts.set(domain.hostname, row.id);
   }
   return loaded;
@@ -65,7 +64,7 @@ async function loadedChapters(): Promise<Loaded> {
   }
 }
 
-/** The chapter with this address; null for a host nobody has registered */
+/** The chapter with this address, also an archived one; null for a host nobody has registered and for a draft */
 export async function chapterOfHost(host: string | null): Promise<ChapterInfo | null> {
   const { chapters, hosts } = await loadedChapters();
   return chapters.get(hosts.get(normalizeHost(host) ?? "") ?? "") ?? null;
@@ -78,23 +77,27 @@ export async function chapterOfHost(host: string | null): Promise<ChapterInfo | 
  */
 export async function getChapterSettings(id?: string): Promise<ChapterInfo> {
   const chapter = id ? (await loadedChapters()).chapters.get(id) : await chapterOfHost((await headers()).get("host"));
-  if (!chapter) throw new Error(id ? `Chapter ${id} is not live` : "No chapter has this host");
+  if (!chapter) throw new Error(id ? `Chapter ${id} is not open` : "No chapter has this host");
   return chapter;
 }
 
 /** Every chapter that is live, for the cron jobs */
 export async function liveChapters(): Promise<ChapterInfo[]> {
+  return (await openedChapters()).filter(({ archived }) => !archived);
+}
+
+/** The archived ones, too: for the clean-up, which goes on there */
+export async function openedChapters(): Promise<ChapterInfo[]> {
   return [...(await loadedChapters()).chapters.values()];
 }
 
-/** Only what the browser needs, for a page in this language */
-export function publicSettings(chapter: ChapterInfo, locale: Locale): PublicChapterInfo {
+/** Only what the browser needs */
+export function publicSettings(chapter: ChapterInfo): PublicChapterInfo {
   const { mapTileUrl, mapAttribution } = platformConfig();
   return {
     shortName: chapter.shortName,
     fullName: chapter.fullName,
     theme: chapter.theme,
-    hero: chapter.hero[locale],
     mapLatitude: chapter.mapLatitude,
     mapLongitude: chapter.mapLongitude,
     mapZoom: chapter.mapZoom,

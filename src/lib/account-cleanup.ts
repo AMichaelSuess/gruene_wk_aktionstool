@@ -21,8 +21,9 @@ export const activityFields = () => ({
   deletionReminderSentAt: null,
 });
 
-/** A volunteer in every chapter they belong to, and deactivated in none */
+/** A volunteer in every chapter they belong to, and deactivated in none. Platform admins may be one, too */
 export const ONLY_VOLUNTEER = {
+  platformAdmin: false,
   memberships: { some: {}, every: { role: "VOLUNTEER", active: true } },
 } satisfies Prisma.UserWhereInput;
 

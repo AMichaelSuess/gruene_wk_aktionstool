@@ -59,7 +59,6 @@ const ACCESS: Record<string, Access> = {
   "POST /api/cron/daily-summary": "cron",
   "POST /api/cron/send-reminders": "cron",
   "GET /api/districts": "public",
-  "PUT /api/districts/[id]": "admin",
   "GET /api/health": "public",
   "POST /api/login-links": "public",
   "POST /api/login-links/lookup": "public",
@@ -73,8 +72,12 @@ const ACCESS: Record<string, Access> = {
   "PATCH /api/me/signups/[signupId]": "user",
   "DELETE /api/me/signups/[signupId]": "user",
   "GET /api/me/teams": "staff",
-  "GET /api/chapter": "platformAdmin",
-  "PUT /api/chapter": "platformAdmin",
+  "GET /api/platform/chapters": "platformAdmin",
+  "POST /api/platform/chapters": "platformAdmin",
+  "GET /api/platform/chapters/[id]": "platformAdmin",
+  "PUT /api/platform/chapters/[id]/status": "platformAdmin",
+  "GET /api/platform/chapters/[id]/settings": "platformAdmin",
+  "PUT /api/platform/chapters/[id]/settings": "platformAdmin",
   "POST /api/signups": "public",
   "POST /api/password-links/lookup": "public",
   "POST /api/password-links/redeem": "public",
@@ -97,20 +100,21 @@ const ACCESS: Record<string, Access> = {
 
 vi.mock("@/lib/auth", () => ({ auth: vi.fn(), handlers: { GET: vi.fn(), POST: vi.fn() } }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
-vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn() }));
+vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(), findCity: vi.fn() }));
 
 const mockPrisma = {
   action: mockModel("action", "groupBy", "findMany", "findUnique", "findFirst", "count", "create", "update", "updateMany", "delete"),
   signup: mockModel("signup", "findMany", "findUnique", "count", "deleteMany"),
-  user: mockModel("user", "findUnique", "create", "update", "updateMany", "deleteMany"),
+  user: mockModel("user", "findUnique", "findMany", "create", "update", "updateMany", "deleteMany"),
   membership: mockModel("membership", "findMany", "findUnique", "count", "updateMany", "delete"),
   passwordToken: mockModel("passwordToken", "findUnique", "create", "deleteMany"),
   team: mockModel("team", "findMany", "findUnique", "count", "create", "update", "delete"),
   userTeam: mockModel("userTeam", "findMany", "createMany", "deleteMany"),
-  district: mockModel("district", "findMany", "update"),
+  district: mockModel("district", "findMany", "count"),
+  chapterDomain: mockModel("chapterDomain", "findMany"),
   actionStatistic: mockModel("actionStatistic", "aggregate", "groupBy", "findMany"),
   actionStatisticTeam: mockModel("actionStatisticTeam", "findMany"),
-  chapter: mockModel("chapter", "findUniqueOrThrow", "update"),
+  chapter: mockModel("chapter", "findUniqueOrThrow", "update", "findMany", "count"),
   loginToken: mockModel("loginToken", "findFirst", "deleteMany"),
   accountToken: mockModel("accountToken", "findFirst", "deleteMany"),
   $queryRaw: vi.fn(),
@@ -179,6 +183,10 @@ beforeEach(() => {
   mockPrisma.team.count.mockResolvedValue(0);
   mockPrisma.userTeam.findMany.mockResolvedValue([]);
   mockPrisma.district.findMany.mockResolvedValue([]);
+  mockPrisma.user.findMany.mockResolvedValue([]);
+  mockPrisma.chapterDomain.findMany.mockResolvedValue([]);
+  mockPrisma.district.count.mockResolvedValue(0);
+  mockPrisma.chapter.count.mockResolvedValue(0);
   mockPrisma.actionStatistic.aggregate.mockResolvedValue({ _sum: { signupCount: 0 } });
   mockPrisma.actionStatistic.groupBy.mockResolvedValue([]);
   mockPrisma.actionStatistic.findMany.mockResolvedValue([]);
@@ -285,8 +293,11 @@ describe("platform admin routes", () => {
     expect(res.status).toBe(403);
     expect(databaseCalls().map(([name]) => name)).toEqual(["user.findUnique"]);
 
-    mockPrisma.user.findUnique.mockResolvedValue(person({ role: "ADMIN", platformAdmin: true }));
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue({ privacyPolicyDate: null });
+    mockPrisma.user.findUnique.mockResolvedValue(person({ role: "ADMIN", platformAdmin: true, _count: { actions: 0 } }));
+    // What they do for a platform admin is tested with a real database, in isolation/
+    mockPrisma.chapter.findMany.mockResolvedValue([]);
+    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue({ status: "DRAFT", privacyPolicyDate: null, domains: [] });
+    mockPrisma.chapter.update.mockResolvedValue({ privacyPolicyDate: null });
     await expectAllowed(key, ADMIN_SESSION);
   });
 });

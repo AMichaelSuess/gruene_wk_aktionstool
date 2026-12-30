@@ -49,15 +49,6 @@ export async function requirePlatformAdmin(): Guarded {
 }
 
 /**
- * May this admin change, delete or send a password link to the account? Only
- * platform admins may do that to a platform admin. Otherwise any admin could
- * take over such an account by changing its email address.
- */
-export async function mayManageAccount(session: Session, account: Parameters<typeof isPlatformAdmin>[0]): Promise<boolean> {
-  return !isPlatformAdmin(account) || isActingPlatformAdmin(session);
-}
-
-/**
  * For public routes that show staff more: the session of an expert or admin,
  * null for everyone else. Other logged-in people get the public view.
  */

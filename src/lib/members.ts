@@ -1,7 +1,7 @@
 /**
  * Accounts and their memberships. An account belongs to a person, a membership says what
- * they may do in one chapter: role, status and teams. Nobody logs in to a chapter without
- * one, and the last one that ends takes the account with it (src/lib/delete-account.ts).
+ * they may do in one chapter: role, status and teams. Nobody but platform admins logs in to a
+ * chapter without one, and the last one that ends takes the account with it (src/lib/delete-account.ts).
  */
 import type { Prisma, Role } from "@prisma/client";
 import { activityFields } from "./account-cleanup";
@@ -23,10 +23,24 @@ type Membership = Account["memberships"][number];
 /** An account as a member of one chapter */
 export type Member = Account & { chapterId: string; role: Role; active: boolean; teamIds: string[] };
 
-/** Null if the account does not belong to the chapter */
+const ACTIVE_ADMIN = { role: "ADMIN", active: true } as const;
+
+/**
+ * What the account may do in the chapter; null if nothing. For logins and access checks. Platform
+ * admins are admins of every chapter, whatever memberships they have (src/lib/platform-admins.ts).
+ */
 export function asMember(account: Account | null, chapterId: string): Member | null {
+  if (account?.platformAdmin) return { ...account, ...ACTIVE_ADMIN, chapterId, teamIds: [] };
+  return asStoredMember(account, chapterId);
+}
+
+/**
+ * The membership, for whoever manages the members of the chapter; null if there is none. Also
+ * for a platform admin: theirs has no effect while they are one, and no chapter changes it.
+ */
+export function asStoredMember(account: Account | null, chapterId: string): Member | null {
   const membership = account?.memberships.find((m) => m.chapterId === chapterId);
-  if (!account || !membership) return null;
+  if (!account || account.platformAdmin || !membership) return null;
   return { ...account, chapterId, role: membership.role, active: membership.active, teamIds: membership.teams.map(({ teamId }) => teamId) };
 }
 
@@ -38,9 +52,15 @@ export async function findMember(chapterId: string, where: { id: string } | { em
   return asMember(await findAccount(where), chapterId);
 }
 
+export async function findStoredMember(chapterId: string, id: string): Promise<Member | null> {
+  return asStoredMember(await findAccount({ id }), chapterId);
+}
+
 /** Filter for accounts that are still what they were when they were read */
-export const stillMember = ({ chapterId, role }: Pick<Member, "chapterId" | "role">) =>
-  ({ memberships: { some: { chapterId, role, active: true } } }) satisfies Prisma.UserWhereInput;
+export const stillMember = ({ chapterId, role, platformAdmin }: Pick<Member, "chapterId" | "role" | "platformAdmin">) =>
+  (platformAdmin
+    ? { platformAdmin }
+    : { platformAdmin, memberships: { some: { chapterId, role, active: true } } }) satisfies Prisma.UserWhereInput;
 
 /** Chosen by the person: neither an open invitation nor one from the emergency script */
 export const hasOwnPassword = (account: Pick<Account, "password" | "mustChangePassword">) => !!account.password && !account.mustChangePassword;
@@ -62,10 +82,13 @@ export function loginMethodOf(member: Member): "password" | "link" | null {
   return hasOwnPassword(member) && (member.platformAdmin || isStaffSomewhere(member.memberships)) ? "password" : "link";
 }
 
+/** Filter for the members that a chapter lists and manages: platform admins are above it */
+export const MANAGED_IN_CHAPTER = { user: { platformAdmin: false } } satisfies Prisma.MembershipWhereInput;
+
 /** Experts and admins of the chapter, of all teams or of these */
 export function countStaff(db: ChapterDb, teamIds: string[] | null): Promise<number> {
   return db.membership.count({
-    where: { role: { in: STAFF_ROLES }, ...(teamIds ? { teams: { some: { teamId: { in: teamIds } } } } : {}) },
+    where: { ...MANAGED_IN_CHAPTER, role: { in: STAFF_ROLES }, ...(teamIds ? { teams: { some: { teamId: { in: teamIds } } } } : {}) },
   });
 }
 
@@ -95,7 +118,7 @@ export async function createMember(chapterId: string, { role, teamIds, ...person
     },
     include: WITH_MEMBERSHIPS,
   });
-  return asMember(account, chapterId)!;
+  return asStoredMember(account, chapterId)!;
 }
 
 /**
@@ -121,7 +144,7 @@ export async function inviteAccount(chapterId: string, account: Account, { first
       data: account.password ? {} : { mustChangePassword: true },
       include: WITH_MEMBERSHIPS,
     });
-    return asMember(updated, chapterId)!;
+    return asStoredMember(updated, chapterId)!;
   });
 }
 
@@ -140,8 +163,8 @@ export async function joinChapter(chapterId: string, { id, email }: Pick<Account
 }
 
 /**
- * What remains of the account when someone stops managing actions in a chapter: without
- * another chapter where they do, nobody logs in with a password any more. Ends all
+ * What remains of the account when someone stops managing actions in a chapter, or the platform:
+ * without another chapter where they do, nobody logs in with a password any more. Ends all
  * sessions, because the login may work differently now.
  */
 export async function afterDemotion(tx: Prisma.TransactionClient, userId: string): Promise<void> {
@@ -151,8 +174,6 @@ export async function afterDemotion(tx: Prisma.TransactionClient, userId: string
     where: { id: userId },
     data: {
       sessionVersion: { increment: 1 },
-      // The right belongs to an admin: who becomes one again later doesn't get it back
-      ...(left.some(({ role }) => role === "ADMIN") ? {} : { platformAdmin: false }),
       // Without staff rights, the 12 months start after which inactive accounts are deleted
       ...(staff ? {} : { password: null, mustChangePassword: false, ...activityFields() }),
     },

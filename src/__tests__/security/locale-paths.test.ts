@@ -63,8 +63,8 @@ const PEOPLE: [string, User][] = [
 
 describe("internal area", () => {
   it("finds the pages", () => {
-    expect(MANAGE_PAGES.length).toBeGreaterThan(14);
-    expect(MANAGE_PAGES).toContain("/manage/chapter");
+    expect(MANAGE_PAGES.length).toBeGreaterThan(12);
+    expect(MANAGE_PAGES).toContain("/manage/platform");
   });
 
   it.each(LOCALES)("/%s: without a login, every page leads to the login in the same language", async (locale) => {
@@ -92,10 +92,10 @@ describe("internal area", () => {
     }
   });
 
-  it.each(["", "/de", "/en"])("prefix \"%s\": only platform admins get to the settings", async (prefix) => {
+  it.each(["", "/de", "/en"])("prefix \"%s\": only platform admins get to the chapters", async (prefix) => {
     for (const [name, user] of PEOPLE) {
-      const page = splitPath(await landOn(`${prefix}/manage/chapter`, user)).path;
-      expect(page === "/manage/chapter", name).toBe(name === "platform admin");
+      const page = splitPath(await landOn(`${prefix}/manage/platform`, user)).path;
+      expect(page === "/manage/platform", name).toBe(name === "platform admin");
     }
   });
 });

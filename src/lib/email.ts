@@ -7,7 +7,7 @@ import { labelled, withEnvironmentBar } from "./environment";
 import { platformConfig, testEnvironment } from "./platform-config";
 import { htmlToText } from "./plaintext";
 import { failedStatus, STATUS_SENT } from "./email-log";
-import { transporterFor } from "./smtp";
+import { transporter } from "./smtp";
 import { themeConfig } from "./theme";
 import type { EmailType } from "@prisma/client";
 
@@ -37,9 +37,9 @@ export async function sendEmail({ chapter, to, subject, html, locale, type, acti
     const markedHtml = environment
       ? withEnvironmentBar(html, environment, themeConfig(chapter.theme).email, translator(locale)(`email.environment.${environment}`))
       : html;
-    await transporterFor(chapter.smtpProfile).sendMail({
+    await transporter().sendMail({
       // As an object, so nodemailer quotes the name: it is free text
-      from: { name: chapter.senderName, address: chapter.senderAddress ?? emailFrom },
+      from: { name: chapter.senderName, address: emailFrom },
       // Nobody reads the mailbox of the sender address
       replyTo: chapter.contactEmail,
       to,

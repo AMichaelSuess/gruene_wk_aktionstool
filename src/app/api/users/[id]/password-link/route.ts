@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { audit, logServerError } from "@/lib/audit";
+import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
 import { isPending } from "@/lib/admin-user";
 import { currentChapterId } from "@/lib/chapter-db";
-import { findMember } from "@/lib/members";
+import { findStoredMember } from "@/lib/members";
 import { sendInvitation, sendPasswordLink } from "@/lib/password-link";
-import { mayManageAccount, requireAdmin } from "@/lib/require-role";
+import { requireAdmin } from "@/lib/require-role";
 import { isStaff } from "@/lib/roles";
 
 // POST: emails the person a link to choose a password (invitation or reset)
@@ -19,12 +19,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     if (id === session.user.id) return apiError("cannotResetOwnPassword", 400);
 
     const chapterId = await currentChapterId();
-    const user = await findMember(chapterId, { id });
+    const user = await findStoredMember(chapterId, id);
     if (!user) return apiError("userNotFound", 404);
-    if (!(await mayManageAccount(session, user))) {
-      audit("ACCESS_DENIED", session.user.id, { userId: id, route: "POST /api/users/[id]/password-link" });
-      return apiError("platformAdminProtected", 403);
-    }
     if (!isStaff(user)) return apiError("noPasswordLogin", 400);
     if (!user.active) return apiError("userInactive", 400);
 

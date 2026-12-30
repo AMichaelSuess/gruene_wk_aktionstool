@@ -1,10 +1,11 @@
 import type { ChapterDb } from "./chapter-db";
 import type { Prisma } from "@prisma/client";
+import { MANAGED_IN_CHAPTER } from "./members";
 import { fullName } from "./person-name";
-import { isAdmin, isStaff } from "./roles";
+import { isStaff } from "./roles";
 
 const DETAILS = {
-  user: { select: { id: true, firstName: true, lastName: true, email: true, mustChangePassword: true, platformAdmin: true } },
+  user: { select: { id: true, firstName: true, lastName: true, email: true, mustChangePassword: true } },
   teams: { include: { team: true } },
 } satisfies Prisma.MembershipInclude;
 
@@ -37,7 +38,6 @@ function adminUser({ user, teams, ...membership }: MembershipWithDetails, action
     role: membership.role,
     active: membership.active,
     createdAt: membership.createdAt,
-    platformAdmin: isAdmin(membership) && !pending && user.platformAdmin,
     // Invited, but has not chosen a password or, with one from another chapter, not been here yet
     mustChangePassword: isStaff(membership) && (pending || user.mustChangePassword),
     teams: teams.map(({ team }) => team),
@@ -49,7 +49,7 @@ function adminUser({ user, teams, ...membership }: MembershipWithDetails, action
 type Query = Pick<Prisma.MembershipFindManyArgs, "where" | "orderBy">;
 
 export async function adminUsers(db: ChapterDb, { where, orderBy }: Query) {
-  const members = await db.membership.findMany({ where, orderBy, include: DETAILS });
+  const members = await db.membership.findMany({ where: { ...where, ...MANAGED_IN_CHAPTER }, orderBy, include: DETAILS });
   const created = await db.action.groupBy({
     by: ["createdById"],
     where: { createdById: { in: members.map(({ userId }) => userId) } },
@@ -59,7 +59,7 @@ export async function adminUsers(db: ChapterDb, { where, orderBy }: Query) {
   return members.map((member) => adminUser(member, actions.get(member.userId) ?? 0));
 }
 
-/** One member; null if the person doesn't belong to the chapter */
+/** One member; null if the person doesn't belong to the chapter, or is a platform admin */
 export async function findAdminUser(db: ChapterDb, userId: string) {
   return (await adminUsers(db, { where: { userId } })).at(0) ?? null;
 }

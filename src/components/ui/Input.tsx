@@ -8,12 +8,14 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
   error?: string;
+  /** ID of a hint the caller shows below the field, instead of `hint` */
+  hintId?: string;
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, hint, error, className = "", id, onChange, onInvalid, ...props }, ref) => {
+  ({ label, hint, hintId, error, className = "", id, onChange, onInvalid, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, "-");
-    const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({ error, onChange, onInvalid });
+    const { message, errorId, fieldProps } = useFieldError<HTMLInputElement>({ error, hintId, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (

@@ -132,19 +132,6 @@ test.describe("Admin: administration", () => {
     expect(await db.team.count({ where: { name } })).toBe(0);
   });
 
-  test("rename a district", async ({ page }) => {
-    await page.goto("/manage/districts");
-    await page.locator('a[href^="/de/manage/districts/"]').first().click();
-    await expect(page).toHaveURL(/\/manage\/districts\/[^/]+$/);
-    const id = page.url().split("/").pop()!;
-
-    await page.getByLabel("Name").fill("E2E Bezirk");
-    await page.getByRole("button", { name: "Speichern" }).click();
-
-    await expect(page).toHaveURL("/de/manage/districts");
-    expect((await db.district.findUnique({ where: { id } }))?.name).toBe("E2E Bezirk");
-  });
-
   test("delete an action permanently", async ({ page }) => {
     const { id, title: title } = ACTIONS.deleteAction;
     await page.goto("/manage/actions");

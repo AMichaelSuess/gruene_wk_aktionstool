@@ -9,7 +9,6 @@ import { useSession } from "next-auth/react";
 import { useState, type ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { useLabels } from "@/components/useLabels";
-import type { DistrictLabels } from "@/lib/labels";
 import { useLogOut } from "@/components/useLogOut";
 import { useMyChapters } from "@/components/useMyChapters";
 import NavIcon, { type NavIconName } from "@/components/NavIcon";
@@ -36,31 +35,27 @@ function navItems(t: Translate) {
     statistics: { href: "/manage/statistics", label: t("manage.nav.statistics"), icon: "statistics" },
     users: { href: "/manage/users", label: t("manage.nav.users"), icon: "users", activePrefix: "/manage/users/" },
     mySignups: { href: "/manage/my-signups", label: t("manage.mySignups.title"), icon: "signups" },
+    myChapters: { href: "/manage/my-chapters", label: t("manage.myChapters.title"), icon: "switch" },
     account: { href: "/manage/account", label: t("manage.myAccount"), icon: "account" },
-    settings: { href: "/manage/chapter", label: t("manage.nav.chapter"), icon: "settings" },
+    chapters: { href: "/manage/platform", label: t("manage.nav.platform"), icon: "chapters", activePrefix: "/manage/platform/" },
     teams: { href: "/manage/teams", label: t("fields.teams"), icon: "teams", activePrefix: "/manage/teams/" },
   } satisfies Record<string, NavItem>;
 }
 
 type NavItems = ReturnType<typeof navItems>;
 
-const adminSections = (t: Translate, items: NavItems, words: DistrictLabels, platformAdmin: boolean): NavSection[] => [
-  { items: [items.actions, items.statistics] },
-  {
-    title: t("manage.nav.administration"),
-    items: [
-      items.teams,
-      { href: "/manage/districts", label: words.plural, icon: "districts", activePrefix: "/manage/districts/" },
-      items.users,
-      ...(platformAdmin ? [items.settings] : []),
-    ],
-  },
-];
+type Sections = (t: Translate, items: NavItems, platformAdmin: boolean) => NavSection[];
 
-const SECTIONS: Record<Role, typeof adminSections> = {
-  ADMIN: adminSections,
+const campaign = (t: Translate, items: NavItems) => ({ title: t("manage.nav.campaign"), items: [items.actions, items.statistics] });
+
+const SECTIONS: Record<Role, Sections> = {
+  ADMIN: (t, items, platformAdmin) => [
+    campaign(t, items),
+    { title: t("manage.nav.chapter"), items: [items.teams, items.users] },
+    ...(platformAdmin ? [{ title: t("manage.nav.platformArea"), items: [items.chapters] }] : []),
+  ],
   // Experts: statistics and users show only their own teams
-  EXPERT: (_t, items) => [{ items: [items.actions, items.statistics, items.users] }],
+  EXPERT: (t, items) => [campaign(t, items), { title: t("manage.nav.chapter"), items: [items.users] }],
   VOLUNTEER: (_t, items) => [{ items: [items.mySignups] }],
 };
 
@@ -68,27 +63,29 @@ function isActive(item: NavItem, pathname: string) {
   return pathname === item.href || (!!item.activePrefix && pathname.startsWith(item.activePrefix));
 }
 
+const titleClass = "px-3 mb-2 text-xs font-bold case-ui tracking-ui text-ink/60";
 const itemClass =
   "flex items-center gap-3 rounded-button px-3 py-2 text-sm font-bold case-ui tracking-ui transition-colors border-ui mb-1";
 const idleItemClass = "text-ink border-transparent hover:border-line hover:shadow-ui-sm hover:bg-hover";
 
 /**
  * Shared layout of the internal area (dashboard and administration).
- * One sidebar for all roles; the section "Verwaltung" appears only for
- * admins, and volunteers see only their own signups. Name, role, "Mein Konto" and "Abmelden" are at
- * the bottom, for experts and admins also their own signups.
+ * One sidebar for all roles, with a section each for the campaign, the chapter and, for platform
+ * admins, the platform; volunteers see only their own signups. What belongs to the person is at
+ * the bottom: name, role, "Mein Konto" and "Abmelden", for experts and admins also their own signups,
+ * and the way to their other chapters for people who have any.
  */
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const items = navItems(t);
-  const { districtWords: words, roleLabel } = useLabels();
+  const { roleLabel } = useLabels();
   const pathname = usePathname();
   const logOut = useLogOut();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session } = useSession();
-  const otherChapters = useMyChapters().filter(({ current }) => !current);
+  const severalChapters = useMyChapters().length > 1;
   // Nothing until the role is known, so nobody sees entries that aren't theirs
-  const sections = (session && SECTIONS[session.user.role]?.(t, items, words, isPlatformAdmin(session.user))) ?? [];
+  const sections = (session && SECTIONS[session.user.role]?.(t, items, isPlatformAdmin(session.user))) ?? [];
   const staff = !!session && isStaff(session.user);
 
   const renderItem = (item: NavItem) => (
@@ -159,29 +156,11 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
           <nav className="space-y-4">
             {sections.map((section, i) => (
               <div key={section.title ?? i}>
-                {section.title && (
-                  <p className="px-3 mb-2 text-xs font-bold case-ui tracking-ui text-ink/60">
-                    {section.title}
-                  </p>
-                )}
+                {section.title && <p className={titleClass}>{section.title}</p>}
                 {section.items.map(renderItem)}
               </div>
             ))}
           </nav>
-
-          {/* Each chapter has its own address and its own login, so these leave the site */}
-          {otherChapters.length > 0 && (
-            <nav aria-labelledby="other-chapters" className="mt-4">
-              <p id="other-chapters" className="px-3 mb-2 text-xs font-bold case-ui tracking-ui text-ink/60">
-                {t("manage.nav.otherChapters")}
-              </p>
-              {otherChapters.map(({ name, url }) => (
-                <a key={url} href={url} className={`${itemClass} ${idleItemClass} break-words`}>
-                  {name}
-                </a>
-              ))}
-            </nav>
-          )}
 
           <div className="mt-auto pt-4 border-t-ui border-line">
             {session && (
@@ -192,7 +171,8 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
                 </p>
               </div>
             )}
-            {(staff ? [items.mySignups, items.account] : [items.account]).map(renderItem)}
+            {staff && <p className={titleClass}>{t("manage.nav.personal")}</p>}
+            {[...(staff ? [items.mySignups] : []), items.account, ...(severalChapters ? [items.myChapters] : [])].map(renderItem)}
             <button
               onClick={() => { setMenuOpen(false); void logOut("/"); }}
               className={`${itemClass} ${idleItemClass} w-full text-left`}

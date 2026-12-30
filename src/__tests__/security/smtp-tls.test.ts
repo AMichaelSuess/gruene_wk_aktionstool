@@ -5,7 +5,7 @@
  * encryption and read the SMTP password and email contents.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { BERLIN_MITTE } from "../chapter-fixtures";
+import { BERLIN_MITTE, LEIPZIG } from "../chapter-fixtures";
 import { mockModel, type MockClient } from "../prisma-mock";
 
 const createTransport = vi.fn(() => ({ sendMail: vi.fn() }));
@@ -15,9 +15,9 @@ const mockPrisma = {
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 
-async function send(smtpProfile: string | null = null) {
+async function send(chapter = BERLIN_MITTE) {
   const { sendEmail } = await import("@/lib/email");
-  return sendEmail({ chapter: { ...BERLIN_MITTE, smtpProfile }, to: "a@example.org", subject: "", html: "", locale: "de", type: "CONFIRMATION" });
+  return sendEmail({ chapter, to: "a@example.org", subject: "", html: "", locale: "de", type: "CONFIRMATION" });
 }
 
 beforeEach(() => {
@@ -63,25 +63,9 @@ describe("SMTP transport", () => {
     expect(options.tls).not.toHaveProperty("rejectUnauthorized");
   });
 
-  it("a chapter with its own mail server uses only that one, by the same rules", async () => {
-    vi.stubEnv("SMTP_HOST", "localhost");
-    vi.stubEnv("SMTP_PROFILE_LEIPZIG_HOST", "smtp.leipzig.example");
-    vi.stubEnv("SMTP_PROFILE_LEIPZIG_USER", "leipzig");
-    expect(await send("LEIPZIG")).toBe(true);
-    expect(await send("LEIPZIG")).toBe(true);
+  it("one connection serves all chapters", async () => {
+    await send();
+    await send(LEIPZIG);
     expect(createTransport).toHaveBeenCalledTimes(1);
-    expect(createTransport).toHaveBeenCalledWith(
-      expect.objectContaining({ host: "smtp.leipzig.example", port: 587, requireTLS: true, auth: { user: "leipzig", pass: undefined } })
-    );
-  });
-
-  it("a mail server that isn't set → the email fails instead of taking the one of the platform", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubEnv("SMTP_HOST", "smtp.example.org");
-    expect(await send("LEIPZIG")).toBe(false);
-    expect(createTransport).not.toHaveBeenCalled();
-    expect(mockPrisma.emailLog.create.mock.calls[0][0].data.status).toBe("FAILED: The SMTP profile LEIPZIG is not set");
-    expect(log).toHaveBeenCalledTimes(1);
-    log.mockRestore();
   });
 });

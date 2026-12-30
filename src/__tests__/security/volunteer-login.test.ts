@@ -79,6 +79,7 @@ describe("a volunteer", () => {
       email: VOLUNTEER.email,
       name: "Vera Volunteer",
       role: "VOLUNTEER",
+      platformAdmin: false,
       teamIds: [],
       sessionVersion: 2,
       mustChangePassword: false,

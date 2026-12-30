@@ -71,9 +71,7 @@ describe("Deleting a user", () => {
 
   it("with created actions the account is anonymized and belongs to no chapter", async () => {
     await mockAuth(ADMIN_SESSION);
-    people.set([ADMIN, { ...PERSON, role: "EXPERT", platformAdmin: true, consentAt: new Date(), phone: "1", _count: { actions: 3 } }]);
-    // A platform admin is protected, see platform-admin.test.ts
-    people.change("user-x", { platformAdmin: false });
+    people.set([ADMIN, { ...PERSON, role: "EXPERT", consentAt: new Date(), phone: "1", _count: { actions: 3 } }]);
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ message: "Member removed" });

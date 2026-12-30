@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 describe("a host nobody has registered", () => {
-  it.each(["/", "/de/login", "/api/actions", "/api/chapter", "/api/auth/session", "/favicon.ico", "/embed/actions/a1", "/api/healthy", "/de/api/health"])(
+  it.each(["/", "/de/login", "/api/actions", "/api/districts", "/api/auth/session", "/favicon.ico", "/embed/actions/a1", "/api/healthy", "/de/api/health"])(
     "%s → 404",
     async (path) => {
       const res = await send("evil.example", path, { headers: { "x-forwarded-host": hostname } });
@@ -81,6 +81,41 @@ describe("a registered host", () => {
     // The page of another chapter is another site
     const other = chapterFrom(BERLIN_MITTE_ENV, "leipzig.example.org");
     expect((await post(hostname, other.origin)).status).toBe(403);
+  });
+});
+
+describe("an archived chapter", () => {
+  beforeEach(() => {
+    vi.mocked(chapterOfHost).mockResolvedValue({ ...BERLIN_MITTE, archived: true });
+  });
+
+  it.each(["/", "/de", "/de/signup?actions=a1", "/de/login", "/de/login/confirm", "/de/manage/actions", "/embed/actions/a1", "/de/new-page"])(
+    "%s → the page that says so",
+    async (path) => {
+      const res = await send(hostname, path);
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe(`${origin}/de/closed`);
+    }
+  );
+
+  it("no signup, no login, no data", async () => {
+    for (const [path, method] of [["/api/signups", "POST"], ["/api/login-links", "POST"], ["/api/auth/callback/credentials", "POST"], ["/api/auth/csrf", "GET"], ["/api/actions", "GET"], ["/api/districts", "GET"], ["/api/new-route", "GET"]]) {
+      const res = await send(hostname, path, { method, headers: { origin } });
+      expect(res.status, path).toBe(410);
+      expect(await res.json(), path).toMatchObject({ code: "chapterClosed" });
+    }
+    // Pages ask who is logged in: nobody
+    expect(await (await send(hostname, "/api/auth/session")).json()).toBeNull();
+  });
+
+  it("links in emails and the legal pages keep working", async () => {
+    for (const path of ["/de/unsubscribe?token=t1", "/en/privacy", "/de/imprint", "/de/login/keep-account", "/de/closed", "/logo.svg"]) {
+      expect((await send(hostname, path)).headers.get("x-middleware-next"), path).toBe("1");
+    }
+    for (const path of ["/api/signups/unsubscribe", "/api/signups/lookup", "/api/accounts/keep"]) {
+      expect((await send(hostname, path, { method: "POST", headers: { origin } })).status, path).toBe(200);
+      expect((await send(hostname, path, { method: "POST", headers: { origin: "https://evil.example" } })).status, path).toBe(403);
+    }
   });
 });
 

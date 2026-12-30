@@ -33,6 +33,8 @@ const PLATFORM: ReturnType<typeof platformConfig> = {
   mapTileProviderPrivacyUrl: "https://tiles.example/privacy",
 };
 
+const OPERATOR = { name: "Operator e. V.", address: "Betriebsweg 2, 04107 Leipzig" };
+
 const loadPages = {
   de: async () => ({
     ...(await import("@/app/[locale]/(public)/privacy/account-sections-de")),
@@ -76,7 +78,7 @@ describe.each(LOCALES)("%s", (locale) => {
       await expect(accounts.join("\n\n---\n\n") + "\n").toMatchFileSnapshot(`../golden/privacy/account-sections${suffix}.txt`);
       if (locale === "de") return;
 
-      const policy = createElement(pages.PrivacyPolicy, { chapter: BERLIN_MITTE, platform: PLATFORM, date: "December 2026" });
+      const policy = createElement(pages.PrivacyPolicy, { chapter: BERLIN_MITTE, platform: PLATFORM, operator: null, date: "December 2026" });
       await expect(textOf(policy) + "\n").toMatchFileSnapshot(`../golden/privacy/privacy-policy${suffix}.txt`);
       const imprint = createElement(pages.Imprint, { chapter: BERLIN_MITTE });
       await expect(textOf(imprint) + "\n").toMatchFileSnapshot(`../golden/privacy/imprint${suffix}.txt`);
@@ -85,13 +87,30 @@ describe.each(LOCALES)("%s", (locale) => {
   );
 });
 
+it.each(LOCALES)(
+  "%s: names who runs the platform, whose people see the data and whose mailbox gets the bounces",
+  async (locale) => {
+    const { PrivacyPolicy } = await importPinned(loadPages[locale]);
+    const policy = (operator: typeof OPERATOR | null) =>
+      textOf(createElement(PrivacyPolicy, { chapter: BERLIN_MITTE, platform: PLATFORM, operator, date: "2026" }));
+    const mailbox = /sein Postfach|its mailbox/;
+    const access = /Zugriff auf alle Daten|access all data/;
+    expect(policy(null)).not.toContain(OPERATOR.address);
+    expect(policy(null)).not.toMatch(access);
+    expect(policy(OPERATOR)).toContain(OPERATOR.address);
+    expect(policy(OPERATOR)).toMatch(mailbox);
+    expect(policy(OPERATOR)).toMatch(access);
+  },
+  IMPORT_TIMEOUT
+);
+
 it(
   "a section, paragraph or list item added in one language is missing in the other",
   async () => {
     const structures = [];
     for (const locale of LOCALES) {
       const pages = await importPinned(loadPages[locale]);
-      const policy = createElement(pages.PrivacyPolicy, { chapter: BERLIN_MITTE, platform: PLATFORM, date: "2026" });
+      const policy = createElement(pages.PrivacyPolicy, { chapter: BERLIN_MITTE, platform: PLATFORM, operator: OPERATOR, date: "2026" });
       const html = [policy, createElement(pages.Imprint, { chapter: BERLIN_MITTE })].map((page) => renderToStaticMarkup(page));
       // Per section; the note about the binding version stands before the first one
       structures.push(html.map((page) => page.split("<section>").slice(1).map((s) => (s.match(/<(p|li|strong|a)\b/g) ?? []).join(""))));

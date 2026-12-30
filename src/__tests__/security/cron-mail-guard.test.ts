@@ -143,20 +143,13 @@ describe("several chapters", () => {
 
   beforeEach(() => mockPrisma.emailLog.findMany.mockResolvedValue([]));
 
-  it("each reminds its volunteers in its own name; one mail server → a pause between them", async () => {
+  it("each reminds its volunteers in its own name, one after the other with a pause between two emails", async () => {
     mockPrisma.signup.findMany.mockResolvedValueOnce([SIGNUP("a@test.de")]).mockResolvedValueOnce([SIGNUP("a@test.de"), SIGNUP("b@test.de")]);
     const { res, waits } = await remind([BERLIN_MITTE, SECOND]);
     expect(sent()).toEqual([[BERLIN_MITTE.id, "a@test.de"], [SECOND.id, "a@test.de"], [SECOND.id, "b@test.de"]]);
     expect(await jsonOf(res)).toMatchObject({ emailsSent: 3, signups: 3, failedChapters: [] });
     expect(waits).toHaveLength(2);
     expect(Math.min(...waits)).toBeGreaterThanOrEqual(25_000);
-  });
-
-  it("different mail servers → they don't wait for each other", async () => {
-    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("a@test.de")]);
-    const { waits } = await remind([BERLIN_MITTE, { ...SECOND, smtpProfile: "LEIPZIG" }]);
-    expect(sent()).toHaveLength(2);
-    expect(waits).toEqual([]);
   });
 
   it("an error in one → the others get their emails, the answer is 500 and names it", async () => {

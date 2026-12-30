@@ -72,6 +72,8 @@ const id = (value: string) => ({ params: { id: value } });
 
 const ACCOUNT_ONLY = "only touches the account of the person, which is the same in every chapter";
 
+const PLATFORM = "manages any chapter on purpose, for platform admins only; tested in handlers.db.ts";
+
 const ALL_CHAPTERS = "works on every chapter; handlers.db.ts tests that it doesn't mix them";
 
 export const HANDLERS: Record<string, Tested | NotTested> = {
@@ -125,7 +127,6 @@ export const HANDLERS: Record<string, Tested | NotTested> = {
   "GET /api/statistics": { as: "admin", calls: () => [{}] },
   "GET /api/statistics/export": { as: "admin", calls: () => [{}] },
   "GET /api/districts": { as: "anonymous", calls: () => [{}] },
-  "PUT /api/districts/[id]": { as: "admin", calls: (r) => [{ ...id(r.district), body: { name: "Changed", number: 7 } }], shows: false },
   "GET /api/teams": { as: "admin", calls: () => [{}] },
   "POST /api/teams": { as: "admin", calls: (r) => [{ body: { name: "New team", districtId: r.district } }] },
   "PUT /api/teams/[id]": { as: "admin", calls: (r) => [{ ...id(r.team), body: { name: "Changed", districtId: r.district } }] },
@@ -163,8 +164,12 @@ export const HANDLERS: Record<string, Tested | NotTested> = {
   "DELETE /api/users/[id]": { as: "admin", calls: (r) => [id(r.user)], shows: false },
   "POST /api/users/[id]/password-link": { as: "admin", calls: (r) => [id(r.user)] },
 
-  "GET /api/chapter": { as: "platformAdmin", calls: () => [{}] },
-  "PUT /api/chapter": { because: "has no ID to name another chapter with; tested in handlers.db.ts" },
+  "GET /api/platform/chapters": { because: PLATFORM },
+  "POST /api/platform/chapters": { because: PLATFORM },
+  "GET /api/platform/chapters/[id]": { because: PLATFORM },
+  "PUT /api/platform/chapters/[id]/status": { because: PLATFORM },
+  "GET /api/platform/chapters/[id]/settings": { because: PLATFORM },
+  "PUT /api/platform/chapters/[id]/settings": { because: PLATFORM },
 
   "POST /api/cron/cleanup-signups": { because: ALL_CHAPTERS },
   "POST /api/cron/daily-summary": { because: ALL_CHAPTERS },

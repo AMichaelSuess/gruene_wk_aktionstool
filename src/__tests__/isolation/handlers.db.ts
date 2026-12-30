@@ -22,7 +22,8 @@ const background: Promise<unknown>[] = [];
 let session: Session | null = null;
 
 vi.mock("@/lib/auth", () => ({ auth: () => Promise.resolve(session), handlers: {} }));
-vi.mock("@/lib/geocoding", () => ({ geocodeAddress: () => Promise.resolve(null) }));
+const findCity = vi.hoisted(() => vi.fn<() => Promise<object | null>>(async () => ({ latitude: 51, longitude: 12, zoom: 12, name: "Found" })));
+vi.mock("@/lib/geocoding", () => ({ geocodeAddress: () => Promise.resolve(null), findCity }));
 vi.mock("nodemailer", () => ({
   default: { createTransport: () => ({ sendMail: (mail: unknown) => Promise.resolve(void mails.push(JSON.stringify(mail))) }) },
 }));
@@ -422,19 +423,191 @@ describe("the jobs, which work on every chapter", once, () => {
   });
 });
 
-it("the settings page shows and changes the chapter whose address it has", once, async () => {
+it("a platform admin is an admin of a chapter they don't belong to", once, async () => {
   await reset();
+  await prisma.membership.deleteMany({ where: { chapterId: CHAPTER.A, userId: PERSON.platformAdmin } });
+  const { findMember } = await import("@/lib/members");
+  expect(await findMember(CHAPTER.A, { id: PERSON.platformAdmin })).toMatchObject({ role: "ADMIN", active: true });
   logIn("platformAdmin");
-  const chapterB = () => prisma.chapter.findUnique({ where: { id: CHAPTER.B } });
-  const before = await chapterB();
-  const { seen } = await send("GET /api/chapter", {});
+  const { status, seen } = await send("GET /api/me/chapters", {});
+  expect(status).toBe(200);
   expect(seen).toContain("A-DATA");
-  expect(seen).not.toContain("B-DATA");
-  const { settings } = JSON.parse(seen.split("\n")[1]) as { settings: object };
-  // Even if the body names another one
-  expect((await send("PUT /api/chapter", { body: { ...settings, id: CHAPTER.B, shortName: "New name" } })).status).toBe(200);
-  expect(await chapterB()).toEqual(before);
-  expect(await prisma.chapter.findUnique({ where: { id: CHAPTER.A } })).toMatchObject({ shortName: "New name" });
+  expect(seen).toContain("B-DATA");
+  expect((await send("GET /api/users", {})).seen).not.toContain(emailOf("platformAdmin"));
+  expect((await send("GET /api/platform/chapters/[id]", { params: { id: CHAPTER.B } })).status).toBe(200);
+});
+
+describe("the page for all chapters", once, () => {
+  beforeEach(async () => {
+    await reset();
+    logIn("platformAdmin");
+    vi.stubEnv("OPERATOR_NAME", "Operator");
+    vi.stubEnv("OPERATOR_ADDRESS", "Street 1");
+  });
+
+  const PATH = "/api/platform/chapters";
+  const answerOf = <T = Record<string, unknown>>({ seen }: { seen: string }) => JSON.parse(seen.split("\n")[1]) as T;
+  const of = (id: string, body?: unknown, userId = ""): Call => ({ params: { id, userId }, body });
+  const contentOfA = async () => JSON.stringify(await Promise.all(TABLES.map((table) => prisma.$queryRawUnsafe(`SELECT t::text FROM "${table}" t WHERE "chapterId" = '${CHAPTER.A}' ORDER BY 1`))));
+  const statusOf = async (id: string) => (await prisma.chapter.findUniqueOrThrow({ where: { id } })).status;
+
+  async function createDraft(hostname = "c.example.org") {
+    const answer = await send(`POST ${PATH}`, { body: { fullName: "Chapter C", shortName: "CC", hostname } });
+    expect(answer.status, answer.seen).toBe(201);
+    return answerOf<{ id: string }>(answer).id;
+  }
+  /** What the form of the page would send back unchanged */
+  async function settingsOf(id: string) {
+    type Answer = { settings: Record<string, unknown>; districts: object[]; addresses: { hostname: string }[] };
+    const { settings, districts, addresses } = answerOf<Answer>(await send(`GET ${PATH}/[id]/settings`, of(id)));
+    const [mainAddress = null, ...otherAddresses] = addresses.map(({ hostname }) => hostname);
+    return { ...settings, districts, mainAddress, otherAddresses };
+  }
+  const save = async (id: string, changes: object) => send(`PUT ${PATH}/[id]/settings`, of(id, { ...(await settingsOf(id)), ...changes }));
+
+  it("from the draft to a live chapter, step by step", async () => {
+    const before = [await contentOfA(), await contentOfB()];
+    const id = await createDraft();
+    const { chapterOfHost } = await import("@/lib/chapter-settings");
+    expect(await chapterOfHost("c.example.org")).toBeNull();
+
+    const missing = async () => answerOf<{ missing: Record<string, unknown> }>(await send(`GET ${PATH}/[id]`, of(id))).missing;
+    expect(await missing()).toMatchObject({ domain: false, districts: true, operator: false });
+    const goLive = () => send(`PUT ${PATH}/[id]/status`, of(id, { status: "LIVE" }));
+    expect(answerOf(await goLive())).toMatchObject({ code: "chapterIncomplete" });
+
+    // Unfinished settings can be saved, wrong ones can't
+    expect((await save(id, { contactEmail: "c@example.org" })).status).toBe(200);
+    expect((await save(id, { imprintUrl: "javascript:alert(1)" })).status).toBe(400);
+    expect((await missing()).settings).not.toContain("contactEmail");
+    expect((await missing()).settings).toContain("imprintUrl");
+
+    const complete = { ...(await settingsOf(CHAPTER.B)), shortName: "C", fullName: "Chapter C", senderName: "Sender C", contactEmail: "contact-c@example.org", mainAddress: "c.example.org" };
+    // The map follows from the city, which has to be found first
+    findCity.mockResolvedValueOnce(null);
+    expect(answerOf(await save(id, complete))).toMatchObject({ issues: [{ field: "geocodingCity", rule: "placeNotFound" }] });
+    const saved = await save(id, { ...complete, districts: [{ number: 1, name: "Centre" }] });
+    expect(answerOf(saved)).toMatchObject({ place: "Found", districts: [{ number: 1, name: "Centre" }] });
+    expect(Object.values(await missing()).flat().some(Boolean)).toBe(false);
+
+    expect(answerOf(await goLive())).toMatchObject({ status: "LIVE" });
+    expect(await chapterOfHost("c.example.org")).toMatchObject({ id, mapLatitude: 51, mapLongitude: 12, mapZoom: 12 });
+    expect(mails).toEqual([]);
+    // Setting it up changed nothing in the others
+    expect([await contentOfA(), await contentOfB()]).toEqual(before);
+  });
+
+  it("shows nothing about volunteers and signups", async () => {
+    for (const [route, id] of [[`GET ${PATH}`, ""], [`GET ${PATH}/[id]`, CHAPTER.B], [`GET ${PATH}/[id]/settings`, CHAPTER.B]]) {
+      const { status, seen } = await send(route, of(id));
+      expect(status).toBe(200);
+      for (const hidden of ["Signup", "Vera", emailOf("volunteer"), emailOf("expert"), rows("B").email, accountOf("B").email]) expect(seen).not.toContain(hidden);
+    }
+  });
+
+  it("other admins get nothing and change nothing", async () => {
+    const before = await contentOfB();
+    const settings = JSON.stringify(await prisma.chapter.findMany());
+    for (const role of ["anonymous", "volunteer", "expert", "admin"] as const) {
+      logIn(role);
+      for (const key of Object.keys(HANDLERS).filter((name) => name.includes(PATH))) {
+        const bodies = { status: "ARCHIVED", mainAddress: "x.example.org", otherAddresses: [], districts: [], firstName: "New", lastName: "", email: "x@example.org", fullName: "New", shortName: "New", hostname: "x.example.org" };
+        const { status } = await send(key, { ...of(CHAPTER.B, key.startsWith("GET") ? undefined : bodies, PERSON.admin) });
+        expect([401, 403], `${key} as ${role}`).toContain(status);
+      }
+    }
+    expect(await contentOfB()).toBe(before);
+    expect(JSON.stringify(await prisma.chapter.findMany())).toBe(settings);
+  });
+
+  it("archives only without upcoming actions, and never the chapter in use", async () => {
+    const archive = (id: string) => send(`PUT ${PATH}/[id]/status`, of(id, { status: "ARCHIVED" }));
+    expect(answerOf(await archive(CHAPTER.A))).toMatchObject({ code: "cannotArchiveOwnChapter" });
+    expect(answerOf(await archive(CHAPTER.B))).toMatchObject({ code: "chapterHasActions" });
+    // On the day itself, too: it has not taken place yet
+    await prisma.action.update({ where: { id: rows("B").action }, data: { date: new Date("2027-03-10") } });
+    expect(answerOf(await archive(CHAPTER.B))).toMatchObject({ code: "chapterHasActions" });
+    await prisma.action.update({ where: { id: rows("B").action }, data: { date: new Date("2027-03-11"), status: "CANCELLED" } });
+    expect((await archive(CHAPTER.B)).status).toBe(200);
+    expect(await statusOf(CHAPTER.B)).toBe("ARCHIVED");
+
+    const { chapterOfHost, liveChapters } = await import("@/lib/chapter-settings");
+    expect(await chapterOfHost("b.example.org")).toMatchObject({ archived: true });
+    expect((await liveChapters()).map(({ id }) => id)).toEqual([CHAPTER.A]);
+    // The mail jobs and the menu leave it out
+    await send("POST /api/cron/send-reminders", {});
+    expect(mails.join()).not.toContain("B-DATA");
+    expect((await send("GET /api/me/chapters", {})).seen).not.toContain("B-DATA");
+
+    expect((await send(`PUT ${PATH}/[id]/status`, of(CHAPTER.B, { status: "LIVE" }))).status).toBe(200);
+    expect(await chapterOfHost("b.example.org")).not.toHaveProperty("archived");
+    expect(mails).toEqual([]);
+  });
+
+  it("addresses: the first one is the primary one, and one belongs to one chapter only", async () => {
+    const saveAddresses = (mainAddress: string | null, ...otherAddresses: string[]) => save(CHAPTER.B, { mainAddress, otherAddresses });
+    const { chapterOfHost } = await import("@/lib/chapter-settings");
+    expect((await saveAddresses("New.example.org", "b.example.org")).status).toBe(200);
+    expect(await chapterOfHost("b.example.org")).toMatchObject({ id: CHAPTER.B, hostname: "new.example.org" });
+
+    const domains = () => prisma.chapterDomain.findMany({ orderBy: { hostname: "asc" }, select: { hostname: true, chapterId: true, isPrimary: true } });
+    const before = await domains();
+    expect(answerOf(await saveAddresses("a.example.org"))).toMatchObject({ code: "hostnameTaken" });
+    // Only a draft can do without
+    expect(answerOf(await saveAddresses(null))).toMatchObject({ issues: [{ field: "mainAddress", rule: "required" }] });
+    for (const wrong of ["https://x.example.org", "x.example.org/path", "x y", ""]) expect((await saveAddresses(wrong)).status, wrong).toBe(400);
+    expect((await saveAddresses("x.example.org", "X.example.org")).status).toBe(400);
+    expect(await domains()).toEqual(before);
+    expect(answerOf(await send(`POST ${PATH}`, { body: { fullName: "Chapter C", shortName: "CC", hostname: "a.example.org" } }))).toMatchObject({ code: "hostnameTaken" });
+  });
+
+  it("districts: the number says which one is meant, and those in use stay", async () => {
+    const districts = (list: object[]) => save(CHAPTER.B, { districts: list });
+    const stored = () => prisma.district.findUnique({ where: { id: rows("B").district }, select: { number: true, name: true } });
+    expect((await districts([{ number: 1, name: "Renamed" }, { number: 2, name: "Second" }])).status).toBe(200);
+    expect(await stored()).toEqual({ number: 1, name: "Renamed" });
+    const refused = await save(CHAPTER.B, { districts: [{ number: 2, name: "Second" }], subtitle: "Not saved either" });
+    expect(answerOf(refused)).toMatchObject({ code: "districtInUse" });
+    expect(JSON.stringify(await settingsOf(CHAPTER.B))).not.toContain("Not saved either");
+    // The name under a new number: still the same one, with its teams and actions
+    expect((await districts([{ number: 7, name: "Renamed" }])).status).toBe(200);
+    expect(await stored()).toEqual({ number: 7, name: "Renamed" });
+    expect(await prisma.district.count({ where: { chapterId: CHAPTER.B } })).toBe(1);
+    // Two that change places keep their numbers and swap the names
+    await districts([{ number: 7, name: "Renamed" }, { number: 8, name: "Other" }]);
+    await districts([{ number: 7, name: "Other" }, { number: 8, name: "Renamed" }]);
+    expect(await stored()).toEqual({ number: 7, name: "Other" });
+    expect(await prisma.district.findUnique({ where: { id: rows("A").district } })).toMatchObject({ number: 1, name: "District A-DATA" });
+  });
+
+  it("an ID that doesn't exist → 404", async () => {
+    for (const id of ["abc", uuid("0", 999)]) {
+      expect((await send(`GET ${PATH}/[id]`, of(id))).status).toBe(404);
+      expect((await send(`GET ${PATH}/[id]/settings`, of(id))).status).toBe(404);
+      expect((await send(`PUT ${PATH}/[id]/status`, of(id, { status: "LIVE" }))).status).toBe(404);
+    }
+  });
+
+  it("the script deletes an archived chapter with its accounts, and nothing of the others", async () => {
+    const { deleteChapter } = await import("@/lib/delete-chapter");
+    // An open login link of an account ends with it, in every chapter
+    await prisma.loginToken.deleteMany({ where: { chapterId: CHAPTER.A, email: accountOf("B").email } });
+    const before = await contentOfA();
+    expect(await deleteChapter(CHAPTER.B)).toMatchObject({ deleted: false });
+    await prisma.chapter.updateMany({ data: { status: "ARCHIVED" } });
+    expect(await deleteChapter(CHAPTER.A)).toMatchObject({ deleted: false });
+    expect(await contentOfA()).toBe(before);
+
+    // Only the account that belongs to no other chapter
+    await prisma.membership.deleteMany({ where: { chapterId: CHAPTER.A, userId: PERSON.platformAdmin } });
+    const contentWithoutThem = await contentOfA();
+    // The platform admin belongs to no chapter then, and needs none
+    expect(await deleteChapter(CHAPTER.B)).toEqual({ deleted: true, accounts: 1, members: 5 });
+    expect(await contentOfA()).toBe(contentWithoutThem);
+    expect(JSON.parse(await contentOfB())).toEqual(TABLES.map(() => []));
+    expect(await prisma.chapter.count()).toBe(1);
+    expect((await prisma.user.findMany({ select: { id: true } })).map(({ id }) => id).sort()).toEqual([...Object.values(PERSON), rows("A").user].sort());
+  });
 });
 
 describe("chapterDb", once, () => {
@@ -464,7 +637,7 @@ describe("chapterDb", once, () => {
 it("tests every table with a chapter", once, async () => {
   const tables = await prisma.$queryRaw<{ name: string }[]>`
     SELECT table_name AS name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'chapterId'`;
-  // Which address leads to which chapter: no request can name or change one
+  // Which address leads to which chapter: only platform admins change them
   const ofPlatform = ["chapter_domains"];
   expect(tables.map(({ name }) => name).sort()).toEqual([...TABLES, ...ofPlatform].sort());
 });

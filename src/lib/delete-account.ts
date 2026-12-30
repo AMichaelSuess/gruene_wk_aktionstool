@@ -63,21 +63,22 @@ async function deleteWithin(tx: Prisma.TransactionClient, id: string, onlyIf: Pr
 
 /**
  * Takes someone out of a chapter, together with their teams there. An account that
- * belongs to no other chapter is deleted; otherwise the person keeps it.
+ * belongs to no other chapter is deleted, unless it is that of a platform admin, who needs none.
  */
-export async function endMembership(chapterId: string, userId: string, onlyIf: Prisma.MembershipWhereInput): Promise<"ended" | Outcome> {
+export async function endMembership(chapterId: string, userId: string, onlyIf: Prisma.MembershipWhereInput = {}): Promise<"ended" | Outcome> {
   return prisma.$transaction(async (tx) => {
     if (!(await lockAccount(tx, { id: userId }))) return "notFound";
     const membership = await tx.membership.findUnique({
       where: { ...onlyIf, chapterId_userId: { chapterId, userId } },
-      select: { role: true, user: { select: { email: true } } },
+      select: { role: true, user: { select: { email: true, platformAdmin: true } } },
     });
     if (!membership) return "conditionNotMet";
-    if ((await tx.membership.count({ where: { userId } })) === 1) return deleteWithin(tx, userId, {});
+    const { platformAdmin, email } = membership.user;
+    if (!platformAdmin && (await tx.membership.count({ where: { userId } })) === 1) return deleteWithin(tx, userId, {});
 
     await tx.membership.delete({ where: { chapterId_userId: { chapterId, userId } } });
-    await tx.loginToken.deleteMany({ where: { chapterId, email: membership.user.email } });
-    if (STAFF_ROLES.includes(membership.role)) await afterDemotion(tx, userId);
+    await tx.loginToken.deleteMany({ where: { chapterId, email } });
+    if (!platformAdmin && STAFF_ROLES.includes(membership.role)) await afterDemotion(tx, userId);
     return "ended";
   });
 }

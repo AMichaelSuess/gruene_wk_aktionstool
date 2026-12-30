@@ -9,6 +9,8 @@ interface Options<E extends Field> {
   error?: string;
   /** Text for an empty required field, if the general one doesn't fit */
   requiredText?: string;
+  /** ID of a hint that is not part of the label */
+  hintId?: string;
   onChange?: ChangeEventHandler<E>;
   onInvalid?: FormEventHandler<E>;
 }
@@ -22,7 +24,7 @@ interface Options<E extends Field> {
  * Input, Select and Textarea use it. Any other field with such an attribute
  * needs it too: spread `fieldProps` and show `message` in a FieldError with `errorId`.
  */
-export function useFieldError<E extends Field>({ error, requiredText, onChange, onInvalid }: Options<E>) {
+export function useFieldError<E extends Field>({ error, requiredText, hintId, onChange, onInvalid }: Options<E>) {
   const t = useTranslations();
   const errorId = useId();
   const [found, setFound] = useState("");
@@ -33,7 +35,7 @@ export function useFieldError<E extends Field>({ error, requiredText, onChange, 
     errorId,
     fieldProps: {
       "aria-invalid": message ? true : undefined,
-      "aria-describedby": message ? errorId : undefined,
+      "aria-describedby": [message && errorId, hintId].filter(Boolean).join(" ") || undefined,
       onInvalid(e: FormEvent<E>) {
         const field = e.currentTarget;
         // No bubble. Then the browser doesn't jump to the first field either

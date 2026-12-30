@@ -47,19 +47,6 @@ describe("defaults for empty settings", () => {
     expect(resolve({ defaultLanguage: "EN" }, {})).toMatchObject({ chapter: { defaultLocale: "en" } });
   });
 
-  it("a campaign text in only one language is shown in both", () => {
-    const platform = { ...LEIPZIG_ENV, NEXT_PUBLIC_HERO_TITLE: "Plattform" };
-    const titles = (changes: Partial<ChapterSettingsData>, env: Env) => {
-      const resolved = resolve(changes, env);
-      return resolved.ok && [resolved.chapter.hero.de.title, resolved.chapter.hero.en.title];
-    };
-    expect(titles({ heroTitleDe: "Hallo", heroTitleEn: "Hello" }, platform)).toEqual(["Hallo", "Hello"]);
-    expect(titles({ heroTitleDe: "Hallo" }, platform)).toEqual(["Hallo", "Hallo"]);
-    expect(titles({ heroTitleEn: "Hello" }, platform)).toEqual(["Hello", "Hello"]);
-    expect(titles({}, platform)).toEqual(["Plattform", "Plattform"]);
-    expect(titles({}, LEIPZIG_ENV)).toEqual(["Mach mit im Wahlkampf!", "Join our campaign!"]);
-  });
-
   it("an empty value takes the platform default", () => {
     expect(resolve({ teamNames: null, theme: null, districtType: null }, LEIPZIG_ENV)).toMatchObject({
       ok: true,
@@ -117,14 +104,12 @@ describe("start of the server", () => {
     expect(await prepareSettings(mockPrisma as never, LEIPZIG_ENV)).toEqual({ problems: [], notes: [] });
   });
 
-  it("names a chapter whose mail server is not set up, but starts: the others can send", async () => {
-    mockPrisma.chapter.count.mockResolvedValue(0);
+  it("with several live chapters, somebody has to be named as the operator", async () => {
+    mockPrisma.chapter.count.mockImplementation((async ({ where }: { where: { status: string } }) => (where.status === "LIVE" ? 2 : 0)) as never);
     mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
-    mockPrisma.chapter.findMany.mockResolvedValue([{ id: "c2", smtpProfile: "LEIPZIG" }]);
-    const { problems, notes } = await prepareSettings(mockPrisma as never, LEIPZIG_ENV);
-    expect(problems).toEqual([]);
-    expect(notes).toEqual([expect.stringContaining("Chapter c2 can't send emails")]);
-    expect((await prepareSettings(mockPrisma as never, { ...LEIPZIG_ENV, SMTP_PROFILE_LEIPZIG_HOST: "smtp.example.org" })).notes).toEqual([]);
+    expect((await prepareSettings(mockPrisma as never, LEIPZIG_ENV)).notes).toEqual([expect.stringContaining("OPERATOR_NAME")]);
+    const env = { ...LEIPZIG_ENV, OPERATOR_NAME: "Operator", OPERATOR_ADDRESS: "Street 1" };
+    expect((await prepareSettings(mockPrisma as never, env)).notes).toEqual([]);
   });
 
   it("names variables that serve as defaults", async () => {
@@ -225,11 +210,20 @@ describe("settings by address", () => {
     }
   );
 
-  it("only chapters that are live, others are not even read", async () => {
+  it("a draft is not even read", async () => {
     const { getChapterSettings, liveChapters } = await load();
     expect((await liveChapters()).map(({ id }) => id)).toEqual([FIRST_CHAPTER_ID, OTHER_ID]);
-    expect(mockPrisma.chapter.findMany.mock.calls[0][0]).toMatchObject({ where: { status: "LIVE" } });
-    await expect(getChapterSettings("0197a000-0000-7000-8000-0000000000cc")).rejects.toThrow("not live");
+    expect(mockPrisma.chapter.findMany.mock.calls[0][0]).toMatchObject({ where: { status: { in: ["LIVE", "ARCHIVED"] } } });
+    await expect(getChapterSettings("0197a000-0000-7000-8000-0000000000cc")).rejects.toThrow("not open");
+  });
+
+  it("an archived chapter still has its address, but is not live", async () => {
+    mockPrisma.chapter.findMany.mockResolvedValue([berlin, { ...leipzig, status: "ARCHIVED" }]);
+    const { chapterOfHost, liveChapters, openedChapters } = await load();
+    expect((await liveChapters()).map(({ id }) => id)).toEqual([FIRST_CHAPTER_ID]);
+    expect(await openedChapters()).toHaveLength(2);
+    expect((await chapterOfHost(leipzig.domains[0].hostname))?.archived).toBe(true);
+    expect((await chapterOfHost(BERLIN_MITTE.hostname))?.archived).toBeUndefined();
   });
 
   it("a chapter with a missing setting doesn't take down the others", async () => {

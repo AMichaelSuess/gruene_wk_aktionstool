@@ -37,7 +37,8 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
               <p className="font-bold case-ui tracking-ui">{chapter.fullName}</p>
               <div className="flex gap-4">
-                {session ? (
+                {/* A closed chapter has no login */}
+                {chapter.archived ? null : session ? (
                   <LogoutLink />
                 ) : (
                   <Link href="/login" className="hover:text-white transition-colors case-ui tracking-ui font-bold">

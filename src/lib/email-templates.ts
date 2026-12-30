@@ -478,6 +478,29 @@ export function emailChangedEmail(locale: Locale, chapter: ChapterInfo, firstNam
   return email(texts, chapter, t("email.emailChanged.subject", { chapter: chapter.shortName }), content);
 }
 
+export type PlatformAdminsChange = "added" | "removed" | "newAddress";
+
+/** To all other platform admins, after the script changed who is one. */
+export function platformAdminsEmail(
+  locale: Locale,
+  chapter: ChapterInfo,
+  firstName: string,
+  { change, name, email: address }: { change: PlatformAdminsChange; name: string; email: string }
+): Email {
+  const texts = textsIn(locale);
+  const { t } = texts;
+
+  const content = `
+    ${greeting(texts, firstName)}
+    <p>${t(`email.platformAdmins.${change}`, { name: e(name), email: e(address) })}</p>
+    <p>${t("email.platformAdmins.list")}</p>
+    <hr class="section-divider" />
+    <p>${t("email.platformAdmins.unexpected")}</p>
+  `;
+
+  return email(texts, chapter, t("email.platformAdmins.subject"), content);
+}
+
 /**
  * An inactive volunteer account will be deleted on `day` ("YYYY-MM-DD"): the
  * first notice, or the reminder shortly before.

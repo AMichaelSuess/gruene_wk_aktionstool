@@ -65,6 +65,7 @@ describe("one step alone is not enough", () => {
       email: EXPERT.email,
       name: "Erika Expert",
       role: "EXPERT",
+      platformAdmin: false,
       teamIds: ["t1"],
       sessionVersion: 4,
       mustChangePassword: false,

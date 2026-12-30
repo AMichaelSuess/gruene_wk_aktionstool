@@ -71,11 +71,6 @@ describe("sender", () => {
     });
   });
 
-  it("the own address of the chapter, if it has one", async () => {
-    await send({ senderAddress: "actions@chapter.example" });
-    expect(sendMail.mock.calls[0][0].from.address).toBe("actions@chapter.example");
-  });
-
   it("an error of the mail server is logged without its message, which can name the recipient", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     sendMail.mockRejectedValue(Object.assign(new Error("550 <a@example.org> unknown"), { code: "EENVELOPE" }));

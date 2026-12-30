@@ -47,6 +47,7 @@ vi.mock("@/lib/chapter-settings", async () => {
     getChapterSettings: vi.fn(async () => BERLIN_MITTE),
     chapterOfHost: vi.fn(async () => BERLIN_MITTE),
     liveChapters: vi.fn(async () => [BERLIN_MITTE]),
+    openedChapters: vi.fn(async () => [BERLIN_MITTE]),
     forgetChapterSettings: vi.fn(),
     publicSettings: vi.fn(),
   };

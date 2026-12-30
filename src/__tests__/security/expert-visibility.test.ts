@@ -87,7 +87,7 @@ describe("statistics (GET /api/statistics)", () => {
     await mockAuth(ADMIN_SESSION);
     const { GET } = await import("@/app/api/statistics/route");
     await GET();
-    expect(mockPrisma.membership.count.mock.calls[0][0]?.where).toEqual({ role: { in: ["ADMIN", "EXPERT"] } });
+    expect(mockPrisma.membership.count.mock.calls[0][0]?.where).toEqual({ user: { platformAdmin: false }, role: { in: ["ADMIN", "EXPERT"] } });
   });
 });
 
@@ -102,17 +102,18 @@ describe("user list (GET /api/users)", () => {
     await mockAuth(EXPERT_TEAM_A);
     const { GET } = await import("@/app/api/users/route");
     mockPrisma.membership.findMany.mockResolvedValue([
-      { ...membership({ role: "EXPERT", teamIds: ["team-a"] }), user: { id: "u1", firstName: "Erna", lastName: "Beispiel", email: "erna@test.de", platformAdmin: false } },
+      { ...membership({ role: "EXPERT", teamIds: ["team-a"] }), user: { id: "u1", firstName: "Erna", lastName: "Beispiel", email: "erna@test.de" } },
     ]);
     // Asking for the volunteers changes nothing for experts
     const res = await GET(createRequest("/api/users?group=volunteers"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([
-      { id: "u1", name: "Erna Beispiel", email: "erna@test.de", role: "EXPERT", platformAdmin: false, active: true, teams: [{ id: "team-a", name: "Team team-a" }] },
+      { id: "u1", name: "Erna Beispiel", email: "erna@test.de", role: "EXPERT", active: true, teams: [{ id: "team-a", name: "Team team-a" }] },
     ]);
 
     const args = mockPrisma.membership.findMany.mock.calls[0][0]!;
     expect(args.where).toEqual({
+      user: { platformAdmin: false },
       active: true,
       role: { in: ["ADMIN", "EXPERT"] },
       OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],

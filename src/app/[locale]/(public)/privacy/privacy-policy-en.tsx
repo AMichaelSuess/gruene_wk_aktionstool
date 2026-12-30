@@ -6,7 +6,7 @@ import type { PrivacyPolicyProps } from "./privacy-policy-de";
 const DEFAULT_MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Germany), servers in Germany and Finland";
 
 /** Translation of privacy-policy-de.tsx, which is the binding version */
-export default function PrivacyPolicyEn({ chapter, platform, date }: PrivacyPolicyProps) {
+export default function PrivacyPolicyEn({ chapter, platform, operator, date }: PrivacyPolicyProps) {
   const { dpo } = chapter;
   return (
     <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">
@@ -92,6 +92,18 @@ export default function PrivacyPolicyEn({ chapter, platform, date }: PrivacyPoli
             the following service providers as processors. We have data processing agreements with them under Art. 28
             GDPR:
           </p>
+          {operator && (
+            <>
+              <p className="font-bold mb-1">Running the platform</p>
+              <p className="mb-3">
+                {operator.name}<br />
+                {operator.address}<br />
+                Runs this platform on our behalf, together for several local chapters. The people who look
+                after the platform there can access all data, to set it up, maintain it and help us. Our emails are sent
+                from the address of the operator; if one can&apos;t be delivered, the notice about it goes to its mailbox.
+              </p>
+            </>
+          )}
           <p className="font-bold mb-1">Hosting</p>
           <p className="mb-3">
             {platform.hostingProvider}<br />
