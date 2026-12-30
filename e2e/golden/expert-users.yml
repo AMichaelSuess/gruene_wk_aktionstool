@@ -27,6 +27,13 @@
 - main:
   - heading "Benutzer*innen" [level=1]
   - text: Die Mitglieder deiner Teams und die Admins.
+  - search:
+    - searchbox "Name, E-Mail oder Team suchen"
+    - combobox "Rolle":
+      - option "Alle Rollen" [selected]
+      - option "Expert*in"
+      - option "Admin"
+      - option "Plattform-Admin"
   - table:
     - rowgroup:
       - row "Name E-Mail Rolle Teams":

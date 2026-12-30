@@ -154,7 +154,7 @@ export const HANDLERS: Record<string, Tested | NotTested> = {
     shows: false,
   },
 
-  "GET /api/users": { as: "admin", calls: () => [{}, { query: "group=volunteers" }] },
+  "GET /api/users": { as: "admin", calls: () => [{}] },
   "POST /api/users": {
     as: "admin",
     calls: (r) => [{ body: { firstName: "New", lastName: "Person", email: "new@example.org", role: "EXPERT", teamIds: [r.team] } }],

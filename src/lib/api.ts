@@ -106,7 +106,7 @@ export type PasswordLinkRedeemed = ApiData<typeof postPasswordLinkRedeem>;
 
 // Users and own account
 export type MyTeam = ApiData<typeof getMyTeams>[number];
-// Admins get every user with all fields, experts the members of their teams
+// Admins get every member with all fields, experts the members of their teams. Platform admins are in both lists, without the details
 type UserBody = ApiData<typeof getUsers>[number];
 export type TeamMember = Exclude<UserBody, { _count: unknown }>;
 export type AdminUser = Extract<UserBody, { _count: unknown }>;

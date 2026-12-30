@@ -433,7 +433,7 @@ it("a platform admin is an admin of a chapter they don't belong to", once, async
   expect(status).toBe(200);
   expect(seen).toContain("A-DATA");
   expect(seen).toContain("B-DATA");
-  expect((await send("GET /api/users", {})).seen).not.toContain(emailOf("platformAdmin"));
+  expect((await send("GET /api/users", {})).seen).toContain(emailOf("platformAdmin"));
   expect((await send("GET /api/platform/chapters/[id]", { params: { id: CHAPTER.B } })).status).toBe(200);
 });
 

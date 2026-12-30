@@ -2,7 +2,7 @@
 import bcrypt from "bcryptjs";
 import { test, expect, db } from "./test";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
-import { ACTIONS } from "./fixtures";
+import { ACTIONS, EXPERT, VOLUNTEER } from "./fixtures";
 import { card } from "./helpers";
 import { login, loginLink } from "./login";
 import { as, findPerson } from "./people";
@@ -20,6 +20,25 @@ test.describe("Admin: statistics", () => {
 });
 
 test.describe("Admin: administration", () => {
+  test("search the users, by role and status at the same time", async ({ page }) => {
+    await page.goto("/manage/users");
+    const row = (email: string) => page.getByRole("row").filter({ hasText: email });
+    await expect(row(EXPERT.email)).toBeVisible();
+    await expect(row(VOLUNTEER.email)).toBeVisible();
+
+    await page.getByLabel("Name, E-Mail oder Team suchen").fill("mitte  EXPERT");
+    await expect(row(EXPERT.email)).toBeVisible();
+    await expect(page.getByRole("row")).toHaveCount(2);
+    await page.getByLabel("Status").selectOption("Inaktiv");
+    await expect(page.getByText("Niemand passt zu dieser Suche.")).toBeVisible();
+
+    await page.getByLabel("Status").selectOption("Alle Status");
+    await page.getByLabel("Name, E-Mail oder Team suchen").fill("");
+    await page.getByLabel("Rolle").selectOption("Freiwillige*r");
+    await expect(row(VOLUNTEER.email)).toBeVisible();
+    await expect(row(EXPERT.email)).toHaveCount(0);
+  });
+
   test("create a user", async ({ page }) => {
     await page.goto("/manage/users");
     await page.getByRole("link", { name: /Neue/ }).click();

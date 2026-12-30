@@ -1,7 +1,7 @@
 /**
  * Platform admins manage all chapters and are admins of each, without a membership. The right
  * belongs to the account: nothing that happens in a chapter gives it or takes it away. Only
- * prisma/platform-admin.ts does, on the server.
+ * prisma/platform-admin.ts does, on the server. In the app, the user list shows them and nothing more.
  *
  * Memberships from before stay stored and count again when the right ends.
  */
@@ -17,6 +17,15 @@ import { toLocale } from "./language";
 import { afterDemotion, findAccount, hasOwnPassword, lockAccount } from "./members";
 import { fullName } from "./person-name";
 import { isUniqueViolation } from "./prisma-errors";
+
+/** As the user list of every chapter shows them: as its admins, whatever memberships they have */
+export async function listPlatformAdmins() {
+  const admins = await prisma.user.findMany({
+    where: { platformAdmin: true },
+    select: { id: true, firstName: true, lastName: true, email: true },
+  });
+  return admins.map((admin) => ({ id: admin.id, name: fullName(admin), email: admin.email, role: "ADMIN" as const, active: true, platformAdmin: true, teams: [] }));
+}
 
 /** Why a change is refused, for whoever runs the script */
 export class NotPossible extends Error {}

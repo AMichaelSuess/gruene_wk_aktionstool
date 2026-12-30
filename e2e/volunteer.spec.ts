@@ -341,10 +341,12 @@ test.describe("Volunteer: change of role", () => {
     const admin = await asAdmin(browser, baseURL);
     await admin.page.goto("/manage/users");
     await expect(admin.page.getByRole("cell", { name: EXPERT.email })).toBeVisible();
-    await expect(admin.page.getByText(email)).toHaveCount(0);
-    await admin.page.getByRole("button", { name: "Freiwillige", exact: true }).click();
+    await admin.page.getByLabel("Rolle").selectOption("Freiwillige*r");
+    await expect(admin.page.getByRole("cell", { name: EXPERT.email })).toHaveCount(0);
     await expect(admin.page.getByRole("cell", { name: email })).toBeVisible();
     await admin.page.getByRole("row", { name: email }).getByRole("link", { name: "Bearbeiten" }).click();
+    // The list has a field "Rolle", too
+    await expect(admin.page.getByRole("heading", { name: "Benutzer*in bearbeiten" })).toBeVisible();
     await admin.page.getByLabel("Rolle").selectOption("EXPERT");
     await expect(admin.page.getByText("Sie bekommt eine E-Mail mit einem Link und wählt damit ein Passwort")).toBeVisible();
     await admin.page.getByRole("button", { name: "Speichern" }).click();

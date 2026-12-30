@@ -27,6 +27,13 @@
 - main:
   - heading "Users" [level=1]
   - text: The members of your teams and the admins.
+  - search:
+    - searchbox "Search for a name, email or team"
+    - combobox "Role":
+      - option "All roles" [selected]
+      - option "Expert"
+      - option "Admin"
+      - option "Platform admin"
   - table:
     - rowgroup:
       - row "Name Email Role Teams":

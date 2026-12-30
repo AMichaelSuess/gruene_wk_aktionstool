@@ -109,10 +109,9 @@ describe("in a chapter", () => {
     expect(people.get(TARGET.id)).toMatchObject({ role: "ADMIN", platformAdmin: true });
   });
 
-  it("the lists of members leave them out, and an invitation says why it isn't needed", async () => {
-    const { GET, POST } = await import("@/app/api/users/route");
+  it("an invitation says why it isn't needed", async () => {
+    const { POST } = await import("@/app/api/users/route");
     database({});
-    expect(await jsonOf(await GET(createRequest("/api/users")))).toMatchObject([{ id: ME }]);
     const res = await POST(createJsonRequest("/api/users", { firstName: "Paula", lastName: "", email: TARGET.email, role: "EXPERT", teamIds: [] }));
     expect(await jsonOf(res)).toMatchObject({ code: "isPlatformAdmin" });
   });
@@ -122,6 +121,20 @@ describe("in a chapter", () => {
     const { PUT } = await import("@/app/api/users/[id]/route");
     await PUT(createJsonRequest("/api/users/x", { firstName: "Paul", platformAdmin: true }, "PUT"), params);
     expect(people.get(TARGET.id)).toMatchObject({ firstName: "Paul", platformAdmin: false });
+  });
+
+  it.each(["ADMIN", "EXPERT", "VOLUNTEER", undefined] as const)("experts and admins see them once in the user list, volunteers don't (membership: %s)", async (role) => {
+    const { GET } = await import("@/app/api/users/route");
+    database({}, { ...TARGET, role, active: false, teamIds: ["team-a"] });
+    for (const session of [ADMIN_SESSION, EXPERT_TEAM_A]) {
+      await mockAuth(session);
+      const users = (await jsonOf(await GET())) as { id: string }[];
+      expect(users.filter(({ id }) => id === TARGET.id)).toEqual([
+        { id: TARGET.id, name: "Paula", email: TARGET.email, role: "ADMIN", active: true, platformAdmin: true, teams: [] },
+      ]);
+    }
+    await mockAuth(VOLUNTEER_SESSION);
+    expect((await GET()).status).toBe(403);
   });
 
   it("an unused account is not deleted, even as a volunteer", async () => {

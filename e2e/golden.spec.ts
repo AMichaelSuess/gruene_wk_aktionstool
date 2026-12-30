@@ -156,7 +156,6 @@ test.describe("admin", () => {
     ["admin-action-signups-full", `/manage/actions/${fullAction.id}/signups`],
     ["admin-statistics", "/manage/statistics"],
     ["admin-users", "/manage/users"],
-    ["admin-users-volunteers", "/manage/users", { de: "Freiwillige", en: "Volunteers" }],
     ["admin-user-new", "/manage/users/new"],
     ["admin-user-edit-volunteer", async () => `/manage/users/${await volunteerUserId()}`],
     ["admin-user-edit", async () => `/manage/users/${await expertUserId()}`],

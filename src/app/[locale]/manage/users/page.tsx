@@ -1,24 +1,46 @@
 "use client";
 
 import type { Translate } from "@/i18n/messages";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Dialog from "@/components/ui/Dialog";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
 import { useLabels } from "@/components/useLabels";
+import { isPlatformAdmin, isStaff } from "@/lib/roles";
 import { useTranslations } from "next-intl";
 
-// Experts get the members of their teams, admins every user with more fields
+// Experts get the members of their teams, admins everyone in the chapter with more fields
 type User = TeamMember | AdminUser;
 
-type Group = "staff" | "volunteers";
-const GROUPS: Group[] = ["staff", "volunteers"];
+const ROLES = ["VOLUNTEER", "EXPERT", "ADMIN", "PLATFORM_ADMIN"] as const;
+const STATUSES = ["active", "inactive"] as const;
+
+// As high as the search field next to them
+const FILTER_HEIGHT = "min-h-[calc(2.6rem+2*var(--t-border))]";
+
+/** "" = no filter. All that are set have to match */
+const NO_FILTER = { search: "", role: "", status: "" };
+
+const shownRole = (user: User) => (isPlatformAdmin(user) ? "PLATFORM_ADMIN" : user.role);
+const statusOf = (user: User) => (user.active ? "active" : "inactive");
+
+/** Every word of the search is in the name, the address or a team */
+function matches(user: User, { search, role, status }: typeof NO_FILTER): boolean {
+  const text = [user.name, user.email, ...user.teams.map(({ name }) => name)].join(" ").toLowerCase();
+  return (
+    search.toLowerCase().split(/\s+/).every((word) => text.includes(word)) &&
+    (!role || shownRole(user) === role) &&
+    (!status || statusOf(user) === status)
+  );
+}
 
 // Admins have access to all teams through their role
 function teamsText(t: Translate, user: User) {
@@ -39,7 +61,7 @@ function StatusBadge({ user }: { user: User }) {
   const t = useTranslations("enums.accountStatus");
   return (
     <Badge variant={user.active ? "success" : "danger"}>
-      {t(user.active ? "active" : "inactive")}
+      {t(statusOf(user))}
     </Badge>
   );
 }
@@ -50,32 +72,23 @@ export default function UsersPage() {
   // Experts only see the members of their teams here, without editing
   const { data: session } = useSession();
   const isAdmin = session?.user.role === "ADMIN";
-  const [group, setGroup] = useState<Group>("staff");
+  const [filter, setFilter] = useState(NO_FILTER);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [removeTarget, setRemoveTarget] = useState<User | null>(null);
   const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
-    let current = true;
-    fetch(group === "staff" ? "/api/users" : "/api/users?group=volunteers")
+    fetch("/api/users")
       .then((r) => readJson<User[]>(r))
       .then((data) => {
-        // Not the answer for a filter that is no longer selected
-        if (!current) return;
         setUsers(data);
         setLoading(false);
       });
-    return () => {
-      current = false;
-    };
-  }, [group]);
+  }, []);
 
-  function showGroup(next: Group) {
-    if (next === group) return;
-    setLoading(true);
-    setGroup(next);
-  }
+  const shown = useMemo(() => users.filter((user) => matches(user, filter)), [users, filter]);
+  const updateFilter = (changes: Partial<typeof NO_FILTER>) => setFilter((prev) => ({ ...prev, ...changes }));
 
   async function toggleActive(user: User) {
     const res = await fetch(`/api/users/${user.id}`, {
@@ -111,6 +124,7 @@ export default function UsersPage() {
   const actionCount = removeTarget && "_count" in removeTarget ? removeTarget._count.actions : 0;
 
   function renderActions(user: User, align: string) {
+    if (user.platformAdmin) return <p className="text-sm text-gray-600">{t("manage.users.platformAdmin")}</p>;
     return (
       <div className={`flex flex-wrap gap-2 ${align}`}>
         <Link href={`/manage/users/${user.id}`}>
@@ -132,19 +146,13 @@ export default function UsersPage() {
   }
 
   function renderList() {
-    if (users.length === 0) {
-      return (
-        <p className="text-gray-600">
-          {group === "volunteers" ? t("manage.users.noVolunteers") : t("manage.users.none")}
-        </p>
-      );
-    }
+    if (shown.length === 0) return <p className="text-gray-600">{t("manage.users.noMatch")}</p>;
     return (
       <>
         {/* Cards up to 1280px: next to the sidebar the table is otherwise too wide
             and the email or buttons would be cut off */}
         <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
-          {users.map((user) => (
+          {shown.map((user) => (
             <div key={user.id} className="bg-white rounded-card border-ui border-line p-4 shadow-ui">
               <div className="font-medium">{user.name}</div>
               <div className="text-sm text-gray-700 break-all">{user.email}</div>
@@ -152,7 +160,7 @@ export default function UsersPage() {
                 <RoleBadge user={user} />
                 {isAdmin && <StatusBadge user={user} />}
               </div>
-              {group === "staff" && (
+              {isStaff(user) && (
                 <div className="text-sm text-gray-700 mt-2">
                   <span className="font-bold">{t("fields.teams")}:</span> {teamsText(t, user)}
                 </div>
@@ -180,7 +188,7 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y-ui divide-line">
-              {users.map((user) => (
+              {shown.map((user) => (
                 <tr key={user.id} className="hover:bg-muted/50 bg-white">
                   <td className="px-4 py-3 font-medium">{user.name}</td>
                   <td className="px-4 py-3 text-gray-700">{user.email}</td>
@@ -219,21 +227,49 @@ export default function UsersPage() {
         }
       />
 
-      {isAdmin && (
-        <div role="group" aria-label={t("manage.users.whom")} className="flex flex-wrap gap-2 mb-4">
-          {GROUPS.map((value) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={group === value ? "primary" : "secondary"}
-              aria-pressed={group === value}
-              onClick={() => showGroup(value)}
-            >
-              {t(`manage.users.${value}`)}
-            </Button>
-          ))}
+      <div role="search" className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative flex-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m16.5 16.5 4.5 4.5" />
+          </svg>
+          <Input
+            id="user-search"
+            type="search"
+            className="pl-10"
+            aria-label={t("manage.users.search")}
+            placeholder={t("manage.users.search")}
+            value={filter.search}
+            onChange={(e) => updateFilter({ search: e.target.value })}
+          />
         </div>
-      )}
+        <div className="sm:w-48">
+          <Select
+            id="user-role"
+            className={FILTER_HEIGHT}
+            aria-label={t("fields.role")}
+            placeholder={t("manage.users.allRoles")}
+            // Experts see no volunteers here
+            options={ROLES.filter((role) => isAdmin || role !== "VOLUNTEER").map((role) => ({ value: role, label: t(`enums.role.${role}`) }))}
+            value={filter.role}
+            onChange={(e) => updateFilter({ role: e.target.value })}
+          />
+        </div>
+        {/* Experts see only active people */}
+        {isAdmin && (
+          <div className="sm:w-48">
+            <Select
+              id="user-status"
+              className={FILTER_HEIGHT}
+              aria-label={t("manage.status")}
+              placeholder={t("manage.users.allStatuses")}
+              options={STATUSES.map((status) => ({ value: status, label: t(`enums.accountStatus.${status}`) }))}
+              value={filter.status}
+              onChange={(e) => updateFilter({ status: e.target.value })}
+            />
+          </div>
+        )}
+      </div>
 
       {loading ? <div className="text-gray-500">{t("manage.users.loading")}</div> : renderList()}
 
@@ -252,9 +288,7 @@ export default function UsersPage() {
           </p>
         )}
         <p className="mb-6 text-sm text-gray-600">
-          {group === "volunteers"
-            ? t("manage.users.volunteerSignups")
-            : t("manage.users.contactStays")}
+          {t(removeTarget && !isStaff(removeTarget) ? "manage.users.volunteerSignups" : "manage.users.contactStays")}
         </p>
         <div className="flex flex-wrap gap-3 justify-end">
           <Button variant="secondary" onClick={() => setRemoveTarget(null)}>

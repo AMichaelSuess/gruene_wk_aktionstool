@@ -110,13 +110,12 @@ describe("Deleting a user", () => {
     expect(people.get("user-x")).toMatchObject({ password: null, mustChangePassword: false, lastActiveAt: expect.any(Date) as Date });
   });
 
-  it("the admin list shows staff, volunteers only on request", async () => {
+  it("the admin list shows volunteers, too", async () => {
     await mockAuth(ADMIN_SESSION);
     people.set([ADMIN, { ...PERSON, role: "VOLUNTEER" }]);
     const { GET } = await import("@/app/api/users/route");
-    const ids = async (query: string) => ((await jsonOf(await GET(createRequest(`/api/users${query}`)))) as { id: string }[]).map(({ id }) => id);
-    for (const query of ["", "?group=staff", "?group=nonsense"]) expect(await ids(query)).toEqual([ADMIN.id]);
-    expect(await ids("?group=volunteers")).toEqual(["user-x"]);
+    const users = (await jsonOf(await GET())) as { id: string }[];
+    expect(users.map(({ id }) => id).sort()).toEqual([ADMIN.id, "user-x"].sort());
   });
 });
 

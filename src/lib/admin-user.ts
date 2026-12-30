@@ -37,6 +37,7 @@ function adminUser({ user, teams, ...membership }: MembershipWithDetails, action
     name: fullName(name),
     role: membership.role,
     active: membership.active,
+    platformAdmin: false,
     createdAt: membership.createdAt,
     // Invited, but has not chosen a password or, with one from another chapter, not been here yet
     mustChangePassword: isStaff(membership) && (pending || user.mustChangePassword),
@@ -46,10 +47,9 @@ function adminUser({ user, teams, ...membership }: MembershipWithDetails, action
   };
 }
 
-type Query = Pick<Prisma.MembershipFindManyArgs, "where" | "orderBy">;
-
-export async function adminUsers(db: ChapterDb, { where, orderBy }: Query) {
-  const members = await db.membership.findMany({ where: { ...where, ...MANAGED_IN_CHAPTER }, orderBy, include: DETAILS });
+/** The members of the chapter, or those of them that meet the filter */
+export async function adminUsers(db: ChapterDb, where?: Prisma.MembershipWhereInput) {
+  const members = await db.membership.findMany({ where: { ...where, ...MANAGED_IN_CHAPTER }, include: DETAILS });
   const created = await db.action.groupBy({
     by: ["createdById"],
     where: { createdById: { in: members.map(({ userId }) => userId) } },
@@ -61,6 +61,6 @@ export async function adminUsers(db: ChapterDb, { where, orderBy }: Query) {
 
 /** One member; null if the person doesn't belong to the chapter, or is a platform admin */
 export async function findAdminUser(db: ChapterDb, userId: string) {
-  return (await adminUsers(db, { where: { userId } })).at(0) ?? null;
+  return (await adminUsers(db, { userId })).at(0) ?? null;
 }
 
