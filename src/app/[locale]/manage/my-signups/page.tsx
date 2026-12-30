@@ -123,7 +123,7 @@ export default function MySignupsPage() {
   const past = signups?.filter((s) => s.started) ?? [];
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title={t("mySignups.title")}
         description={t("mySignups.description")}

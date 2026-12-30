@@ -44,6 +44,11 @@
     - strong: Expert*in
     - text: E-Mail-Adresse und Rolle kann nur ein Admin ändern.
   - button "Angaben speichern"
+  - heading "Sprache" [level=3]
+  - paragraph: In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.
+  - group "Sprache":
+    - button "Deutsch" [pressed]
+    - button "English"
   - heading "Passwort ändern" [level=3]
   - text: Aktuelles Passwort
   - textbox "Aktuelles Passwort" [required]
@@ -52,10 +57,5 @@
   - text: Neues Passwort wiederholen
   - textbox "Neues Passwort wiederholen" [required]
   - button "Passwort ändern"
-  - heading "Sprache" [level=3]
-  - paragraph: In dieser Sprache zeigen wir dir die Seiten und schreiben dir E-Mails.
-  - group "Sprache":
-    - button "Deutsch" [pressed]
-    - button "English"
 - region "Benachrichtigungen alt+T"
 - alert

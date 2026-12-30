@@ -103,7 +103,7 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 | Utility | Use | brutalist | emerald |
 |---|---|---|---|
 | `shadow-ui-sm` | Hover state, active nav item | `2px 2px 0 #000` | soft, small |
-| `shadow-ui` | Interactive elements at rest | `4px 4px 0 #000` | soft |
+| `shadow-ui` | Cards, and interactive elements at rest | `4px 4px 0 #000` | soft |
 | `shadow-ui-lg` | Elevated cards (login) | `6px 6px 0 #000` | soft, larger |
 | `shadow-ui-xl` | Dialogs | `8px 8px 0 #000` | soft, largest |
 | `shadow-ui-brand`, `-brand-sm`, `-brand-lg` | Outline button, public confirmation cards | brand-colored offset | soft |
@@ -159,9 +159,9 @@ rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold ca
 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press
 ```
 
-**Card:** `bg-white rounded-card border-ui border-line p-4 md:p-6`
+**Card:** `bg-white rounded-card border-ui border-line shadow-ui p-4 md:p-6`
 **Card title:** `font-headline font-bold text-lg case-ui tracking-ui text-primary`
-**Elevated card:** add `shadow-ui-lg` (or `shadow-ui-brand-lg` on public confirmation pages)
+**Elevated card:** `shadow-ui-lg` instead of `shadow-ui` (or `shadow-ui-brand-lg` on public confirmation pages)
 **Clickable card:** `shadow-ui hover:border-line-strong hover:shadow-ui-sm hover:press-sm transition-all`; selected: `border-primary shadow-ui-selected`
 
 **Input / Select:**
@@ -182,7 +182,7 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 
 **Dialog:** `<dialog class="backdrop:bg-ink/60 bg-white rounded-card border-ui border-line shadow-ui-xl p-0 max-w-lg w-full mx-4">`, header divider `border-b-ui border-line`.
 
-**Toast** (`src/components/ui/Toaster.tsx`, built on `sonner` in unstyled mode, mounted in `DashboardShell`): card `rounded-card border-ui border-line bg-white font-sans text-ink shadow-ui-lg overflow-hidden`; a full-height band on the left in the signal color (`bg-success` / `bg-danger` / `bg-info` with a white icon, `bg-warning` with an `ink` icon). Call `toast.success|error|warning|info` from that module; errors and warnings stay 10 s, successes 5 s, and every toast has a close button. Toasts sit bottom right; a bar fixed to the bottom of the screen lifts them above itself with `useToastLift(ref, visible)`. Use toasts for the result of an action in a list (delete, cancel, import, bulk change). A form that is left after saving also shows its notice as a toast (`warnWithoutMapPoint`). Errors in a form stay inline next to the form.
+**Toast** (`src/components/ui/Toaster.tsx`, built on `sonner` in unstyled mode, mounted in `DashboardShell`): card `rounded-card border-ui border-line bg-white font-sans text-ink shadow-ui-lg overflow-hidden`; a full-height band on the left in the signal color (`bg-success` / `bg-danger` / `bg-info` with a white icon, `bg-warning` with an `ink` icon). Call `toast.success|error|warning|info` from that module; errors and warnings stay 10 s, successes 5 s, and every toast has a close button. Toasts sit bottom right; a bar fixed to the bottom of the screen lifts them above itself with `useToastLift(ref, visible)`. Use toasts for the result of an action in a list (delete, cancel, import, bulk change). A saved form or setting is confirmed with a toast too, whether the page stays open ("Mein Konto") or is left (`warnWithoutMapPoint`). Errors in a form stay inline next to the form.
 
 **Header:** `bg-chrome text-white sticky top-0 z-50 border-b-ui-thick border-line`. Nav links: active `text-accent`, idle `text-white/70 hover:text-white`.
 **Footer:** `bg-chrome text-white/70 text-sm border-t-ui-thick border-line`

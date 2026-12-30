@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { Toaster as SonnerToaster, toast as sonnerToast } from "sonner";
 import { useEffect, type ReactNode, type RefObject } from "react";
 
-// Short feedback after operations in lists (delete, cancel, import).
+// Short feedback after operations in lists (delete, cancel, import) and after
+// saving a form or a setting.
 // Errors in forms stay at the form, not as a toast.
 //
 // Errors and notices stay longer than success messages, so slower

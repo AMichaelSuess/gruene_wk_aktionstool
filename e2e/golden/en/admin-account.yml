@@ -46,6 +46,11 @@
     - strong: Admin
     - text: Only an admin can change your email address and role.
   - button "Save details"
+  - heading "Language" [level=3]
+  - paragraph: We show you the pages and write emails to you in this language.
+  - group "Language":
+    - button "Deutsch"
+    - button "English" [pressed]
   - heading "Change password" [level=3]
   - text: Current password
   - textbox "Current password" [required]
@@ -54,10 +59,5 @@
   - text: Repeat the new password
   - textbox "Repeat the new password" [required]
   - button "Change password"
-  - heading "Language" [level=3]
-  - paragraph: We show you the pages and write emails to you in this language.
-  - group "Language":
-    - button "Deutsch"
-    - button "English" [pressed]
 - region "Notifications alt+T"
 - alert

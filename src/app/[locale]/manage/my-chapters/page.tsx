@@ -49,7 +49,7 @@ export default function MyChaptersPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={t("title")} description={t("description")} />
       {renderList()}
     </div>

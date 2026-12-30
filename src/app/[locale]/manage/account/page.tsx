@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
+import { toast } from "@/components/ui/Toaster";
 import DeleteAccountCard from "@/components/DeleteAccountCard";
 import LanguageCard from "@/components/LanguageCard";
 import PageHeader from "@/components/PageHeader";
@@ -36,7 +37,6 @@ export default function AccountPage() {
   const [roleInfo, setRoleInfo] = useState<Pick<Me, "role" | "platformAdmin"> | null>(null);
   const [loading, setLoading] = useState(true);
   const [detailsError, setDetailsError] = useState("");
-  const [detailsSuccess, setDetailsSuccess] = useState(false);
   const [detailsSaving, setDetailsSaving] = useState(false);
 
   // Password
@@ -65,13 +65,11 @@ export default function AccountPage() {
 
   function updateDetails(field: keyof typeof emptyDetails, value: string) {
     setDetails((prev) => ({ ...prev, [field]: value }));
-    setDetailsSuccess(false);
   }
 
   async function handleDetailsSubmit(e: FormEvent) {
     e.preventDefault();
     setDetailsError("");
-    setDetailsSuccess(false);
     setDetailsSaving(true);
 
     const res = await fetch("/api/me", {
@@ -91,7 +89,7 @@ export default function AccountPage() {
     // argument turns this into a POST with trigger "update"; the jwt callback then reads
     // the name from the database, the content of the argument is ignored.
     await update({});
-    setDetailsSuccess(true);
+    toast.success(t("manage.mySignups.edited"));
   }
 
   function updateForm(field: keyof typeof emptyPasswordForm, value: string) {
@@ -137,7 +135,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="max-w-lg lg:max-w-5xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <PageHeader title={t("manage.myAccount")} />
 
       {mustChangePassword && (
@@ -149,72 +147,73 @@ export default function AccountPage() {
         </div>
       )}
 
-      {/* Wide screens: the details on the left, everything else on the right */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-6">
-        {!mustChangePassword && <Card>
-          <CardHeader>
-            <CardTitle>{t("manage.account.details")}</CardTitle>
-          </CardHeader>
-          <form onSubmit={handleDetailsSubmit} className="space-y-4">
-            <p className="text-sm text-gray-600">
-              {t("manage.account.detailsHint")}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 items-end gap-4">
-              <Input
-                label={t("fields.firstName")}
-                autoComplete="given-name"
-                value={details.firstName}
-                onChange={(e) => updateDetails("firstName", e.target.value)}
-                required
-                minLength={2}
-                maxLength={100}
-              />
-              <Input
-                label={t("fields.lastName")}
-                autoComplete="family-name"
-                value={details.lastName}
-                onChange={(e) => updateDetails("lastName", e.target.value)}
-                maxLength={100}
-              />
-              <Input
-                label={t("fields.phone")}
-                hint={t("shared.contact.optional")}
-                type="tel"
-                autoComplete="tel"
-                value={details.phone}
-                onChange={(e) => updateDetails("phone", e.target.value)}
-              />
-              <Input
-                label={t("fields.signalName")}
-                hint={t("shared.contact.optional")}
-                value={details.signalName}
-                onChange={(e) => updateDetails("signalName", e.target.value)}
-                placeholder={t("shared.contact.signalPlaceholder")}
-              />
-            </div>
-            <p className="text-sm text-gray-600">
-              {t.rich("manage.account.email", { email, strong: (text) => <strong>{text}</strong> })}
-              <br />
-              {t.rich("manage.account.role", { role: roleInfo ? roleLabel(roleInfo) : "", strong: (text) => <strong>{text}</strong> })}
-              <br />
-              {t("manage.account.onlyAdmin")}
-            </p>
+      {/* One card per row; on wide screens the fields of a card are side by side */}
+      {!mustChangePassword && <Card>
+        <CardHeader>
+          <CardTitle>{t("manage.account.details")}</CardTitle>
+        </CardHeader>
+        <form onSubmit={handleDetailsSubmit} className="space-y-4">
+          <p className="text-sm text-gray-600">
+            {t("manage.account.detailsHint")}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 items-end gap-4">
+            <Input
+              label={t("fields.firstName")}
+              autoComplete="given-name"
+              value={details.firstName}
+              onChange={(e) => updateDetails("firstName", e.target.value)}
+              required
+              minLength={2}
+              maxLength={100}
+            />
+            <Input
+              label={t("fields.lastName")}
+              autoComplete="family-name"
+              value={details.lastName}
+              onChange={(e) => updateDetails("lastName", e.target.value)}
+              maxLength={100}
+            />
+            <Input
+              label={t("fields.phone")}
+              hint={t("shared.contact.optional")}
+              type="tel"
+              autoComplete="tel"
+              value={details.phone}
+              onChange={(e) => updateDetails("phone", e.target.value)}
+            />
+            <Input
+              label={t("fields.signalName")}
+              hint={t("shared.contact.optional")}
+              value={details.signalName}
+              onChange={(e) => updateDetails("signalName", e.target.value)}
+              placeholder={t("shared.contact.signalPlaceholder")}
+            />
+          </div>
+          <p className="text-sm text-gray-600">
+            {t.rich("manage.account.email", { email, strong: (text) => <strong>{text}</strong> })}
+            <br />
+            {t.rich("manage.account.role", { role: roleInfo ? roleLabel(roleInfo) : "", strong: (text) => <strong>{text}</strong> })}
+            <br />
+            {t("manage.account.onlyAdmin")}
+          </p>
 
-            {detailsError && <FormError>{detailsError}</FormError>}
-            {detailsSuccess && <p className="text-sm font-bold text-success">{t("manage.mySignups.edited")}</p>}
+          {detailsError && <FormError>{detailsError}</FormError>}
 
-            <Button type="submit" disabled={detailsSaving}>
-              {detailsSaving ? t("manage.saving") : t("manage.account.saveDetails")}
-            </Button>
-          </form>
-        </Card>}
+          <Button type="submit" disabled={detailsSaving}>
+            {detailsSaving ? t("manage.saving") : t("manage.account.saveDetails")}
+          </Button>
+        </form>
+      </Card>}
 
-        <div className="space-y-6">
-          {staff && <Card>
-            <CardHeader>
-              <CardTitle>{t("manage.account.changePassword")}</CardTitle>
-            </CardHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
+      <LanguageCard />
+
+      {staff && <Card>
+        <CardHeader>
+          <CardTitle>{t("manage.account.changePassword")}</CardTitle>
+        </CardHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 items-end gap-4">
+            <div className="sm:col-span-2 xl:col-span-1">
               <Input
                 label={t("fields.currentPassword")}
                 hint={mustChangePassword ? t("manage.account.temporaryPassword") : undefined}
@@ -224,45 +223,41 @@ export default function AccountPage() {
                 onChange={(e) => updateForm("currentPassword", e.target.value)}
                 required
               />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 items-end gap-4">
-                <Input
-                  label={t("shared.newPassword")}
-                  hint={t("shared.newPasswordHint")}
-                  type="password"
-                  autoComplete="new-password"
-                  value={form.newPassword}
-                  onChange={(e) => updateForm("newPassword", e.target.value)}
-                  required
-                  minLength={12}
-                />
-                <Input
-                  label={t("shared.repeatPassword")}
-                  type="password"
-                  autoComplete="new-password"
-                  value={form.repeated}
-                  onChange={(e) => updateForm("repeated", e.target.value)}
-                  required
-                />
-              </div>
+            </div>
+            <Input
+              label={t("shared.newPassword")}
+              hint={t("shared.newPasswordHint")}
+              type="password"
+              autoComplete="new-password"
+              value={form.newPassword}
+              onChange={(e) => updateForm("newPassword", e.target.value)}
+              required
+              minLength={12}
+            />
+            <Input
+              label={t("shared.repeatPassword")}
+              type="password"
+              autoComplete="new-password"
+              value={form.repeated}
+              onChange={(e) => updateForm("repeated", e.target.value)}
+              required
+            />
+          </div>
 
-              {error && <FormError>{error}</FormError>}
-              {success && (
-                <p className="text-sm font-bold text-success">
-                  {t("manage.account.passwordChanged")}
-                </p>
-              )}
+          {error && <FormError>{error}</FormError>}
+          {success && (
+            <p className="text-sm font-bold text-success">
+              {t("manage.account.passwordChanged")}
+            </p>
+          )}
 
-              <Button type="submit" disabled={saving}>
-                {saving ? t("manage.saving") : t("manage.account.changePassword")}
-              </Button>
-            </form>
-          </Card>}
+          <Button type="submit" disabled={saving}>
+            {saving ? t("manage.saving") : t("manage.account.changePassword")}
+          </Button>
+        </form>
+      </Card>}
 
-          <LanguageCard />
-
-          {!staff && <DeleteAccountCard />}
-        </div>
-      </div>
+      {!staff && <DeleteAccountCard />}
     </div>
   );
 }

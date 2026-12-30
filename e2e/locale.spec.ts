@@ -168,6 +168,8 @@ test("only the choice on the account page is remembered", async ({ page }) => {
   await page.getByRole("button", { name: "English" }).click();
   await expect(page).toHaveURL("/en/manage/account?x=1");
   await expect(page.getByRole("heading", { name: "My account" })).toBeVisible();
+  // Confirmed in the language just chosen
+  await expect(page.getByText("Your language is saved.")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   expect(await savedLocale()).toBe("EN");
   await page.goto("/");
