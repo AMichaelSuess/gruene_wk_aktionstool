@@ -25,7 +25,7 @@ The first match decides:
 - `Signup.locale` is the language of the page used to sign up.
 - Empty means "never chosen". Rows from before the translation stay empty and follow the default of the chapter.
 - The Excel import accepts column names, categories and districts in both languages, whatever the page shows.
-- If a chapter filled in the hero texts in one language only, that text is shown in both.
+- The texts of the campaign hero belong to the theme. A language without a translation shows the German ones.
 
 ## Adding things
 

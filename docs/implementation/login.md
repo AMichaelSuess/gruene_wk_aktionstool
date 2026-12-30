@@ -117,6 +117,13 @@ active or not, teams. Name, password, consent, language and last activity belong
 - **The password** is changed under "Mein Konto" only in a chapter where the person manages actions.
 - **Inactive accounts** count as one, whatever the number of chapters: only accounts that are a volunteer everywhere are
   deleted, and the emails come from the chapter they have belonged to longest.
+- **An archived chapter** has no logins, and its sessions end. "Konto behalten" still works at its address; the emails about
+  an inactive account come from there only if the person belongs to no other chapter.
+- **Platform admins** are admins of every chapter and need no membership. They log in at each address with the
+  link and their password, like everyone with several chapters. The right belongs to the account and is changed only on the
+  server ([configuration.md](../configuration.md#who-may-change-the-settings)), so nothing that happens in a chapter ends
+  it. All other platform admins get an email about every change, so nobody becomes one unnoticed.
+- **The first admin** of a new chapter is invited by a platform admin, who switches to it once it is live.
 - **Limits:** those for login emails count per chapter, the one for wrong passwords per account.
 
 ## Consent
@@ -165,8 +172,10 @@ to the address of the account:
   reset by mistake locks nobody out.
 
 With the link the person chooses a password and is logged in right away. All other sessions, trusted browsers
-and links of the account end. There is no reset without an admin. Only a platform admin can send a link to another
-platform admin or change their address: otherwise every admin could take over that account and its rights.
+and links of the account end. There is no reset without an admin.
+
+Nobody can send a link to a platform admin or change their address in the app, otherwise an admin could take over that
+account and its rights. Both work on the server only: `login-link --reset-password` and `platform-admin --new-address`.
 
 Every new password is announced by email, whether it was set with a reset link or under "Mein Konto". Only an
 invitation is not: there was no password before. The emergency script sends no email.

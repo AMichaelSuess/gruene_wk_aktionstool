@@ -14,7 +14,7 @@ This document covers the mechanism, the token reference and the component patter
 ## 1. How it works
 
 ```
-Chapter.theme                        (database, "Design" on the page "Kreisverband")
+Chapter.theme                        (database, "Design" in the settings of a chapter)
         │
         ▼
 src/lib/theme.ts                     themeConfig(name) → logo, campaign hero, map marker, email colors
@@ -125,7 +125,7 @@ Themes without the press effect need another clear hover signal, so every clicka
 1. **Only use tokens for anything theme-specific.** No hex colors, no `border-black`, no `border-2`, no `uppercase`, no `rounded-*` sizes, no arbitrary `shadow-[…]`.
 2. **Pick the role, not the look.** A container border is `border-line`. A form control border is `border-line-strong`. A header is `bg-chrome`, not `bg-primary`.
 3. **Every bordered surface needs a radius token** (`rounded-card`, `rounded-control`, `rounded-button` or `rounded-badge`). It is `0` in brutalist, so forgetting it only shows up in other themes.
-4. **Check both themes.** Switch "Design" on the page "Kreisverband" of the dev server before considering UI work done.
+4. **Check both themes.** Switch "Design" under "Kreisverbände" → "Verwalten" on the dev server before considering UI work done.
 5. **Contrast.** Light accents (`accent`, `warning`, `highlight`, `cta` in emerald) are backgrounds or text on dark surfaces only, never text on white. Text on them uses `ink`, `cta-ink` or `highlight-ink`.
 6. **Sticky at the top.** Development and staging have a bar above every page. Whatever sticks to the top adds its height to the offset: `top-(--env-bar)`, `top-[calc(4rem_+_var(--env-bar))]`; full-height pages use `min-h-[calc(100vh_-_var(--env-bar))]`. In production `--env-bar` is `0px`.
 7. **Target audience.** Many volunteers are older and less tech-savvy. Keep labels clear, controls large (`min-h-[44px]` for touch targets) and focus outlines visible.
@@ -187,7 +187,7 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 **Header:** `bg-chrome text-white sticky top-0 z-50 border-b-ui-thick border-line`. Nav links: active `text-accent`, idle `text-white/70 hover:text-white`.
 **Footer:** `bg-chrome text-white/70 text-sm border-t-ui-thick border-line`
 **Logo:** `<BrandLogo variant="onDark" size={36} />`. It renders nothing when the theme has no logo, so add `wordmarkClass` to the organisation name next to it.
-**Campaign hero:** with `hero: true` in the theme, `PublicHeader` renders `<CampaignHero />` instead of the header on the start page. Everything that sticks below the header (the filter bar) must handle the missing sticky header.
+**Campaign hero:** with a `hero` in the theme, `PublicHeader` renders `<CampaignHero />` instead of the header on the start page. Everything that sticks below the header (the filter bar) must handle the missing sticky header.
 
 **Sidebar:** `w-64 shrink-0 bg-white border-r-ui border-line p-4`. Nav item: `flex items-center gap-3 rounded-button px-3 py-2 text-sm font-bold case-ui tracking-ui border-ui transition-colors`; active `bg-primary text-white border-line shadow-ui-sm`; idle `text-ink border-transparent hover:border-line hover:shadow-ui-sm`.
 
@@ -201,7 +201,7 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 
 1. **CSS:** in `src/app/globals.css`, add a `:root[data-theme="<name>"] { … }` block that sets **every** `--t-*` variable. Copy the `emerald` block as a starting point. A variable you leave out silently falls back to brutalist.
 2. **Fonts:** self-host new fonts in `public/fonts/` with an `@font-face` rule. Do not load them from a font CDN, because that is a DSGVO problem. Check the font license.
-3. **Theme module:** in `src/lib/theme.ts`, add the name to `THEME_NAMES` and add a `ThemeConfig` entry with logo, hero, map marker and the email palette.
+3. **Theme module:** in `src/lib/theme.ts`, add the name to `THEME_NAMES` and add a `ThemeConfig` entry with logo, hero, map marker and the email palette. A campaign hero needs its texts in `src/lib/theme-texts.ts`: German is required, a language without a translation shows it.
 4. **Theme-specific CSS:** put rules beyond tokens (such as heading weights or Leaflet tweaks) under the `[data-theme="<name>"]` selector at the end of `globals.css`.
 5. **Docs:** add `docs/design/theme-<name>.md` and a row to the table at the top of this file. Add the value to the `NEXT_PUBLIC_THEME` description in `.env.example` and `docs/deployment/coolify-deployment.md`.
 6. **Verify:** build with the new theme and check the public list, map, signup form, login, dashboard, admin overview and one rendered email.

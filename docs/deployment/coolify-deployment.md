@@ -255,8 +255,8 @@ image's metadata, and secrets don't belong there.
 | `SMTP_PORT` | `587` | |
 | `SMTP_SECURE` | `false` | `true` only for port 465. With `false` (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
-| `EMAIL_FROM` | `aktionen@<DOMAIN>` | **Must be set.** Must match the SMTP account |
-| `SMTP_PROFILE_<NAME>_…` | | optional: mail server of a single chapter, see [configuration.md](../configuration.md#emails). The password is a secret (5.1) |
+| `EMAIL_FROM` | `aktionen@<DOMAIN>` | **Must be set.** Sender address of all chapters, must match the SMTP account |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS` | see [configuration.md](../configuration.md#operator) | Only with several chapters: who runs the server for them, named in their privacy policies. Always both |
 | `HOSTING_PROVIDER`, `HOSTING_ADDRESS`, `HOSTING_LOCATION`, `HOSTING_PRIVACY_URL` | see [5.5](#55-configuration-for-the-leipzig-mayoral-election-2027) | **Must be set.** Processor for hosting, named in the privacy policy: the provider of the Coolify server |
 | `EMAIL_PROVIDER`, `EMAIL_PROVIDER_PRIVACY_URL` | `Verdigado eG` | **Must be set.** Processor for email, named in the privacy policy |
 | `BOOTSTRAP_ADMIN_EMAIL` | `first.last@example.org` | only for the initial setup |
@@ -265,7 +265,7 @@ image's metadata, and secrets don't belong there.
 ### 5.3 Settings of the chapter: Runtime, for the first start
 
 The first start copies these values into the database. After that, a platform admin changes them on the page
-"Kreisverband", and the variables have no effect any more: the container log names those that differ. They can be
+"Kreisverbände", and the variables have no effect any more: the container log names those that differ. They can be
 deleted once the import has worked. How the import, the defaults and the check work is described in
 [configuration.md](../configuration.md#the-first-start).
 
@@ -424,7 +424,7 @@ The bootstrap script creates:
 
 - the city districts from `DISTRICTS_JSON`,
 - **one team per city district** named "Team <city district>" (e.g. "Team Alt-West"),
-- an admin account from `BOOTSTRAP_ADMIN_*`, who is also a platform admin and may change the settings.
+- an admin account from `BOOTSTRAP_ADMIN_*`, who is also a platform admin (if there is none yet) and may change the settings.
 
 It creates **no** demo data.
 
@@ -531,7 +531,7 @@ is skipped; if the task is still running, it responds with `409`.
       data protection officer, supervisory authority, hosting provider, email provider
 - [ ] **Imprint** (`/imprint`) is correct
 - [ ] Header and login page show the correct name
-- [ ] The page "Kreisverband" opens for the platform admin, and the other admins don't see it
+- [ ] The page "Kreisverbände" opens for the platform admin, and the other admins don't see it
 - [ ] Map starts over the correct place
 - [ ] Test signup done: the confirmation email arrives, the unsubscribe link leads to `<DOMAIN>`
 - [ ] All four Scheduled Tasks run once manually, response without errors
@@ -700,7 +700,7 @@ values it names and redeploy.
 After:
 
 1. Appoint the platform admin: **Terminal** → `node dist/platform-admin.js <email>`.
-2. Open "Kreisverband" and compare every value with the variables, above all design, name of the areas, privacy date
+2. Open the settings of the chapter and compare every value with the variables, above all design, name of the areas, privacy date
    and allowed websites.
 3. Look at the home page, `/privacy`, `/imprint` and a test email. If the sign-up form is embedded on a website, open
    that page too.
@@ -728,7 +728,7 @@ Before:
    - English privacy policy and imprint: `src/__tests__/golden/privacy/privacy-policy.en.txt` and `imprint.en.txt` have
      them as plain text
    - Imprint: whether it has to name a person instead of the board as responsible for the content (§ 18 Abs. 2 MStV;
-     the setting is on the page "Kreisverband"), and the people who represent the chapter (§ 5 DDG)
+     it is one of the settings of the chapter), and the people who represent the chapter (§ 5 DDG)
 2. Tell the experts: visitors whose browser is set to English now see the pages in English and get their emails in
    English. What experts type in (titles, descriptions, team names) isn't translated. Everyone can choose their language
    under "Mein Konto".
@@ -738,8 +738,7 @@ No environment variable has to be added. The migration only adds two empty colum
 
 After:
 
-1. On the page "Kreisverband", set the date of the privacy policy, check "Standardsprache", and in the design
-   "emerald" write the English hero texts. Without them, a built-in English text is shown.
+1. In the settings of the chapter, set the date of the privacy policy and check "Standardsprache".
 2. Open `/` with a German and an English browser: they lead to `/de` and `/en`.
 3. Open an old link from an email, a printed QR code and a website with the embedded form. The addresses without
    `/de` or `/en` must lead to the right page, the embedded form must appear in the default language.
@@ -797,10 +796,10 @@ Before:
 
 1. **Check `NEXTAUTH_URL`** in Coolify: exactly the public address, with `https://`. The first start stores it, and from
    then on every other host name gets "Not found". If the application has more than one domain in Coolify, the others stop
-   working until they are added to the table `chapter_domains`.
+   working until they are added: on the page "Kreisverbände", or in the table `chapter_domains` if that page isn't released yet.
 2. **Have the new consent text and the privacy policy checked:** the version `2027-01` in `src/lib/consent.ts`, which
    can't be changed once somebody has agreed to it, and the section "Ein Konto für mehrere Kreisverbände". Who already has
-   an account is not asked again. Set the date of the privacy policy on the page "Kreisverband".
+   an account is not asked again. Set the date of the privacy policy in the settings of the chapter.
 3. Rehearse on a copy of the production database as for the release before, with the three new migrations between the
    two fingerprints. `prisma/fingerprint-uuids.sql` covers them, too.
 4. Tell the experts: everybody logs in once more with the link from the email, also in trusted browsers. Replies to
@@ -820,6 +819,59 @@ After:
 **Rollback:** the old version can't read the new database, because role and status are no longer in the table of the
 accounts. Stop the application, restore the backup, set `NEXTAUTH_URL` and `AUTH_TRUST_HOST` again and start the
 previous image. Everything entered since the release is lost.
+
+### Release with the page for several chapters
+
+It can go out together with the release before. Nothing changes for visitors. What does change:
+
+- Settings, addresses and districts are on one page, "Kreisverbände" → "Verwalten", which only platform admins see. Other
+  admins can't rename districts any more. The page "Kreisverband" is gone.
+- The texts in the campaign header belong to the design, and the map follows from the city.
+- All emails are sent from `EMAIL_FROM`.
+
+Before:
+
+1. **Compare the start page** with the texts of the design (`src/lib/theme-texts.ts`). The migration
+   `20261230100000_simpler_settings` deletes texts that were entered in the settings, and the variables
+   `NEXT_PUBLIC_HERO_TITLE` and `NEXT_PUBLIC_HERO_TEXT` have no effect any more: delete them in Coolify.
+2. Check that `EMAIL_FROM` is the address the emails should come from. No variable has to be added while there is only
+   one chapter.
+3. Take a database backup.
+
+After: open "Kreisverbände" as a platform admin. The chapter is listed as live with its address, and the link
+to it under "Adressen" shows `ok`. The map still shows the same place.
+
+**Rollback:** the previous image can't read the new database, because it asks for the deleted columns. Stop the
+application, restore the backup and start the previous image.
+
+### Adding a chapter or an address
+
+Only after the organizational steps in
+[multi-tenancy.md](../planning/multi-tenancy.md#before-a-second-chapter-joins).
+
+1. **DNS:** the chapter points the domain to the server (A and AAAA record, or a CNAME).
+2. **Coolify:** application → **General** → **Domains**: append the new domain with `https://`, separated by a comma, and
+   **Redeploy**. The certificate is issued automatically.
+3. **Request size limit:** Coolify may have regenerated the container labels. Every domain has its own router line
+   (`https-0-…`, `https-1-…`), and the middleware has to be in each of them, see
+   [Request size limit](#request-size-limit). Run the check there with the new domain, too.
+4. **Variables**, before the second chapter goes live: `OPERATOR_NAME` and `OPERATOR_ADDRESS`, see
+   [configuration.md](../configuration.md#operator). Then **Restart**.
+5. **In the app**, as a platform admin on "Kreisverbände":
+   - A new chapter: "Neuer Kreisverband", then fill in settings and districts.
+   - Another address of an existing chapter: "Weitere Adressen". If it is to replace the old one, make it the main
+     address and keep the old one, so links in sent emails and on posters still work.
+   - The link to the saved address under "Adressen" must show `ok`. It works for a draft, too.
+6. **Go live.** Then switch to the chapter under "Meine Kreisverbände", log in there and invite its first admins under "Benutzer*innen".
+   Sign up for a test action at the new address and check the sender and
+   the links in the confirmation, and look at the privacy policy: it names the operator.
+
+The scheduled tasks need no change: they work on all chapters.
+
+**The way back:** archive the chapter on "Kreisverbände" (possible as soon as it has no coming actions) and open it again
+later if needed. To delete it for good, take a backup, then in the **Terminal**
+`node dist/delete-chapter.js <hostname>`, which says what would be deleted, and the same with `--confirm`.
+Remove its domain in Coolify last, because the links to unsubscribe in sent emails need it.
 
 ### Keeping images up to date
 
@@ -927,13 +979,13 @@ example with a call. A reset request is a classic trick.
 | Build aborts at `npm test` | A test fails: reproduce it locally with `npm test`. The previous deployment keeps running. |
 | Container doesn't start, log shows a Prisma error | `DATABASE_URL` wrong or database not started; for `migrate deploy` errors, check the migration. |
 | Health check fails, `/api/health` returns 503 | The app is running, but the database is not reachable. The container log shows a JSON line with `"route":"GET /api/health"` and the error. |
-| Every page shows only "Not found" | The host name is not an address of a chapter (table `chapter_domains`), e.g. the sslip.io domain generated by Coolify. Open the app at its own domain and remove the generated one in Coolify. |
+| Every page shows only "Not found" | The host name is not an address of a chapter that is live (page "Kreisverbände"), e.g. the sslip.io domain generated by Coolify. Open the app at its own domain and remove the generated one in Coolify. |
 | Login fails, log shows `[auth][error] MissingCSRF` | The app is opened via `http://`, e.g. before the certificate is issued. The cookies are for https only, so the browser discards them. Open it via https. |
 | All users suddenly signed out | `NEXTAUTH_SECRET` was changed. |
-| Links in emails point to the wrong domain | They use the primary domain of the chapter in the table `chapter_domains`, which the first start took from `NEXTAUTH_URL`. A changed variable has no effect. |
+| Links in emails point to the wrong domain | They use the main address of the chapter (page "Kreisverbände"), which the first start took from `NEXTAUTH_URL`. A changed variable has no effect. |
 | No emails, or nobody gets a login link | SMTP server not reachable or credentials wrong. To log in anyway, see [below](#nobody-can-log-in-emergency-access). Every attempt is logged (Prisma model `EmailLog`); failures with the prefix `FAILED:`. |
-| Header, map, area name, privacy policy or imprint wrong | A platform admin corrects it on the page "Kreisverband". A changed variable has no effect after the first start; the log names it (`These variables differ from the settings in the database`). The hosting and email provider come from the variables in [5.2](#52-required-values-runtime): Restart after a change. |
-| Nobody sees "Kreisverband" | Only platform admins do. **Terminal** → `node dist/platform-admin.js <email>` for an existing admin; `--remove` takes it away again. The menu shows it within 5 minutes. |
+| Header, map, area name, privacy policy or imprint wrong | A platform admin corrects it on the page "Kreisverbände" (names of areas and texts of the campaign header belong to the code). A changed variable has no effect after the first start; the log names it (`These variables differ from the settings in the database`). The hosting and email provider come from the variables in [5.2](#52-required-values-runtime): Restart after a change. |
+| Nobody sees "Kreisverbände" | Only platform admins do. **Terminal** → `node dist/platform-admin.js <email>` for someone with an account and a password; `--remove` takes it away again. The menu shows it within 5 minutes. |
 | Who changed the settings | Search the log for `SETTINGS_CHANGED`: account ID and names of the changed settings, never their values. |
 | Scheduled Task returns `Not signed in` | `CRON_SECRET` not resolved in the command: see [section 8](#8-scheduled-tasks-cron-jobs). |
 | Finding out who exported data or changed accounts | For this, the app writes one JSON line with `"audit":true` to the container log per event (event, account ID, time, count; no names or email addresses). Search the log for `"audit":true`. How long Coolify keeps the logs depends on the server setting. |
