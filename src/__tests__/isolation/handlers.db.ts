@@ -250,10 +250,11 @@ const [, part, parts] = /^([1-9])\/([1-9])$/.exec(process.env.ISOLATION_PART ?? 
 if (!part || part > parts) throw new Error("ISOLATION_PART must look like 1/2");
 const tested = Object.entries(HANDLERS).filter((_, index) => index % Number(parts) === Number(part) - 1).flatMap(([key, handler]) => ("because" in handler ? [] : [{ key, ...handler }]));
 
-describe.each(tested)("$key", ({ key, as, calls, shows }) => {
+describe.each(tested)("$key", ({ key, as, calls, shows, cancelled }) => {
   // What only reads can share its data; that B stays as it is gets checked every time
   if (key.startsWith("GET ")) beforeAll(reset);
   else beforeEach(reset);
+  if (cancelled) beforeEach(() => prisma.action.updateMany({ data: { status: "CANCELLED" } }));
 
   it.each(ROLES)("with the IDs of another chapter, as %s", async (role) => {
     logIn(role);

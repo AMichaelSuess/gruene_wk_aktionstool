@@ -20,7 +20,7 @@ vi.mock("@/lib/geocoding", () => ({ geocodeAddress: vi.fn(async () => null) }));
 vi.mock("@/lib/credentials", () => ({ trustedAccount: vi.fn(async () => null) }));
 
 const mockPrisma = {
-  action: mockModel("action", "findUnique", "findMany", "update"),
+  action: mockModel("action", "findUnique", "findMany", "update", "updateMany"),
   signup: mockModel("signup", "create", "findMany"),
   user: mockModel("user", "findMany", "findUnique"),
   emailLog: mockModel("emailLog", "findMany"),
@@ -97,6 +97,7 @@ describe("emails about a signup", () => {
   async function cancel() {
     await mockAuth(ADMIN_SESSION);
     mockPrisma.action.findUnique.mockResolvedValue({ ...ACTION, signups: SIGNUPS });
+    mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
     const { POST } = await import("@/app/api/actions/[id]/cancel/route");
     expect((await POST(createRequest("/api/actions/action-1/cancel", { method: "POST" }), params)).status).toBe(200);
   }
@@ -132,6 +133,18 @@ describe("emails about a signup", () => {
     const [german, english] = sendEmail.mock.calls.map(([mail]) => mail.html);
     for (const text of ["Datum", "10. Dezember 2099", "11. Dezember 2099", "Startzeit"]) expect(german).toContain(text);
     for (const text of ["Date", "10 December 2099", "11 December 2099", "Start time"]) expect(english).toContain(text);
+  });
+
+  it("a change to a cancelled action is announced to nobody and doesn't bring it back", async () => {
+    await mockAuth(ADMIN_SESSION);
+    mockPrisma.action.findUnique.mockResolvedValue({ ...ACTION, status: "CANCELLED", signups: [signup("mia", "DE")] });
+    mockPrisma.action.update.mockResolvedValue({ ...ACTION, status: "CANCELLED" });
+    const { PUT } = await import("@/app/api/actions/[id]/route");
+    const { id: _id, teams: _teams, _count, status: _status, createdById: _by, ...fields } = ACTION;
+    const res = await PUT(createJsonRequest("/api/actions/action-1", { ...fields, date: "2099-12-11" }, "PUT"), params);
+    expect(res.status).toBe(200);
+    expect(mockPrisma.action.update.mock.calls[0][0].data.status).toBe("CANCELLED");
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("a reminder for several actions follows the newest signup that has a language", async () => {

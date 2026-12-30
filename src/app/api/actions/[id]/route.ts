@@ -159,6 +159,11 @@ export async function PUT(
       return apiError("unknownDistrict", 400);
     }
 
+    // A cancelled action stays cancelled, and nobody hears of changes to it:
+    // everyone signed up was told that it doesn't take place. To bring it back:
+    // POST /api/actions/[id]/reactivate, whose email has the current details
+    const announced = changes.length > 0 && existing.status !== "CANCELLED";
+
     const action = await db.action.update({
       where: { id },
       data: {
@@ -182,7 +187,7 @@ export async function PUT(
         contactEmail: validated.contactEmail,
         contactPhone: validated.contactPhone,
         maxParticipants: validated.maxParticipants || null,
-        status: changes.length > 0 ? "CHANGED" : existing.status,
+        status: announced ? "CHANGED" : existing.status,
         ...(newTeamIds !== undefined
           ? {
               teams: {
@@ -203,7 +208,7 @@ export async function PUT(
     }
 
     // Send change notification to all registrants
-    if (changes.length > 0 && existing.signups.length > 0) {
+    if (announced && existing.signups.length > 0) {
       const chapter = await getChapterSettings();
       const localeFor = await recipientLocales(chapter, existing.signups.map(({ email }) => email));
       for (const signup of existing.signups) {

@@ -5,6 +5,7 @@ import {
   signupConfirmationEmail,
   changeEmail,
   cancellationEmail,
+  reactivationEmail,
   accountDeletionEmail,
   reminderEmail,
   dailySummaryEmail,
@@ -62,6 +63,10 @@ describe("email templates escape user input", () => {
 
   it("cancellationEmail", () => {
     expectNoInjection(cancellationEmail("de", BERLIN_MITTE, EVIL, action).html);
+  });
+
+  it("reactivationEmail", () => {
+    expectNoInjection(reactivationEmail("de", BERLIN_MITTE, EVIL, action, "tok").html);
   });
 
   it("accountDeletionEmail", () => {

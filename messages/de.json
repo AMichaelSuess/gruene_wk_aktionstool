@@ -103,6 +103,7 @@
     "actionFull": "Aktion ist bereits voll",
     "signupFailed": "Fehler bei der Anmeldung",
     "signupNotFound": "Anmeldung nicht gefunden",
+    "actionStarted": "Die Aktion hat schon begonnen.",
     "signupLocked": "Die Aktion hat schon begonnen. Deine Angaben lassen sich nicht mehr ändern.",
     "invalidUnsubscribeLink": "Ungültiger Abmelde-Link",
     "invalidEmail": "Ungültige E-Mail-Adresse",
@@ -568,6 +569,8 @@
       "signalText": "Signal-Text",
       "cancelled": "Die Aktion wurde abgesagt.",
       "cancelFailed": "Die Aktion konnte nicht abgesagt werden.",
+      "reactivated": "Die Aktion findet wieder statt.",
+      "reactivateFailed": "Die Aktion konnte nicht wieder aktiviert werden.",
       "deleteFailed": "Die Aktion konnte nicht gelöscht werden.",
       "categoryFailed": "Die Kategorie konnte nicht geändert werden.",
       "categoryChanged": "Kategorie von {count, plural, one {{count} Aktion} other {{count} Aktionen}} geändert.",
@@ -603,6 +606,9 @@
       "cancelTitle": "Aktion absagen",
       "cancelText": "Aktion wirklich absagen? Alle Angemeldeten werden benachrichtigt.",
       "keep": "Abbrechen",
+      "reactivate": "Wieder aktivieren",
+      "reactivateTitle": "Aktion wieder aktivieren",
+      "reactivateText": "„{title}“ findet doch statt? Die Aktion ist dann wieder für alle sichtbar.{count, plural, =0 {} one { {count} angemeldete Person bekommt eine E-Mail mit Datum, Uhrzeit und Adresse.} other { {count} angemeldete Personen bekommen eine E-Mail mit Datum, Uhrzeit und Adresse.}} Prüfe diese Angaben bitte vorher.",
       "deleteTitle": "Aktion endgültig löschen",
       "deleteText": "„{title}“ wird endgültig gelöscht{count, plural, =0 {} one {, zusammen mit {count} Anmeldung} other {, zusammen mit {count} Anmeldungen}}. Es werden <strong>keine</strong> E-Mails verschickt. Das kann nicht rückgängig gemacht werden. Wenn die Angemeldeten benachrichtigt werden sollen, sage die Aktion stattdessen ab.",
       "manual": "Manuell anlegen",
@@ -882,6 +888,13 @@
       "title": "Aktion abgesagt",
       "intro": "Leider wurde die folgende Aktion abgesagt:",
       "others": "Wir bedauern die Unannehmlichkeiten. Schau gerne auf <link>unserer Seite</link> nach weiteren Aktionen, bei denen du mitmachen kannst!"
+    },
+    "reactivation": {
+      "subject": "Findet doch statt: {title} am {date}",
+      "badge": "Findet statt",
+      "title": "Die Aktion findet doch statt",
+      "intro": "Gute Nachrichten: Diese Aktion war abgesagt, findet jetzt aber doch statt:",
+      "signedUp": "<strong>Du bist weiterhin angemeldet</strong> und musst nichts tun. Wenn du nicht mehr kommen kannst, melde dich bitte über den Link oben ab."
     },
     "reminder": {
       "subject": "Erinnerung: Deine Aktionen morgen – {chapter}",

@@ -37,7 +37,7 @@ export const ACTIONS = {
     title: "E2E Plakatieren mit Anmeldung",
     signup: { firstName: "Erika", lastName: "Löschmich", email: "delete@e2e.test", cancelToken: token("b") },
   },
-  // Expert cancels it
+  // Expert cancels it and brings it back
   cancelAction: { id: "0197a000-0000-7000-8000-000000000205", title: "E2E Infostand zum Absagen" },
   // Admin deletes it for good
   deleteAction: { id: "0197a000-0000-7000-8000-000000000206", title: "E2E Aktion zum Löschen" },

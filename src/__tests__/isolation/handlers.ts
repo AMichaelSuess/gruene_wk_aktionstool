@@ -45,6 +45,8 @@ interface Tested {
   calls: (rows: Rows) => Call[];
   /** The answer (or an email) then contains text of chapter A; false for handlers that only confirm */
   shows?: false;
+  /** The actions of both chapters are cancelled before the calls */
+  cancelled?: true;
 }
 /** Why there is nothing to test */
 interface NotTested {
@@ -96,6 +98,7 @@ export const HANDLERS: Record<string, Tested | NotTested> = {
   "GET /api/actions/[id]/calendar": { as: "anonymous", calls: (r) => [id(r.action)] },
   "GET /api/actions/[id]/calendar/google": { as: "anonymous", calls: (r) => [id(r.action)] },
   "POST /api/actions/[id]/cancel": { as: "admin", calls: (r) => [id(r.action)] },
+  "POST /api/actions/[id]/reactivate": { as: "admin", calls: (r) => [id(r.action)], cancelled: true },
   "GET /api/actions/[id]/signups": { as: "admin", calls: (r) => [id(r.action)] },
   "DELETE /api/actions/[id]/signups/[signupId]": {
     as: "admin",

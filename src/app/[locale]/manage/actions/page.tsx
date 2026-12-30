@@ -12,6 +12,7 @@ import Select from "@/components/ui/Select";
 import { isToday } from "date-fns/isToday";
 import { isTomorrow } from "date-fns/isTomorrow";
 import { isThisWeek } from "date-fns/isThisWeek";
+import { hasStarted } from "@/lib/action-time";
 import { formatDate } from "@/lib/dates";
 import { useLocale, useTranslations } from "next-intl";
 import { useLabels } from "@/components/useLabels";
@@ -107,6 +108,7 @@ export default function DashboardPage() {
   const [actions, setActions] = useState<Action[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [reactivateTarget, setReactivateTarget] = useState<Action | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Action | null>(null);
 
   // Filters: null until the saved values are loaded. That is only possible once
@@ -192,6 +194,19 @@ export default function DashboardPage() {
       toast.success(t("manage.actions.cancelled"));
     } else {
       toast.error(t("manage.actions.cancelFailed"));
+    }
+  }
+
+  async function confirmReactivate() {
+    if (!reactivateTarget) return;
+    const { id } = reactivateTarget;
+    setReactivateTarget(null);
+    const res = await fetch(`/api/actions/${id}/reactivate`, { method: "POST" });
+    if (res.ok) {
+      setActions((prev) => prev.map((a) => (a.id === id ? { ...a, status: "ACTIVE" } : a)));
+      toast.success(t("manage.actions.reactivated"));
+    } else {
+      toast.error(apiErrorText(await readJson<ErrorBody>(res), t("manage.actions.reactivateFailed")));
     }
   }
 
@@ -529,6 +544,16 @@ export default function DashboardPage() {
                         {t("manage.actions.cancel")}
                       </Button>
                     )}
+                    {action.status === "CANCELLED" && !hasStarted(action) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-none self-start"
+                        onClick={() => setReactivateTarget(action)}
+                      >
+                        {t("manage.actions.reactivate")}
+                      </Button>
+                    )}
                     {isAdmin && (
                       <Button
                         variant="danger"
@@ -614,6 +639,27 @@ export default function DashboardPage() {
           </Button>
           <Button variant="danger" onClick={confirmCancel}>
             {t("manage.actions.cancel")}
+          </Button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={reactivateTarget !== null}
+        onClose={() => setReactivateTarget(null)}
+        title={t("manage.actions.reactivateTitle")}
+      >
+        <p className="mb-6 text-gray-700">
+          {t("manage.actions.reactivateText", {
+            title: reactivateTarget?.title ?? "",
+            count: reactivateTarget?._count.signups ?? 0,
+          })}
+        </p>
+        <div className="flex flex-wrap gap-3 justify-end">
+          <Button variant="secondary" onClick={() => setReactivateTarget(null)}>
+            {t("common.cancel")}
+          </Button>
+          <Button onClick={confirmReactivate}>
+            {t("manage.actions.reactivate")}
           </Button>
         </div>
       </Dialog>

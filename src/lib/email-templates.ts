@@ -317,6 +317,26 @@ export function cancellationEmail(locale: Locale, chapter: ChapterInfo, firstNam
   return email(texts, chapter, t("email.cancellation.subject", { title: action.title, date }), content);
 }
 
+/** The signups of a cancelled action count again, so everyone gets the details and the link to withdraw */
+export function reactivationEmail(locale: Locale, chapter: ChapterInfo, firstName: string, action: ActionInfo, cancelToken?: string): Email {
+  const texts = textsIn(locale);
+  const { t } = texts;
+
+  const content = `
+    ${greeting(texts, firstName)}
+    <span class="badge-changed">${t("email.reactivation.badge")}</span>
+    <h2 style="margin-top: 12px;">${t("email.reactivation.title")}</h2>
+    <p>${t("email.reactivation.intro")}</p>
+    ${formatActionCard(texts, chapter, action, cancelToken)}
+    <hr class="section-divider" />
+    <p>${t.markup("email.reactivation.signedUp", { strong })}</p>
+    <p>${t("email.change.questions")}</p>
+  `;
+
+  const date = formatDate(locale, action.date, "date");
+  return email(texts, chapter, t("email.reactivation.subject", { title: action.title, date }), content);
+}
+
 export function reminderEmail(
   locale: Locale,
   chapter: ChapterInfo,

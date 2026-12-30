@@ -47,6 +47,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/actions/[id]/calendar": "public",
   "GET /api/actions/[id]/calendar/google": "public",
   "POST /api/actions/[id]/cancel": "staff",
+  "POST /api/actions/[id]/reactivate": "staff",
   "GET /api/actions/[id]/signups": "staff",
   "DELETE /api/actions/[id]/signups/[signupId]": "staff",
   "GET /api/actions/export": "staff",
@@ -160,6 +161,7 @@ beforeEach(() => {
   mockPrisma.action.findMany.mockResolvedValue([ACTION]);
   mockPrisma.action.findUnique.mockResolvedValue(ACTION);
   mockPrisma.action.count.mockResolvedValue(1);
+  mockPrisma.action.updateMany.mockResolvedValue({ count: 1 });
   mockPrisma.signup.findMany.mockResolvedValue([]);
   mockPrisma.signup.count.mockResolvedValue(0);
   mockPrisma.signup.deleteMany.mockResolvedValue({ count: 1 });

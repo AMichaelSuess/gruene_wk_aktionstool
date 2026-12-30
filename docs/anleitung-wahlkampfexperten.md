@@ -79,11 +79,12 @@ Dort findest du eine Liste aller Aktionen deiner Teams. Für jede Aktion werden 
 | **Teams** | Welche Teams zuständig sind |
 | **Anmeldungen** | Anzahl angemeldeter Freiwilliger (/ max. Plätze) |
 
-Zu jeder Aktion gibt es drei Schaltflächen:
+Zu jeder Aktion gibt es diese Schaltflächen:
 
 - **Anmeldungen** – öffnet die Liste der angemeldeten Freiwilligen
 - **Bearbeiten** – öffnet das Formular zum Bearbeiten der Aktion
 - **Absagen** – sagt die Aktion ab und benachrichtigt alle Angemeldeten (nur bei aktiven Aktionen sichtbar)
+- **Wieder aktivieren** – macht eine Absage rückgängig (statt **Absagen**, nur bei abgesagten Aktionen, die noch nicht begonnen haben)
 
 Oben rechts befindet sich die Schaltfläche **Neue Aktion**.
 
@@ -204,8 +205,18 @@ Der Status der Aktion wechselt auf **Geändert** (gelbes Badge im Dashboard).
 **Was passiert danach:**
 - Der Status der Aktion wechselt auf **Abgesagt** (rotes Badge).
 - Alle angemeldeten Freiwilligen erhalten automatisch eine **Absage-E-Mail**.
-- Die Aktion bleibt im Dashboard sichtbar, kann aber nicht erneut aktiviert werden.
-- Der **Absagen**-Button verschwindet (abgesagte Aktionen können nicht nochmals abgesagt werden).
+- Die Aktion bleibt im Dashboard erhalten. Um sie zu sehen, entferne im Filter unter „Ausblenden“ das Häkchen bei **Abgesagte**.
+- Statt **Absagen** steht dort jetzt **Wieder aktivieren**.
+
+### Absage rückgängig machen
+
+Die Aktion findet doch statt? Das geht, solange sie noch nicht begonnen hat:
+
+1. Entferne im Filter unter „Ausblenden“ das Häkchen bei **Abgesagte**.
+2. Prüfe Datum, Uhrzeit und Adresse und ändere sie, falls nötig. Solange die Aktion abgesagt ist, werden dabei keine E-Mails verschickt.
+3. Klicke bei der Aktion auf **Wieder aktivieren** und bestätige die Sicherheitsabfrage.
+
+Die Aktion ist dann wieder öffentlich sichtbar. Alle, die noch angemeldet sind, bekommen eine E-Mail mit den aktuellen Angaben. Sie müssen sich nicht neu anmelden.
 
 ### Aktion löschen
 
@@ -287,6 +298,7 @@ Die App versendet folgende E-Mails automatisch – du musst nichts manuell tun:
 | Neue Anmeldung | Freiwillige/r | Bestätigung mit Aktionsdetails und Kontaktdaten |
 | Aktion geändert | Alle Angemeldeten der Aktion | Benachrichtigung mit aktualisierten Daten |
 | Aktion abgesagt | Alle Angemeldeten der Aktion | Absage-Benachrichtigung |
+| Absage rückgängig gemacht | Alle Angemeldeten der Aktion | Nachricht, dass die Aktion doch stattfindet, mit aktuellen Daten |
 | Täglich (abends) | Du als Wahlkampfexpert | Tagesübersicht: Anmeldungen des Tages für deine Aktionen |
 
 ---
@@ -314,7 +326,7 @@ Die App ermittelt die Kartenposition automatisch aus der eingegebenen Adresse. A
 
 **Was passiert, wenn ich eine Aktion absage?**
 
-Alle angemeldeten Freiwilligen erhalten sofort eine Absage-E-Mail. Die Aktion bleibt als "Abgesagt" im Dashboard sichtbar und kann nicht rückgängig gemacht werden. Wenn du eine Aktion versehentlich abgesagt hast, wende dich an die Administration.
+Alle angemeldeten Freiwilligen erhalten sofort eine Absage-E-Mail. Die Aktion bleibt als "Abgesagt" im Dashboard sichtbar. Wenn du sie versehentlich abgesagt hast, kannst du sie vor ihrem Beginn mit **Wieder aktivieren** zurückholen. Die Angemeldeten bekommen dann noch eine E-Mail.
 
 **Wo finde ich die Datenschutzerklärung?**
 

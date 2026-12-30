@@ -101,6 +101,10 @@ describe.each(LOCALES)("Golden master: emails (%s)", (locale) => {
     await expectGoldenEmail("cancellation", t.cancellationEmail(locale, BERLIN_MITTE, "Mia", canvassing));
   });
 
+  it("cancelled action takes place after all", async () => {
+    await expectGoldenEmail("reactivation", t.reactivationEmail(locale, BERLIN_MITTE, "Mia", canvassing, TOKEN_A));
+  });
+
   it.each([
     [false, "account-deletion-notice"],
     [true, "account-deletion-reminder"],

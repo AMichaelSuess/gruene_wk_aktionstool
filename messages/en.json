@@ -103,6 +103,7 @@
     "actionFull": "This action is already full",
     "signupFailed": "Something went wrong with your signup",
     "signupNotFound": "Signup not found",
+    "actionStarted": "The action has already started.",
     "signupLocked": "The action has already started. You can no longer change your details.",
     "invalidUnsubscribeLink": "This link for cancelling your signup is not valid",
     "invalidEmail": "Invalid email address",
@@ -568,6 +569,8 @@
       "signalText": "Signal text",
       "cancelled": "The action has been cancelled.",
       "cancelFailed": "The action could not be cancelled.",
+      "reactivated": "The action takes place again.",
+      "reactivateFailed": "The action could not be reactivated.",
       "deleteFailed": "The action could not be deleted.",
       "categoryFailed": "The category could not be changed.",
       "categoryChanged": "Category of {count, plural, one {{count} action} other {{count} actions}} changed.",
@@ -603,6 +606,9 @@
       "cancelTitle": "Cancel action",
       "cancelText": "Really cancel this action? Everyone who signed up will be notified.",
       "keep": "Go back",
+      "reactivate": "Reactivate",
+      "reactivateTitle": "Reactivate action",
+      "reactivateText": "Is “{title}” taking place after all? Everyone can then see the action again.{count, plural, =0 {} one { {count} person who signed up gets an email with the date, time and address.} other { {count} people who signed up get an email with the date, time and address.}} Please check these details first.",
       "deleteTitle": "Delete action permanently",
       "deleteText": "“{title}” will be deleted permanently{count, plural, =0 {} one {, together with {count} signup} other {, together with {count} signups}}. <strong>No</strong> emails will be sent. This can't be undone. If the people who signed up should be notified, cancel the action instead.",
       "manual": "Create manually",
@@ -882,6 +888,13 @@
       "title": "Action cancelled",
       "intro": "Unfortunately, this action has been cancelled:",
       "others": "We are sorry for the inconvenience. Have a look at <link>our website</link> for other actions you can take part in!"
+    },
+    "reactivation": {
+      "subject": "Taking place after all: {title} on {date}",
+      "badge": "Taking place",
+      "title": "The action is taking place after all",
+      "intro": "Good news: this action was cancelled, but it is now taking place after all:",
+      "signedUp": "<strong>You are still signed up</strong> and don't need to do anything. If you can no longer come, please cancel your signup with the link above."
     },
     "reminder": {
       "subject": "Reminder: Your actions tomorrow – {chapter}",

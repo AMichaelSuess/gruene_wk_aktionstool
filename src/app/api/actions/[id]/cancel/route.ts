@@ -37,10 +37,15 @@ export async function POST(
     return apiError("forbidden", 403);
   }
 
-  await db.action.update({
-    where: { id },
+  // The database decides who cancels: a second click, an old tab or another
+  // expert at the same moment must not send the emails again
+  const { count } = await db.action.updateMany({
+    where: { id, status: { not: "CANCELLED" } },
     data: { status: "CANCELLED" },
   });
+  if (count === 0) {
+    return NextResponse.json({ message: "Action cancelled" });
+  }
 
   // Send cancellation email to all registrants
   const chapter = await getChapterSettings();

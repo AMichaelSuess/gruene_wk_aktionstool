@@ -158,7 +158,7 @@ test.describe("Expert: actions", () => {
     expect(await db.signup.count({ where: { actionId: id } })).toBe(0);
   });
 
-  test("cancel an action", async ({ page }) => {
+  test("cancel an action and bring it back", async ({ page }) => {
     const { id, title: title } = ACTIONS.cancelAction;
     await page.goto("/manage/actions");
     await card(page, title).getByRole("button", { name: "Absagen" }).click();
@@ -166,6 +166,16 @@ test.describe("Expert: actions", () => {
 
     await expect(page.getByText("Die Aktion wurde abgesagt.")).toBeVisible();
     expect((await db.action.findUnique({ where: { id } }))?.status).toBe("CANCELLED");
+
+    // Hidden by default
+    await page.getByRole("checkbox", { name: "Abgesagte" }).uncheck();
+    await expect(card(page, title).getByRole("button", { name: "Absagen" })).toHaveCount(0);
+    await card(page, title).getByRole("button", { name: "Wieder aktivieren" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Wieder aktivieren" }).click();
+
+    await expect(page.getByText("Die Aktion findet wieder statt.")).toBeVisible();
+    await expect(card(page, title).getByRole("button", { name: "Absagen" })).toBeVisible();
+    expect((await db.action.findUnique({ where: { id } }))?.status).toBe("ACTIVE");
   });
 
   test("export actions as Excel", async ({ page }) => {

@@ -21,6 +21,7 @@ export const API_ERRORS = {
   alreadyRunning: "The job is already running",
   actionNotFound: "Action not found",
   actionUnavailable: "Action is cancelled or has already started",
+  actionStarted: "The action has already started",
   actionFull: "Action is full",
   signupFailed: "Signup failed",
   signupNotFound: "Signup not found",

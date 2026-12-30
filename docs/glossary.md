@@ -55,6 +55,7 @@ terms are for the code that still uses German names.
 | Anmeldung, anmelden | signup, sign up | `Signup`, table `signups`, route `/signup`. Schema |
 | Abmeldung, abmelden | unsubscribe | English UI: "cancel your signup", because "log out" is also "abmelden". Volunteer withdraws their own signup via the email link; `EmailType.UNSUBSCRIBE`, route `/unsubscribe`. Schema |
 | Absage, absagen, abgesagt | cancellation, cancel, cancelled | Action is cancelled for everyone; `ActionStatus.CANCELLED`, `EmailType.CANCELLATION`. Schema |
+| wieder aktivieren | reactivate | A cancelled action takes place after all; back to `ActionStatus.ACTIVE`, emails are logged as `EmailType.CHANGE` |
 | Änderung, ändern, geändert | change, changed | `ActionStatus.CHANGED`, `EmailType.CHANGE`. Schema |
 | aktiv | active | `ActionStatus.ACTIVE`. Schema |
 | Titel, Beschreibung | title, description | Schema |

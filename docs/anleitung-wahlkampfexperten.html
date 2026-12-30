@@ -1241,12 +1241,14 @@
       </tbody>
     </table>
 
-    <p>Zu jeder Aktion gibt es drei Schaltflächen:</p>
+    <p>Zu jeder Aktion gibt es diese Schaltflächen:</p>
     <ul class="bullet-list">
       <li><strong>Anmeldungen</strong> – öffnet die Liste der angemeldeten Freiwilligen</li>
       <li><strong>Bearbeiten</strong> – öffnet das Formular zum Bearbeiten der Aktion</li>
       <li><strong>Absagen</strong> – sagt die Aktion ab und benachrichtigt alle Angemeldeten (nur bei aktiven Aktionen
         sichtbar)</li>
+      <li><strong>Wieder aktivieren</strong> – macht eine Absage rückgängig (statt <strong>Absagen</strong>, nur bei
+        abgesagten Aktionen, die noch nicht begonnen haben)</li>
     </ul>
     <p>Oben rechts befindet sich die Schaltfläche <strong>Neue Aktion</strong>.</p>
 
@@ -1508,9 +1510,9 @@
     <ul class="bullet-list">
       <li>Der Status der Aktion wechselt auf <span class="badge badge-absage">Abgesagt</span></li>
       <li>Alle angemeldeten Freiwilligen erhalten automatisch eine <strong>Absage-E-Mail</strong></li>
-      <li>Die Aktion bleibt im Dashboard sichtbar, kann aber nicht erneut aktiviert werden</li>
-      <li>Der <strong>Absagen</strong>-Button verschwindet (abgesagte Aktionen können nicht nochmals abgesagt werden)
-      </li>
+      <li>Die Aktion bleibt im Dashboard erhalten. Um sie zu sehen, entferne im Filter unter „Ausblenden“ das Häkchen
+        bei <strong>Abgesagte</strong></li>
+      <li>Statt <strong>Absagen</strong> steht dort jetzt <strong>Wieder aktivieren</strong></li>
     </ul>
 
     <div class="page-footer">
@@ -1531,10 +1533,18 @@
 
 
 
-    <div class="danger-box">
-      <div class="info-label">Achtung</div>
-      <p>Eine Absage kann <strong>nicht rückgängig gemacht</strong> werden.</p>
-    </div>
+    <h3>Absage rückgängig machen</h3>
+    <p>Die Aktion findet doch statt? Das geht, solange sie noch nicht begonnen hat:</p>
+    <ol class="steps">
+      <li><span class="step-num">1</span><span class="step-text">Entferne im Filter unter „Ausblenden“ das Häkchen bei
+          <strong>Abgesagte</strong>.</span></li>
+      <li><span class="step-num">2</span><span class="step-text">Prüfe Datum, Uhrzeit und Adresse und ändere sie, falls
+          nötig. Solange die Aktion abgesagt ist, werden dabei keine E-Mails verschickt.</span></li>
+      <li><span class="step-num">3</span><span class="step-text">Klicke bei der Aktion auf <strong>Wieder
+            aktivieren</strong> und bestätige die Sicherheitsabfrage.</span></li>
+    </ol>
+    <p>Die Aktion ist dann wieder öffentlich sichtbar. Alle, die noch angemeldet sind, bekommen eine E-Mail mit den
+      aktuellen Angaben. Sie müssen sich nicht neu anmelden.</p>
 
     <h3>Aktion löschen</h3>
     <p>Eine abgesagte Aktion kann dauerhaft gelöscht werden. Wende dich dafür an die Administration – nur Admins können
@@ -1697,6 +1707,11 @@
           <td>Absage-Benachrichtigung</td>
         </tr>
         <tr>
+          <td><strong>Absage rückgängig gemacht</strong></td>
+          <td>Alle Angemeldeten der Aktion</td>
+          <td>Nachricht, dass die Aktion doch stattfindet, mit aktuellen Daten</td>
+        </tr>
+        <tr>
           <td><strong>Täglich (abends)</strong></td>
           <td>Du als Wahlkampfexperte</td>
           <td>Tagesübersicht: Anmeldungen des Tages für deine Aktionen</td>
@@ -1786,7 +1801,9 @@
       </div>
       <div class="faq-a">
         <p>Alle angemeldeten Freiwilligen erhalten sofort eine Absage-E-Mail. Die Aktion bleibt als <span
-            class="badge badge-absage">Abgesagt</span> im Dashboard sichtbar und kann nicht rückgängig gemacht werden.
+            class="badge badge-absage">Abgesagt</span> im Dashboard sichtbar. Wenn du sie versehentlich
+          abgesagt hast, kannst du sie vor ihrem Beginn mit <strong>Wieder aktivieren</strong> zurückholen. Die
+          Angemeldeten bekommen dann noch eine E-Mail.
         </p>
       </div>
     </div>

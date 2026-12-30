@@ -68,7 +68,7 @@ Every page has a language prefix, `/de/…` or `/en/…` (`src/app/[locale]/`); 
 - `src/app/api/` — REST endpoints: auth, action CRUD, export (Excel/Signal), upload, cron jobs
 
 API routes (English, resource-style; response fields follow the Prisma model, request bodies the schemas in `src/lib/validators.ts`):
-- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets CANCELLED and emails the volunteers; `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
+- `/api/actions` — list (public with `?public=true`), create, `PATCH` bulk category; `/api/actions/[id]` read/update, `DELETE` = hard delete without emails (ADMIN); `POST /api/actions/[id]/cancel` sets CANCELLED and emails the volunteers, `POST …/reactivate` brings it back before it starts and emails them again (editing a cancelled action does neither); `GET /api/actions/[id]/calendar` (public) returns the action as an .ics file, `…/calendar/google` redirects to Google Calendar with it filled in
 - `/api/actions/[id]/signups` — signups of one action, `DELETE …/signups/[signupId]` (EXPERT+)
 - `/api/actions/export`, `/api/actions/import`, `/api/actions/import-template` — Excel/Signal export, Excel import and template (EXPERT+)
 - `/api/signups` — public sign-up; `/api/signups/lookup` and `/api/signups/unsubscribe` — unsubscribe via cancelToken (POST, token in the body); `/api/signups/export` — export signups (EXPERT+)
@@ -448,7 +448,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Pattern: Every API POST/PUT parses body with `schema.parse(body)` and catches `ZodError` → `validationError()` (400)
 - Purpose: Notify volunteers of registration and changes; notify contact persons of daily summaries
 - Sending: `src/lib/email.ts` (`sendEmail()`) wraps nodemailer, always writes to `EmailLog` regardless of success/failure
-- Templates: `src/lib/email-templates.ts` — named export functions per type (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`)
+- Templates: `src/lib/email-templates.ts` — named export functions per type (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reactivationEmail`, `reminderEmail`, `dailySummaryEmail`)
 - Purpose: Retain historical participation counts when the cleanup cron deletes `Signup` records
 - Note: `ActionStatistic.actionId` is `onDelete: Cascade`, so an admin hard-delete of an `Action` removes its statistic record too (hard delete is for test data, duplicates and mistakes; real cancellations use CANCELLED)
 ## Entry Points
