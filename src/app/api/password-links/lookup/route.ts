@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { logServerError } from "@/lib/audit";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 import { currentChapterId } from "@/lib/chapter-db";
 import { needsConsent } from "@/lib/consent";
 import { findPasswordToken } from "@/lib/password-link";
@@ -17,7 +17,7 @@ const failures = createFailureCounter(20, 60 * 1000);
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (failures.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/password-links/lookup");
   }
 
   try {

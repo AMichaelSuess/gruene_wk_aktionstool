@@ -6,6 +6,7 @@ import { apiError } from "@/lib/api-response";
 import { currentChapterId } from "@/lib/chapter-db";
 import { findMember } from "@/lib/members";
 import { isAdmin, isPlatformAdmin, isStaff } from "@/lib/roles";
+import { audit } from "@/lib/audit";
 
 /**
  * Login and role checks of the API routes. Routes never call auth() themselves
@@ -16,6 +17,12 @@ import { isAdmin, isPlatformAdmin, isStaff } from "@/lib/roles";
  */
 type Guarded = Promise<Session | NextResponse<ApiErrorBody>>;
 
+/** The pages never offer what a role may not do, so somebody tried it on purpose or lost the role just now */
+async function denied<T>(session: Session, needs: "staff" | "admin" | "platformAdmin", answer: T): Promise<T> {
+  audit("ACCESS_DENIED", session.user.id, { chapterId: await currentChapterId(), needs });
+  return answer;
+}
+
 /** Any logged-in person, whatever their role: only for their own data */
 export async function requireUser(): Guarded {
   return (await auth()) ?? apiError("unauthorized", 401);
@@ -25,13 +32,14 @@ export async function requireUser(): Guarded {
 export async function requireStaff(): Guarded {
   const session = await auth();
   if (!session) return apiError("unauthorized", 401);
-  return isStaff(session.user) ? session : apiError("forbidden", 403);
+  return isStaff(session.user) ? session : denied(session, "staff", apiError("forbidden", 403));
 }
 
 /** Admins only; 401 for everyone else, logged in or not */
 export async function requireAdmin(): Guarded {
   const session = await auth();
-  return session && isAdmin(session.user) ? session : apiError("unauthorized", 401);
+  if (!session) return apiError("unauthorized", 401);
+  return isAdmin(session.user) ? session : denied(session, "admin", apiError("unauthorized", 401));
 }
 
 /** Asks the database, not the session: a right that was taken away ends at once */
@@ -45,7 +53,7 @@ export async function isActingPlatformAdmin(session: Session): Promise<boolean> 
 export async function requirePlatformAdmin(): Guarded {
   const session = await auth();
   if (!session) return apiError("unauthorized", 401);
-  return (await isActingPlatformAdmin(session)) ? session : apiError("forbidden", 403);
+  return (await isActingPlatformAdmin(session)) ? session : denied(session, "platformAdmin", apiError("forbidden", 403));
 }
 
 /**

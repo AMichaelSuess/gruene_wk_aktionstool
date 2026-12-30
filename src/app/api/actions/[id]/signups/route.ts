@@ -25,7 +25,7 @@ export async function GET(
   }
 
   if (!hasActionAccess(session.user, action)) {
-    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "GET /api/actions/[id]/signups" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "GET /api/actions/[id]/signups" });
     return apiError("forbidden", 403);
   }
 

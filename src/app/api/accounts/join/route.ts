@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { currentChapterId } from "@/lib/chapter-db";
 import { findLoginToken } from "@/lib/login-link";
@@ -24,7 +24,7 @@ const failures = createFailureCounter(20, 60 * 1000);
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (failures.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/accounts/join");
   }
 
   try {
@@ -36,8 +36,8 @@ export async function POST(req: NextRequest) {
       failures.recordFailure(ip);
       return apiError("invalidLoginLink", 404);
     }
-    audit("MEMBERSHIP_CREATED", account.id, { ip });
-    audit("CONSENT_GIVEN", account.id, { version: consent });
+    audit("MEMBERSHIP_CREATED", account.id, { chapterId, ip });
+    audit("CONSENT_GIVEN", account.id, { chapterId, version: consent });
     return NextResponse.json({ message: "Joined" }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);

@@ -101,6 +101,7 @@ export async function GET(req: NextRequest) {
   });
 
   audit("EXPORT_ACTIONS", session.user.id, {
+chapterId: db.chapterId,
     format: exportFormat,
     teamId,
     dateFilter,

@@ -77,6 +77,20 @@ describe("public signup: no information about existing signups", () => {
     expect(await jsonOf(duplicate)).toEqual(await jsonOf(fresh));
   });
 
+  it("a signup that can't be saved is logged, without the person", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { POST } = await import("@/app/api/signups/route");
+    mockPrisma.signup.create.mockRejectedValueOnce(new Error("Connection lost while saving target@example.org"));
+
+    const res = await POST(signup(["action-1"], "10.0.0.9"));
+
+    expect((await jsonOf(res)).results).toEqual([expect.objectContaining({ code: "signupFailed" })]);
+    const [[line]] = error.mock.calls;
+    expect(JSON.parse(String(line))).toMatchObject({ event: "SERVER_ERROR", route: "POST /api/signups (save)", actionId: "action-1" });
+    expect(line).not.toMatch(/target@|Muster/);
+    error.mockRestore();
+  });
+
   it("only duplicate signups → no email", async () => {
     const { POST } = await import("@/app/api/signups/route");
     const { sendEmail } = await import("@/lib/email");

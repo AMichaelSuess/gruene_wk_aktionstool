@@ -12,6 +12,7 @@ import { settingsProblems } from "../src/lib/chapter-defaults";
 import { FIRST_CHAPTER_ID, readChapterVariables, readFirstHostname } from "../src/lib/chapter-import";
 import { checkConfig } from "../src/lib/config-check";
 import { createPrismaClient } from "../src/lib/prisma-client";
+import { logServerError } from "../src/lib/audit";
 
 async function storedSettings(prisma: PrismaClient) {
   // The table is missing until the migration has run
@@ -59,6 +60,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error(error);
+  logServerError("check-settings", error);
   process.exitCode = 1;
 });

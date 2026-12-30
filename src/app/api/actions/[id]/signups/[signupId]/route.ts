@@ -25,7 +25,7 @@ export async function DELETE(
   }
 
   if (!hasActionAccess(session.user, action)) {
-    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "DELETE /api/actions/[id]/signups/[signupId]" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "DELETE /api/actions/[id]/signups/[signupId]" });
     return apiError("forbidden", 403);
   }
 
@@ -37,6 +37,6 @@ export async function DELETE(
   if (result.count === 0) {
     return apiError("signupNotFound", 404);
   }
-  audit("SIGNUP_DELETED", session.user.id, { signupId, actionId: id });
+  audit("SIGNUP_DELETED", session.user.id, { chapterId: db.chapterId, signupId, actionId: id });
   return NextResponse.json({ message: "Signup deleted" });
 }

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, sum, type ChapterRun } from "@/lib/cron-guard";
+import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, logJobFinished, sum, type ChapterRun } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { unsubscribedName } from "@/lib/email-log";
 import { dailySummaryEmail } from "@/lib/email-templates";
 import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
 
-const runExclusive = createRunGuard();
+const runExclusive = createRunGuard("daily-summary");
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
@@ -22,8 +22,10 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
+  const startedAt = new Date();
   const { results, failedChapters } = await forEachChapter("POST /api/cron/daily-summary", sendForChapter);
   const total = (key: keyof (typeof results)[number]) => sum(results.map((result) => result[key]));
+  logJobFinished("daily-summary", startedAt, { emailsSent: total("emailsSent"), emailsFailed: total("emailsFailed"), chaptersFailed: failedChapters.length });
   return NextResponse.json(
     {
       message: `Sent ${total("emailsSent")} email(s)`,

@@ -59,8 +59,9 @@ async function loadedChapters(): Promise<Loaded> {
     return (store.chapters = await load());
   } catch (error) {
     // A short outage of the database shouldn't take down pages that don't need it
-    if (cached) return cached;
-    throw error;
+    if (!cached) throw error;
+    logServerError("chapter settings, using the ones from before", error);
+    return cached;
   }
 }
 

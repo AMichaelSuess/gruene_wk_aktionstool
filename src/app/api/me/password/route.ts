@@ -48,6 +48,8 @@ export async function PUT(req: NextRequest) {
     const ok = await bcrypt.compare(parsed.data.currentPassword, user.password);
     if (!ok) {
       failures.recordFailure(userId);
+      // Perhaps not the person, but somebody at a browser that is still logged in
+      audit("PASSWORD_CHECK_FAILED", userId, { chapterId: null, locked: failures.isBlocked(userId) });
       return apiError("wrongPassword", 400);
     }
 
@@ -61,7 +63,7 @@ export async function PUT(req: NextRequest) {
       where: { id: userId, sessionVersion: user.sessionVersion },
       data: { password: hash, sessionVersion: { increment: 1 }, mustChangePassword: false },
     });
-    audit("PASSWORD_CHANGED", userId, {});
+    audit("PASSWORD_CHANGED", userId, { chapterId: null });
     after(() => sendPasswordChangedNotice(user));
 
     return NextResponse.json({ message: "Password changed" });

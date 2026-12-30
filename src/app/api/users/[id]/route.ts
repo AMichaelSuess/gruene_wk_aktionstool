@@ -127,6 +127,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // Field names only (never the values of name or email)
     audit("USER_UPDATED", session.user.id, {
+      chapterId,
       userId: current.id,
       fields: [...Object.keys(membershipData), ...Object.keys(accountData), ...(teamIds !== undefined ? ["teams"] : [])],
       role: validated.role,
@@ -190,7 +191,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const result = await endMembership(chapterId, id, { ...MANAGED_IN_CHAPTER, role: target.role });
     if (result === "notFound" || result === "conditionNotMet") return apiError("userNotFound", 404);
     // The log says what happened to the account, the answer doesn't: it could show that there are other chapters
-    audit("USER_DELETED", session.user.id, { userId: id, result });
+    audit("USER_DELETED", session.user.id, { chapterId, userId: id, result });
     return NextResponse.json({ message: "Member removed" });
   } catch (error) {
     logServerError("DELETE /api/users/[id]", error);

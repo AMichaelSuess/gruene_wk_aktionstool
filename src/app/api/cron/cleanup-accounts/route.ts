@@ -11,7 +11,7 @@ import {
 import { apiError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { createPause, createRunGuard } from "@/lib/cron-guard";
+import { createPause, createRunGuard, logJobFinished } from "@/lib/cron-guard";
 import type { ChapterInfo } from "@/lib/chapter";
 import { openedChapters } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
@@ -20,7 +20,7 @@ import { toLocale } from "@/lib/language";
 import { sendEmail } from "@/lib/email";
 import { accountDeletionEmail } from "@/lib/email-templates";
 
-const runExclusive = createRunGuard();
+const runExclusive = createRunGuard("cleanup-accounts");
 
 /**
  * POST, daily: volunteer accounts nobody uses anymore. First a notice, then a
@@ -92,11 +92,11 @@ async function cleanUp() {
       const outcome = await deleteAccount(id, unchanged(account));
       if (outcome === "deleted" || outcome === "anonymized") {
         result.deleted++;
-        audit("USER_DELETED", null, { userId: id, anonymized: outcome === "anonymized", inactive: true });
+        audit("USER_DELETED", null, { chapterId: null, userId: id, anonymized: outcome === "anonymized", inactive: true });
       }
     } catch (error) {
       result.failed++;
-      logServerError("POST /api/cron/cleanup-accounts", error);
+      logServerError("POST /api/cron/cleanup-accounts", error, { userId: id });
     }
   }
 
@@ -112,10 +112,11 @@ async function cleanUp() {
       else result.failed++;
     } catch (error) {
       result.failed++;
-      logServerError("POST /api/cron/cleanup-accounts", error);
+      logServerError("POST /api/cron/cleanup-accounts", error, { userId: account.id });
     }
   }
 
+  logJobFinished("cleanup-accounts", now, result);
   return NextResponse.json(result);
 }
 
@@ -143,6 +144,6 @@ async function notify(chapter: ChapterInfo, account: Account, kind: "notices" | 
     where,
     data: kind === "reminders" ? { deletionReminderSentAt: sentAt } : { deletionNoticeSentAt: sentAt },
   });
-  audit("ACCOUNT_DELETION_NOTICE_SENT", null, { userId: account.id, reminder: kind === "reminders" });
+  audit("ACCOUNT_DELETION_NOTICE_SENT", null, { chapterId: chapter.id, userId: account.id, reminder: kind === "reminders" });
   return true;
 }

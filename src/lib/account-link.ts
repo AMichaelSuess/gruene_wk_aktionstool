@@ -8,6 +8,7 @@ import { prisma } from "./db";
 import { hashToken, linkWithToken } from "./login-link";
 import { ACCOUNT_LINK_HOURS } from "./login-link-config";
 import { asMember, findAccount } from "./members";
+import { showInDevelopment } from "./log";
 
 /**
  * Link "Konto anlegen" in the confirmation of a signup. The email went to the
@@ -53,7 +54,7 @@ export async function accountLinkFor(chapter: Pick<ChapterInfo, "id" | "origin">
     // The address is for the page behind an expired link, so nobody has to type it again
     const link = linkWithToken(chapter, locale, "/login/create-account", await createAccountToken(chapter.id, email));
     const url = `${link}&${new URLSearchParams({ email }).toString()}`;
-    if (process.env.NODE_ENV === "development") console.info(`Account link for ${email}: ${url}`);
+    showInDevelopment(`Account link for ${email}: ${url}`);
     return { kind: "create", url };
   } catch (error) {
     logServerError("accountLinkFor", error);

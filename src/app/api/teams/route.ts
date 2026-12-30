@@ -4,7 +4,7 @@ import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { currentDb } from "@/lib/chapter-db";
 import { districtExists } from "@/lib/action-teams";
 import { teamSchema } from "@/lib/validators";
-import { logServerError } from "@/lib/audit";
+import { audit, logServerError } from "@/lib/audit";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { isAdmin } from "@/lib/roles";
@@ -69,6 +69,8 @@ export async function POST(req: NextRequest) {
       },
       include: { district: true },
     });
+
+    audit("TEAM_CREATED", session.user.id, { chapterId: db.chapterId, teamId: team.id });
 
     return NextResponse.json(team, { status: 201 });
   } catch (error) {

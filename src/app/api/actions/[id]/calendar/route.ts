@@ -4,7 +4,7 @@ import { getChapterSettings } from "@/lib/chapter-settings";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, icsFile, icsFileName } from "@/lib/calendar";
 import { downloadLocale } from "@/lib/download-locale";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 
 // Public like GET /api/actions/[id] (SEC-05)
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute
@@ -15,7 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("GET /api/actions/[id]/calendar");
   }
   const db = await currentDb();
 

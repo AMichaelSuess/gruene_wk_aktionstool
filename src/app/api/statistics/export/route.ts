@@ -161,7 +161,7 @@ export async function GET(req: NextRequest) {
     byCalendarWeek,
   });
 
-  audit("EXPORT_STATISTICS", session.user.id);
+  audit("EXPORT_STATISTICS", session.user.id, { chapterId: db.chapterId });
 
   return new NextResponse(buffer as unknown as BodyInit, {
     headers: {

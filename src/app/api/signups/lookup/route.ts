@@ -4,7 +4,7 @@ import { currentDb } from "@/lib/chapter-db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 
 const tokenSchema = z.object({ token: z.string().min(1).max(128) });
 
@@ -17,7 +17,7 @@ const isRateLimited = createRateLimiter(20, 60 * 1000); // per minute and IP
 // of URLs and server logs.
 export async function POST(req: NextRequest) {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/signups/lookup");
   }
 
   try {

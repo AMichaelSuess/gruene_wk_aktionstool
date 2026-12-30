@@ -56,6 +56,13 @@ describe("a host nobody has registered", () => {
 });
 
 describe("a registered host", () => {
+  it("pages are only read: made-up Server Actions never reach Next.js, which would log them", async () => {
+    for (const path of ["/", "/de", "/de/login", "/en/manage/actions"]) {
+      expect((await send(hostname, path, { method: "POST", headers: { "next-action": "x" } })).status, path).toBe(405);
+    }
+    expect((await send(hostname, "/api/signups", { method: "POST" })).headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("overwrites the headers that Auth.js and Next.js believe", async () => {
     const res = await send(hostname, "/api/auth/session", { headers: { "x-forwarded-host": "evil.example", "x-forwarded-proto": "http" } });
     expect(passedOn(res, "x-forwarded-host")).toBe(hostname);

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { logServerError } from "@/lib/audit";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 import { currentDb } from "@/lib/chapter-db";
 import { unsubscribe } from "@/lib/unsubscribe";
 
@@ -16,7 +16,7 @@ const isRateLimited = createRateLimiter(20, 60 * 1000); // per minute and IP
 // POST: performs the unsubscribe after the person confirmed it.
 export async function POST(req: NextRequest) {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/signups/unsubscribe");
   }
 
   try {

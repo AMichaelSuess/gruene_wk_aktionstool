@@ -24,7 +24,7 @@ import {
 } from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { isAdmin } from "@/lib/roles";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute, detail endpoint
@@ -50,7 +50,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("GET /api/actions/[id]");
   }
   const db = await currentDb();
 
@@ -103,7 +103,7 @@ export async function PUT(
 
   // Experts: only actions of one of their teams or ones they created
   if (!hasActionAccess(session.user, existing)) {
-    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id]" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "PUT /api/actions/[id]" });
     return apiError("forbidden", 403);
   }
 
@@ -147,7 +147,7 @@ export async function PUT(
         return apiError("keepOwnTeam", 400);
       }
       if (removesForeignTeam(session.user, existing, newTeamIds)) {
-        audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "PUT /api/actions/[id] (remove team)" });
+        audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "PUT /api/actions/[id] (remove team)" });
         return apiError("removeForeignTeam", 403);
       }
       if (!(await teamsExist(db, newTeamIds))) {
@@ -200,11 +200,20 @@ export async function PUT(
       include: { district: true },
     });
 
+    audit("ACTION_UPDATED", session.user.id, {
+      chapterId: db.chapterId,
+      actionId: id,
+      // Those that people who signed up are told about
+      changes: changes.map(({ field }) => field),
+      teamIds: newTeamIds,
+      emails: announced ? existing.signups.length : 0,
+    });
+
     // This address receives the contact details of everyone signed up daily.
     // A change is therefore a way for data to leave the app: log it (only
     // the action, never the address).
     if (validated.contactEmail !== existing.contactEmail) {
-      audit("CONTACT_CHANGED", session.user.id, { actionId: id });
+      audit("CONTACT_CHANGED", session.user.id, { chapterId: db.chapterId, actionId: id });
     }
 
     // Send change notification to all registrants
@@ -260,7 +269,7 @@ export async function DELETE(
   const db = await currentDb();
 
   if (!isAdmin(session.user)) {
-    audit("ACCESS_DENIED", session.user.id, { route: "DELETE /api/actions/[id]" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, route: "DELETE /api/actions/[id]" });
     return apiError("forbidden", 403);
   }
 
@@ -275,7 +284,7 @@ export async function DELETE(
   }
 
   await db.action.delete({ where: { id } });
-  audit("ACTION_DELETED", session.user.id, { actionId: id });
+  audit("ACTION_DELETED", session.user.id, { chapterId: db.chapterId, actionId: id });
 
   return NextResponse.json({ message: "Action deleted" });
 }

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { log } from "@/lib/log";
 
 const MIN_SECRET_LENGTH = 32;
 
@@ -13,14 +14,15 @@ const MIN_SECRET_LENGTH = 32;
 export function isCronAuthorized(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret || secret.length < MIN_SECRET_LENGTH) {
-    console.error(
-      `CRON_SECRET is missing or shorter than ${MIN_SECRET_LENGTH} characters, cron endpoints are locked`
-    );
+    log.error("CRON_LOCKED", { reason: `CRON_SECRET is missing or shorter than ${MIN_SECRET_LENGTH} characters` }, { perMinute: 1 });
     return false;
   }
 
   const given = req.headers.get("authorization") ?? "";
   const a = crypto.createHash("sha256").update(given).digest();
   const b = crypto.createHash("sha256").update(`Bearer ${secret}`).digest();
-  return crypto.timingSafeEqual(a, b);
+  if (crypto.timingSafeEqual(a, b)) return true;
+  // A scanner, or a scheduled task with the wrong secret: then no emails are sent and nothing is deleted
+  log.warn("CRON_REFUSED", { route: new URL(req.url).pathname }, { perMinute: 1 });
+  return false;
 }

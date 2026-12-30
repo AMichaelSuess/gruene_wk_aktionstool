@@ -1,6 +1,5 @@
 import type { Locale } from "@/i18n/locales";
 import { translator } from "@/i18n/messages";
-import { logServerError } from "./audit";
 import type { ChapterInfo } from "./chapter";
 import { chapterDb } from "./chapter-db";
 import { labelled, withEnvironmentBar } from "./environment";
@@ -10,6 +9,7 @@ import { failedStatus, STATUS_SENT } from "./email-log";
 import { transporter } from "./smtp";
 import { themeConfig } from "./theme";
 import type { EmailType } from "@prisma/client";
+import { log } from "./log";
 
 interface SendEmailParams {
   /** Named as the sender */
@@ -25,7 +25,7 @@ interface SendEmailParams {
 }
 
 export async function sendEmail({ chapter, to, subject, html, locale, type, actionId, attachments }: SendEmailParams) {
-  const log = (status: string) => {
+  const record = (status: string) => {
     const db = chapterDb(chapter.id);
     return db.emailLog.create({
       data: { chapterId: db.chapterId, type, recipientEmail: to, actionId: actionId || null, status },
@@ -49,13 +49,20 @@ export async function sendEmail({ chapter, to, subject, html, locale, type, acti
       attachments,
     });
 
-    await log(STATUS_SENT);
+    await record(STATUS_SENT);
+    log.debug("EMAIL_SENT", { chapterId: chapter.id, type });
     return true;
   } catch (err) {
     // Without the message, which can quote the recipient: it is in the email log
-    const { code } = err as { code?: unknown };
-    logServerError(`sendEmail (chapter ${chapter.id})`, Object.assign(new Error("An email was not sent, see the email log"), { code }));
-    await log(failedStatus(err));
+    const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+    // Mostly a typing mistake in the address. Everything else concerns every email
+    const refusedRecipient = code === "EENVELOPE" && Number(responseCode) >= 500;
+    log[refusedRecipient ? "warn" : "error"](
+      "EMAIL_FAILED",
+      { chapterId: chapter.id, type, code: typeof code === "string" ? code : undefined, responseCode: typeof responseCode === "number" ? responseCode : undefined },
+      { perMinute: 5, about: String(code) }
+    );
+    await record(failedStatus(err));
     return false;
   }
 }

@@ -13,6 +13,7 @@ import { withCurrentIds } from "@/lib/ids";
 import { platformConfig } from "@/lib/platform-config";
 import { pageRedirect } from "@/lib/roles";
 import { browserLocale, LANGUAGE_COOKIE } from "@/lib/visitor-locale";
+import { log } from "@/lib/log";
 
 const pageGuard = auth((req) => {
   // The internal area requires a session; which pages depends on the role
@@ -74,11 +75,16 @@ async function respond(req: NextRequest, event: NextFetchEvent, chapter: Chapter
     // Writing requests only from our own site (protection against CSRF from
     // other subdomains of the same domain; the APIs check permissions themselves)
     if (isCrossOriginWrite(req.method, req.headers.get("origin"), chapter.origin)) {
+      // Somebody else's page, or the address of the chapter is wrong: then nothing can be saved any more
+      log.warn("CROSS_ORIGIN_REFUSED", { chapterId: chapter.id, route: `${req.method} ${pathname}` }, { perMinute: 1 });
       return apiError("forbidden", 403);
     }
     return goOn();
   }
   if (PUBLIC_FILE.test(pathname)) return goOn();
+  // Pages are only read. Scanners send made-up Server Actions, which this app doesn't have
+  // and Next.js would log as errors
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) return new NextResponse("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   const { locale, path } = splitPath(pathname);
   // So everything below, and every page, has a language we know
   if (!locale) return chooseLocale(req, event, chapter);

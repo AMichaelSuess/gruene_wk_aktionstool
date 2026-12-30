@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { currentDb } from "@/lib/chapter-db";
 import { findAccountToken, latestSignupDetails } from "@/lib/account-link";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 import { logServerError } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { clientIp, createFailureCounter } from "@/lib/rate-limit";
@@ -20,7 +20,7 @@ const failures = createFailureCounter(20, 60 * 1000);
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (failures.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/accounts/lookup");
   }
 
   try {

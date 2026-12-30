@@ -21,7 +21,7 @@ export async function PUT(req: NextRequest) {
   try {
     const { locale } = languageSchema.parse(await req.json());
     await prisma.user.update({ where: { id: session.user.id }, data: { locale: toLanguage(locale) } });
-    audit("USER_UPDATED", session.user.id, { userId: session.user.id, fields: ["locale"] });
+    audit("USER_UPDATED", session.user.id, { chapterId: null, userId: session.user.id, fields: ["locale"] });
     const response = NextResponse.json({ locale });
     response.cookies.set(LANGUAGE_COOKIE, locale, languageCookieOptions((await getChapterSettings()).origin));
     return response;

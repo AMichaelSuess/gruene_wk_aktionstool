@@ -127,6 +127,7 @@ Accounts are read as members (`findMember(chapterId, …)`, `asMember()` in `src
 - `src/lib/consent.ts` — versioned texts of the consent to having an account; `src/lib/delete-account.ts` — `deleteAccount()` deletes or anonymizes an account, `endMembership()` removes it from one chapter; `src/lib/delete-chapter.ts` deletes a chapter, only for `prisma/delete-chapter.ts`; `src/lib/account-cleanup.ts` — inactive volunteer accounts (deadlines, "Konto behalten")
 - `src/lib/my-signups.ts` — which signups belong to an account; `src/lib/unsubscribe.ts` — withdraw a signup, shared by the email link and "Meine Anmeldungen"
 - `src/lib/require-role.ts` — login and role checks of the API routes, see "Authorization Pattern"
+- `src/lib/log.ts` — the log of the server (`log.info("EVENT", { … })`, `logError()`), `src/lib/audit.ts` — `audit()` and `logServerError()`. IDs and counts only, never personal data; `console` is forbidden in `src/`. Levels, events and rules: `docs/implementation/logging.md`
 - `src/lib/chapter-db.ts` — the database of one chapter, `src/lib/db.ts` — the one without this limit, see "Several Chapters"; `src/lib/prisma-errors.ts` — `isMissingRow()`, for the answer 404 to an ID that doesn't exist
 - `src/lib/email.ts` — sends as the chapter it is given (name, Reply-To), from the address and mail server of the platform, always logs to EmailLog
 - `src/lib/email-templates.ts` — HTML email template functions (`signupConfirmationEmail`, `changeEmail`, `cancellationEmail`, `reminderEmail`, `dailySummaryEmail`, `accountDeletionEmail`, `loginLinkEmail`, `invitationEmail`, `passwordLinkEmail`, `passwordChangedEmail`, `emailChangedEmail`). The first parameter is the language of the email; they return `{ subject, html, locale }` for `sendEmail()`
@@ -238,6 +239,7 @@ See `.env.example`. Key variables:
 - `OPERATOR_NAME`, `OPERATOR_ADDRESS` — who runs the server, required before a second chapter goes live
 - `EMAIL_FROM` — sender address of all chapters; `HOSTING_*`, `EMAIL_PROVIDER*` — named in the privacy policy, required in production
 - `CRON_SECRET` — bearer token for cron endpoints
+- `LOG_LEVEL` — lowest level in the log (default `info`)
 - Everything about the chapter is only read on the first start and as a platform default, see "Settings of the chapter"
 
 <!-- GSD:project-start source:PROJECT.md -->
@@ -389,6 +391,7 @@ All UI must work in every theme. See `docs/design/theming.md` for the token tabl
 - Wrap Prisma/validation calls in `try/catch`
 - `error instanceof ZodError` → `return validationError(error)` (400), otherwise `apiError("serverError", 500)`
 - Do not re-throw — always return a response: errors with `apiError(code, status)`
+- Never swallow an unexpected error: `logServerError(route, error, { chapterId })`
 - `sendEmail` catches all errors internally, logs to `EmailLog` with `FAILED:` prefix, returns `false`
 - Callers do not need to catch email errors
 - `setError(...)` on failed API calls, displayed inline

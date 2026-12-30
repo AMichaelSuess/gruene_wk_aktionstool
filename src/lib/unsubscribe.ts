@@ -1,6 +1,7 @@
 import type { ChapterDb } from "./chapter-db";
 import { unsubscribedStatus } from "./email-log";
 import { isMissingRow } from "./prisma-errors";
+import { log } from "./log";
 
 /**
  * Withdraws a signup: with the token from the unsubscribe link, or by ID
@@ -32,5 +33,6 @@ export async function unsubscribe(db: ChapterDb, where: { cancelToken: string } 
       status: unsubscribedStatus(signup.firstName, signup.lastName),
     },
   });
+  log.info("SIGNUP_WITHDRAWN", { chapterId: db.chapterId });
   return true;
 }

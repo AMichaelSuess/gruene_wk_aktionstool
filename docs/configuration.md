@@ -148,6 +148,7 @@ The bootstrap script makes the admin it creates a platform admin if there is non
 | `SMTP_PASSWORD`   | SMTP password                                 | *(secret)*                                     |
 | `EMAIL_FROM`      | Sender address of all chapters. Required in production; the sender name is a setting of the chapter | `aktionen@gruene-mitte.de`                     |
 | `CRON_SECRET`     | Bearer token for the cron endpoints (min. 32 characters, otherwise locked) | `openssl rand -hex 32` |
+| `LOG_LEVEL`       | Optional: lowest level in the log, `debug`, `info`, `warn` or `error` (default `info`), see [logging.md](implementation/logging.md) | `info` |
 
 ### Processors
 

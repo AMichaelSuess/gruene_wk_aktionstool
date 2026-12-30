@@ -33,7 +33,7 @@ export async function POST(
   }
 
   if (!hasActionAccess(session.user, existing)) {
-    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "POST /api/actions/[id]/reactivate" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "POST /api/actions/[id]/reactivate" });
     return apiError("forbidden", 403);
   }
 
@@ -49,6 +49,8 @@ export async function POST(
   if (count === 0) {
     return NextResponse.json({ message: "Action reactivated" });
   }
+
+  audit("ACTION_REACTIVATED", session.user.id, { chapterId: db.chapterId, actionId: id, emails: existing.signups.length });
 
   const chapter = await getChapterSettings();
   const localeFor = await recipientLocales(chapter, existing.signups.map(({ email }) => email));

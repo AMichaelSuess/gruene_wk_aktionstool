@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { findAccountToken, redeemAccountToken } from "@/lib/account-link";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 import { audit, logServerError } from "@/lib/audit";
 import { currentChapterId } from "@/lib/chapter-db";
 import { consentFields } from "@/lib/consent";
@@ -35,7 +35,7 @@ class LinkUsedError extends Error {}
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (failures.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/accounts");
   }
 
   try {
@@ -70,8 +70,8 @@ export async function POST(req: NextRequest) {
       await tx.accountToken.deleteMany({ where: { email: found.email } });
       return { user, loginToken: loginLink ? token : await createLoginToken(chapterId, found.email, tx) };
     });
-    audit("ACCOUNT_CREATED", user.id, { ip });
-    audit("CONSENT_GIVEN", user.id, { version: person.consent });
+    audit("ACCOUNT_CREATED", user.id, { chapterId, ip });
+    audit("CONSENT_GIVEN", user.id, { chapterId, version: person.consent });
     return NextResponse.json({ message: "Account created", loginToken }, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) return validationError(error);

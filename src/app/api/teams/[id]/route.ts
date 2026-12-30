@@ -5,7 +5,7 @@ import { isMissingRow } from "@/lib/prisma-errors";
 import { z } from "zod";
 import { districtExists } from "@/lib/action-teams";
 import { teamSchema } from "@/lib/validators";
-import { logServerError } from "@/lib/audit";
+import { audit, logServerError } from "@/lib/audit";
 import { apiError, validationError } from "@/lib/api-response";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +35,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       include: { district: true },
     });
 
+    audit("TEAM_UPDATED", session.user.id, { chapterId: db.chapterId, teamId: id });
+
     return NextResponse.json(team);
   } catch (error) {
     if (isMissingRow(error)) return apiError("teamNotFound", 404);
@@ -62,5 +64,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   }
 
   await db.team.delete({ where: { id } });
+  audit("TEAM_DELETED", session.user.id, { chapterId: db.chapterId, teamId: id });
   return NextResponse.json({ message: "Team deleted" });
 }

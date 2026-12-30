@@ -11,7 +11,7 @@ import { getChapterSettings } from "@/lib/chapter-settings";
 import { geocodeAddress } from "@/lib/geocoding";
 import { hasStarted } from "@/lib/action-time";
 import { parseActionIds } from "@/lib/filter-params";
-import { logServerError } from "@/lib/audit";
+import { audit, logServerError } from "@/lib/audit";
 import {
   TEAMS_INCLUDE,
   districtExists,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/action-teams";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { isAdmin } from "@/lib/roles";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 
 // Rate limiting for public GET endpoint (SEC-05)
 const isRateLimited = createRateLimiter(60, 60 * 1000); // per minute, list endpoint
@@ -54,7 +54,7 @@ type GetResponse = NextResponse<ListAction[] | ReturnType<typeof publicView>[] |
 // GET: Public listing (active actions) or authenticated (team-filtered)
 export async function GET(req: NextRequest): Promise<GetResponse> {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("GET /api/actions");
   }
   const db = await currentDb();
 
@@ -222,6 +222,8 @@ export async function POST(req: NextRequest) {
       include: { district: true },
     });
 
+    audit("ACTION_CREATED", session.user.id, { chapterId: db.chapterId, actionId: action.id, teamIds });
+
     return NextResponse.json(action, { status: 201 });
   } catch (error) {
     if (error instanceof ZodError) {
@@ -260,6 +262,8 @@ export async function PATCH(req: NextRequest) {
       where,
       data: { category: validated.category },
     });
+
+    audit("ACTIONS_RECATEGORIZED", session.user.id, { chapterId: db.chapterId, count: result.count, category: validated.category });
 
     return NextResponse.json({ count: result.count });
   } catch (error) {

@@ -33,7 +33,7 @@ export async function POST(
   }
 
   if (!hasActionAccess(session.user, existing)) {
-    audit("ACCESS_DENIED", session.user.id, { actionId: id, route: "POST /api/actions/[id]/cancel" });
+    audit("ACCESS_DENIED", session.user.id, { chapterId: db.chapterId, actionId: id, route: "POST /api/actions/[id]/cancel" });
     return apiError("forbidden", 403);
   }
 
@@ -46,6 +46,8 @@ export async function POST(
   if (count === 0) {
     return NextResponse.json({ message: "Action cancelled" });
   }
+
+  audit("ACTION_CANCELLED", session.user.id, { chapterId: db.chapterId, actionId: id, emails: existing.signups.length });
 
   // Send cancellation email to all registrants
   const chapter = await getChapterSettings();

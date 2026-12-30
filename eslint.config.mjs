@@ -136,6 +136,12 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-imports": ["error", { paths: [...DATE_FNS_BARRELS, ...NAVIGATION_WITHOUT_LANGUAGE] }] },
   },
   {
+    // src/lib/log.ts decides what gets into the log and keeps personal data out of it
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/log.ts", "src/__tests__/**"],
+    rules: { "no-console": "error" },
+  },
+  {
     files: ["src/app/**/*.tsx", "src/components/**/*.tsx"],
     rules: { "no-restricted-syntax": ["error", ...SYNTAX_IN_PAGES, ...HARD_CODED_TEXT] },
   },

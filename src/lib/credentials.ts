@@ -119,21 +119,21 @@ export async function authorizeCredentials(
   if (!token && (!email || !password)) return null;
 
   const ip = request ? clientIp(request) : "unknown";
+  const chapterId = await currentChapterId();
   const method = token ? "link" : "trustedBrowser";
   if (ipFailures.isBlocked(ip)) {
-    if (!lockedAttemptLogged(ip)) audit("LOGIN_FAILED", null, { ip, method, reason: "locked" });
+    if (!lockedAttemptLogged(ip)) audit("LOGIN_FAILED", null, { chapterId, ip, method, reason: "locked" });
     return null;
   }
 
-  const chapterId = await currentChapterId();
   const user = token ? await accountOfToken(chapterId, token) : await accountOfTrustedBrowser(chapterId, email);
   const needs = user && loginMethodOf(user);
   if (!user || !needs || (needs === "link" && !token)) {
     // The password was not checked, so this only counts against the source,
     // not against the account: nobody can lock it with made-up requests
     ipFailures.recordFailure(ip);
-    audit("LOGIN_FAILED", null, { ip, method, reason: "noProof", ...(email ? { emailHash: emailPseudonym(email) } : {}) });
-    if (ipFailures.isBlocked(ip)) audit("LOGIN_LOCKED", null, { ip, locked: ["ip"] });
+    audit("LOGIN_FAILED", null, { chapterId, ip, method, reason: "noProof", ...(email ? { emailHash: emailPseudonym(email) } : {}) });
+    if (ipFailures.isBlocked(ip)) audit("LOGIN_LOCKED", null, { chapterId, ip, locked: ["ip"] });
     return null;
   }
 
@@ -141,14 +141,14 @@ export async function authorizeCredentials(
   const asked = needsConsent(user);
   const newConsent = asked && isCurrentConsent(credentials?.consent) ? credentials.consent : null;
   const hasConsent = !asked || !!newConsent;
-  const reject = (reason: "noPassword" | "noConsent") => {
-    audit("LOGIN_FAILED", null, { ip, emailHash: emailPseudonym(user.email), method, reason });
+  const reject = (reason: "noPassword" | "noConsent" | "expired" | "changed") => {
+    audit("LOGIN_FAILED", null, { chapterId, ip, emailHash: emailPseudonym(user.email), method, reason });
     return null;
   };
 
   if (needs === "link") {
     if (!hasConsent) return reject("noConsent");
-    if (!(await completeLogin(user, token, newConsent))) return null;
+    if (!(await completeLogin(user, token, newConsent))) return reject("changed");
     return succeed(user, { ip, method, trustBrowser: false }, newConsent);
   }
 
@@ -161,19 +161,19 @@ export async function authorizeCredentials(
   const pair = `${account}|${ip}`;
   const emailHash = emailPseudonym(user.email);
   if (pairFailures.isBlocked(pair) || emailFailures.isBlocked(account)) {
-    if (!lockedAttemptLogged(pair)) audit("LOGIN_FAILED", null, { ip, emailHash, method, reason: "locked" });
+    if (!lockedAttemptLogged(pair)) audit("LOGIN_FAILED", null, { chapterId, ip, emailHash, method, reason: "locked" });
     return null;
   }
 
   // Used up or expired in the meantime, e.g. by a parallel request
-  if (token && !(await takeLoginAttempt(chapterId, token))) return null;
+  if (token && !(await takeLoginAttempt(chapterId, token))) return reject("expired");
 
   // Without a password in the database (e.g. just promoted) none is right
   if (!user.password || !(await bcrypt.compare(password, user.password))) {
     pairFailures.recordFailure(pair);
     emailFailures.recordFailure(account);
     ipFailures.recordFailure(ip);
-    audit("LOGIN_FAILED", null, { ip, emailHash, method, reason: "password" });
+    audit("LOGIN_FAILED", null, { chapterId, ip, emailHash, method, reason: "password" });
     // Attempts are not counted while blocked, so this fires once per window
     const locked = [
       ...(pairFailures.isBlocked(pair) ? ["email+ip"] : []),
@@ -181,13 +181,13 @@ export async function authorizeCredentials(
       ...(ipFailures.isBlocked(ip) ? ["ip"] : []),
     ];
     if (locked.length > 0) {
-      audit("LOGIN_LOCKED", null, { ip, emailHash, locked });
+      audit("LOGIN_LOCKED", null, { chapterId, ip, emailHash, locked });
     }
     return null;
   }
 
   if (!hasConsent) return reject("noConsent");
-  if (!(await completeLogin(user, token, newConsent))) return null;
+  if (!(await completeLogin(user, token, newConsent))) return reject("changed");
 
   pairFailures.reset(pair);
   emailFailures.reset(account);
@@ -203,8 +203,8 @@ function succeed(
   details: { ip: string; method: string; trustBrowser: boolean },
   newConsent: ConsentVersion | null
 ): AuthorizedUser {
-  audit("LOGIN_SUCCEEDED", user.id, details);
-  if (newConsent) audit("CONSENT_GIVEN", user.id, { version: newConsent });
+  audit("LOGIN_SUCCEEDED", user.id, { chapterId: user.chapterId, ...details });
+  if (newConsent) audit("CONSENT_GIVEN", user.id, { chapterId: user.chapterId, version: newConsent });
 
   return {
     id: user.id,

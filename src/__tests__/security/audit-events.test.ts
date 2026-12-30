@@ -133,6 +133,7 @@ describe("login log", () => {
     const lockouts = all.filter((l) => l.event === "LOGIN_LOCKED");
     expect(lockouts).toHaveLength(1);
     expect(lockouts[0].locked).toEqual(["email+ip"]);
+    expect(lockouts[0].chapterId).toEqual(expect.any(String));
   });
 });
 
@@ -163,7 +164,8 @@ describe("server errors", () => {
 
     const [line] = lines(errorSpy);
     expect(line).toMatchObject({
-      serverError: true,
+      level: "error",
+      event: "SERVER_ERROR",
       route: "POST /api/signups",
       name: "PrismaClientKnownRequestError",
       code: "P2002",

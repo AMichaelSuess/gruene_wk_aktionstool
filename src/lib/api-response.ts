@@ -8,6 +8,7 @@ import {
   type ApiErrorCode,
   type ValidationIssue,
 } from "@/lib/api-errors";
+import { log } from "@/lib/log";
 
 /** Error response with its code and English message, see src/lib/api-errors.ts */
 export function apiError(
@@ -16,6 +17,12 @@ export function apiError(
   extra: Pick<ApiErrorBody, "limit"> = {}
 ): NextResponse<ApiErrorBody> {
   return NextResponse.json({ error: API_ERRORS[code], code, ...extra }, { status });
+}
+
+/** 429. One line a minute and route says so, without the IP: a flood must not fill the log */
+export function rateLimited(route: string): NextResponse<ApiErrorBody> {
+  log.warn("RATE_LIMITED", { route }, { perMinute: 1, about: route });
+  return apiError("rateLimited", 429);
 }
 
 /** 400 with every rejected field; the message is the first one */

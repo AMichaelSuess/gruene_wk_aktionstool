@@ -61,7 +61,7 @@ export async function PATCH(req: NextRequest) {
   };
   try {
     await prisma.user.update({ where: { id: session.user.id }, data });
-    audit("USER_UPDATED", session.user.id, { userId: session.user.id, fields: Object.keys(data) });
+    audit("USER_UPDATED", session.user.id, { chapterId: null, userId: session.user.id, fields: Object.keys(data) });
     return NextResponse.json(data);
   } catch (error) {
     logServerError("PATCH /api/me", error);
@@ -80,7 +80,7 @@ export async function DELETE() {
     const result = await deleteAccount(session.user.id, { platformAdmin: false, memberships: { some: {}, every: { role: "VOLUNTEER" } } });
     if (result === "notFound") return apiError("unauthorized", 401);
     if (result === "conditionNotMet") return apiError("staffCannotDeleteSelf", 403);
-    audit("USER_DELETED", session.user.id, { userId: session.user.id, anonymized: result === "anonymized", self: true });
+    audit("USER_DELETED", session.user.id, { chapterId: null, userId: session.user.id, anonymized: result === "anonymized", self: true });
     return NextResponse.json({ message: "Account deleted" });
   } catch (error) {
     logServerError("DELETE /api/me", error);

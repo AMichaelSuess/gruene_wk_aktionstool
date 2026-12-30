@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { chapterDb, type ChapterDb } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { jobStatus, sum } from "@/lib/cron-guard";
+import { jobStatus, logJobFinished, sum } from "@/lib/cron-guard";
 import { logServerError } from "@/lib/audit";
 import { apiError } from "@/lib/api-response";
 
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     try {
       results.push(await cleanUp(chapterDb(id), now));
     } catch (error) {
-      logServerError(`POST /api/cron/cleanup-signups (chapter ${id})`, error);
+      logServerError("POST /api/cron/cleanup-signups", error, { chapterId: id });
       failedChapters.push(id);
     }
   }
@@ -49,6 +49,15 @@ export async function POST(req: NextRequest) {
   const processed = sum(results.map((result) => result.processed));
   const deleted = sum(results.map((result) => result.deleted));
   const emailLogsDeleted = sum(results.map((result) => result.emailLogsDeleted));
+  const errors = results.flatMap((result) => result.errors);
+  logJobFinished("cleanup-signups", now, {
+    actions: processed,
+    signupsDeleted: deleted,
+    emailLogsDeleted,
+    loginTokensDeleted,
+    actionsFailed: errors.length,
+    chaptersFailed: failedChapters.length,
+  });
   return NextResponse.json(
     {
       message: `Cleaned up ${processed} actions, deleted ${deleted} signups, ${emailLogsDeleted} email log entries and ${loginTokensDeleted} login links`,
@@ -56,7 +65,7 @@ export async function POST(req: NextRequest) {
       deleted,
       emailLogsDeleted,
       loginTokensDeleted,
-      errors: results.flatMap((result) => result.errors),
+      errors,
       failedChapters,
     },
     jobStatus(failedChapters)
@@ -84,7 +93,9 @@ async function cleanUp(db: ChapterDb, now: Date) {
   const eligible = actionsToClean.filter((a) => {
     try {
       return computeDeletionThreshold(a.date, a.endTime) <= now;
-    } catch {
+    } catch (error) {
+      // Its signups are never deleted until somebody corrects the time
+      logServerError("POST /api/cron/cleanup-signups", error, { chapterId: db.chapterId, actionId: a.id });
       return false;
     }
   });
@@ -123,7 +134,7 @@ async function cleanUp(db: ChapterDb, now: Date) {
       processed++;
       deleted += action._count.signups;
     } catch (error) {
-      logServerError("POST /api/cron/cleanup-signups", error);
+      logServerError("POST /api/cron/cleanup-signups", error, { chapterId: db.chapterId, actionId: action.id });
       errors.push(action.id);
     }
   }

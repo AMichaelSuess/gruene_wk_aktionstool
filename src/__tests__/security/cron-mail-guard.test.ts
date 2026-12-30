@@ -77,6 +77,24 @@ describe("send-reminders", () => {
     expect(where).toMatchObject({ type: "REMINDER", status: "SENT" });
   });
 
+  it("start and end are in the log, with counts instead of addresses", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("new@test.de")]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([]);
+    sendEmail.mockResolvedValueOnce(false);
+
+    const { POST } = await import("@/app/api/cron/send-reminders/route");
+    await POST(cronRequest("send-reminders"));
+
+    const lines = info.mock.calls.map(([line]) => String(line));
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual([
+      expect.objectContaining({ level: "info", event: "JOB_STARTED", job: "send-reminders" }),
+      expect.objectContaining({ level: "warn", event: "JOB_FINISHED", job: "send-reminders", emailsSent: 0, emailsFailed: 1 }),
+    ]);
+    expect(lines.join()).not.toContain("new@test.de");
+    info.mockRestore();
+  });
+
   it("sends to recipients without a reminder today", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("new@test.de")]);
     mockPrisma.emailLog.findMany.mockResolvedValue([]);

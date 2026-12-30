@@ -11,6 +11,7 @@ import { toLocale } from "./language";
 import { hashToken, linkWithToken } from "./login-link";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "./login-link-config";
 import { isStaff } from "./roles";
+import { showInDevelopment } from "./log";
 
 /**
  * Links to choose a password: the invitation to a new account, and the reset
@@ -68,7 +69,7 @@ export async function sendInvitation(user: Member, adminId: string): Promise<boo
   } catch (error) {
     logServerError("sendInvitation", error);
   }
-  audit("MEMBERSHIP_NOTICE_SENT", adminId, { userId: user.id, sent });
+  audit("MEMBERSHIP_NOTICE_SENT", adminId, { chapterId: user.chapterId, userId: user.id, sent });
   return sent;
 }
 
@@ -81,13 +82,13 @@ export async function sendPasswordLink(user: Member, adminId: string): Promise<b
     const locale = toLocale(user.locale) ?? chapter.defaultLocale;
     const link = linkWithToken(chapter, locale, "/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings
-    if (process.env.NODE_ENV === "development") console.info(`Password link for ${user.email}: ${link}`);
+    showInDevelopment(`Password link for ${user.email}: ${link}`);
     const mail = (invitation ? invitationEmail : passwordLinkEmail)(locale, chapter, user.firstName, link);
     sent = await sendEmail({ chapter, to: user.email, ...mail, type: "PASSWORD_LINK" });
   } catch (error) {
     logServerError("sendPasswordLink", error);
   }
-  audit("PASSWORD_LINK_SENT", adminId, { userId: user.id, invitation, sent });
+  audit("PASSWORD_LINK_SENT", adminId, { chapterId: user.chapterId, userId: user.id, invitation, sent });
   return sent;
 }
 

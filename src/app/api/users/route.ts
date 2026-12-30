@@ -112,6 +112,7 @@ export async function POST(req: NextRequest) {
     const member = account ? await inviteAccount(db.chapterId, account, person) : await createMember(db.chapterId, person);
 
     audit(account ? "MEMBERSHIP_CREATED" : "USER_CREATED", session.user.id, {
+chapterId: db.chapterId,
       userId: member.id,
       role: member.role,
       teamIds,

@@ -4,17 +4,23 @@ import type { ChapterInfo } from "./chapter";
 import { chapterDb, type ChapterDb } from "./chapter-db";
 import { liveChapters } from "./chapter-settings";
 import { STATUS_SENT } from "./email-log";
+import { log } from "./log";
 
 /**
  * Prevents overlapping runs of one cron job within this process. Mail jobs
  * run for minutes (delays between mails), so a retried or double-triggered
  * task would otherwise send everything twice in parallel.
  */
-export function createRunGuard() {
+export function createRunGuard(job: string) {
   let running = false;
   return async function runExclusive<T>(fn: () => Promise<T>): Promise<{ ran: false } | { ran: true; result: T }> {
-    if (running) return { ran: false };
+    if (running) {
+      log.warn("JOB_SKIPPED", { job, reason: "still running" });
+      return { ran: false };
+    }
     running = true;
+    // A run that has no end in the log was cut off, e.g. by a deployment
+    log.info("JOB_STARTED", { job });
     try {
       return { ran: true, result: await fn() };
     } finally {
@@ -60,7 +66,7 @@ export async function forEachChapter<T>(job: string, work: (run: ChapterRun) => 
     try {
       results.push(await work({ chapter, db: chapterDb(chapter.id), startedAt, pause }));
     } catch (error) {
-      logServerError(`${job} (chapter ${chapter.id})`, error);
+      logServerError(job, error, { chapterId: chapter.id });
       failedChapters.push(chapter.id);
     }
   }
@@ -72,6 +78,12 @@ export async function forEachChapter<T>(job: string, work: (run: ChapterRun) => 
  * reports it. Another run sends only what is missing, see alreadyNotified().
  */
 export const jobStatus = (failedChapters: string[], emailsFailed = 0) => ({ status: failedChapters.length > 0 || emailsFailed > 0 ? 500 : 200 });
+
+/** The end of a job in the log, with what it did. Every single failure has its own line */
+export function logJobFinished(job: string, startedAt: Date, counts: Record<string, number>) {
+  const failed = Object.entries(counts).some(([key, count]) => /failed/i.test(key) && count > 0);
+  log[failed ? "warn" : "info"]("JOB_FINISHED", { job, seconds: Math.round((Date.now() - startedAt.getTime()) / 1000), ...counts });
+}
 
 export const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);
 

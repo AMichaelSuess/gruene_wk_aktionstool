@@ -1,4 +1,5 @@
 import type { ChapterInfo } from "@/lib/chapter";
+import { logError } from "@/lib/log";
 
 /** Who is asking */
 type Asking = Pick<ChapterInfo, "shortName" | "websiteUrl">;
@@ -64,6 +65,16 @@ export async function geocodeAddress(
 /** The best match, null if there is none. Fails if the service doesn't answer */
 async function search(asking: Asking, params: Record<string, string>): Promise<NominatimResult | null> {
   const query = new URLSearchParams({ ...params, format: "json", limit: "1" });
+  try {
+    return await request(asking, query);
+  } catch (error) {
+    // Without the address. Whoever saves an action gets no map point, and nobody would notice
+    logError("warn", "GEOCODING_FAILED", error);
+    throw error;
+  }
+}
+
+async function request(asking: Asking, query: URLSearchParams): Promise<NominatimResult | null> {
   const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, {
     headers: { "User-Agent": userAgent(asking) },
     // A hanging Nominatim response must not hang the create/edit/import request

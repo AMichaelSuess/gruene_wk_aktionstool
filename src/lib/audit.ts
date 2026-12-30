@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { cleaned, logError, writeLine, type Details, type LogLevel } from "./log";
 
 export type AuditEvent =
   | "EXPORT_SIGNUPS"
@@ -16,7 +17,16 @@ export type AuditEvent =
   | "PASSWORD_LINK_SENT"
   | "MEMBERSHIP_NOTICE_SENT"
   | "MEMBERSHIP_CREATED"
+  | "PASSWORD_CHECK_FAILED"
+  | "ACTION_CREATED"
+  | "ACTION_UPDATED"
+  | "ACTION_CANCELLED"
+  | "ACTION_REACTIVATED"
+  | "ACTIONS_RECATEGORIZED"
   | "ACTION_DELETED"
+  | "TEAM_CREATED"
+  | "TEAM_UPDATED"
+  | "TEAM_DELETED"
   | "CONTACT_CHANGED"
   | "ACTIONS_IMPORTED"
   | "LOGIN_LINK_SENT"
@@ -32,21 +42,24 @@ export type AuditEvent =
   | "PLATFORM_ADMINS_CHANGED"
   | "ACCESS_DENIED";
 
-type AuditValue = string | number | boolean | null | undefined | string[];
+// Somebody may be trying something. Everything else is "info"
+const SUSPICIOUS: AuditEvent[] = ["ACCESS_DENIED", "LOGIN_FAILED", "LOGIN_LOCKED", "LOGIN_LINK_LIMITED", "PASSWORD_CHECK_FAILED"];
+
+/** Which chapter it happened in; null for what concerns an account in all of its chapters */
+type AuditDetails = Details & { chapterId: string | null };
 
 /**
- * Writes one JSON line per security-relevant action to stdout, where the
- * container platform keeps it, so it can later be traced who exported or
- * changed what and when (DSGVO accountability, incident scoping).
+ * Writes one line per action that matters for security or data protection, so it can later
+ * be traced who exported or changed what and when (DSGVO accountability, incident scoping).
+ * LOG_LEVEL has no effect on these lines.
  *
  * Pass IDs, counts and field names only — never names, email addresses,
  * phone numbers, passwords or request bodies. `actorId` is null when nobody
  * is logged in (e.g. a failed login).
  */
-export function audit(event: AuditEvent, actorId: string | null, details: Record<string, AuditValue> = {}) {
-  console.info(
-    JSON.stringify({ audit: true, event, actorId, at: new Date().toISOString(), ...details })
-  );
+export function audit(event: AuditEvent, actorId: string | null, { chapterId, ...details }: AuditDetails) {
+  const level: LogLevel = SUSPICIOUS.includes(event) ? "warn" : "info";
+  writeLine(level, event, { audit: true, actorId, ...(chapterId ? { chapterId } : {}), ...cleaned(details) });
 }
 
 /**
@@ -64,25 +77,7 @@ export function emailPseudonym(email: string): string {
     .slice(0, 16);
 }
 
-/**
- * Logs an unexpected error behind a 500 response. Only the error type, the
- * Prisma error code and the first line of the message are written: Prisma's
- * full messages can quote the arguments of the failed call, including
- * personal data.
- */
-export function logServerError(route: string, error: unknown) {
-  const name = error instanceof Error ? error.name : typeof error;
-  const code =
-    error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : undefined;
-  const firstLine = error instanceof Error ? error.message.split("\n").find((l) => l.trim())?.trim() : undefined;
-  console.error(
-    JSON.stringify({
-      serverError: true,
-      route,
-      at: new Date().toISOString(),
-      name,
-      ...(code ? { code } : {}),
-      ...(firstLine ? { message: firstLine.slice(0, 200) } : {}),
-    })
-  );
+/** Logs an unexpected error, e.g. behind a 500 response, without the data it may quote (describeError() in ./log.ts) */
+export function logServerError(route: string, error: unknown, details: Details = {}) {
+  logError("error", "SERVER_ERROR", error, { route, ...details });
 }

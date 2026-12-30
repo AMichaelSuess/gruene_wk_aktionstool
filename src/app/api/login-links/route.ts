@@ -1,7 +1,7 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { audit, emailPseudonym, logServerError } from "@/lib/audit";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { trustedAccount } from "@/lib/credentials";
 import { sendEmail } from "@/lib/email";
@@ -13,6 +13,7 @@ import { clientIp, createFailureCounter, createRateLimiter } from "@/lib/rate-li
 import { BodyTooLargeError, readJsonLimited } from "@/lib/request-body";
 import { asMember, findAccount, loginMethodOf } from "@/lib/members";
 import { loginLinkSchema } from "@/lib/validators";
+import { showInDevelopment } from "@/lib/log";
 
 const MAX_BODY_BYTES = 1024;
 const WINDOW = 15 * 60 * 1000; // 15 minutes, as long as a link is valid
@@ -58,14 +59,14 @@ async function sendLoginLink(email: string, pageLocale: Locale | undefined, ip: 
     // The page doesn't say so, but whoever helps the person must be able to
     // find out. The log never contains the address itself.
     const reason = !user.active ? "inactive" : "role";
-    audit("LOGIN_LINK_REFUSED", null, { ip, emailHash: emailPseudonym(email), userId: user.id, reason });
-    if (process.env.NODE_ENV === "development") console.info(`No login link for ${email}: ${reason}`);
+    audit("LOGIN_LINK_REFUSED", null, { chapterId: chapter.id, ip, emailHash: emailPseudonym(email), userId: user.id, reason });
+    showInDevelopment(`No login link for ${email}: ${reason}`);
     return;
   }
   const who = user ? { userId: user.id } : { emailHash: emailPseudonym(email), newAddress: true };
   const limit = user ? (isEmailLimited(`${chapter.id}|${user.id}`) ? "address" : null) : newAddressLimit(chapter.id, emailPseudonym(email));
   if (limit) {
-    audit("LOGIN_LINK_LIMITED", null, { ...who, ip, limit });
+    audit("LOGIN_LINK_LIMITED", null, { chapterId: chapter.id, ...who, ip, limit });
     return;
   }
 
@@ -74,14 +75,14 @@ async function sendLoginLink(email: string, pageLocale: Locale | undefined, ip: 
   const link = await createLoginLink(chapter, locale, email);
   // SMTP is usually not set up in development. Depends on NODE_ENV only:
   // a production log must never contain a link, whatever is configured.
-  if (process.env.NODE_ENV === "development") console.info(`Login link for ${email}: ${link}`);
+  showInDevelopment(`Login link for ${email}: ${link}`);
 
   // Only the wording: what the link opens is decided again when it is used
   const recipient: LoginLinkRecipient = !method ? (account ? "join" : "newAccount") : method === "password" ? "staff" : "volunteer";
   const mail = loginLinkEmail(locale, chapter, link, recipient);
   const sent = await sendEmail({ chapter, to: email, ...mail, type: "LOGIN_LINK" });
   // sent: false = the mail server refused it, the reason is in the email log
-  audit("LOGIN_LINK_SENT", null, { ...who, ip, sent });
+  audit("LOGIN_LINK_SENT", null, { chapterId: chapter.id, ...who, ip, sent });
 }
 
 type PostResponse = NextResponse<{ step: "password"; needsConsent: boolean } | { step: "checkEmail" } | ApiErrorBody>;
@@ -95,7 +96,7 @@ type PostResponse = NextResponse<{ step: "password"; needsConsent: boolean } | {
 export async function POST(req: NextRequest): Promise<PostResponse> {
   const ip = clientIp(req);
   if (requests.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/login-links");
   }
   requests.recordFailure(ip);
 

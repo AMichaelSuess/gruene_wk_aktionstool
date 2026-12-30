@@ -26,7 +26,7 @@ export default function AdminPage() {
     fetch("/api/statistics")
       .then((r) => readJson<Stats>(r))
       .then(setStats)
-      .catch(console.error);
+      .catch(() => undefined);
   }, []);
 
   if (!stats) {

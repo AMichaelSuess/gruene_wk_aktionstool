@@ -37,7 +37,7 @@ const sender = async () => (await liveChapters()).at(0);
 
 /** Tells all others, so that nobody becomes one unnoticed. Returns how many emails were sent, of how many */
 async function notifyOthers(change: PlatformAdminsChange, person: { id: string; firstName: string; lastName: string | null; email: string }) {
-  audit("PLATFORM_ADMINS_CHANGED", null, { userId: person.id, change });
+  audit("PLATFORM_ADMINS_CHANGED", null, { chapterId: null, userId: person.id, change });
   const others = await prisma.user.findMany({ where: { platformAdmin: true, id: { not: person.id } }, select: { email: true, firstName: true, locale: true } });
   const chapter = await sender();
   let sent = 0;

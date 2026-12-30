@@ -2,7 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { ZodError } from "zod";
 import { audit, logServerError } from "@/lib/audit";
-import { apiError, validationError, validationIssues } from "@/lib/api-response";
+import { apiError, rateLimited, validationError, validationIssues } from "@/lib/api-response";
 import { currentChapterId } from "@/lib/chapter-db";
 import { needsConsent } from "@/lib/consent";
 import { createLoginToken } from "@/lib/login-link";
@@ -23,7 +23,7 @@ const failures = createFailureCounter(20, 60 * 1000);
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (failures.isBlocked(ip)) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/password-links/redeem");
   }
 
   try {
@@ -40,8 +40,8 @@ export async function POST(req: NextRequest) {
       return apiError("invalidPasswordLink", 404);
     }
     const invitation = user.mustChangePassword;
-    audit("PASSWORD_CHANGED", user.id, { ip, method: invitation ? "invitation" : "resetLink" });
-    if (newConsent) audit("CONSENT_GIVEN", user.id, { version: newConsent });
+    audit("PASSWORD_CHANGED", user.id, { chapterId, ip, method: invitation ? "invitation" : "resetLink" });
+    if (newConsent) audit("CONSENT_GIVEN", user.id, { chapterId, version: newConsent });
 
     // Not after an invitation: there was no password before
     if (!invitation) after(() => sendPasswordChangedNotice(user));

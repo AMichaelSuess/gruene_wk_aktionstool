@@ -18,8 +18,9 @@ import { icsFile, icsFileName } from "@/lib/calendar";
 import { logServerError } from "@/lib/audit";
 import type { ActionStatus } from "@prisma/client";
 import { ZodError } from "zod";
-import { apiError, validationError } from "@/lib/api-response";
+import { apiError, rateLimited, validationError } from "@/lib/api-response";
 import { API_ERRORS, type ApiErrorBody, type ApiErrorCode } from "@/lib/api-errors";
+import { log } from "@/lib/log";
 
 // Rate limiting per client IP
 const isRateLimited = createRateLimiter(10, 60 * 1000); // per minute
@@ -110,7 +111,7 @@ async function sendConfirmation(
 export async function POST(req: NextRequest): Promise<PostResponse> {
   // Rate limiting
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("POST /api/signups");
   }
 
   try {
@@ -202,6 +203,7 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
           }
           results.push({ actionId, success: true });
         } else {
+          logServerError("POST /api/signups (save)", err, { chapterId: db.chapterId, actionId });
           results.push(failed(actionId, "signupFailed"));
         }
       }
@@ -210,6 +212,8 @@ export async function POST(req: NextRequest): Promise<PostResponse> {
     // Send a confirmation email only if something new was created. It also
     // lists existing registrations, so only the mailbox owner learns about them.
     if (successfulActions.length > 0) {
+      // Only how many: which action somebody takes part in is a political opinion
+      log.info("SIGNUPS_CREATED", { chapterId: db.chapterId, count: successfulActions.length });
       const confirmed = [...successfulActions, ...existingActions];
 
       // Only after the response: otherwise a signup that only hits existing

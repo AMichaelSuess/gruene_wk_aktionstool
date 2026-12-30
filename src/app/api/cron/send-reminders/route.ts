@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Language } from "@prisma/client";
 import { isCronAuthorized } from "@/lib/cron-auth";
-import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, sum, type ChapterRun } from "@/lib/cron-guard";
+import { alreadyNotified, createRunGuard, forEachChapter, jobStatus, logJobFinished, sum, type ChapterRun } from "@/lib/cron-guard";
 import { sendEmail } from "@/lib/email";
 import { reminderEmail } from "@/lib/email-templates";
 import { recipientLocales } from "@/lib/recipient-locale";
 import { apiError } from "@/lib/api-response";
 
-const runExclusive = createRunGuard();
+const runExclusive = createRunGuard("send-reminders");
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
@@ -22,9 +22,11 @@ export async function POST(req: NextRequest) {
 }
 
 async function send() {
+  const startedAt = new Date();
   const { results, failedChapters } = await forEachChapter("POST /api/cron/send-reminders", sendForChapter);
   const emailsSent = sum(results.map((result) => result.emailsSent));
   const emailsFailed = sum(results.map((result) => result.emailsFailed));
+  logJobFinished("send-reminders", startedAt, { emailsSent, emailsFailed, chaptersFailed: failedChapters.length });
   return NextResponse.json(
     {
       message: `Sent ${emailsSent} reminder email(s)`,

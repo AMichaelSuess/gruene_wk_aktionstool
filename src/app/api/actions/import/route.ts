@@ -220,6 +220,7 @@ export async function POST(req: NextRequest) {
       }
 
       audit("ACTIONS_IMPORTED", session.user.id, {
+chapterId: db.chapterId,
         count: created.length,
         rows: rows.length,
         withoutCoordinates,

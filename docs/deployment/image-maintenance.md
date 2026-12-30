@@ -2,7 +2,8 @@
 
 How the images of this app stay up to date and free of known vulnerabilities. Applies only to the
 resources of **this app** in Coolify (application and database). The server, Coolify itself and the
-reverse proxy are maintained at the server level and are not covered here.
+reverse proxy are maintained at the server level and are not covered here; for Loki and Grafana see
+[logs-loki-grafana.md](logs-loki-grafana.md#9-maintenance).
 
 ## Contents
 

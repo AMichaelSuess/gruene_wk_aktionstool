@@ -44,6 +44,7 @@ export async function GET(req: NextRequest) {
   });
 
   audit("EXPORT_SIGNUPS", session.user.id, {
+chapterId: db.chapterId,
     format: exportFormat,
     actionId,
     teamId,

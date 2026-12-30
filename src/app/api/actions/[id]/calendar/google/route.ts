@@ -3,7 +3,7 @@ import { currentDb } from "@/lib/chapter-db";
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { CALENDAR_SELECT, googleCalendarUrl } from "@/lib/calendar";
 import { downloadLocale } from "@/lib/download-locale";
-import { apiError } from "@/lib/api-response";
+import { apiError, rateLimited } from "@/lib/api-response";
 
 const isRateLimited = createRateLimiter(30, 60 * 1000); // per minute
 
@@ -19,7 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (isRateLimited(clientIp(req))) {
-    return apiError("rateLimited", 429);
+    return rateLimited("GET /api/actions/[id]/calendar/google");
   }
   const db = await currentDb();
 
