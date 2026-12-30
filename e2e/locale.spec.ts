@@ -16,11 +16,11 @@ const LOCATIONS: [address: string, location: string][] = [
   [`/signup?actions=${publicAction.id}&x=a%2Bb+c`, `/de/signup?actions=${publicAction.id}&x=a%2Bb+c`],
   ["/unsubscribe?token=a1%2Bb2%3D", "/de/unsubscribe?token=a1%2Bb2%3D"],
   [`/embed/actions/${publicAction.id}`, `/de/embed/actions/${publicAction.id}`],
-  ["/manage/chapter", "/de/manage/chapter"],
-  ["/de/manage/chapter", "/de/login"],
-  ["/en/manage/chapter", "/en/login"],
+  ["/manage/platform", "/de/manage/platform"],
+  ["/de/manage/platform", "/de/login"],
+  ["/en/manage/platform", "/en/login"],
   ["/en/manage", "/en/login"],
-  ["/fr/manage/chapter", "/de/fr/manage/chapter"],
+  ["/fr/manage/platform", "/de/fr/manage/platform"],
 ];
 
 test("addresses without a language are redirected on the same site only", async ({ page }) => {
@@ -79,7 +79,7 @@ test("someone who opens an address in English stays there", async ({ page }) => 
   await page.getByRole("complementary").getByRole("link", { name: "Teams" }).click();
   await expect(page).toHaveURL("/en/manage/teams");
   // Not a page for this admin
-  await page.goto("/en/manage/chapter");
+  await page.goto("/en/manage/platform");
   await expect(page).toHaveURL("/en/manage/actions");
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/en");

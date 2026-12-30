@@ -1,0 +1,29 @@
+- banner:
+  - link "BÜNDNIS 90/DIE GRÜNEN Neustadt Campaign actions":
+    - /url: /en
+    - text: BÜNDNIS 90/DIE GRÜNEN NeustadtCampaign actions
+- main:
+  - heading "This site is closed" [level=1]
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Neustadt doesn't use this site at the moment. There are no more actions and signups here.
+  - paragraph: Links to cancel a signup in our emails keep working.
+  - paragraph:
+    - text: Questions? Write to us at
+    - link "info@musterstadt.example":
+      - /url: mailto:info@musterstadt.example
+    - text: .
+- region "Notifications alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Neustadt
+  - link "Privacy":
+    - /url: /en/privacy
+  - link "Imprint":
+    - /url: https://www.musterstadt.example/imprint
+  - paragraph:
+    - text: Developed further by Michael Süß for BÜNDNIS 90/DIE GRÜNEN Neustadt (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

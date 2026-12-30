@@ -6,15 +6,16 @@
  * settings.spec.ts.
  */
 import { LOCALES, localePath } from "../src/i18n/locales";
+import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { expectFitsEveryWidth } from "./helpers";
 import { db, test } from "./test";
 
 test.use({ storageState: "e2e/.auth/admin.json" });
 
-const actionId = async () => (await db.action.findFirstOrThrow()).id;
-const teamId = async () => (await db.team.findFirstOrThrow()).id;
-const districtId = async () => (await db.district.findFirstOrThrow()).id;
-const userId = async (role: "EXPERT" | "VOLUNTEER") => (await db.membership.findFirstOrThrow({ where: { role } })).userId;
+const chapterId = FIRST_CHAPTER_ID;
+const actionId = async () => (await db.action.findFirstOrThrow({ where: { chapterId } })).id;
+const teamId = async () => (await db.team.findFirstOrThrow({ where: { chapterId } })).id;
+const userId = async (role: "EXPERT" | "VOLUNTEER") => (await db.membership.findFirstOrThrow({ where: { chapterId, role } })).userId;
 
 /** The name in the test title, and the address if it contains an ID */
 const PAGES: [name: string, path?: () => Promise<string>][] = [
@@ -30,8 +31,6 @@ const PAGES: [name: string, path?: () => Promise<string>][] = [
   ["/manage/teams"],
   ["/manage/teams/new"],
   ["/manage/teams/[id]", async () => `/manage/teams/${await teamId()}`],
-  ["/manage/districts"],
-  ["/manage/districts/[id]", async () => `/manage/districts/${await districtId()}`],
   ["/manage/my-signups"],
   ["/manage/account"],
 ];

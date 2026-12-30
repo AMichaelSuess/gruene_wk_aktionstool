@@ -1,9 +1,10 @@
 /**
- * The settings of the chapter: the page for platform admins, and the same
+ * The settings of the chapter: the pages for platform admins, and the same
  * running build as another chapter, only with other settings.
  *
- * Runs after all other specs and creates its own account: the user list and
- * the statistics in the golden masters must not count it.
+ * Runs after the specs with one chapter and creates its own account: the user list and
+ * the statistics in the golden masters must not count it. The specs with several chapters
+ * run later and use its login.
  */
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
@@ -11,24 +12,36 @@ import { BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../src/__tests__/chapter-fixtures
 import { LOCALES } from "../src/i18n/locales";
 import { FIRST_CHAPTER_ID, readChapterVariables, type Env } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
+import { DEMO_CHAPTER_ID } from "../prisma/demo-chapter";
+import { e2eEnv } from "./env";
 import { ACTIONS } from "./fixtures";
 import { expectGoldenPage } from "./golden";
-import { LOADING, expectFitsEveryWidth } from "./helpers";
-import { login } from "./login";
+import { LOADING, expectFitsEveryWidth, textOf } from "./helpers";
+import { login, PLATFORM_ADMIN, PLATFORM_ADMIN_STATE } from "./login";
 import { as } from "./people";
 import { db, expect, test } from "./test";
 
-const PLATFORM_ADMIN = { email: "platform-admin@e2e.test", password: "platform-admin-1" };
-const STATE = "e2e/.auth/platform-admin.json";
+const PLATFORM_PAGES = [
+  ["platform-chapters", "/manage/platform"],
+  ["platform-chapter-new", "/manage/platform/new"],
+  ["platform-chapter", `/manage/platform/${DEMO_CHAPTER_ID}`],
+  ["my-chapters", "/manage/my-chapters"],
+];
+const STATE = PLATFORM_ADMIN_STATE;
 const EMBED_PATH = `/embed/actions/${ACTIONS.publicAction.id}`;
+
+/** The districts, as the settings page sends them */
+const readDistricts = () => db.district.findMany({ where: { chapterId: FIRST_CHAPTER_ID }, select: { number: true, name: true }, orderBy: { number: "asc" } });
 
 /** Changes the settings the way the page does, so the running server uses them at once */
 async function applySettings(page: Page, env: Env, extra: Record<string, unknown> = {}) {
   const read = readChapterVariables(env);
   if (!read.ok) throw new Error(read.problems.join("\n"));
+  const districts = await readDistricts();
+  const mainAddress = new URL(e2eEnv.NEXTAUTH_URL).host;
   const privacyPolicyDate = read.settings.privacyPolicyDate?.toISOString().slice(0, 7) ?? null;
-  const res = await page.request.put("/api/chapter", {
-    data: { ...read.settings, privacyPolicyDate, ...extra },
+  const res = await page.request.put(`/api/platform/chapters/${FIRST_CHAPTER_ID}/settings`, {
+    data: { ...read.settings, privacyPolicyDate, districts, mainAddress, otherAddresses: [], ...extra },
     headers: { Origin: new URL(test.info().project.use.baseURL!).origin },
   });
   expect(res.status(), await res.text()).toBe(200);
@@ -38,12 +51,6 @@ async function asPlatformAdmin(browser: Browser, run: (page: Page) => Promise<vo
   const context = await browser.newContext({ storageState: STATE, baseURL: test.info().project.use.baseURL });
   await run(await context.newPage());
   await context.close();
-}
-
-/** The text of the page without the credit in the footer, which names the authors of the app in every chapter */
-async function textOf(page: Page): Promise<string> {
-  const text = await page.locator("body").innerText();
-  return text.replace(/(auf Basis des Aktionstools von|based on the action tool of) .*/, "");
 }
 
 test.describe.configure({ mode: "serial" });
@@ -69,11 +76,11 @@ test.describe("other admins", () => {
   test.use({ storageState: "e2e/.auth/admin.json" });
 
   test("see no settings", async ({ page }) => {
-    await page.goto("/manage/chapter");
+    await page.goto("/manage/platform");
     await expect(page).toHaveURL("/de/manage/actions");
     await expect(page.getByRole("complementary").getByRole("link", { name: "Teams" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Kreisverband" })).toHaveCount(0);
-    expect((await page.request.get("/api/chapter")).status()).toBe(403);
+    await expect(page.getByRole("link", { name: "Kreisverbände" })).toHaveCount(0);
+    expect((await page.request.get("/api/platform/chapters")).status()).toBe(403);
   });
 });
 
@@ -82,17 +89,18 @@ test.describe("experts", () => {
 
   test("see who is a platform admin", async ({ page }) => {
     await page.goto("/manage/users");
-    const row = page.getByRole("row").filter({ hasText: PLATFORM_ADMIN.email });
-    await expect(row.getByText("Plattform-Admin", { exact: true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: PLATFORM_ADMIN.email })).toContainText("Plattform-Admin");
   });
 });
 
 test.describe("settings page", () => {
   test.use({ storageState: STATE });
 
-  test("platform-admin-settings", async ({ page }) => {
-    for (const locale of LOCALES) await expectGoldenPage(page, `/${locale}/manage/chapter`, "platform-admin-settings");
-  });
+  for (const [name, path] of PLATFORM_PAGES) {
+    test(name, async ({ page }) => {
+      for (const locale of LOCALES) await expectGoldenPage(page, `/${locale}${path}`, name);
+    });
+  }
 
   test("the person is called platform admin everywhere", async ({ page }) => {
     const { id } = await db.user.findUniqueOrThrow({ where: { email: PLATFORM_ADMIN.email } });
@@ -100,26 +108,33 @@ test.describe("settings page", () => {
     await expect(page.getByRole("complementary").getByText("Angemeldet als Plattform-Admin")).toBeVisible();
     await expect(page.getByRole("main").getByText("Rolle: Plattform-Admin")).toBeVisible();
     await page.goto("/manage/users");
+    // Nobody changes them here
+    await page.getByLabel("Rolle").selectOption("Plattform-Admin");
     const row = page.getByRole("row").filter({ hasText: PLATFORM_ADMIN.email });
-    await expect(row.getByText("Plattform-Admin", { exact: true })).toBeVisible();
-    await page.goto(`/manage/users/${id}`);
-    await expect(page.getByLabel("Rolle").locator("option:checked")).toHaveText("Plattform-Admin");
+    await expect(row).toContainText("Hier nicht änderbar");
+    await expect(row.getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("row")).toHaveCount(2);
+    expect((await page.request.get(`/api/users/${id}`)).status()).toBe(404);
   });
 
   test("fits every width", async ({ page }) => {
-    // The user list, too: "Plattform-Admin" is the longest badge in it
-    await expectFitsEveryWidth(page, ["/de", "/en"].flatMap((l) => [`${l}/manage/chapter`, `${l}/manage/users`, `${l}/manage/account`]));
+    // The user list, too: it shows the platform admins
+    await expectFitsEveryWidth(page, ["/de", "/en"].flatMap((l) => [`${l}/manage/users`, `${l}/manage/account`, ...PLATFORM_PAGES.map(([, path]) => l + path)]));
   });
 
   test("a change shows at once and leaves the other settings alone", async ({ page }) => {
     const where = { id: FIRST_CHAPTER_ID };
     const before = await db.chapter.findUniqueOrThrow({ where });
+    const districts = await readDistricts();
     await page.goto("/manage/actions");
-    await page.getByRole("complementary").getByRole("link", { name: "Kreisverband" }).click();
+    await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände" }).click();
+    await page.getByRole("button", { name: /^Verwalten: .*Berlin-Mitte/ }).click();
     await page.getByLabel("Voller Name").fill("Grüne Teststadt");
     await expect(page.getByText("Dieser Name steht auch in der Einwilligung für Konten.")).toBeVisible();
-    await page.getByRole("button", { name: "Speichern" }).click();
+    await page.getByRole("textbox", { name: "Nummern und Namen der Gebiete" }).fill(districts.map(({ number, name }, i) => `${number} ${i ? name : "E2E-Bezirk"}`).join("\n"));
+    await page.getByRole("button", { name: "Einstellungen speichern" }).click();
     await expect(page.getByText("Die Einstellungen sind gespeichert.")).toBeVisible();
+    expect(await readDistricts()).toEqual(districts.map((district, i) => (i ? district : { ...district, name: "E2E-Bezirk" })));
 
     const after = await db.chapter.findUniqueOrThrow({ where });
     expect(after).toEqual({ ...before, fullName: "Grüne Teststadt", updatedAt: after.updatedAt });
@@ -131,12 +146,13 @@ test.describe("settings page", () => {
     test.use({ allowedErrors: [/status of 400/] });
 
     test("names the field and saves nothing", async ({ page }) => {
-      await page.goto("/manage/chapter");
-      const before = await db.chapter.findFirstOrThrow();
+      await page.goto(`/manage/platform/${FIRST_CHAPTER_ID}`);
+      const where = { id: FIRST_CHAPTER_ID };
+      const before = await db.chapter.findUniqueOrThrow({ where });
       await page.getByLabel("Link zum Impressum").fill("javascript:alert(1)");
-      await page.getByRole("button", { name: "Speichern" }).click();
+      await page.getByRole("button", { name: "Einstellungen speichern" }).click();
       await expect(page.getByText("Nicht gespeichert. Bitte prüfe: Link zum Impressum")).toBeVisible();
-      expect(await db.chapter.findFirstOrThrow()).toEqual(before);
+      expect(await db.chapter.findUniqueOrThrow({ where })).toEqual(before);
     });
   });
 });
@@ -171,19 +187,13 @@ test.describe("the same build as Leipzig", () => {
     expect(text).not.toMatch(/electoral district|Wahlkreis|Stadtbezirk|Berlin-Mitte/i);
   });
 
-  test("campaign text and default language from the settings page", async ({ browser, page }) => {
+  test("default language from the settings page", async ({ browser, page }) => {
     await asPlatformAdmin(browser, async (admin) => {
-      await admin.goto("/en/manage/chapter");
-      await admin.getByLabel("Heading of the home page (English)").fill("Hello Leipzig!");
+      await admin.goto(`/en/manage/platform/${FIRST_CHAPTER_ID}`);
       await admin.getByLabel("Default language").selectOption("English");
-      await admin.getByRole("button", { name: "Save" }).click();
+      await admin.getByRole("button", { name: "Save settings" }).click();
       await expect(admin.getByText("The settings are saved.")).toBeVisible();
     });
-    // Not translated: the same text is better than a general one
-    for (const locale of LOCALES) {
-      await page.goto(`/${locale}`);
-      await expect(page.getByText("Hello Leipzig!")).toBeVisible();
-    }
     // The browser of the visitor is German, which doesn't count here
     await page.goto(EMBED_PATH);
     await expect(page).toHaveURL(`/en${EMBED_PATH}`);
@@ -204,7 +214,8 @@ test.describe("the same build as Leipzig", () => {
         // Only a page that has loaded everything can be free of other names
         await expect(page.getByText(shown).first()).toBeVisible();
         await expect(page.getByText(LOADING)).toHaveCount(0);
-        const text = await textOf(page);
+        // Whoever runs the platform is another organization, and named as such in the policy
+        const text = (await textOf(page)).replace(e2eEnv.OPERATOR_NAME, "");
         expect(text).toContain("Leipzig");
         expect(text).not.toMatch(foreign);
       }

@@ -1,0 +1,182 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "BÜNDNIS 90/DIE GRÜNEN Musterstadt" [level=1]
+  - text: Available at musterstadt.localhost:3300.
+  - link "Back":
+    - /url: /en/manage/platform
+    - button "Back"
+  - paragraph: Fields marked with * are required.
+  - heading "Name and appearance" [level=3]
+  - text: Full name *
+  - textbox "Full name *" [required]: BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - paragraph: header, footer, emails, e.g. BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - text: Short name *
+  - textbox "Short name *" [required]: B90/GRÜNE Musterstadt
+  - paragraph: on phones and in subject lines, e.g. B90/GRÜNE Musterstadt
+  - text: Design
+  - combobox "Design":
+    - option "Default (Green design)"
+    - option "Green design"
+    - option "Leipzig 2027 campaign" [selected]
+  - paragraph: Colors, font and logo of the pages and emails
+  - text: Default language
+  - combobox "Default language":
+    - option "Default (Deutsch)"
+    - option "Deutsch"
+    - option "English" [selected]
+  - paragraph: when we don't know a person's language, and for embedded forms
+  - heading "Emails" [level=3]
+  - text: Sender name *
+  - textbox "Sender name *" [required]: Wahlkampfteam Musterstadt
+  - paragraph: Who the emails are from, e.g. Wahlkampfteam Musterstadt. Replies go to the email address for questions.
+  - text: Line above the name *
+  - textbox "Line above the name *" [required]: Wahlkampfteam
+  - paragraph: at the top of every email, e.g. Wahlkampfteam
+  - text: Who signs *
+  - textbox "Who signs *" [required]: Euer Team Musterstadt
+  - paragraph: below “Best regards”, e.g. Euer Team Musterstadt
+  - heading "Contact and imprint" [level=3]
+  - text: Legal name *
+  - textbox "Legal name *" [required]: BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt
+  - paragraph: imprint, privacy policy, e.g. BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt
+  - text: Responsible *
+  - textbox "Responsible *" [required]: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - paragraph: imprint, signature in emails, e.g. Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - text: Street and number *
+  - textbox "Street and number *" [required]: Musterstraße 1
+  - paragraph: e.g. Musterstraße 1
+  - text: Postal code *
+  - textbox "Postal code *" [required]: "12345"
+  - paragraph: e.g. 12345
+  - text: City *
+  - textbox "City *" [required]: Musterstadt
+  - paragraph: e.g. Musterstadt
+  - text: Email address for questions *
+  - textbox "Email address for questions *" [required]: info@musterstadt.example
+  - paragraph: e.g. info@gruene-musterstadt.de
+  - text: Website *
+  - textbox "Website *" [required]: www.musterstadt.example
+  - paragraph: e.g. www.gruene-musterstadt.de
+  - text: Link to the imprint *
+  - textbox "Link to the imprint *" [required]: https://www.musterstadt.example/imprint
+  - paragraph: e.g. https://www.gruene-musterstadt.de/impressum
+  - heading "Map and areas" [level=3]
+  - text: City for the address search *
+  - textbox "City for the address search *" [required]: Musterstadt
+  - paragraph: e.g. Musterstadt. Added to every address; the map shows this city while there are no actions.
+  - text: Areas are called
+  - combobox "Areas are called":
+    - option "Default (Electoral district / Electoral districts)"
+    - option "Electoral district / Electoral districts"
+    - option "City district / City districts" [selected]
+  - paragraph: what the site calls your areas, e.g. in filters
+  - text: Numbers of the areas
+  - combobox "Numbers of the areas":
+    - option "Default (Show)"
+    - option "Show"
+    - option "Don't show" [selected]
+  - paragraph: "e.g. “Electoral district 1: Zentrum” or just “Zentrum”"
+  - text: Numbers and names of the areas *
+  - textbox "Numbers and names of the areas *" [required]: 1 Nordstadt 2 Südstadt
+  - paragraph: One line per area, e.g. “1 Centre”. With the same number you change its name.
+  - heading "Contact person for data protection" [level=3]
+  - paragraph: Enter the full address, plus an email address or a contact form.
+  - text: Name of the data protection officer *
+  - textbox "Name of the data protection officer *" [required]: Datenschutz Muster GmbH
+  - paragraph: e.g. Kim Beispiel or Datenschutz Muster GmbH
+  - text: Street of the data protection officer *
+  - textbox "Street of the data protection officer *" [required]: Prüfweg 3
+  - paragraph: e.g. Musterstraße 2
+  - text: Postal code of the data protection officer *
+  - textbox "Postal code of the data protection officer *" [required]: "12347"
+  - paragraph: e.g. 12345
+  - text: City of the data protection officer *
+  - textbox "City of the data protection officer *" [required]: Musterstadt
+  - paragraph: e.g. Musterstadt
+  - text: Email of the data protection officer
+  - textbox "Email of the data protection officer": privacy@musterstadt.example
+  - paragraph: e.g. datenschutz@gruene-musterstadt.de
+  - text: Phone of the data protection officer
+  - textbox "Phone of the data protection officer"
+  - paragraph: e.g. 01234 567890
+  - text: Contact form of the data protection officer
+  - textbox "Contact form of the data protection officer"
+  - paragraph: e.g. https://www.gruene-musterstadt.de/datenschutz
+  - heading "Privacy policy" [level=3]
+  - text: Date of the privacy policy *
+  - textbox "Date of the privacy policy *" [required]: 2026-12
+  - paragraph: Year and month, e.g. 2026-10
+  - text: Name of the supervisory authority *
+  - textbox "Name of the supervisory authority *" [required]: Datenschutzaufsicht Musterland
+  - paragraph: the authority of your federal state, e.g. Datenschutzbeauftragte*r des Landes Musterland
+  - text: Street of the supervisory authority *
+  - textbox "Street of the supervisory authority *" [required]: Amtsweg 2
+  - paragraph: e.g. Amtsweg 3
+  - text: Postal code of the supervisory authority *
+  - textbox "Postal code of the supervisory authority *" [required]: "12346"
+  - paragraph: e.g. 12345
+  - text: City of the supervisory authority *
+  - textbox "City of the supervisory authority *" [required]: Musterstadt
+  - paragraph: e.g. Musterstadt
+  - text: Phone of the supervisory authority *
+  - textbox "Phone of the supervisory authority *" [required]: 01234 5678
+  - paragraph: e.g. 01234 98765
+  - text: Email of the supervisory authority *
+  - textbox "Email of the supervisory authority *" [required]: mail@authority.example
+  - paragraph: e.g. poststelle@datenschutz.musterland.de
+  - text: Website of the supervisory authority *
+  - textbox "Website of the supervisory authority *" [required]: https://www.authority.example
+  - paragraph: e.g. https://www.datenschutz.musterland.de
+  - heading "Signup form on other websites" [level=3]
+  - paragraph: Only these websites may embed the signup form of an action. The browser blocks all others.
+  - text: Allowed websites
+  - textbox "Allowed websites"
+  - paragraph: one per line, e.g. https://www.example.org
+  - heading "Addresses" [level=3]
+  - paragraph: The site is available at these addresses. Each one has to be set up on the server first.
+  - text: Main address *
+  - textbox "Main address *" [required]: musterstadt.localhost:3300
+  - paragraph: without https://, e.g. aktionen.gruene-musterstadt.de. Links in emails lead here.
+  - text: Other addresses
+  - textbox "Other addresses"
+  - paragraph: one per line, e.g. wahlkampf.gruene-musterstadt.de. They redirect to the main address.
+  - paragraph: "Click to test: if you see “ok”, the address is set up correctly."
+  - list:
+    - listitem:
+      - link "musterstadt.localhost:3300":
+        - /url: http://musterstadt.localhost:3300/api/health
+  - button "Save settings"
+- region "Notifications alt+T"
+- alert

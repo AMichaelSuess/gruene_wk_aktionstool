@@ -1,0 +1,49 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "My local chapters" [level=1]
+  - text: You have access to these local chapters. Each one has its own address, where you log in separately.
+  - list:
+    - listitem:
+      - paragraph: B90/GRÜNE Berlin-Mitte
+      - paragraph: localhost:3300
+      - text: You are here now
+    - listitem:
+      - paragraph: B90/GRÜNE Musterstadt
+      - paragraph: musterstadt.localhost:3300
+      - 'link "Switch: B90/GRÜNE Musterstadt"':
+        - /url: http://musterstadt.localhost:3300/manage
+        - 'button "Switch: B90/GRÜNE Musterstadt"': Switch
+- region "Notifications alt+T"
+- alert

@@ -1,12 +1,16 @@
 /**
- * Login in E2E tests. The mail sink drops every mail and the database holds
- * only the hash of a token, so tests write their own login link into the E2E
- * database instead of reading one from an email.
+ * Login in E2E tests. The mail sink refuses mail to most addresses and the database
+ * holds only the hash of a token, so tests write their own login link into the E2E
+ * database. Only chapters.spec.ts and platform.spec.ts read links from emails.
  */
 import { createHash, randomBytes } from "crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { db, expect } from "./test";
+
+/** Created by settings.spec.ts, which stores the session */
+export const PLATFORM_ADMIN = { email: "platform-admin@e2e.test", password: "platform-admin-1" };
+export const PLATFORM_ADMIN_STATE = "e2e/.auth/platform-admin.json";
 
 /** Path of a login link for the address, like the one in the email */
 export async function loginLink(email: string, expiresAt = new Date(Date.now() + 15 * 60 * 1000), chapterId = FIRST_CHAPTER_ID): Promise<string> {

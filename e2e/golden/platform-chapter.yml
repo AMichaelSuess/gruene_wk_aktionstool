@@ -1,0 +1,182 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "BÜNDNIS 90/DIE GRÜNEN Musterstadt" [level=1]
+  - text: Erreichbar unter musterstadt.localhost:3300.
+  - link "Zurück":
+    - /url: /de/manage/platform
+    - button "Zurück"
+  - paragraph: Felder mit * sind Pflicht.
+  - heading "Name und Aussehen" [level=3]
+  - text: Voller Name *
+  - textbox "Voller Name *" [required]: BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - paragraph: Kopfzeile, Fußzeile, E-Mails, z. B. BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - text: Kurzer Name *
+  - textbox "Kurzer Name *" [required]: B90/GRÜNE Musterstadt
+  - paragraph: auf Handys und in Betreffzeilen, z. B. B90/GRÜNE Musterstadt
+  - text: Design
+  - combobox "Design":
+    - option "Standard (Grünes Design)"
+    - option "Grünes Design"
+    - option "Kampagne Leipzig 2027" [selected]
+  - paragraph: Farben, Schrift und Logo der Seiten und E-Mails
+  - text: Standardsprache
+  - combobox "Standardsprache":
+    - option "Standard (Deutsch)"
+    - option "Deutsch"
+    - option "English" [selected]
+  - paragraph: wenn wir die Sprache einer Person nicht kennen, und für eingebettete Formulare
+  - heading "E-Mails" [level=3]
+  - text: Absendername *
+  - textbox "Absendername *" [required]: Wahlkampfteam Musterstadt
+  - paragraph: Von wem die E-Mails kommen, z. B. Wahlkampfteam Musterstadt. Antworten gehen an die E-Mail-Adresse für Fragen.
+  - text: Zeile über dem Namen *
+  - textbox "Zeile über dem Namen *" [required]: Wahlkampfteam
+  - paragraph: im Kopf jeder E-Mail, z. B. Wahlkampfteam
+  - text: Wer unterschreibt *
+  - textbox "Wer unterschreibt *" [required]: Euer Team Musterstadt
+  - paragraph: unter „Viele Grüße“, z. B. Euer Team Musterstadt
+  - heading "Kontakt und Impressum" [level=3]
+  - text: Rechtlicher Name *
+  - textbox "Rechtlicher Name *" [required]: BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt
+  - paragraph: Impressum, Datenschutzerklärung, z. B. BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt
+  - text: Verantwortlich *
+  - textbox "Verantwortlich *" [required]: Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - paragraph: Impressum, Unterschrift in E-Mails, z. B. Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - text: Straße und Hausnummer *
+  - textbox "Straße und Hausnummer *" [required]: Musterstraße 1
+  - paragraph: z. B. Musterstraße 1
+  - text: Postleitzahl *
+  - textbox "Postleitzahl *" [required]: "12345"
+  - paragraph: z. B. 12345
+  - text: Ort *
+  - textbox "Ort *" [required]: Musterstadt
+  - paragraph: z. B. Musterstadt
+  - text: E-Mail-Adresse für Fragen *
+  - textbox "E-Mail-Adresse für Fragen *" [required]: info@musterstadt.example
+  - paragraph: z. B. info@gruene-musterstadt.de
+  - text: Website *
+  - textbox "Website *" [required]: www.musterstadt.example
+  - paragraph: z. B. www.gruene-musterstadt.de
+  - text: Link zum Impressum *
+  - textbox "Link zum Impressum *" [required]: https://www.musterstadt.example/imprint
+  - paragraph: z. B. https://www.gruene-musterstadt.de/impressum
+  - heading "Karte und Gebiete" [level=3]
+  - text: Stadt für die Suche nach Adressen *
+  - textbox "Stadt für die Suche nach Adressen *" [required]: Musterstadt
+  - paragraph: z. B. Musterstadt. Wird an jede Adresse angehängt; die Karte zeigt diese Stadt, solange es keine Aktionen gibt.
+  - text: Gebiete heißen
+  - combobox "Gebiete heißen":
+    - option "Standard (Wahlkreis / Wahlkreise)"
+    - option "Wahlkreis / Wahlkreise"
+    - option "Stadtbezirk / Stadtbezirke" [selected]
+  - paragraph: so nennt die Seite eure Gebiete, z. B. in Filtern
+  - text: Nummern der Gebiete
+  - combobox "Nummern der Gebiete":
+    - option "Standard (Anzeigen)"
+    - option "Anzeigen"
+    - option "Nicht anzeigen" [selected]
+  - paragraph: "z. B. „Wahlkreis 1: Zentrum“ oder nur „Zentrum“"
+  - text: Nummern und Namen der Gebiete *
+  - textbox "Nummern und Namen der Gebiete *" [required]: 1 Nordstadt 2 Südstadt
+  - paragraph: Eine Zeile pro Gebiet, z. B. „1 Zentrum“. Mit derselben Nummer änderst du den Namen.
+  - heading "Ansprechperson für Datenschutz" [level=3]
+  - paragraph: Gib die ganze Adresse an, dazu eine E-Mail-Adresse oder ein Kontaktformular.
+  - text: Name der*des Datenschutzbeauftragten *
+  - textbox "Name der*des Datenschutzbeauftragten *" [required]: Datenschutz Muster GmbH
+  - paragraph: z. B. Kim Beispiel oder Datenschutz Muster GmbH
+  - text: Straße der*des Datenschutzbeauftragten *
+  - textbox "Straße der*des Datenschutzbeauftragten *" [required]: Prüfweg 3
+  - paragraph: z. B. Musterstraße 2
+  - text: Postleitzahl der*des Datenschutzbeauftragten *
+  - textbox "Postleitzahl der*des Datenschutzbeauftragten *" [required]: "12347"
+  - paragraph: z. B. 12345
+  - text: Ort der*des Datenschutzbeauftragten *
+  - textbox "Ort der*des Datenschutzbeauftragten *" [required]: Musterstadt
+  - paragraph: z. B. Musterstadt
+  - text: E-Mail der*des Datenschutzbeauftragten
+  - textbox "E-Mail der*des Datenschutzbeauftragten": privacy@musterstadt.example
+  - paragraph: z. B. datenschutz@gruene-musterstadt.de
+  - text: Telefon der*des Datenschutzbeauftragten
+  - textbox "Telefon der*des Datenschutzbeauftragten"
+  - paragraph: z. B. 01234 567890
+  - text: Kontaktformular der*des Datenschutzbeauftragten
+  - textbox "Kontaktformular der*des Datenschutzbeauftragten"
+  - paragraph: z. B. https://www.gruene-musterstadt.de/datenschutz
+  - heading "Datenschutzerklärung" [level=3]
+  - text: Stand der Datenschutzerklärung *
+  - textbox "Stand der Datenschutzerklärung *" [required]: 2026-12
+  - paragraph: Jahr und Monat, z. B. 2026-10
+  - text: Name der Aufsichtsbehörde *
+  - textbox "Name der Aufsichtsbehörde *" [required]: Datenschutzaufsicht Musterland
+  - paragraph: die Behörde eures Bundeslandes, z. B. Datenschutzbeauftragte*r des Landes Musterland
+  - text: Straße der Aufsichtsbehörde *
+  - textbox "Straße der Aufsichtsbehörde *" [required]: Amtsweg 2
+  - paragraph: z. B. Amtsweg 3
+  - text: Postleitzahl der Aufsichtsbehörde *
+  - textbox "Postleitzahl der Aufsichtsbehörde *" [required]: "12346"
+  - paragraph: z. B. 12345
+  - text: Ort der Aufsichtsbehörde *
+  - textbox "Ort der Aufsichtsbehörde *" [required]: Musterstadt
+  - paragraph: z. B. Musterstadt
+  - text: Telefon der Aufsichtsbehörde *
+  - textbox "Telefon der Aufsichtsbehörde *" [required]: 01234 5678
+  - paragraph: z. B. 01234 98765
+  - text: E-Mail der Aufsichtsbehörde *
+  - textbox "E-Mail der Aufsichtsbehörde *" [required]: mail@authority.example
+  - paragraph: z. B. poststelle@datenschutz.musterland.de
+  - text: Website der Aufsichtsbehörde *
+  - textbox "Website der Aufsichtsbehörde *" [required]: https://www.authority.example
+  - paragraph: z. B. https://www.datenschutz.musterland.de
+  - heading "Anmeldeformular auf anderen Websites" [level=3]
+  - paragraph: Nur diese Websites dürfen das Anmeldeformular einer Aktion einbetten. Alle anderen blockiert der Browser.
+  - text: Erlaubte Websites
+  - textbox "Erlaubte Websites"
+  - paragraph: eine pro Zeile, z. B. https://www.example.org
+  - heading "Adressen" [level=3]
+  - paragraph: Unter diesen Adressen ist die Seite erreichbar. Jede muss zuerst auf dem Server eingerichtet sein.
+  - text: Hauptadresse *
+  - textbox "Hauptadresse *" [required]: musterstadt.localhost:3300
+  - paragraph: ohne https://, z. B. aktionen.gruene-musterstadt.de. Links in E-Mails führen hierher.
+  - text: Weitere Adressen
+  - textbox "Weitere Adressen"
+  - paragraph: eine pro Zeile, z. B. wahlkampf.gruene-musterstadt.de. Sie leiten zur Hauptadresse weiter.
+  - paragraph: "Zum Testen anklicken: Erscheint „ok“, ist die Adresse richtig eingerichtet."
+  - list:
+    - listitem:
+      - link "musterstadt.localhost:3300":
+        - /url: http://musterstadt.localhost:3300/api/health
+  - button "Einstellungen speichern"
+- region "Benachrichtigungen alt+T"
+- alert

@@ -64,12 +64,22 @@ export default defineConfig({
       dependencies: ["golden"],
       use: { ...devices["Desktop Chrome"] },
     },
-    // Changes the settings every page uses, so it runs after all others
+    // Changes the settings every page uses, so it runs after those
     {
       name: "settings",
       workers: 1,
       testMatch: /settings\.spec\.ts/,
       dependencies: ["flows"],
+      snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Several chapters next to each other. The cron jobs work through the data of all
+      // specs, and the platform pages create chapters, so they run last
+      name: "chapters",
+      workers: 1,
+      testMatch: /(chapters|platform)\.spec\.ts/,
+      dependencies: ["settings"],
       snapshotPathTemplate: "{testDir}/golden/{arg}{ext}",
       use: { ...devices["Desktop Chrome"] },
     },

@@ -9,7 +9,7 @@
  */
 import { existsSync, readFileSync } from "fs";
 import { parseEnv } from "util";
-import { PLATFORM_ENV } from "../src/__tests__/chapter-fixtures";
+import { BERLIN_MITTE_ENV, PLATFORM_ENV } from "../src/__tests__/chapter-fixtures";
 
 const localVariables: Record<string, string | undefined> = existsSync(".env")
   ? parseEnv(readFileSync(".env", "utf8"))
@@ -32,8 +32,10 @@ const hidden = Object.fromEntries(
 export const E2E_PORT = 3300;
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 export const E2E_DIST_DIR = ".next-e2e";
-// Served by e2e/smtp-sink.ts
+// e2e/smtp-sink.ts, the mail server of all chapters
 export const E2E_SMTP_PORT = 3325;
+/** The second chapter, from prisma/demo-chapter.ts. Only browsers find it: Node.js needs the name in the Host header */
+export const MUSTERSTADT_URL = `http://musterstadt.localhost:${E2E_PORT}`;
 
 function e2eDatabaseUrl(): string {
   if (process.env.E2E_DATABASE_URL) return process.env.E2E_DATABASE_URL;
@@ -58,7 +60,10 @@ export const e2eEnv: Record<string, string> = {
   NEXTAUTH_URL: E2E_BASE_URL,
   AUTH_TRUST_HOST: "true",
   NEXT_DIST_DIR: E2E_DIST_DIR,
-  // e2e/smtp-sink.ts: every mail fails at once and is logged as FAILED in EmailLog
+  // The first chapter runs the platform, so only the policy of the second one names it
+  OPERATOR_NAME: BERLIN_MITTE_ENV.ORG_LEGAL_NAME,
+  OPERATOR_ADDRESS: "Tegeler Straße 31, 13353 Berlin",
+  // e2e/smtp-sink.ts: mails to most addresses fail at once and are logged as FAILED in EmailLog
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: String(E2E_SMTP_PORT),
   SMTP_SECURE: "false",
