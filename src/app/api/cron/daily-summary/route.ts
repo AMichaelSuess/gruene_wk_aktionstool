@@ -27,12 +27,13 @@ async function send() {
   return NextResponse.json(
     {
       message: `Sent ${total("emailsSent")} email(s)`,
+      emailsFailed: total("emailsFailed"),
       signups: total("signups"),
       actionsTomorrow: total("actionsTomorrow"),
       unsubscribes: total("unsubscribes"),
       failedChapters,
     },
-    jobStatus(failedChapters)
+    jobStatus(failedChapters, total("emailsFailed"))
   );
 }
 
@@ -79,7 +80,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   });
 
   if (todaysSignups.length === 0 && actionsTomorrow.length === 0 && todaysUnsubscribes.length === 0) {
-    return { emailsSent: 0, signups: 0, actionsTomorrow: 0, unsubscribes: 0 };
+    return { emailsSent: 0, emailsFailed: 0, signups: 0, actionsTomorrow: 0, unsubscribes: 0 };
   }
 
   // Group by contactEmail
@@ -162,6 +163,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   const already = await alreadyNotified(db, "DAILY_SUMMARY");
   const localeFor = await recipientLocales(chapter, [...byContact.keys()]);
   let emailsSent = 0;
+  let emailsFailed = 0;
 
   for (const [email, { name, actions, actionsTomorrow: tomorrowList, unsubscribes }] of byContact) {
     if (already.has(email)) continue;
@@ -180,17 +182,19 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
     }));
 
     const emailData = dailySummaryEmail(localeFor(email), chapter, name, todayUTC, actionsList, tomorrowList, unsubscribes);
-    await sendEmail({
+    const sent = await sendEmail({
       chapter,
       to: email,
       ...emailData,
       type: "DAILY_SUMMARY",
     });
-    emailsSent++;
+    if (sent) emailsSent++;
+    else emailsFailed++;
   }
 
   return {
     emailsSent,
+    emailsFailed,
     signups: todaysSignups.length,
     actionsTomorrow: actionsTomorrow.length,
     unsubscribes: todaysUnsubscribes.length,

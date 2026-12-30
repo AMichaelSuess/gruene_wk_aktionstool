@@ -24,14 +24,16 @@ export async function POST(req: NextRequest) {
 async function send() {
   const { results, failedChapters } = await forEachChapter("POST /api/cron/send-reminders", sendForChapter);
   const emailsSent = sum(results.map((result) => result.emailsSent));
+  const emailsFailed = sum(results.map((result) => result.emailsFailed));
   return NextResponse.json(
     {
       message: `Sent ${emailsSent} reminder email(s)`,
       emailsSent,
+      emailsFailed,
       signups: sum(results.map((result) => result.signups)),
       failedChapters,
     },
-    jobStatus(failedChapters)
+    jobStatus(failedChapters, emailsFailed)
   );
 }
 
@@ -70,7 +72,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   });
 
   if (signups.length === 0) {
-    return { emailsSent: 0, signups: 0 };
+    return { emailsSent: 0, emailsFailed: 0, signups: 0 };
   }
 
   // Group by volunteer email – one person may be registered for several actions tomorrow
@@ -122,19 +124,21 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   const already = await alreadyNotified(db, "REMINDER");
   const localeFor = await recipientLocales(chapter, [...byEmail.keys()]);
   let emailsSent = 0;
+  let emailsFailed = 0;
 
   for (const [email, { firstName, language, actions }] of byEmail) {
     if (already.has(email)) continue;
     await pause();
     const emailData = reminderEmail(localeFor(email, language), chapter, firstName, actions);
-    await sendEmail({
+    const sent = await sendEmail({
       chapter,
       to: email,
       ...emailData,
       type: "REMINDER",
     });
-    emailsSent++;
+    if (sent) emailsSent++;
+    else emailsFailed++;
   }
 
-  return { emailsSent, signups: signups.length };
+  return { emailsSent, emailsFailed, signups: signups.length };
 }

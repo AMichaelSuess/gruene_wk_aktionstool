@@ -508,7 +508,8 @@ once.
 
 **Check:** Start each task once via **Execute Now**. The **Executions** must show a
 JSON response such as `{"message":"Cleaned up 0 actions, ..."}`. Each task works on all chapters; an error in one
-doesn't stop the others, but the task then answers `500` and lists the chapter under `failedChapters`. If `401` or `Not signed in`
+doesn't stop the others, but the task then answers `500` and lists the chapter under `failedChapters`. The two mail jobs also answer `500` if single emails
+weren't sent (`emailsFailed`): starting the task again sends only those. If `401` or `Not signed in`
 appears instead, `$CRON_SECRET` was not resolved: then enter the command as
 `sh -c '<command>'`.
 Starting a task again doesn't send anyone a second reminder, daily summary or deletion notice: whoever already got one

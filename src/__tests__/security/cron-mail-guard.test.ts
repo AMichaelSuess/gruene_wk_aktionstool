@@ -4,6 +4,7 @@
  * - A second start while a run is still going → 409
  * - Whoever already got a reminder/summary today doesn't get a second one on
  *   another run
+ * - An email that wasn't sent is counted as failed, and the job answers 500
  * - Every chapter gets its turn, and an error in one doesn't stop the others
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -85,6 +86,18 @@ describe("send-reminders", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it("an email that wasn't sent → 500, not counted as sent", async () => {
+    mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("new@test.de")]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([]);
+    sendEmail.mockResolvedValueOnce(false);
+
+    const { POST } = await import("@/app/api/cron/send-reminders/route");
+    const res = await POST(cronRequest("send-reminders"));
+
+    expect(res.status).toBe(500);
+    expect(await jsonOf(res)).toMatchObject({ emailsSent: 0, emailsFailed: 1, failedChapters: [] });
+  });
+
   it("second start while a run is going → 409", async () => {
     let release!: (v: []) => void;
     mockPrisma.signup.findMany.mockReturnValue(new Promise((r) => (release = r)));
@@ -118,6 +131,23 @@ describe("daily-summary", () => {
 
     expect(res.status).toBe(200);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("daily-summary that can't be sent", () => {
+  it("answers 500 and counts it as failed", async () => {
+    mockPrisma.signup.findMany.mockResolvedValue([
+      { ...SIGNUP("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
+    ]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([]);
+    sendEmail.mockResolvedValueOnce(false);
+
+    const { POST } = await import("@/app/api/cron/daily-summary/route");
+    const res = await POST(cronRequest("daily-summary"));
+
+    expect(res.status).toBe(500);
+    expect(await jsonOf(res)).toMatchObject({ message: "Sent 0 email(s)", emailsFailed: 1 });
   });
 });
 

@@ -73,8 +73,11 @@ export async function forEachChapter<T>(job: string, work: (run: ChapterRun) => 
   return { results, failedChapters };
 }
 
-/** The answer of a job: 500 if it failed in a chapter, so the scheduler reports it */
-export const jobStatus = (failedChapters: string[]) => ({ status: failedChapters.length > 0 ? 500 : 200 });
+/**
+ * The answer of a job: 500 if it failed in a chapter or an email wasn't sent, so the scheduler
+ * reports it. Another run sends only what is missing, see alreadyNotified().
+ */
+export const jobStatus = (failedChapters: string[], emailsFailed = 0) => ({ status: failedChapters.length > 0 || emailsFailed > 0 ? 500 : 200 });
 
 export const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0);
 
