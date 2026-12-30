@@ -15,7 +15,6 @@
 - [ ] List the structural decisions found on the way through the other sets. For each: where is it written, with a reason, and with a condition for looking at it again?
 - [ ] Which important ones are written nowhere? Candidates are choices that a newcomer would question first.
 - [ ] Does `docs/planning/multi-tenancy.md` separate what is built from what is planned? Is it still a plan, or the documentation of the current state?
-- [ ] Does the app still get work that only makes sense if the rewrite in `docs/planning/rewrite.md` never comes, or the other way around? Is it known which of the two is the assumption at the moment?
 
 ## Guards
 

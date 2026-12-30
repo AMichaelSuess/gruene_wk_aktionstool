@@ -21,7 +21,8 @@
 ## Roles
 
 - [ ] Do all checks name who is allowed? Search for comparisons that single out a role in order to restrict it, and think through a role this version doesn't know.
-- [ ] Which ways lead to a higher role, to `platformAdmin`, or to an account with these rights: creating, editing, inviting, changing the address, sending a password link, joining? Who can walk each of them, and does `mayManageAccount()` cover it?
+- [ ] Which ways lead to a higher role, or into the account of somebody who has one: creating, editing, inviting, changing the address, sending a password link, joining? Who can walk each of them?
+- [ ] Only a script on the server makes somebody a platform admin (decided, `src/lib/platform-admins.ts`). Does no request reach `platformAdmin`, and does `MANAGED_IN_CHAPTER` (`src/lib/members.ts`) or a check like it keep these accounts out of every route with which a chapter changes its members?
 - [ ] Can the last admin be removed or locked out, by themselves or by two admins at the same time?
 - [ ] Platform admins are admins of every chapter (decided, `docs/planning/multi-tenancy.md`). Does `asMember()` in `src/lib/members.ts` give exactly that and no more, does the right end when it should, and can one see in the log what they did in a chapter that isn't theirs?
 - [ ] How long do old rights live on in a running session (role, teams, platform admin, deactivation), and which actions would be harmful in that window?

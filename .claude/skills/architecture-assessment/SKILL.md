@@ -23,8 +23,6 @@ Read [docs/assessments/method.md](../../../docs/assessments/method.md) first, it
 | qa | whether the tests are good and are run | whether a rule of the architecture has a guard, and what that guard covers |
 | privacy, accessibility, license | their subject everywhere | nothing; pass on what turns up |
 
-`docs/planning/rewrite.md` describes another app that may be built one day. This assessment is about the one that exists. Differences between the two are not findings.
-
 ## Where to look
 
 Facts to check, not to trust:
