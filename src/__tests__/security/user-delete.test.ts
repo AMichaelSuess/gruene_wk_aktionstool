@@ -117,6 +117,14 @@ describe("Deleting a user", () => {
     const users = (await jsonOf(await GET())) as { id: string }[];
     expect(users.map(({ id }) => id).sort()).toEqual([ADMIN.id, "user-x"].sort());
   });
+
+  it("an expert without a team sees themselves and the admins, nobody else", async () => {
+    await mockAuth({ ...EXPERT_TEAM_A, user: { ...EXPERT_TEAM_A.user, teamIds: [] } });
+    people.set([ADMIN, { ...PERSON, id: EXPERT_TEAM_A.user.id, email: "me@test.de", role: "EXPERT" }, { ...PERSON, role: "EXPERT", teamIds: ["team-b"] }]);
+    const { GET } = await import("@/app/api/users/route");
+    const users = (await jsonOf(await GET())) as { id: string }[];
+    expect(users.map(({ id }) => id).sort()).toEqual([ADMIN.id, EXPERT_TEAM_A.user.id].sort());
+  });
 });
 
 describe("Admins have no team memberships", () => {

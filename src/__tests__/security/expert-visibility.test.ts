@@ -118,7 +118,7 @@ describe("user list (GET /api/users)", () => {
       user: { platformAdmin: false },
       active: true,
       role: { in: ["ADMIN", "EXPERT"] },
-      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
+      OR: [{ role: "ADMIN" }, { userId: EXPERT_TEAM_A.user.id }, { teams: { some: { teamId: { in: ["team-a"] } } } }],
     });
     expect((args.select?.user as Prisma.UserDefaultArgs).select?.password).toBeUndefined();
     // For each person only the shared teams

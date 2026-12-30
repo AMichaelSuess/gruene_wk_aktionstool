@@ -15,16 +15,16 @@ import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
 
 // Experts see active members of their own teams (for each person only the
-// shared teams) and all active admins as contacts.
+// shared teams), all active admins as contacts, and themselves, even without a team.
 // Editing stays reserved for admins.
-async function teamMembers(db: ChapterDb, teamIds: string[]) {
+async function teamMembers(db: ChapterDb, { id: userId, teamIds }: { id: string; teamIds: string[] }) {
   const members = await db.membership.findMany({
     where: {
       ...MANAGED_IN_CHAPTER,
       active: true,
       // Never volunteers, whatever else is stored about them
       role: { in: STAFF_ROLES },
-      OR: [{ role: "ADMIN" }, { teams: { some: { teamId: { in: teamIds } } } }],
+      OR: [{ role: "ADMIN" }, { userId }, { teams: { some: { teamId: { in: teamIds } } } }],
     },
     select: {
       role: true,
@@ -72,7 +72,7 @@ export async function GET(): Promise<GetResponse> {
   const db = await currentDb();
 
   return NextResponse.json(
-    isAdmin(session.user) ? await withPlatformAdmins(adminUsers(db)) : await withPlatformAdmins(teamMembers(db, session.user.teamIds ?? []))
+    isAdmin(session.user) ? await withPlatformAdmins(adminUsers(db)) : await withPlatformAdmins(teamMembers(db, { id: session.user.id, teamIds: session.user.teamIds ?? [] }))
   );
 }
 
