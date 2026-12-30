@@ -127,7 +127,7 @@ test.describe("settings page", () => {
     const before = await db.chapter.findUniqueOrThrow({ where });
     const districts = await readDistricts();
     await page.goto("/manage/actions");
-    await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände" }).click();
+    await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände", exact: true }).click();
     await page.getByRole("button", { name: /^Verwalten: .*Berlin-Mitte/ }).click();
     await page.getByLabel("Voller Name").fill("Grüne Teststadt");
     await expect(page.getByText("Dieser Name steht auch in der Einwilligung für Konten.")).toBeVisible();

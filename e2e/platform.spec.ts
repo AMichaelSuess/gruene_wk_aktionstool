@@ -29,7 +29,7 @@ test.describe("as platform admin", () => {
 
   async function openList(page: Page) {
     await page.goto("/manage/actions");
-    await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände" }).click();
+    await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kreisverbände");
   }
 
