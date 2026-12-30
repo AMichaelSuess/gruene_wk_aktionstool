@@ -88,6 +88,24 @@ async function respond(req: NextRequest, event: NextFetchEvent, chapter: Chapter
   return goOn();
 }
 
+// What an archived chapter still answers: links in emails that were sent before, and its legal pages
+const PAGES_OF_ARCHIVED = ["/closed", "/unsubscribe", "/privacy", "/imprint", "/login/keep-account"];
+const APIS_OF_ARCHIVED = ["/api/signups/lookup", "/api/signups/unsubscribe", "/api/accounts/keep"];
+
+/** The answer of an archived chapter to everything else; null if the request may go on */
+function closed(req: NextRequest, chapter: ChapterInfo): Response | null {
+  const { pathname } = req.nextUrl;
+  // Every page asks for it. Nobody is logged in here any more, whatever the cookie says
+  if (pathname === "/api/auth/session") return NextResponse.json(null);
+  if (pathname.startsWith("/api/")) return APIS_OF_ARCHIVED.includes(pathname) ? null : apiError("chapterClosed", 410);
+  const { locale, path } = splitPath(pathname);
+  if (PUBLIC_FILE.test(pathname) || PAGES_OF_ARCHIVED.includes(path)) return null;
+  // Not permanent: the chapter may open again
+  const response = NextResponse.redirect(chapter.origin + localePath(locale ?? visitorLocale(req, chapter), "/closed"), 307);
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+}
+
 /** Called on this machine by the health check and the scheduled tasks: they belong to no chapter and have no address of one */
 const isWithoutChapter = (pathname: string) => pathname === "/api/health" || pathname.startsWith("/api/cron/");
 
@@ -105,7 +123,9 @@ function atAddressOf(req: NextRequest, { hostname, origin }: ChapterInfo): NextR
 }
 
 async function answer(req: NextRequest, event: NextFetchEvent): Promise<{ response: Response; chapter: ChapterInfo | null }> {
-  if (isWithoutChapter(req.nextUrl.pathname)) return { response: NextResponse.next(), chapter: null };
+  // Next.js fetches a logo that it resizes from itself, without a host. These files are the same in every chapter
+  const isInternalImage = !req.headers.has("host") && PUBLIC_FILE.test(req.nextUrl.pathname);
+  if (isInternalImage || isWithoutChapter(req.nextUrl.pathname)) return { response: NextResponse.next(), chapter: null };
   let chapter: ChapterInfo | null;
   try {
     chapter = await chapterOfHost(req.headers.get("host"));
@@ -120,7 +140,8 @@ async function answer(req: NextRequest, event: NextFetchEvent): Promise<{ respon
     // Another domain of the chapter, e.g. a former one that is still in old emails
     return { response: NextResponse.redirect(chapter.origin + pathname + search, 308), chapter };
   }
-  return { response: await respond(atAddressOf(req, chapter), event, chapter), chapter };
+  const refused = chapter.archived ? closed(req, chapter) : null;
+  return { response: refused ?? (await respond(atAddressOf(req, chapter), event, chapter)), chapter };
 }
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent): Promise<Response> {

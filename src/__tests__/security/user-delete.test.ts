@@ -71,9 +71,7 @@ describe("Deleting a user", () => {
 
   it("with created actions the account is anonymized and belongs to no chapter", async () => {
     await mockAuth(ADMIN_SESSION);
-    people.set([ADMIN, { ...PERSON, role: "EXPERT", platformAdmin: true, consentAt: new Date(), phone: "1", _count: { actions: 3 } }]);
-    // A platform admin is protected, see platform-admin.test.ts
-    people.change("user-x", { platformAdmin: false });
+    people.set([ADMIN, { ...PERSON, role: "EXPERT", consentAt: new Date(), phone: "1", _count: { actions: 3 } }]);
     const res = await del("user-x");
     expect(res.status).toBe(200);
     expect(await jsonOf(res)).toEqual({ message: "Member removed" });
@@ -112,13 +110,12 @@ describe("Deleting a user", () => {
     expect(people.get("user-x")).toMatchObject({ password: null, mustChangePassword: false, lastActiveAt: expect.any(Date) as Date });
   });
 
-  it("the admin list shows staff, volunteers only on request", async () => {
+  it("the admin list shows volunteers, too", async () => {
     await mockAuth(ADMIN_SESSION);
     people.set([ADMIN, { ...PERSON, role: "VOLUNTEER" }]);
     const { GET } = await import("@/app/api/users/route");
-    const ids = async (query: string) => ((await jsonOf(await GET(createRequest(`/api/users${query}`)))) as { id: string }[]).map(({ id }) => id);
-    for (const query of ["", "?group=staff", "?group=nonsense"]) expect(await ids(query)).toEqual([ADMIN.id]);
-    expect(await ids("?group=volunteers")).toEqual(["user-x"]);
+    const users = (await jsonOf(await GET())) as { id: string }[];
+    expect(users.map(({ id }) => id).sort()).toEqual([ADMIN.id, "user-x"].sort());
   });
 });
 

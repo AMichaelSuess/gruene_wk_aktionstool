@@ -3,6 +3,9 @@
     - /url: /en
     - img "Sunflower"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions
+  - link "Log in":
+    - /url: /en/login
+    - text: Log in →
 - main:
   - link "← Back to all actions":
     - /url: /en
@@ -31,8 +34,6 @@
 - region "Notifications alt+T"
 - contentinfo:
   - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
-  - link "Log in":
-    - /url: /en/login
   - link "Privacy":
     - /url: /en/privacy
   - link "Imprint":

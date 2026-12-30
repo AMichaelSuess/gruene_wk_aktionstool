@@ -84,10 +84,6 @@ model Chapter {
   subtitle        String?
   // Display name of the sender of every email
   senderName      String?
-  // Both optional: null = the address and the mail server of the platform. The profile
-  // names variables with the access data, SMTP_PROFILE_<NAME>_…, and needs an own address
-  senderAddress   String?
-  smtpProfile     String?
   contactEmail    String?
   websiteUrl      String?
   imprintUrl      String?
@@ -97,6 +93,7 @@ model Chapter {
   addressCity       String?
   // Added to the address of an action to find its coordinates
   geocodingCity     String?
+  // Found with the city when the settings are saved
   mapLatitude       Float?
   mapLongitude      Float?
   mapZoom           Int?
@@ -123,11 +120,6 @@ model Chapter {
   teamNames           String?
   theme               Theme?
   defaultLanguage     Language?
-  // Only shown by themes with a campaign hero
-  heroTitleDe         String?
-  heroTitleEn         String?
-  heroTextDe          String?
-  heroTextEn          String?
   districtType        DistrictType?
   // false = the areas have no numbers, the number only sets their order
   showDistrictNumbers Boolean?
@@ -184,8 +176,8 @@ model User {
   // Language of the emails to the person, and of links without one. null =
   // never chosen, so the default of the chapter counts (src/lib/language.ts)
   locale                 Language?
-  // May change the settings of a chapter. Counts only together with the role ADMIN
-  // in that chapter; set by prisma/platform-admin.ts, never in the app
+  // Manages all chapters and is an admin of each, whatever memberships there are. Set by
+  // prisma/platform-admin.ts, never in the app
   platformAdmin          Boolean      @default(false)
   // Incremented on every change of password or email address; sessions and
   // trusted browsers with an older version end

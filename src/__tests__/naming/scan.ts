@@ -42,7 +42,7 @@ const EXEMPT = [
 const GERMAN_TEXTS = [
   /-de\.tsx$/, // legal pages, one component per language
   /^src\/lib\/consent\.ts$/, // versioned consent texts, one per language
-  /^src\/lib\/chapter-defaults\.ts$/, // hero texts per language, which a chapter can replace
+  /^src\/lib\/theme-texts\.ts$/, // texts of the campaign headers, per language
   /^src\/lib\/(chapter-import|initial-districts)\.ts$/, // old names of environment variables
   /^src\/lib\/(categories|district-match)\.ts$/, // words people write in Excel files
   /^src\/lib\/filter-params\.ts$/, // links shared before the English names

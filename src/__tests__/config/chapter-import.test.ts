@@ -45,8 +45,6 @@ describe("reading the variables", () => {
       responsibleBody: "Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Leipzig",
       subtitle: "Wahlkampfteam",
       senderName: "BÜNDNIS 90/DIE GRÜNEN Leipzig",
-      senderAddress: null,
-      smtpProfile: null,
       contactEmail: "info@gruene-leipzig.de",
       websiteUrl: "gruene-leipzig.de",
       imprintUrl: "https://gruene-leipzig.de/impressum/",
@@ -75,10 +73,6 @@ describe("reading the variables", () => {
       teamNames: "Euer Wahlkampfteam",
       theme: "EMERALD",
       defaultLanguage: null,
-      heroTitleDe: null,
-      heroTitleEn: null,
-      heroTextDe: null,
-      heroTextEn: null,
       districtType: "CITY_DISTRICT",
       showDistrictNumbers: false,
       privacyPolicyDate: new Date("2026-10-01T00:00:00Z"),
@@ -92,7 +86,6 @@ describe("reading the variables", () => {
       districtType: null,
       showDistrictNumbers: null,
       theme: null,
-      heroTitleDe: null,
       privacyPolicyDate: new Date("2026-03-01T00:00:00Z"),
     });
   });

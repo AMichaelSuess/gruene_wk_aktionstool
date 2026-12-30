@@ -6,7 +6,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { settingsProblems } from "@/lib/chapter-defaults";
 import { isComplete } from "@/lib/chapter-schema";
-import { smtpProfiles } from "@/lib/platform-config";
+import { hasOperator } from "@/lib/platform-config";
 import { defaultedVariables, differingVariables, FIRST_CHAPTER_ID, importChapterSettings, importFirstHostname, type Env } from "@/lib/chapter-import";
 
 interface Prepared {
@@ -33,11 +33,8 @@ export async function prepareSettings(client: Pick<PrismaClient, "chapter" | "ch
       notes.push(`These variables differ from the settings in the database and have no effect: ${differing.join(", ")}`);
     }
   }
-  const profiles = smtpProfiles(env);
-  const chosen = await client.chapter.findMany({ where: { status: "LIVE", smtpProfile: { not: null } }, select: { id: true, smtpProfile: true } });
-  // Doesn't stop the server: the other chapters can still send
-  for (const { id, smtpProfile } of chosen) {
-    if (smtpProfile && !profiles.includes(smtpProfile)) notes.push(`Chapter ${id} can't send emails: SMTP_PROFILE_${smtpProfile}_HOST etc. are not set`);
+  if (!hasOperator(env) && (await client.chapter.count({ where: { status: "LIVE" } })) > 1) {
+    notes.push("Several chapters are live, but OPERATOR_NAME and OPERATOR_ADDRESS are not set: the privacy policies don't name who runs the app");
   }
   const defaulted = defaultedVariables(env, settings);
   if (defaulted.length > 0) {

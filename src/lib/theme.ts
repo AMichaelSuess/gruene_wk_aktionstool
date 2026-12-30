@@ -11,6 +11,8 @@
  * colors of the email templates (email clients don't know CSS variables).
  */
 
+import { EMERALD_TEXTS, type ThemeTexts } from "@/lib/theme-texts";
+
 export const THEME_NAMES = ["brutalist", "emerald"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
 
@@ -57,6 +59,8 @@ export interface EmailTheme {
  * must therefore match the photo.
  */
 export interface HeroConfig {
+  /** Title and text in every language the theme is translated to */
+  texts: ThemeTexts;
   /** Photo at the right edge (from 1024 px width); null = arrows only */
   photo: string | null;
   width: number;
@@ -126,6 +130,7 @@ const emerald: ThemeConfig = {
   // Crop of the campaign's website header (candidate campaign manual),
   // grid measured from the yellow-green arrows in the photo
   hero: {
+    texts: EMERALD_TEXTS,
     photo: "/themes/emerald/hero.jpg",
     width: 640,
     height: 328,

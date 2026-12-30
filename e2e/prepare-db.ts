@@ -1,14 +1,15 @@
 /**
  * Resets the E2E database before the server starts: all migrations, the
- * regular seed (users, teams, Wahlkreise), the E2E actions and the volunteers
- * from fixtures.ts.
+ * regular seed (users, teams, Wahlkreise, the second chapter), the E2E actions and
+ * the volunteers from fixtures.ts.
  *
  * Runs as the first step of the Playwright webServer command.
  */
 import { execSync } from "child_process";
+import { rmSync } from "fs";
 import net from "net";
 import type { Prisma } from "@prisma/client";
-import { e2eEnv, E2E_DATABASE_URL, E2E_PORT } from "./env";
+import { e2eEnv, E2E_DATABASE_URL, E2E_DIST_DIR, E2E_PORT } from "./env";
 import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
 import { FIRST_CHAPTER_ID, importChapterSettings, importFirstHostname } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
@@ -61,6 +62,8 @@ function inDays(days: number): Date {
 
 async function main() {
   await assertPortIsFree();
+  // A build keeps resized images of earlier ones, which would hide that a logo is missing
+  rmSync(`${E2E_DIST_DIR}/cache/images`, { recursive: true, force: true });
   resetDatabase();
 
   const imported = await importChapterSettings(prisma, BERLIN_MITTE_ENV);
@@ -69,7 +72,7 @@ async function main() {
   if (address.problems.length > 0) throw new Error(address.problems.join());
 
   const expert = await prisma.user.findUniqueOrThrow({ where: { email: "expert@gruene-mitte.de" } });
-  const district = await prisma.district.findFirstOrThrow({ orderBy: { number: "asc" } });
+  const district = await prisma.district.findFirstOrThrow({ where: { chapterId: FIRST_CHAPTER_ID }, orderBy: { number: "asc" } });
 
   const basis = (days: number) => ({
     chapterId: FIRST_CHAPTER_ID,

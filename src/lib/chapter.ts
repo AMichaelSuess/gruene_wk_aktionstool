@@ -24,12 +24,7 @@ export interface DistrictStyle {
   showDistrictNumbers: boolean;
 }
 
-export interface HeroTexts {
-  title: string;
-  text: string;
-}
-
-export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains" | "senderAddress" | "smtpProfile">, DistrictStyle {
+export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains">, DistrictStyle {
   id: string;
   /** Primary domain, with the port if it isn't the default one */
   hostname: string;
@@ -40,10 +35,10 @@ export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_
   theme: ThemeName;
   /** For everyone whose language is not known */
   defaultLocale: Locale;
-  /** In every language: if the chapter wrote only one, it is shown in all */
-  hero: Record<Locale, HeroTexts>;
   /** First day of the month */
   privacyPolicyDate: Date;
+  /** Closed: only what src/proxy.ts still allows at its address, e.g. the links to unsubscribe */
+  archived?: boolean;
 }
 
 /** What the browser needs. The root layout hands it to every page, so nothing internal belongs here */
@@ -52,8 +47,6 @@ export interface PublicChapterInfo
     ChapterInfo,
     "shortName" | "fullName" | "theme" | "mapLatitude" | "mapLongitude" | "mapZoom" | keyof DistrictStyle
   > {
-  /** In the language of the page */
-  hero: HeroTexts;
   mapTileUrl: string;
   mapAttribution: string;
 }

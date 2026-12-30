@@ -1,11 +1,11 @@
 -- Fingerprint of all data for the migrations from 20261229100000_uuids to
--- 20261229170000_chapter_sender: one line per table with its name, row count and a
+-- 20261230100000_simpler_settings: one line per table with its name, row count and a
 -- checksum over every value. Run it before and after; both outputs must be identical.
 -- (prisma/fingerprint.sql compares old IDs with new ones and can't be used here.)
 --
 -- An old ID counts as the UUID the migration calculates from it, a UUID as it is. Left
--- out are the columns the migrations add, the new table chapter_domains and a first
--- chapter without settings. Role and status move from the accounts to memberships: the
+-- out are the columns the migrations add, the four for campaign texts that the last one
+-- drops, the new table chapter_domains and a first chapter without settings. Role and status move from the accounts to memberships: the
 -- line "memberships" is calculated from whichever of the two has them. An account of a
 -- deleted person, which only remains as the creator of actions, gets no membership.
 --
@@ -29,7 +29,7 @@ WITH columns AS (
   WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> '_prisma_migrations'
     AND a.attname NOT IN ('chapterId', 'legacyId')
     AND c.relname NOT IN ('chapter_domains', 'memberships')
-    AND NOT (c.relname = 'chapters' AND a.attname IN ('status', 'senderAddress', 'smtpProfile'))
+    AND NOT (c.relname = 'chapters' AND a.attname IN ('status', 'heroTitleDe', 'heroTitleEn', 'heroTextDe', 'heroTextEn'))
     AND NOT (c.relname = 'users' AND a.attname IN ('role', 'active'))
 ),
 queries AS (

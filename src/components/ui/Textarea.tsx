@@ -8,13 +8,15 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   hint?: string;
   error?: string;
+  /** ID of a hint the caller shows below the field, instead of `hint` */
+  hintId?: string;
 }
 
 // Multi-line counterpart to Input, same label and border
 const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, hint, error, className = "", id, rows = 3, onChange, onInvalid, ...props }, ref) => {
+  ({ label, hint, hintId, error, className = "", id, rows = 3, onChange, onInvalid, ...props }, ref) => {
     const textareaId = id || label?.toLowerCase().replace(/\s+/g, "-");
-    const { message, errorId, fieldProps } = useFieldError<HTMLTextAreaElement>({ error, onChange, onInvalid });
+    const { message, errorId, fieldProps } = useFieldError<HTMLTextAreaElement>({ error, hintId, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (

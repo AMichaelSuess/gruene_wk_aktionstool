@@ -3,19 +3,16 @@ import { requireAdmin, requireStaff } from "@/lib/require-role";
 import { audit, logServerError } from "@/lib/audit";
 import { sendInvitation } from "@/lib/password-link";
 import { fullName } from "@/lib/person-name";
+import { listPlatformAdmins } from "@/lib/platform-admins";
 import { userSchema } from "@/lib/validators";
 import { ZodError } from "zod";
 import type { ApiErrorBody } from "@/lib/api-errors";
 import { teamsExist } from "@/lib/action-teams";
-import { adminUsers, findAdminUser, isPending, nameInChapter } from "@/lib/admin-user";
+import { adminUsers, findAdminUser, nameInChapter } from "@/lib/admin-user";
 import { currentDb, type ChapterDb } from "@/lib/chapter-db";
-import { asMember, createMember, findAccount, inviteAccount } from "@/lib/members";
+import { asStoredMember, createMember, findAccount, inviteAccount, MANAGED_IN_CHAPTER } from "@/lib/members";
 import { canHaveTeams, isAdmin, STAFF_ROLES } from "@/lib/roles";
 import { apiError, validationError } from "@/lib/api-response";
-import type { Prisma } from "@prisma/client";
-
-// The order of the full name, as the lists show it
-const BY_NAME = [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }] satisfies Prisma.MembershipOrderByWithRelationInput[];
 
 // Experts see active members of their own teams (for each person only the
 // shared teams) and all active admins as contacts.
@@ -23,6 +20,7 @@ const BY_NAME = [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }] 
 async function teamMembers(db: ChapterDb, teamIds: string[]) {
   const members = await db.membership.findMany({
     where: {
+      ...MANAGED_IN_CHAPTER,
       active: true,
       // Never volunteers, whatever else is stored about them
       role: { in: STAFF_ROLES },
@@ -33,50 +31,49 @@ async function teamMembers(db: ChapterDb, teamIds: string[]) {
       active: true,
       invitedFirstName: true,
       invitedLastName: true,
-      user: { select: { id: true, firstName: true, lastName: true, email: true, platformAdmin: true } },
+      user: { select: { id: true, firstName: true, lastName: true, email: true } },
       teams: {
         where: { teamId: { in: teamIds } },
         select: { team: { select: { id: true, name: true } } },
       },
     },
-    orderBy: BY_NAME,
   });
   return members.map(({ user, role, active, teams, ...invited }) => ({
     id: user.id,
     name: fullName(nameInChapter(invited, user)),
     email: user.email,
     role,
-    platformAdmin: isAdmin({ role }) && !isPending(invited) && user.platformAdmin,
     active,
+    platformAdmin: false,
     teams: teams.map(({ team }) => team),
   }));
 }
 
-const allUsers = (db: ChapterDb, group: "staff" | "volunteers") =>
-  adminUsers(
-    db,
-    group === "staff"
-      ? { where: { role: { in: STAFF_ROLES } }, orderBy: { createdAt: "desc" } }
-      : { where: { role: "VOLUNTEER" }, orderBy: BY_NAME }
-  );
+/**
+ * Platform admins have access to the chapter, so everyone who manages actions there sees who
+ * they are, without the details admins get: nobody changes them here.
+ */
+async function withPlatformAdmins<T extends { name: string }>(members: Promise<T[]>) {
+  const users = [...(await members), ...(await listPlatformAdmins())];
+  return users.sort((a, b) => a.name.localeCompare(b.name, "de"));
+}
 
 // Declared, because TypeScript would drop the admin list from an inferred
 // return type: it has every field of the experts' one (see src/lib/api.ts)
 type GetResponse = NextResponse<
-  Awaited<ReturnType<typeof teamMembers>> | Awaited<ReturnType<typeof allUsers>> | ApiErrorBody
+  | (Awaited<ReturnType<typeof teamMembers | typeof listPlatformAdmins | typeof adminUsers>>[number])[]
+  | ApiErrorBody
 >;
 
-// GET: experts and admins; admins get the volunteers with ?group=volunteers
-export async function GET(req: NextRequest): Promise<GetResponse> {
+// GET: experts and admins; admins get everyone, volunteers too
+export async function GET(): Promise<GetResponse> {
   const session = await requireStaff();
   if (session instanceof NextResponse) return session;
   const db = await currentDb();
 
-  if (!isAdmin(session.user)) {
-    return NextResponse.json(await teamMembers(db, session.user.teamIds ?? []));
-  }
-
-  return NextResponse.json(await allUsers(db, req.nextUrl.searchParams.get("group") === "volunteers" ? "volunteers" : "staff"));
+  return NextResponse.json(
+    isAdmin(session.user) ? await withPlatformAdmins(adminUsers(db)) : await withPlatformAdmins(teamMembers(db, session.user.teamIds ?? []))
+  );
 }
 
 /**
@@ -94,7 +91,8 @@ export async function POST(req: NextRequest) {
     const db = await currentDb();
 
     const account = await findAccount({ email: validated.email });
-    if (asMember(account, db.chapterId)) {
+    if (account?.platformAdmin) return apiError("isPlatformAdmin", 400);
+    if (asStoredMember(account, db.chapterId)) {
       return apiError("emailTaken", 400);
     }
 

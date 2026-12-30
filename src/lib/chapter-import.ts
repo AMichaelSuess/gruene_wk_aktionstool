@@ -60,8 +60,6 @@ export const SETTING_VARIABLES: Partial<Record<Field, string>> = {
   dpoContactUrl: "DPO_CONTACT_URL",
   teamNames: "ORG_TEAM_NAMES",
   theme: "NEXT_PUBLIC_THEME",
-  heroTitleDe: "NEXT_PUBLIC_HERO_TITLE",
-  heroTextDe: "NEXT_PUBLIC_HERO_TEXT",
   districtType: "NEXT_PUBLIC_DISTRICT_LABEL",
   showDistrictNumbers: "NEXT_PUBLIC_DISTRICT_NUMBERS",
   privacyPolicyDate: "PRIVACY_POLICY_DATE",

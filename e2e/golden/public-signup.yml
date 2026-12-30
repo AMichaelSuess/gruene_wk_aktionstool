@@ -3,6 +3,9 @@
     - /url: /de
     - img "Sonnenblume"
     - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen
+  - link "Login":
+    - /url: /de/login
+    - text: Login →
 - main:
   - link "← Zurück zur Aktionsübersicht":
     - /url: /de
@@ -33,8 +36,6 @@
 - region "Benachrichtigungen alt+T"
 - contentinfo:
   - paragraph: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte
-  - link "Login":
-    - /url: /de/login
   - link "Datenschutz":
     - /url: /de/privacy
   - link "Impressum":

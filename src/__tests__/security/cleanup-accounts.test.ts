@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { BERLIN_MITTE } from "../chapter-fixtures";
 import { fakePeople, membership, type Person } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";
 import { jsonOf } from "../response";
@@ -165,6 +166,26 @@ describe("a volunteer in several chapters", () => {
     expect(await run()).toMatchObject({ deleted: 1 });
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(people.all()).toEqual([]);
+  });
+});
+
+describe("a volunteer of an archived chapter", () => {
+  const archived = { ...BERLIN_MITTE, archived: true };
+  const open = { ...BERLIN_MITTE, id: ELSEWHERE, origin: "https://open.example.org" };
+
+  it("gets the emails from there, too, or the account would stay forever", async () => {
+    const { openedChapters } = await import("@/lib/chapter-settings");
+    vi.mocked(openedChapters).mockResolvedValue([archived, open]);
+    expect(await run()).toMatchObject({ notices: 1 });
+    expect(sendEmail.mock.calls[0][0].html).toContain(`${archived.origin}/de/login/keep-account`);
+  });
+
+  it("gets them from an open chapter if there is one", async () => {
+    const { openedChapters } = await import("@/lib/chapter-settings");
+    vi.mocked(openedChapters).mockResolvedValue([archived, open]);
+    people.set([user("both", { memberships: [membership({ role: "VOLUNTEER", chapterId: ELSEWHERE })] })]);
+    expect(await run()).toMatchObject({ notices: 1 });
+    expect(sendEmail.mock.calls[0][0].html).toContain(`${open.origin}/de/login/keep-account`);
   });
 });
 

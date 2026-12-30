@@ -4,6 +4,7 @@ import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { initialDistricts } from "../src/lib/initial-districts";
 import { createPrismaClient } from "../src/lib/prisma-client";
+import { createDemoChapter, DEMO_ACCOUNTS } from "./demo-chapter";
 
 const prisma = createPrismaClient();
 const chapterId = FIRST_CHAPTER_ID;
@@ -160,6 +161,12 @@ async function main() {
   }
 
   console.log(`Created ${actions.length} test actions`);
+
+  // Next to the first chapter: http://localhost:3200 → http://musterstadt.localhost:3200
+  const port = URL.parse(process.env.NEXTAUTH_URL ?? "")?.port || "3200";
+  const hostname = `musterstadt.localhost:${port}`;
+  await createDemoChapter(prisma, hostname, (password) => bcrypt.hash(password, 12));
+  console.log(`Second chapter: http://${hostname}, ${DEMO_ACCOUNTS.admin.email} (admin), ${DEMO_ACCOUNTS.expert.email} (expert)`);
 }
 
 main()

@@ -1,5 +1,6 @@
 import { hasStarted } from "./action-time";
 import type { ChapterDb } from "./chapter-db";
+import { findMember } from "./members";
 
 /**
  * A signup belongs to the account with the same email address. The address
@@ -9,11 +10,8 @@ import type { ChapterDb } from "./chapter-db";
  * an address as a wildcard).
  */
 export async function ownEmail(db: ChapterDb, userId: string): Promise<string | null> {
-  const membership = await db.membership.findUnique({
-    where: { chapterId_userId: { chapterId: db.chapterId, userId } },
-    select: { active: true, user: { select: { email: true } } },
-  });
-  return membership?.active ? membership.user.email : null;
+  const member = await findMember(db.chapterId, { id: userId });
+  return member?.active ? member.email : null;
 }
 
 /** Signups of this address, upcoming ones first, then the past ones, latest first */

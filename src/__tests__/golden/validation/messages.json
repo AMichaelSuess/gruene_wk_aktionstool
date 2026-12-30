@@ -237,10 +237,13 @@
   "bulkCategory: category unknown": [
     "Bitte wähle eine Art der Aktion"
   ],
-  "districtUpdate: name too short": [
-    "Name muss mindestens 2 Zeichen lang sein"
+  "districts: name too short": [
+    "Nummern und Namen der Gebiete muss mindestens 2 Zeichen lang sein"
   ],
-  "districtUpdate: number zero": [
-    "Nummer muss eine positive ganze Zahl sein"
+  "districts: number zero": [
+    "Nummern und Namen der Gebiete muss eine positive ganze Zahl sein"
+  ],
+  "districts: number twice": [
+    "Nummern und Namen der Gebiete: Ein Eintrag kommt doppelt vor"
   ]
 }

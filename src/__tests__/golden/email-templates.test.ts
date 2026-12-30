@@ -152,6 +152,11 @@ describe.each(LOCALES)("Golden master: emails (%s)", (locale) => {
     await expectGoldenEmail("email-changed", t.emailChangedEmail(locale, BERLIN_MITTE, "Erna <Kontakt>"));
   });
 
+  it.each(["added", "removed", "newAddress"] as const)("notice to the other platform admins: %s", async (change) => {
+    const mail = t.platformAdminsEmail(locale, BERLIN_MITTE, "Erna <Kontakt>", { change, name: "Paula <Neu>", email: "paula@example.org" });
+    await expectGoldenEmail(`platform-admins-${change.toLowerCase()}`, mail);
+  });
+
   it("daily summary for a contact person", async () => {
     await expectGoldenEmail(
       "daily-summary",

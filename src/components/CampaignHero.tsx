@@ -1,10 +1,10 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
-import { useChapter } from "@/components/ChapterProvider";
 import HeaderRow, { type HeaderLink } from "@/components/HeaderRow";
 import type { HeroConfig } from "@/lib/theme";
+import { heroTexts } from "@/lib/theme-texts";
 
 // Grid reaches far enough to the left for very wide screens
 const VIEW_LEFT = -4000;
@@ -18,7 +18,7 @@ const VIEW_LEFT = -4000;
  */
 export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: HeaderLink }) {
   const t = useTranslations("common");
-  const { title, text } = useChapter().hero;
+  const { title, text } = heroTexts(hero.texts, useLocale());
   const { photo, width, height, arrowPeriod, arrowTipX, arrowTipY } = hero;
   const stroke = hero.arrowBandWidth / Math.SQRT2;
   const arrowsLeftOfPhoto = Math.ceil(-VIEW_LEFT / arrowPeriod) + 1;
@@ -80,7 +80,7 @@ export default function CampaignHero({ hero, link }: { hero: HeroConfig; link?: 
         />
         <div className="flex-1 pt-4 pb-8 flex flex-col justify-center gap-3 lg:max-w-[calc(100%-32rem)]">
           <p className="font-headline font-black text-3xl md:text-5xl leading-none">{title}</p>
-          {text && <p className="text-base md:text-lg max-w-xl">{text}</p>}
+          <p className="text-base md:text-lg max-w-xl">{text}</p>
         </div>
       </div>
     </header>

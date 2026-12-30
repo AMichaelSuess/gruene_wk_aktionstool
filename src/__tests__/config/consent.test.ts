@@ -41,11 +41,13 @@ it.each(LOCALES)("%s: the page shows the text of the version it sends", (locale)
 it("who agreed to the old text is asked again only once they belong to several chapters", () => {
   const consentAt = new Date();
   const asked = (consentVersion: string | null, chapters: number) =>
-    needsConsent({ consentAt: consentVersion ? consentAt : null, consentVersion, memberships: Array(chapters).fill({}) });
+    needsConsent({ consentAt: consentVersion ? consentAt : null, consentVersion, chapterId: "a", memberships: ["a", "b"].slice(0, chapters).map((chapterId) => ({ chapterId })) });
   expect(asked("2026-12", 1)).toBe(false);
   expect(asked("2026-12-en", 2)).toBe(true);
   expect(asked("2027-01", 2)).toBe(false);
   expect(asked(null, 1)).toBe(true);
+  // A platform admin in a chapter they don't belong to
+  expect(needsConsent({ consentAt, consentVersion: "2026-12", chapterId: "b", memberships: [{ chapterId: "a" }] })).toBe(true);
 });
 
 it("only the current versions count, in any language", () => {

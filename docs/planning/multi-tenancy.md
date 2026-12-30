@@ -1,7 +1,7 @@
 # Plan: several chapters in one app
 
-Status: stages A (2026-12-28), B and C (2026-12-29) are built, stage D is being built. Extends the current app; it does not replace [rewrite.md](rewrite.md),
-which stays the plan for a platform with hundreds of chapters.
+Status: all stages (A to D) are built, the last ones on 2026-12-30, and tested with an invented second chapter. What is left before a real one
+joins is [organizational](#before-a-second-chapter-joins).
 
 ## Decisions
 
@@ -18,51 +18,52 @@ which stays the plan for a platform with hundreds of chapters.
 
 ## When to build what
 
-There is one chapter today, and nobody knows how many will follow. So:
+There is one real chapter today, and nobody knows how many will follow. The stages were:
 
 | Stage | Content | When |
 |---|---|---|
 | A | Settings at runtime (fail-closed authorization is done) | Done: see [configuration.md](../configuration.md); the [translation](../implementation/languages.md) builds on it |
 | B | UUIDs, `chapterId`, scoped database access | Done, see [Database](#database) |
 | C | Hostnames, memberships, switcher, emails and cron per chapter | Done, see [Domains](#domains), [Users and roles](#users-and-roles) and [Emails and cron jobs](#emails-and-cron-jobs) |
-| D | Platform area to manage chapters | Now, after C |
+| D | Platform area to manage chapters | Done, see [Platform area](#platform-area) |
 
-**No second chapter goes into the shared database before B and C are finished.** If one needs the app
-sooner, it gets its own instance. After stage A that is the same image with other settings.
+A chapter that wants to run the app itself gets its own instance: the same image with other settings.
 
 ## Settings
 
-Stage A built this, except for the parts marked below. A missing value no longer falls back to Berlin-Mitte.
+Stage A built this. A missing value no longer falls back to Berlin-Mitte.
 
 | Group | Settings | Where |
 |---|---|---|
-| Required per chapter, never inherited | Names, legal name, responsible body, address, contact email, website, imprint URL, supervisory authority, geocoding city, map center and zoom, sender display name, contact email as Reply-To | `Chapter` |
-| Platform default, can be overridden | Data protection officer, sender address, theme, default language, hero texts, team names in emails, district type, whether districts show numbers, privacy policy date | Default in the environment, override in `Chapter` (empty = default) |
+| Required per chapter, never inherited | Names, legal name, responsible body, address, contact email, website, imprint URL, supervisory authority, city (which also decides what the map shows), sender display name, contact email as Reply-To | `Chapter` |
+| Platform default, can be overridden | Data protection officer, theme, default language, team names in emails, district type, whether districts show numbers, privacy policy date | Default in the environment, override in `Chapter` (empty = default) |
 | Per chapter, optional | Domains that may embed the form | `Chapter` |
-| Platform only | Operator, hosting provider, map tile server, secrets, database, cron secret | Environment |
+| Platform only | Operator, mail server and sender address, hosting provider, map tile server, secrets, database, cron secret | Environment |
 
 - The hosting provider can't be overridden, because all chapters share the server.
+- Settings, addresses and districts of a chapter are on one page; its status is changed in the list.
 - A chapter can only go live when every required setting is filled in.
 - The data protection officer may only be inherited if that person has agreed to act for the chapter.
 - The root layout passes the settings to a React context (`ChapterProvider`). Functions such as those
   in `district-label.ts`, `excel.ts` and `email-templates.ts` get them as a parameter.
-- **Not built yet:** the operator. It only matters with a second chapter.
+- The operator (`OPERATOR_NAME`, `OPERATOR_ADDRESS`) is only required once a second chapter goes live.
 - The settings must work for several languages, because the app is [translated](../implementation/languages.md):
   - **District type** instead of free-text labels: `ELECTORAL_DISTRICT` ("Wahlkreis") or `CITY_DISTRICT`
     ("Stadtbezirk"). Free text can't be translated or put into correct grammar. The words belong to
     the type, in the message files. Another term needs a new type.
-  - **Hero title and text** have one field per language.
+  - **The texts of a campaign** belong to its theme, with one version per language and German where a translation is
+    missing. With a field per language and chapter, every new chapter and language would mean writing them again.
   - **Default language** is `de` unless the chapter changes it.
   - **The privacy policy date** is stored as a date, not as German text.
 - The CSP is set in `src/proxy.ts`, since the one for `/embed` differs per chapter.
-- For now only platform admins (`User.platformAdmin`) may see and change the settings. Later, KV admins edit harmless settings (contact, texts, map, district type). Domain, legal texts, email sender
-  and embed domains are for platform admins.
+- For now only platform admins (`User.platformAdmin`) may see and change the settings. Later, KV admins edit harmless settings
+  (contact, city, districts). Domain, legal texts and embed domains are for platform admins.
 
 ## Operator
 
 Each chapter stays the controller of its data, the operator is its processor. The operator's name
 and address are a platform setting shown on the privacy page. If the operator and the chapter are the
-same organization, as today, the page leaves that section out.
+same organization, as today, the page leaves that section out: the app compares the name with the legal name of the chapter.
 
 - **For now the operator is the Leipzig chapter**, so the setting names it, not the maintainer or the
   Bundesverband. Leipzig's own privacy page needs no operator section; those of other chapters name
@@ -78,8 +79,8 @@ same organization, as today, the page leaves that section out.
 
 ## Domains
 
-`rewrite.md` recommends wildcard subdomains and advises against chapter domains. Its reasons are
-hundreds of domains, certificates and support cases. For a handful, adding each by hand is fine.
+With hundreds of chapters, wildcard subdomains would be the better choice: own domains mean a DNS record, a
+certificate and possible support cases for each. For a handful, adding each by hand is fine.
 
 Table `ChapterDomain`: hostname (unique), chapter, primary yes/no. Emails always use the primary
 domain, others redirect to it. If the Bundesverband later delegates a subzone, each chapter gets
@@ -120,7 +121,7 @@ model Membership {
 ```
 
 `User` keeps email, name, password, `sessionVersion` and `platformAdmin` (built in stage A; it only counts
-together with the role ADMIN in the chapter whose address is used). `role` and `active` are in
+while the person is an active admin of at least one chapter). `role` and `active` are in
 the membership. Consent, last activity and the deletion notices stay on `User` (decided 2026-12-28): there is one
 account, and one consent to having it. Who its controller is, the chapters, the operator or later the Bundesverband, is
 a question for the data protection officer; the consent text and the privacy page have to match the answer. `UserTeam` belongs to the membership, so removing one also removes its teams. How it all works for the person: [login.md](../implementation/login.md#several-chapters).
@@ -136,12 +137,14 @@ a question for the data protection officer; the consent text and the privacy pag
   last one.
 - **Name and email:** a KV admin can change them only for people who belong to no other chapter
   and are not platform admins. Otherwise an admin in one chapter could take over accounts in another.
-  For everyone else, a platform admin does it.
+  For everyone else, a platform admin does it; the address of a platform admin is changed on the server.
 - **Joining:** whoever has an account elsewhere can add a membership as a volunteer with a login link of the chapter
   and the consent.
 - **A link alone** never opens an account that is staff in any chapter, not even where it is only a volunteer.
-- **Platform admins don't see volunteer data.** They manage chapters. If they need access, they add
-  themselves as a member, which is written to the audit log.
+- **Platform admins are admins of every chapter** (decided 2026-12-30). The right belongs to the account, needs no
+  membership and is changed only on the server; the others get an email. Chapters list them but can't change them. Like everyone with several chapters, they switch between them under "Meine Kreisverbände". They help out and invite the first admins of a new chapter. They can therefore
+  see its volunteer data: the privacy policy says so, and the data processing agreement has to cover it. The pages for
+  managing chapters themselves show nothing about volunteers.
 
 ## Database
 
@@ -177,48 +180,51 @@ instead of guessing. The same goes for dates it can't read.
 
 ## Emails and cron jobs
 
-- By default all chapters send from `aktionen@gruene-leipzig.de` (`EMAIL_FROM`, provider Verdigado).
+- All chapters send from `aktionen@gruene-leipzig.de` (`EMAIL_FROM`, provider Verdigado).
   - The display name is the chapter's own, never inherited. Otherwise another chapter's mail would
     say "BÜNDNIS 90/DIE GRÜNEN Leipzig".
   - Reply-To is the chapter's contact address. Bounces still end up in the Leipzig mailbox.
   - The data processing agreements and privacy pages of the other chapters must cover this mailbox.
   - All these mails share one provider limit and one sender reputation. A neutral address replaces it
     once there is a shared domain; only the environment changes.
-- A chapter with its own domain usually wants its own sender (`Chapter.senderAddress`). It can name an SMTP
-  profile (`Chapter.smtpProfile`), and the credentials stay in the environment (`SMTP_PROFILE_LEIPZIG_HOST`, …), so the
-  database holds no passwords. Its emails never go through another server, not even if the profile is missing.
-  See [configuration.md](../configuration.md#emails).
+- An own sender address or mail server per chapter was built and removed again (2026-12-30): nobody needs it yet, and
+  each one means access data, DNS records and another provider in the privacy policy.
 - The mail jobs loop over all live chapters (`forEachChapter()` in `src/lib/cron-guard.ts`). An error in one doesn't
   stop the others; the job then answers 500 and names the chapter.
 - One person in two chapters gets a reminder and a summary from each. "Already sent" counts per chapter.
 - The cleanup of signups includes archived chapters. The cleanup of accounts works on accounts, not chapters.
-- Reminders wait 25 to 45 seconds between mails, which is about 100 per hour. Chapters with different
-  SMTP profiles run in parallel, those sharing one take turns. **Open:** the limit of the provider (Verdigado) per
+- Reminders wait 25 to 45 seconds between mails, which is about 100 per hour for all chapters
+  together: they take turns. **Open:** the limit of the provider (Verdigado) per
   hour. If it allows more, the delay can be shorter; it matters from about 300 reminders in an evening.
 
 ## Platform area
 
 `/manage/platform`, a page of the internal area that only platform admins see and that the API checks as well. No host of its
 own (decided 2026-12-28): it is there at the address of every chapter. The chapter whose address is used can't be archived.
+The user list of every chapter shows the platform admins, read-only.
 
 | Operation | Behavior |
 |---|---|
-| Create | Name, slug, settings, districts, invitation for the first admin; status `DRAFT` |
+| Create | Names and address, then settings and districts; status `DRAFT`, its address answers 404 |
 | Read | List with status, domains and missing settings; no volunteer data |
-| Update | All settings and domains; go live once complete |
-| Archive | No new signups or logins; unsubscribe links and data cleanup keep working |
-| Delete | By script at first, only for archived chapters and after a backup |
+| Update | All settings, domains and districts, in one form. Going live needs all required settings, a primary domain, a district and, with several live chapters, the operator. Then the platform admin switches to it and invites its first admins |
+| Archive | Only without coming actions. No new signups or logins; unsubscribe links and data cleanup keep working, other pages say that the site is closed. Can be opened again |
+| Delete | By script (`npm run db:delete-chapter`), only for archived chapters and drafts, never the first chapter, and after a backup |
+
+There is no slug: the address identifies a chapter, and an ID where that isn't enough. Adding a domain step by step:
+[coolify-deployment.md](../deployment/coolify-deployment.md#adding-a-chapter-or-an-address).
 
 ## Left out for now
 
 | Left out | Add it when |
 |---|---|
+| Sender address or mail server per chapter | A chapter insists on its own sender, or the shared limit is too low |
 | Row-Level Security | The Bundesverband takes over, or at about 5 chapters |
 | One login for all domains (single-use handover link) | People in several chapters find the second login annoying |
 | Job queue for emails | Reminders no longer finish in the evening |
 | Automatic domains and certificates | Adding them by hand becomes a burden, or a subzone is delegated |
 | Export or restore of a single chapter | A chapter asks to leave, at the latest before the Bundesverband takes over |
-| Encryption keys per chapter, separate servers, edge protection | Rewrite |
+| Encryption keys per chapter, separate servers, edge protection | The Bundesverband takes over, or many chapters join |
 
 ## Effect on the other plans
 
@@ -227,8 +233,7 @@ own (decided 2026-12-28): it is there at the address of every chapter. The chapt
   mean staff in **any** chapter. "Meine Anmeldungen" shows the current chapter's signups.
 - Staff login (built, see [login.md](../implementation/login.md)): password resets by admins follow the rule above. Login
   links and trusted-browser cookies are bound to the chapter's domain.
-- Translation (built, see [languages.md](../implementation/languages.md)): uses the settings of stage A (default language, district type, hero
-  texts per language). The chapter comes from the hostname, so the language prefix in the path stays
+- Translation (built, see [languages.md](../implementation/languages.md)): uses the settings of stage A (default language, district type). The chapter comes from the hostname, so the language prefix in the path stays
   free. With stage B, `Signup.locale` and all lookups by email
   address must stay within the chapter.
 
@@ -239,8 +244,9 @@ own (decided 2026-12-28): it is there at the address of every chapter. The chapt
    [translation](../implementation/languages.md) followed.
 2. Stage B (done): UUIDs, `chapterId` with composite keys, scoped client, lint rule, isolation test.
 3. Stage C (done): hostnames and `ChapterDomain`, memberships and invitations, switcher, emails and cron.
-4. Stage D: platform area.
-5. A second, invented chapter in the seed and E2E tests, then a trial run before a real one joins.
+4. Stage D (done): platform area, operator.
+5. A second, invented chapter in the seed and E2E tests (done: `prisma/demo-chapter.ts`, `e2e/chapters.spec.ts`,
+   `e2e/platform.spec.ts`), then a trial run on a server before a real one joins.
 
 ## Before a second chapter joins
 
@@ -248,4 +254,5 @@ own (decided 2026-12-28): it is there at the address of every chapter. The chapt
       address. The maintainer obtains this.
 - [ ] The data protection officer has checked the setup and whether an impact assessment is needed.
 - [ ] The new chapter has signed a data processing agreement with the Leipzig chapter.
-- [ ] Stages B, C and D are finished and the trial run with an invented chapter went well.
+- [x] Stages B, C and D are finished, and the tests with an invented chapter pass.
+- [ ] A trial run on a server went well: a second domain with its certificate and the request size limit, real emails.

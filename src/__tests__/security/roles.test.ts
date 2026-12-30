@@ -68,19 +68,19 @@ describe("pages of the internal area", () => {
     .filter((file) => path.basename(file) === "page.tsx")
     .map((file) => path.posix.join("/manage", path.dirname(file)).replace(/\[\w+\]/g, "id-1"));
 
-  it.each([volunteer, unknown])("$role may open only the own signups and the account page", (user) => {
-    expect(pages.filter((page) => pageRedirect(user, page) === null).sort()).toEqual(["/manage/account", "/manage/my-signups"]);
+  it.each([volunteer, unknown])("$role may open only the own signups, chapters and account", (user) => {
+    expect(pages.filter((page) => pageRedirect(user, page) === null).sort()).toEqual(["/manage/account", "/manage/my-chapters", "/manage/my-signups"]);
     expect(pageRedirect(user, "/manage")).toBe("/manage/my-signups");
     // A page that doesn't exist yet is closed too
     expect(pageRedirect(user, "/manage/new-page")).toBe("/manage/my-signups");
     expect(pageRedirect(user, "/manage/account/new-page")).toBe("/manage/my-signups");
   });
 
-  it("experts are sent from the admin pages to the actions, admins may open every page but the settings", () => {
+  const PLATFORM_PAGES = ["/manage/platform", "/manage/platform/id-1", "/manage/platform/new"];
+
+  it("experts are sent from the admin pages to the actions, admins may open every page but those for platform admins", () => {
     expect(pages.filter((page) => pageRedirect(expert, page) !== null).sort()).toEqual([
-      "/manage/chapter",
-      "/manage/districts",
-      "/manage/districts/id-1",
+      ...PLATFORM_PAGES,
       "/manage/teams",
       "/manage/teams/id-1",
       "/manage/teams/new",
@@ -88,9 +88,9 @@ describe("pages of the internal area", () => {
       "/manage/users/new",
     ]);
     expect(pageRedirect(expert, "/manage/teams")).toBe("/manage/actions");
-    expect(pages.filter((page) => pageRedirect(admin, page) !== null)).toEqual(["/manage/chapter"]);
+    expect(pages.filter((page) => pageRedirect(admin, page) !== null).sort()).toEqual(PLATFORM_PAGES);
     expect(pages.filter((page) => pageRedirect({ ...admin, platformAdmin: true }, page) !== null)).toEqual([]);
-    expect(pageRedirect({ ...expert, platformAdmin: true }, "/manage/chapter")).toBe("/manage/actions");
+    expect(pageRedirect({ ...expert, platformAdmin: true }, "/manage/platform")).toBe("/manage/actions");
   });
 
   it("the proxy redirects by role and sends anonymous visitors to the login", async () => {

@@ -31,6 +31,7 @@ beforeAll(async () => {
 /** How the page that sends the schema names its fields */
 function optionsFor(name: SchemaName, locale: Locale): import("@/lib/error-text").IssueTextOptions {
   if (name === "team") return { labels: { name: i18n.translator(locale)("fields.teamName") } };
+  if (name === "districts") return { labels: { districts: i18n.translator(locale)("manage.chapter.labels.districts") } };
   if (name === "excelRow") return { context: "excel" };
   return {};
 }
@@ -52,7 +53,7 @@ function schemaFor(name: SchemaName): ZodType {
     case "team": return validators.teamSchema;
     case "excelRow": return validators.excelRowSchema;
     case "bulkCategory": return validators.bulkCategorySchema;
-    case "districtUpdate": return validators.districtUpdateSchema;
+    case "districts": return validators.districtsSchema;
   }
 }
 

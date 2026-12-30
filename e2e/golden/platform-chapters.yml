@@ -1,0 +1,55 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "Kreisverbände" [level=1]
+  - text: Alle Kreisverbände, die diese Plattform nutzen. Du bist in jedem automatisch Admin.
+  - link "Neuer Kreisverband":
+    - /url: /de/manage/platform/new
+    - button "Neuer Kreisverband"
+  - heading "BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte" [level=2]
+  - paragraph: localhost:3300
+  - 'link "Verwalten: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"':
+    - /url: /de/manage/platform/<ID>
+    - 'button "Verwalten: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Verwalten
+  - 'button "Archivieren: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Archivieren
+  - text: Live Du bist gerade hier
+  - heading "BÜNDNIS 90/DIE GRÜNEN Musterstadt" [level=2]
+  - paragraph: musterstadt.localhost:3300
+  - 'link "Verwalten: BÜNDNIS 90/DIE GRÜNEN Musterstadt"':
+    - /url: /de/manage/platform/<ID>
+    - 'button "Verwalten: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Verwalten
+  - 'button "Archivieren: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Archivieren
+  - text: Live
+- region "Benachrichtigungen alt+T"
+- alert

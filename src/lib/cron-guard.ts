@@ -46,30 +46,21 @@ export interface ChapterRun {
 }
 
 /**
- * Does the work of a mail job for every chapter that is live. Chapters with the same mail
- * server take turns and share the pauses, the others run at the same time. An error in one
- * chapter is logged and doesn't stop the others.
+ * Does the work of a mail job for every chapter that is live, one after the other: they share
+ * the mail server and so the pauses. An error in one chapter is logged and doesn't stop the others.
  */
 export async function forEachChapter<T>(job: string, work: (run: ChapterRun) => Promise<T>): Promise<{ results: T[]; failedChapters: string[] }> {
   const results: T[] = [];
   const failedChapters: string[] = [];
-  const byServer = new Map<string | null, ChapterInfo[]>();
+  const pause = createPause();
   for (const chapter of await liveChapters()) {
-    byServer.set(chapter.smtpProfile, [...(byServer.get(chapter.smtpProfile) ?? []), chapter]);
+    try {
+      results.push(await work({ chapter, db: chapterDb(chapter.id), pause }));
+    } catch (error) {
+      logServerError(`${job} (chapter ${chapter.id})`, error);
+      failedChapters.push(chapter.id);
+    }
   }
-  await Promise.all(
-    [...byServer.values()].map(async (chapters) => {
-      const pause = createPause();
-      for (const chapter of chapters) {
-        try {
-          results.push(await work({ chapter, db: chapterDb(chapter.id), pause }));
-        } catch (error) {
-          logServerError(`${job} (chapter ${chapter.id})`, error);
-          failedChapters.push(chapter.id);
-        }
-      }
-    })
-  );
   return { results, failedChapters };
 }
 

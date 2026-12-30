@@ -1,6 +1,6 @@
 # Theme `brutalist`: Soft Brutalism × Grüne CI
 
-The default theme ("Grünes Design" on the page "Kreisverband"). Token mechanics and the shared component patterns are in [theming.md](theming.md). This document describes what the tokens look like in this theme and why.
+The default theme ("Grünes Design" in the settings of a chapter). Token mechanics and the shared component patterns are in [theming.md](theming.md). This document describes what the tokens look like in this theme and why.
 
 ---
 

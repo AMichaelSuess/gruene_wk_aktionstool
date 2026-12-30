@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeHost } from "@/lib/hosts";
 import { LOCALES } from "@/i18n/locales";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { rule, type ValidationRule } from "@/lib/api-errors";
@@ -268,10 +269,42 @@ export const bulkCategorySchema = z.object({
   category: z.enum(CATEGORY_VALUES, { error: rule("required") }),
 });
 
-export const districtUpdateSchema = z.object({
-  id: z.string().min(1, rule("missing")),
-  name: singleLine(2, 100),
-  number: z.number().int(rule("notPositive")).positive(rule("notPositive")),
+const hostnameSchema = z
+  .string({ error: rule("required") })
+  .trim()
+  .min(1, rule("required"))
+  .transform((value, ctx) => {
+    const hostname = normalizeHost(value);
+    if (hostname) return hostname;
+    ctx.addIssue({ code: "custom", message: rule("invalidHostname") });
+    return z.NEVER;
+  });
+
+const allDifferent = (values: unknown[]) => new Set(values).size === values.length;
+
+/** A new chapter; everything else follows while it is a draft */
+export const newChapterSchema = z.object({
+  fullName: singleLine(2, 200),
+  shortName: singleLine(2, 80),
+  hostname: hostnameSchema,
+});
+
+export const chapterStatusSchema = z.object({ status: z.enum(["LIVE", "ARCHIVED"]) });
+
+/** The addresses of a chapter, saved together with its settings. Only a draft may have none */
+export const addressesSchema = z
+  .object({ mainAddress: hostnameSchema.nullable(), otherAddresses: z.array(hostnameSchema).max(19, rule("tooMany")) })
+  .superRefine(({ mainAddress, otherAddresses }, ctx) => {
+    if (mainAddress === null && otherAddresses.length > 0) ctx.addIssue({ code: "custom", path: ["mainAddress"], message: rule("required") });
+    if (!allDifferent([mainAddress, ...otherAddresses])) ctx.addIssue({ code: "custom", path: ["otherAddresses"], message: rule("duplicateEntry") });
+  });
+
+/** All districts of a chapter, saved together with its settings */
+export const districtsSchema = z.object({
+  districts: z
+    .array(z.object({ number: z.number().int(rule("notPositive")).positive(rule("notPositive")).max(100_000, rule("invalid")), name: singleLine(2, 100) }))
+    .max(200, rule("tooMany"))
+    .refine((districts) => allDifferent(districts.map(({ number }) => number)), rule("duplicateEntry")),
 });
 
 export type UserInput = z.infer<typeof userSchema>;
@@ -280,4 +313,4 @@ export type ActionInput = z.infer<typeof actionSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type ExcelRowInput = z.infer<typeof excelRowSchema>;
 export type BulkCategoryInput = z.infer<typeof bulkCategorySchema>;
-export type DistrictUpdateInput = z.infer<typeof districtUpdateSchema>;
+export type DistrictInput = z.infer<typeof districtsSchema>["districts"][number];

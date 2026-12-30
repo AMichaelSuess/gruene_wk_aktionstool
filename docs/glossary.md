@@ -17,7 +17,7 @@ directly into a page or component. Outside the message files, on purpose:
 
 - The legal pages: one component per language (`privacy-policy-de.tsx`, `privacy-policy-en.tsx`, …)
 - The consent texts in `src/lib/consent.ts`, which are versioned
-- The built-in hero texts in `src/lib/chapter-defaults.ts`
+- The texts of a campaign in `src/lib/theme-texts.ts`
 
 ## What stays German
 
@@ -87,9 +87,7 @@ terms are for the code that still uses German names.
 | alle Wahlkreise | all districts | `districtId: null`. Schema |
 | bezirksweit | team without a district | `districtId: null` of a team. English UI: "Whole area" |
 | Team | team | Schema |
-| Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on the page "Kreisverband", `/manage/chapter`. Every team, district, action and signup belongs to one (`chapterId`). Schema |
-| Absenderadresse | sender address | `Chapter.senderAddress`. Schema |
-| Eigener Mailserver | SMTP profile | `Chapter.smtpProfile`, the name of variables with the access data. Schema |
+| Kreisverband (KV) | chapter | English UI: "local chapter". The local party organization running an instance. `Chapter`; its settings are on its page under "Kreisverbände", `/manage/platform/[id]`. Every team, district, action and signup belongs to one (`chapterId`). Schema |
 | (not shown) | domain, hostname | Address of a chapter, `ChapterDomain`; one is the primary one. Schema |
 | (not shown) | draft, live, archived | `Chapter.status`: `DRAFT` until all required settings are there. Schema |
 
@@ -98,6 +96,13 @@ terms are for the code that still uses German names.
 | UI (German) | Code (English) | Notes |
 |---|---|---|
 | (not shown) | membership, member | What an account is in one chapter: role, status and teams. `Membership`, table `memberships`; `Member` (`src/lib/members.ts`) is an account together with one. Schema |
+| Plattform-Admin | platform admin | `User.platformAdmin`, not a role; the user list shows them in every chapter |
+| Meine Kreisverbände | my chapters | `/manage/my-chapters`, `/api/me/chapters`; in the menu of people with several chapters |
+| Kreisverbände | platform | The page for all chapters, `/manage/platform`, `/api/platform/…`; only for a "Plattform-Admin" (`platformAdmin`) |
+| Entwurf, Live, Archiviert | draft, live, archived | Status of a chapter, `ChapterStatus`. Schema |
+| Live schalten, Archivieren, Wieder öffnen | go live, archive, reopen | `PUT /api/platform/chapters/[id]/status` |
+| Hauptadresse | primary domain | `ChapterDomain.isPrimary`. Schema |
+| Betrieb der Plattform | operator | `OPERATOR_NAME`, `operatorOf()` |
 | Konto auch hier nutzen | join | With an account from another chapter: `joinChapter()`, `POST /api/accounts/join` |
 | Entfernen (Benutzer*in) | remove | Ends the membership; the account is deleted only with the last one. `endMembership()`, `DELETE /api/users/[id]` |
 | Freiwillige | volunteer | Signs up without an account or has one with `Role.VOLUNTEER`. Schema |

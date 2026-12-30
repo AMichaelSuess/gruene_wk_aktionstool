@@ -38,14 +38,15 @@ interface WithRole {
 
 const ACCOUNT_PAGE = "/manage/account";
 const MY_SIGNUPS_PAGE = "/manage/my-signups";
+const MY_CHAPTERS_PAGE = "/manage/my-chapters";
 
 export function isAdmin(user: WithRole): boolean {
   return user.role === "ADMIN";
 }
 
 /**
- * May change the settings of the chapter. Not a role: an admin with an
- * additional right, which counts for nobody else.
+ * Manages all chapters and their settings. Not a role in a chapter but above them: it makes someone
+ * an admin of every chapter (asMember() in src/lib/members.ts), so their role is always ADMIN.
  */
 export function isPlatformAdmin(user: WithRole & { platformAdmin?: boolean }): boolean {
   return isAdmin(user) && user.platformAdmin === true;
@@ -68,18 +69,20 @@ export function loginMethod(user: WithRole): "password" | "link" | null {
 // Pages of the internal area that only admins may open. All others (actions,
 // statistics, user list, account) are open to experts too; the data there is
 // limited to their own teams, the APIs check that themselves.
-const ADMIN_ONLY_SECTIONS = ["/manage/teams", "/manage/districts"];
+const ADMIN_ONLY_SECTIONS = ["/manage/teams"];
 
-// Only for platform admins, not even for other admins
-const CHAPTER_PAGE = "/manage/chapter";
+// Only for platform admins, not even for other admins: all chapters and their settings
+const PLATFORM_SECTIONS = ["/manage/platform"];
 
 // The only pages of the internal area for logged-in people who are not staff.
 // A new page is closed to them until it is added here.
-const PAGES_FOR_EVERYONE = [MY_SIGNUPS_PAGE, ACCOUNT_PAGE];
+const PAGES_FOR_EVERYONE = [MY_SIGNUPS_PAGE, MY_CHAPTERS_PAGE, ACCOUNT_PAGE];
+
+const isIn = (sections: string[], pathname: string) => sections.some((s) => pathname === s || pathname.startsWith(`${s}/`));
 
 function isAdminOnlyPage(pathname: string): boolean {
   return (
-    ADMIN_ONLY_SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`)) ||
+    isIn(ADMIN_ONLY_SECTIONS, pathname) ||
     // Create and edit users (/manage/users/new, /manage/users/[id])
     pathname.startsWith("/manage/users/")
   );
@@ -95,7 +98,7 @@ export function pageRedirect(
 ): string | null {
   // The emergency script set the password: first the person chooses their own
   if (user.mustChangePassword && pathname !== ACCOUNT_PAGE) return ACCOUNT_PAGE;
-  if (isStaff(user) && !isPlatformAdmin(user) && (pathname === CHAPTER_PAGE || pathname.startsWith(`${CHAPTER_PAGE}/`))) {
+  if (isStaff(user) && !isPlatformAdmin(user) && isIn(PLATFORM_SECTIONS, pathname)) {
     return "/manage/actions";
   }
   if (isAdmin(user)) return null;

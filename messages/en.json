@@ -118,7 +118,7 @@
     "emailTaken": "There is already an account with this email address. Please check the list of volunteers, too.",
     "cannotChangeOwnRole": "You can't remove your own admin role or deactivate your own account.",
     "cannotDeleteSelf": "You can't delete your own account.",
-    "platformAdminProtected": "This account belongs to a platform admin. Only another platform admin can change it.",
+    "isPlatformAdmin": "This person is a platform admin and already has access to this local chapter.",
     "wrongPassword": "The current password is wrong.",
     "teamNotFound": "Team not found",
     "teamInUse": "This team can't be deleted because it still has members or actions.",
@@ -126,8 +126,6 @@
     "unknownDistrict": "The selected {districtType, select, CITY_DISTRICT {city district} other {electoral district}} doesn't exist. Reload the page and choose again.",
     "keepOwnTeam": "At least one of your own teams must stay assigned to the action. Otherwise you can no longer edit it.",
     "removeForeignTeam": "Only the person who created the action or an admin can remove teams you don't belong to.",
-    "districtNotFound": "{districtType, select, CITY_DISTRICT {City district} other {Electoral district}} not found",
-    "districtNumberTaken": "Another {districtType, select, CITY_DISTRICT {city district} other {electoral district}} already has this number.",
     "noFile": "No file uploaded",
     "fileTooLarge": "The file is too large (5 MB at most)",
     "notXlsx": "Please upload an Excel file in the .xlsx format",
@@ -135,7 +133,16 @@
     "tooManyRows": "Too many rows ({limit} per file at most)",
     "noValidRows": "No valid rows",
     "importFailed": "Something went wrong while processing the file",
-    "accountInOtherChapter": "This person also uses their account in another chapter. They can change their name themselves, but only a platform admin can change the email address."
+    "accountInOtherChapter": "This person also uses their account in another chapter. They can change their name themselves, but only a platform admin can change the email address.",
+    "districtInUse": "An entry that still has teams, actions or statistics is missing in the list. It can't be deleted.",
+    "chapterNotFound": "Chapter not found",
+    "chapterClosed": "This chapter doesn't use the site any more.",
+    "chapterIncomplete": "The chapter can't go live yet, because something is missing. Reload the page.",
+    "chapterHasActions": "The chapter still has upcoming actions. Please cancel them first or wait until they are over.",
+    "chapterStatus": "This is not possible in the current status of the chapter. Reload the page.",
+    "cannotArchiveOwnChapter": "You can't archive this chapter, because you are using its address right now.",
+    "hostnameTaken": "This address already belongs to another chapter.",
+    "mapSearchFailed": "The map search is not answering right now. Nothing was saved. Please try again in a few minutes."
   },
   "validation": {
     "rules": {
@@ -164,9 +171,11 @@
       "invalidEmbedDomain": "Please enter only the domain, for example https://www.example.org",
       "monthFormat": "“{label}” must have the format YYYY-MM",
       "emailOrContactUrl": "Please enter an email address or a contact form",
-      "unknownSmtpProfile": "This mail server does not exist. Please ask the technical team for the name",
       "duplicate": "Duplicate: there is already an action with this title, date and start time",
-      "invalid": "“{label}” is not valid"
+      "invalid": "“{label}” is not valid",
+      "invalidHostname": "Please enter only the address, e.g. actions.example.org",
+      "duplicateEntry": "{label}: one entry is there twice",
+      "placeNotFound": "The map search can't find this place. Please check the spelling"
     },
     "special": {
       "password": "Please enter your password",
@@ -258,13 +267,13 @@
   },
   "public": {
     "footer": {
-      "login": "Log in",
       "logout": "Log out",
       "privacy": "Privacy",
       "imprint": "Imprint",
       "credits": "Developed further by Michael Süß for {chapter} (<fork>GitHub</fork>), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (<original>GitHub</original>)"
     },
     "header": {
+      "login": "Log in →",
       "internalArea": "To the internal area →",
       "mySignups": "My signups →"
     },
@@ -340,6 +349,12 @@
       "title": "This page does not exist",
       "text": "Maybe the link is out of date, or there is a typo in the address.",
       "toStart": "To the home page"
+    },
+    "closed": {
+      "title": "This site is closed",
+      "text": "{chapter} doesn't use this site at the moment. There are no more actions and signups here.",
+      "unsubscribe": "Links to cancel a signup in our emails keep working.",
+      "contact": "Questions? Write to us at <mail>{email}</mail>."
     }
   },
   "login": {
@@ -460,6 +475,14 @@
     "contactPerson": "Contact person",
     "loadingSignups": "Loading signups...",
     "saving": "Saving...",
+    "myChapters": {
+      "title": "My local chapters",
+      "description": "You have access to these local chapters. Each one has its own address, where you log in separately.",
+      "loading": "Loading chapters...",
+      "current": "You are here now",
+      "switch": "Switch",
+      "switchTo": "Switch: {name}"
+    },
     "myAccount": "My account",
     "account": {
       "loading": "Loading account...",
@@ -492,7 +515,6 @@
       "statistics": "Statistics",
       "users": "Users",
       "chapter": "Local chapter",
-      "administration": "Administration",
       "menu": "Menu",
       "internalArea": "Internal area",
       "publicPage": "View the public page →",
@@ -500,7 +522,10 @@
       "toActions": "To the actions →",
       "loggedInAs": "Logged in as {role}",
       "logOut": "Log out",
-      "otherChapters": "Switch chapter"
+      "platform": "Local chapters",
+      "campaign": "Campaign",
+      "platformArea": "Platform",
+      "personal": "My area"
     },
     "edit": "Edit",
     "delete": "Delete",
@@ -673,29 +698,21 @@
       "notYet": "“{name}” can't be deleted yet, because the team still has {parts}. Please remove them from the team first."
     },
     "deleteText": "“{name}” will be deleted permanently. This can't be undone.",
-    "districts": {
-      "loading": "Loading {type, select, ELECTORAL_DISTRICT {electoral districts} other {city districts}}...",
-      "loadingOne": "Loading {type, select, ELECTORAL_DISTRICT {electoral district} other {city district}}...",
-      "edit": "Edit {type, select, ELECTORAL_DISTRICT {electoral district} other {city district}}",
-      "details": "Change the details of the {type, select, ELECTORAL_DISTRICT {electoral district} other {city district}}",
-      "numberInvalid": "The number must be a positive whole number",
-      "position": "Position in the order"
-    },
     "users": {
       "loading": "Loading users...",
       "loadingOne": "Loading details...",
-      "staff": "Experts and admins",
-      "volunteers": "Volunteers",
+      "search": "Search for a name, email or team",
+      "allRoles": "All roles",
+      "allStatuses": "All statuses",
+      "noMatch": "Nobody matches this search.",
+      "platformAdmin": "Manages all local chapters. Can't be changed here.",
       "statusFailed": "The status could not be changed.",
       "deactivated": "{name} has been deactivated.",
       "activated": "{name} has been activated.",
       "deactivate": "Deactivate",
       "activate": "Activate",
-      "noVolunteers": "Nobody has a volunteer account yet.",
-      "none": "There are no users.",
       "description": "The members of your teams and the admins.",
       "new": "New user",
-      "whom": "Who would you like to see?",
       "volunteerSignups": "This person's signups for actions stay in place. You can delete them on the page of each action.",
       "contactStays": "If this person is the contact person for any actions, those contact details stay. Please change them in the actions themselves.",
       "invited": "{name} has been added. The invitation is on its way.",
@@ -713,7 +730,6 @@
         "failedHint": "You can send it again under “Edit”.",
         "inactiveHint": "The account is deactivated. Activate it and then send the invitation under “Edit”."
       },
-      "platformAdmin": "This person is a platform admin and may change the settings of the local chapter. Only a platform admin can edit their account. If they get another role, they lose this right.",
       "emailSelf": "After saving, you will be logged out and log in again with the new address.",
       "emailOther": "After saving, this person will be logged out and log in again with the new address.",
       "emailNotice": "We will send a notice to the old address. Check the new address carefully: the login link will go there from now on.",
@@ -736,8 +752,6 @@
       "removing": "Removing..."
     },
     "chapter": {
-      "title": "Settings of the local chapter",
-      "description": "Changes apply immediately to all pages and emails.",
       "saved": "The settings are saved.",
       "notSaved": "Not saved. Please check: {fields}",
       "saveFailed": "The settings could not be saved.",
@@ -751,11 +765,7 @@
         "fullName": "Full name",
         "shortName": "Short name",
         "theme": "Design",
-        "heroTitleDe": "Heading of the home page (German)",
-        "heroTextDe": "Text of the home page (German)",
         "senderName": "Sender name",
-        "senderAddress": "Sender address",
-        "smtpProfile": "Own mail server",
         "subtitle": "Line above the name",
         "teamNames": "Who signs",
         "legalName": "Legal name",
@@ -769,9 +779,6 @@
         "districtType": "Areas are called",
         "showDistrictNumbers": "Numbers of the areas",
         "geocodingCity": "City for the address search",
-        "mapLatitude": "Map center: latitude",
-        "mapLongitude": "Map center: longitude",
-        "mapZoom": "Zoom level of the map",
         "dpoName": "Name of the data protection officer",
         "dpoStreet": "Street of the data protection officer",
         "dpoPostalCode": "Postal code of the data protection officer",
@@ -788,32 +795,49 @@
         "supervisoryAuthorityEmail": "Email of the supervisory authority",
         "supervisoryAuthorityUrl": "Website of the supervisory authority",
         "embedDomains": "Allowed websites",
-        "heroTitleEn": "Heading of the home page (English)",
-        "heroTextEn": "Text of the home page (English)",
-        "defaultLanguage": "Default language"
+        "defaultLanguage": "Default language",
+        "districts": "Numbers and names of the areas",
+        "mainAddress": "Main address",
+        "otherAddresses": "Other addresses"
       },
       "hints": {
-        "fullName": "Header, footer, emails",
-        "shortName": "on phones and in subject lines",
+        "fullName": "header, footer, emails, e.g. BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+        "shortName": "on phones and in subject lines, e.g. B90/GRÜNE Musterstadt",
         "theme": "Colors, font and logo of the pages and emails",
-        "heroTitleDe": "only in the design “Leipzig 2027 campaign”",
-        "heroTextDe": "only in the design “Leipzig 2027 campaign”",
-        "senderAddress": "only with a domain of your own; replies always go to the email address for questions",
-        "smtpProfile": "Name of the access the technical team has set up; needs a sender address of your own",
-        "subtitle": "at the top of every email",
-        "teamNames": "below “Viele Grüße” (best regards)",
-        "legalName": "Imprint, privacy policy",
-        "responsibleBody": "Imprint, signature in emails",
-        "imprintUrl": "with https://",
-        "geocodingCity": "added to every address",
-        "mapLatitude": "e.g. 51.3397",
-        "mapLongitude": "e.g. 12.3731",
-        "mapZoom": "1 to 19, about 12 for a city",
-        "dpoContactUrl": "with https://",
+        "subtitle": "at the top of every email, e.g. Wahlkampfteam",
+        "teamNames": "below “Best regards”, e.g. Euer Team Musterstadt",
+        "legalName": "imprint, privacy policy, e.g. BÜNDNIS 90/DIE GRÜNEN Kreisverband Musterstadt",
+        "responsibleBody": "imprint, signature in emails, e.g. Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+        "imprintUrl": "e.g. https://www.gruene-musterstadt.de/impressum",
+        "geocodingCity": "e.g. Musterstadt. Added to every address; the map shows this city while there are no actions.",
+        "dpoContactUrl": "e.g. https://www.gruene-musterstadt.de/datenschutz",
         "privacyPolicyDate": "Year and month, e.g. 2026-10",
-        "supervisoryAuthorityUrl": "with https://",
+        "supervisoryAuthorityUrl": "e.g. https://www.datenschutz.musterland.de",
         "embedDomains": "one per line, e.g. https://www.example.org",
-        "defaultLanguage": "when we don't know a person's language, and for embedded forms"
+        "defaultLanguage": "when we don't know a person's language, and for embedded forms",
+        "districts": "One line per area, e.g. “1 Centre”. With the same number you change its name.",
+        "senderName": "Who the emails are from, e.g. Wahlkampfteam Musterstadt. Replies go to the email address for questions.",
+        "addressStreet": "e.g. Musterstraße 1",
+        "addressPostalCode": "e.g. 12345",
+        "addressCity": "e.g. Musterstadt",
+        "contactEmail": "e.g. info@gruene-musterstadt.de",
+        "websiteUrl": "e.g. www.gruene-musterstadt.de",
+        "districtType": "what the site calls your areas, e.g. in filters",
+        "showDistrictNumbers": "e.g. “Electoral district 1: Zentrum” or just “Zentrum”",
+        "dpoName": "e.g. Kim Beispiel or Datenschutz Muster GmbH",
+        "dpoStreet": "e.g. Musterstraße 2",
+        "dpoPostalCode": "e.g. 12345",
+        "dpoCity": "e.g. Musterstadt",
+        "dpoEmail": "e.g. datenschutz@gruene-musterstadt.de",
+        "dpoPhone": "e.g. 01234 567890",
+        "supervisoryAuthorityName": "the authority of your federal state, e.g. Datenschutzbeauftragte*r des Landes Musterland",
+        "supervisoryAuthorityStreet": "e.g. Amtsweg 3",
+        "supervisoryAuthorityPostalCode": "e.g. 12345",
+        "supervisoryAuthorityCity": "e.g. Musterstadt",
+        "supervisoryAuthorityPhone": "e.g. 01234 98765",
+        "supervisoryAuthorityEmail": "e.g. poststelle@datenschutz.musterland.de",
+        "mainAddress": "without https://, e.g. aktionen.gruene-musterstadt.de. Links in emails lead here.",
+        "otherAddresses": "one per line, e.g. wahlkampf.gruene-musterstadt.de. They redirect to the main address."
       },
       "sections": {
         "nameAndDesign": "Name and appearance",
@@ -823,7 +847,7 @@
         "dpo": "Contact person for data protection",
         "privacy": "Privacy policy",
         "embed": "Signup form on other websites",
-        "dpoHint": "Either leave all fields empty or enter the full address, plus an email address or a contact form.",
+        "dpoHint": "Enter the full address, plus an email address or a contact form.",
         "embedHint": "Only these websites may embed the signup form of an action. The browser blocks all others."
       },
       "options": {
@@ -832,13 +856,75 @@
         "show": "Show",
         "hide": "Don't show"
       },
-      "otherLanguageApplies": "If empty, the text in the other language applies: {value}"
+      "save": "Save settings",
+      "placeFound": "Found: {place}",
+      "invalidDistrict": "Please check this line: “{line}”. It needs a number and a name.",
+      "saveDraft": "Save draft",
+      "required": "Fields marked with * are required.",
+      "requiredInDraft": "Fields marked with * are required. You can save a draft even if something is still missing."
     },
     "language": {
       "title": "Language",
       "hint": "We show you the pages and write emails to you in this language.",
       "saved": "Your language is saved.",
       "failed": "The language could not be saved. Please try again."
+    },
+    "platform": {
+      "title": "Local chapters",
+      "description": "All local chapters that use this platform. You are automatically an admin of each one.",
+      "loading": "Loading chapters...",
+      "loadingOne": "Loading chapter...",
+      "loadFailed": "The data could not be loaded. Please reload the page.",
+      "new": "New chapter",
+      "createTitle": "Create a chapter",
+      "createHint": "The chapter starts as a draft that nobody can see. You fill in everything else afterwards.",
+      "fullName": "Full name",
+      "fullNameHint": "e.g. BÜNDNIS 90/DIE GRÜNEN Musterstadt",
+      "shortName": "Short name",
+      "shortNameHint": "e.g. B90/GRÜNE Musterstadt",
+      "address": "Address of the site",
+      "addressHint": "Without https://, e.g. aktionen.gruene-musterstadt.de",
+      "open": "Manage",
+      "current": "You are here now",
+      "status": {
+        "DRAFT": "Draft",
+        "LIVE": "Live",
+        "ARCHIVED": "Archived"
+      },
+      "statusText": {
+        "DRAFT": "Not available yet.",
+        "LIVE": "Available at {address}.",
+        "ARCHIVED": "Closed: no more signups and no logins. Links to cancel a signup keep working."
+      },
+      "ready": "Ready to go live",
+      "todo": "Something is still missing",
+      "missing": {
+        "title": "Still missing before the chapter can go live:",
+        "settings": "Settings: {fields}",
+        "domain": "An address",
+        "districts": "At least one district",
+        "operator": "The operator of the platform. The technical team sets it on the server (OPERATOR_NAME and OPERATOR_ADDRESS)."
+      },
+      "goLive": "Go live",
+      "goLiveText": "{name} will then be available to everyone. You can then switch to it under “My local chapters” and invite admins under “Users”. First check that the address already works.",
+      "wentLive": "{name} is live now.",
+      "archive": "Archive",
+      "archiveText": "{name} will then be closed: nobody can sign up or log in any more. The data stays stored and is deleted step by step as before. You can open the chapter again.",
+      "archived": "{name} is archived now.",
+      "archiveCurrent": "You can't archive this chapter, because you are using its address right now.",
+      "archiveUpcoming": "{count, plural, one {Archiving is not possible yet: there is still an upcoming action.} other {Archiving is not possible yet: there are still {count} upcoming actions.}}",
+      "reopen": "Open again",
+      "reopenText": "{name} will then be available to everyone again.",
+      "actionFailed": "That didn't work. Please try again.",
+      "domains": {
+        "title": "Addresses",
+        "hint": "The site is available at these addresses. Each one has to be set up on the server first.",
+        "check": "Click to test: if you see “ok”, the address is set up correctly.",
+        "primaryText": "All links will then lead to {address}. Everyone who is logged in has to log in again there. First test that the address works.",
+        "removeText": "{address} will stop working, also in old emails and QR codes.",
+        "none": "No address yet"
+      },
+      "back": "Back"
     }
   },
   "email": {
@@ -985,6 +1071,14 @@
     "membership": {
       "intro": "You now also belong to the internal area of {chapter}. There you can create and manage actions.",
       "password": "You log in with this email address and the password you already use for your account:"
+    },
+    "platformAdmins": {
+      "subject": "The platform admins have changed",
+      "added": "{name} ({email}) is now a platform admin and has access to all local chapters.",
+      "removed": "{name} ({email}) is no longer a platform admin.",
+      "newAddress": "{name} is a platform admin and now uses the email address {email}.",
+      "list": "You are getting this email because you are a platform admin, too. You can find the whole list in the internal area under “Platform admins”.",
+      "unexpected": "Didn't you know about this change? Then please contact the person who looks after the server right away."
     }
   },
   "excel": {

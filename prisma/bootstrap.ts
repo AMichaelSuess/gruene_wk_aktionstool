@@ -81,8 +81,8 @@ async function main() {
         ...splitName(name),
         password: await bcrypt.hash(password, 12),
         memberships: { create: { chapterId, role: "ADMIN" } },
-        // Someone has to be able to change the settings of the chapter
-        platformAdmin: true,
+        // Someone has to be able to change the settings of the chapter. Further ones only with prisma/platform-admin.ts
+        platformAdmin: (await prisma.user.count({ where: { platformAdmin: true } })) === 0,
       },
     });
     console.log(`Admin account ${email} created`);

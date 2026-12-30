@@ -61,7 +61,8 @@ export async function sendInvitation(user: Member, adminId: string): Promise<boo
   if (!hasOwnPassword(user)) return sendPasswordLink(user, adminId);
   let sent = false;
   try {
-    const chapter = await getChapterSettings();
+    // Not always the one of the request: platform admins invite people to other chapters
+    const chapter = await getChapterSettings(user.chapterId);
     const mail = membershipEmail(toLocale(user.locale) ?? chapter.defaultLocale, chapter, user.firstName, user.email);
     sent = await sendEmail({ chapter, to: user.email, ...mail, type: "ACCOUNT_NOTICE" });
   } catch (error) {
@@ -76,7 +77,7 @@ export async function sendPasswordLink(user: Member, adminId: string): Promise<b
   const invitation = isInvitation(user);
   let sent = false;
   try {
-    const chapter = await getChapterSettings();
+    const chapter = await getChapterSettings(user.chapterId);
     const locale = toLocale(user.locale) ?? chapter.defaultLocale;
     const link = linkWithToken(chapter, locale, "/login/set-password", await createPasswordToken(user));
     // Like the login link: depends on NODE_ENV only, never on the mail settings

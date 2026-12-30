@@ -1,7 +1,8 @@
 import type { ChapterInfo } from "@/lib/chapter";
 
-/** The settings a search needs: the city, and who is asking */
-type GeocodingChapter = Pick<ChapterInfo, "shortName" | "websiteUrl" | "geocodingCity">;
+/** Who is asking */
+type Asking = Pick<ChapterInfo, "shortName" | "websiteUrl">;
+type GeocodingChapter = Asking & Pick<ChapterInfo, "geocodingCity">;
 
 interface GeocodingResult {
   latitude: number;
@@ -14,6 +15,8 @@ interface NominatimResult {
   lat: string;
   lon: string;
   display_name: string;
+  /** South, north, west, east */
+  boundingbox?: string[];
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -22,7 +25,7 @@ const TIMEOUT_MS = 5000;
 
 // Nominatim's usage policy asks for an identifying User-Agent with a way to
 // reach the operator, e.g. "B90GRUeNELeipzig-CampaignActions/1.0 (+https://www.gruene-leipzig.de)".
-export function userAgent(chapter: GeocodingChapter): string {
+export function userAgent(chapter: Asking): string {
   const name =
     chapter.shortName
       .replace(/Ä/g, "Ae").replace(/Ö/g, "Oe").replace(/Ü/g, "Ue")
@@ -58,35 +61,46 @@ export async function geocodeAddress(
   return throttled(() => fetchGeocode(chapter, address));
 }
 
+/** The best match, null if there is none. Fails if the service doesn't answer */
+async function search(asking: Asking, params: Record<string, string>): Promise<NominatimResult | null> {
+  const query = new URLSearchParams({ ...params, format: "json", limit: "1" });
+  const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`, {
+    headers: { "User-Agent": userAgent(asking) },
+    // A hanging Nominatim response must not hang the create/edit/import request
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`The address search answered ${response.status}`);
+  return ((await response.json()) as NominatimResult[]).at(0) ?? null;
+}
+
 async function fetchGeocode(chapter: GeocodingChapter, address: string): Promise<GeocodingResult | null> {
   try {
-    const params = new URLSearchParams({
-      q: `${address}, ${chapter.geocodingCity}, Germany`,
-      format: "json",
-      limit: "1",
-      addressdetails: "1",
-    });
-
-    const response = await fetch(
-      `https://nominatim.openstreetmap.org/search?${params}`,
-      {
-        headers: { "User-Agent": userAgent(chapter) },
-        // A hanging Nominatim response must not hang the create/edit/import request
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      }
-    );
-
-    if (!response.ok) return null;
-
-    const results = (await response.json()) as NominatimResult[];
-    if (results.length === 0) return null;
-
-    return {
-      latitude: parseFloat(results[0].lat),
-      longitude: parseFloat(results[0].lon),
-      displayName: results[0].display_name,
-    };
+    const found = await search(chapter, { q: `${address}, ${chapter.geocodingCity}, Germany`, addressdetails: "1" });
+    return found && { latitude: parseFloat(found.lat), longitude: parseFloat(found.lon), displayName: found.display_name };
   } catch {
     return null;
   }
+}
+
+/** For a place without a known size */
+const CITY_ZOOM = 12;
+// About the size of the map in the app, and the size of the whole world at zoom level 0
+const MAP_PIXELS = 600;
+const WORLD_PIXELS = 256;
+
+/** The closest zoom level at which the whole area fits on the map */
+export function zoomFor(boundingbox: string[] = []): number {
+  const [south, north, west, east] = boundingbox.map(Number);
+  // A degree of latitude takes more space on the map the further north it is
+  const height = (north - south) / Math.cos((((north + south) / 2) * Math.PI) / 180);
+  const degrees = Math.max(height, east - west);
+  if (!(degrees > 0)) return CITY_ZOOM;
+  const zoom = Math.floor(Math.log2((360 * MAP_PIXELS) / (WORLD_PIXELS * degrees)));
+  return Math.min(15, Math.max(8, zoom));
+}
+
+/** A city or town with its place on the map, null if there is none. Fails if the service doesn't answer */
+export async function findCity(asking: Asking, city: string) {
+  const found = await throttled(() => search(asking, { q: `${city}, Germany`, featureType: "settlement" }));
+  return found && { latitude: parseFloat(found.lat), longitude: parseFloat(found.lon), zoom: zoomFor(found.boundingbox), name: found.display_name };
 }

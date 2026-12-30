@@ -1,0 +1,45 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Create a chapter" [level=1]
+  - text: The chapter starts as a draft that nobody can see. You fill in everything else afterwards. Full name * e.g. BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - textbox "Full name * e.g. BÜNDNIS 90/DIE GRÜNEN Musterstadt" [required]
+  - text: Short name * e.g. B90/GRÜNE Musterstadt
+  - textbox "Short name * e.g. B90/GRÜNE Musterstadt" [required]
+  - text: Address of the site * Without https://, e.g. aktionen.gruene-musterstadt.de
+  - textbox "Address of the site * Without https://, e.g. aktionen.gruene-musterstadt.de" [required]
+  - button "Create"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

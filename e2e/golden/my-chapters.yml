@@ -1,0 +1,49 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "Meine Kreisverbände" [level=1]
+  - text: Zu diesen Kreisverbänden hast du Zugang. Jeder hat eine eigene Adresse, an der du dich extra anmeldest.
+  - list:
+    - listitem:
+      - paragraph: B90/GRÜNE Berlin-Mitte
+      - paragraph: localhost:3300
+      - text: Du bist gerade hier
+    - listitem:
+      - paragraph: B90/GRÜNE Musterstadt
+      - paragraph: musterstadt.localhost:3300
+      - 'link "Wechseln: B90/GRÜNE Musterstadt"':
+        - /url: http://musterstadt.localhost:3300/manage
+        - 'button "Wechseln: B90/GRÜNE Musterstadt"': Wechseln
+- region "Benachrichtigungen alt+T"
+- alert

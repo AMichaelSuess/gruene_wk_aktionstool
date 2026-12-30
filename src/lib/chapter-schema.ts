@@ -62,8 +62,6 @@ export const settingsFields = z.object({
   responsibleBody: line(),
   subtitle: line(),
   senderName: line(),
-  senderAddress: optional(email()),
-  smtpProfile: optional(line(40).pipe(z.string().regex(/^[A-Z0-9]+$/, rule("unknownSmtpProfile")))),
   contactEmail: email(),
   websiteUrl: website(),
   imprintUrl: webUrl(),
@@ -95,10 +93,6 @@ export const settingsFields = z.object({
   teamNames: optional(line()),
   theme: z.enum(["BRUTALIST", "EMERALD"]).nullish().transform((value) => value ?? null),
   defaultLanguage: z.enum(["DE", "EN"]).nullish().transform((value) => value ?? null),
-  heroTitleDe: optional(line(100)),
-  heroTitleEn: optional(line(100)),
-  heroTextDe: optional(line(300)),
-  heroTextEn: optional(line(300)),
   districtType: z.enum(["ELECTORAL_DISTRICT", "CITY_DISTRICT"]).nullish().transform((value) => value ?? null),
   showDistrictNumbers: z.boolean().nullish().transform((value) => value ?? null),
   privacyPolicyDate: month().nullish().transform((value) => value ?? null),
@@ -119,13 +113,15 @@ function checkDpo(settings: DpoValues, ctx: z.RefinementCtx) {
   }
 }
 
-export const chapterSettingsSchema = settingsFields.superRefine((settings, ctx) => {
-  checkDpo(settings, ctx);
-  // The mail server of a chapter may not send in the name of the platform
-  if (settings.smtpProfile !== null && settings.senderAddress === null) {
-    ctx.addIssue({ code: "custom", path: ["senderAddress"], message: rule("required") });
-  }
-});
+/** All settings, as the import reads them from the variables */
+export const chapterSettingsSchema = settingsFields.superRefine(checkDpo);
+
+/** Not in the form: they follow from the city, see saveSettings() */
+export const MAP_SETTINGS = ["mapLatitude", "mapLongitude", "mapZoom"] as const;
+type MapSetting = (typeof MAP_SETTINGS)[number];
+
+const formFields = settingsFields.omit({ mapLatitude: true, mapLongitude: true, mapZoom: true });
+export const settingsFormSchema = formFields.superRefine(checkDpo);
 
 /** The settings a chapter may leave empty, because the platform has a default */
 export const platformDefaultsSchema = settingsFields
@@ -140,10 +136,6 @@ export const platformDefaultsSchema = settingsFields
     teamNames: true,
     theme: true,
     defaultLanguage: true,
-    heroTitleDe: true,
-    heroTitleEn: true,
-    heroTextDe: true,
-    heroTextEn: true,
     districtType: true,
     showDistrictNumbers: true,
     privacyPolicyDate: true,
@@ -160,6 +152,22 @@ export const REQUIRED_SETTINGS = [
   "supervisoryAuthorityCity", "supervisoryAuthorityPhone", "supervisoryAuthorityEmail", "supervisoryAuthorityUrl",
 ] as const satisfies (keyof z.output<typeof settingsFields>)[];
 type RequiredSetting = (typeof REQUIRED_SETTINGS)[number];
+
+export const isMapSetting = (field: string): field is MapSetting => MAP_SETTINGS.some((name) => name === field);
+
+/** The settings of a chapter that is being set up: required ones may still be missing */
+export type DraftSettingsData = { [K in keyof ChapterSettingsData]: K extends RequiredSetting ? ChapterSettingsData[K] | null : ChapterSettingsData[K] };
+
+/** What the form saves */
+export type DraftFormData = Omit<DraftSettingsData, MapSetting>;
+
+const emptyAsNull = (schema: z.ZodType) =>
+  z.preprocess((value) => (typeof value === "string" && !value.trim() ? null : value), schema.nullish()).transform((value) => value ?? null);
+
+/** For a draft: what is filled in has to be right, what is missing may follow later */
+export const draftFormSchema = formFields
+  .extend(Object.fromEntries(REQUIRED_SETTINGS.filter((field) => !isMapSetting(field)).map((field) => [field, emptyAsNull(settingsFields.shape[field])])))
+  .superRefine((settings, ctx) => checkDpo(settings as DpoValues, ctx)) as unknown as z.ZodType<DraftFormData>;
 
 /** Whether a stored chapter has all of them */
 export const isComplete = <T extends Record<RequiredSetting, unknown>>(

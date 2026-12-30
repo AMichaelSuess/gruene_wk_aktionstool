@@ -17,6 +17,12 @@ export function card(page: Page, title: string, button = "Bearbeiten"): Locator 
 /** What pages show in either language until their data is there */
 export const LOADING = /^(Lade|Loading)\b/;
 
+/** The text of the page without the credit in the footer, which names the authors of the app in every chapter */
+export async function textOf(page: Page): Promise<string> {
+  const text = await page.locator("body").innerText();
+  return text.replace(/(auf Basis des Aktionstools von|based on the action tool of) .*/, "");
+}
+
 /** Date input value (yyyy-mm-dd) a number of days from today. */
 export function dateInDays(days: number): string {
   const d = new Date();

@@ -2,8 +2,8 @@
 
 | What | Where | Changing it |
 |---|---|---|
-| Server: database, secrets, mail servers, hosting provider, map tiles | environment variables | restart |
-| Chapter: names, contact, imprint, map, theme, district type, data protection officer, … | database, page "Kreisverband" (`/manage/chapter`) | on the page, effective at once |
+| Server: database, secrets, mail server and sender address, hosting provider, map tiles | environment variables | restart |
+| Chapter: names, contact, imprint, city, theme, districts, data protection officer, addresses, status, … | database, its page under "Kreisverbände" (`/manage/platform`) | on the page, effective at once |
 
 Nothing is baked into the build: the same image runs for every chapter. An annotated template of all variables is in [`.env.example`](../.env.example); the setup in Coolify is described in [deployment/coolify-deployment.md](deployment/coolify-deployment.md).
 
@@ -27,14 +27,18 @@ untouched and the previous version can keep running. Check the local `.env` with
 ### Platform defaults
 
 These settings may stay empty in the database: data protection officer, team names, date of the privacy policy, theme,
-default language, hero texts, district type and whether districts have numbers. While one is empty, the variable of the same setting
+default language, district type and whether districts have numbers. While one is empty, the variable of the same setting
 counts, under its current name only. Without the variable, a neutral value applies (theme `brutalist`, "Wahlkreis",
-numbers shown, German, the general hero texts). There is no neutral value for the data protection officer, the team names and
+numbers shown, German). There is no neutral value for the data protection officer, the team names and
 the date: one of the two sources must have them. The data protection officer is always taken from one source as a whole.
 
-The hero texts have a field per language. If only one is filled in, that text is shown in both. The default language
+The default language
 decides where the language of a person is unknown: emails to people who never chose one, browsers that ask for neither
-German nor English, and embedded forms. It and the English hero texts have no variable, only the field on the page.
+German nor English, and embedded forms. It has no variable, only the field on the page.
+
+The texts in the campaign header belong to the theme, not to the chapter: `src/lib/theme-texts.ts` has them per
+language, and a language without a translation shows the German one. Another campaign gets a
+[theme of its own](design/theming.md#4-adding-a-theme).
 
 An unreadable platform default (e.g. `NEXT_PUBLIC_THEME=emerlad`) stops the start as well.
 
@@ -51,43 +55,84 @@ the table `chapter_domains`:
   the server calls them itself, via `localhost`.
 - Only the `Host` header counts, never `X-Forwarded-Host`: a visitor can send any value in it.
 - Links start with `https://`, except for `localhost` and names below it such as `leipzig.localhost:3200`.
-- Settings and addresses are cached for up to 60 seconds.
+- Settings and addresses are cached for up to 60 seconds. A change on the pages counts at once.
+- Addresses are managed on the page "Kreisverbände". How to set one up on the server:
+  [coolify-deployment.md](deployment/coolify-deployment.md#adding-a-chapter-or-an-address).
+
+### Several chapters
+
+The page "Kreisverbände" lists all chapters, with the buttons to manage one, take it live, archive it or open it again.
+"Verwalten" opens its settings and addresses, one form with one button to save. A new one is a draft. "Entwurf speichern"
+accepts a draft that is not finished; "Live schalten" needs every field marked with * (required settings, an address,
+a district) and, as soon as there are two live chapters, the [operator](#operator).
+
+After that, a platform admin switches to it under "Meine Kreisverbände" and invites its first admins under "Benutzer*innen".
+
+| Status | Meaning |
+|---|---|
+| `DRAFT` ("Entwurf") | Its address answers 404 |
+| `LIVE` | In use |
+| `ARCHIVED` ("Archiviert") | No signups, no logins, no reminders and summaries. Links to unsubscribe and "Konto behalten", the privacy policy and the imprint still work, and signups are deleted after the usual time. All other pages lead to one that says it is closed. Can be opened again |
+
+A chapter can only be archived when it has no coming actions left, and not from its own address. Deleting one for good
+is only possible on the server, see `npm run db:delete-chapter`:
+
+```bash
+npm run db:delete-chapter -- musterstadt.example.org             # local: says what would be deleted
+node dist/delete-chapter.js musterstadt.example.org --confirm    # in the container
+```
+
+It deletes drafts and archived chapters with all their data, and the accounts that belong to no other chapter. The first
+chapter can't be deleted.
 
 ### Emails
 
-| What | Setting of the chapter | Empty |
-|---|---|---|
-| Sender name | "Absendername" | not possible |
-| Sender address | "Absenderadresse" | `EMAIL_FROM` |
-| Replies (Reply-To) | "E-Mail-Adresse für Fragen" | not possible |
-| Mail server | "Eigener Mailserver" | the one in `SMTP_*` |
+| What | Where it comes from |
+|---|---|
+| Sender name | the chapter, "Absendername" |
+| Replies (Reply-To) | the chapter, "E-Mail-Adresse für Fragen" |
+| Sender address | the server, `EMAIL_FROM` |
+| Mail server | the server, `SMTP_*` |
 
-A chapter with its own domain usually wants to send from it. If the mail server of the platform may do that, the sender
-address is enough. Otherwise the chapter gets an SMTP profile: its access data are in variables, and the setting
-only has the name of the profile, so there is no password in the database. A profile needs a sender address.
+All chapters share the mail server and the sender address, so a new one needs no access data and no change to its DNS.
+Emails that can't be delivered come back to the mailbox of `EMAIL_FROM`.
 
-| Variable | Description | Example for the profile `LEIPZIG` |
-|---|---|---|
-| `SMTP_PROFILE_<NAME>_HOST` | Mail server | `SMTP_PROFILE_LEIPZIG_HOST=smtp.example.org` |
-| `…_USER`, `…_PASSWORD` | Login at the mail server | |
-| `…_PROVIDER`, `…_PROVIDER_PRIVACY_URL` | Named in the privacy policy of the chapter, instead of `EMAIL_PROVIDER` | `Mail eG` |
-| `…_PORT`, `…_SECURE` | Optional, like `SMTP_PORT` and `SMTP_SECURE` | `587`, `false` |
+### Map
 
-The name has capital letters and digits only. An incomplete profile stops the start. If a chapter names one that isn't
-set, its emails fail; they never go through another mail server. The log names such a chapter at the start.
+"Stadt für die Suche nach Adressen" is the only setting: it is added to every address that is looked up, and the map
+shows this city while there are no actions on it. Saving a new city looks it up at Nominatim and shows which place was
+found, because another one may have the same name. The size of the city decides the zoom level. A city that can't be
+found isn't saved. For the first chapter, the place comes from the variables under [Map and geocoding](#map-and-geocoding).
+
+### Districts
+
+One line per district, `1 Zentrum`. The number says which one is meant: the same number with another name renames it, and
+the same name with a new number changes the number. One that teams, actions or statistics belong to can't be removed.
 
 ### Who may change the settings
 
-Only platform admins: admins with an additional right that is given on the server, never in the app.
+Only platform admins. Who is one is changed on the server, never in the app; all other platform admins get an email
+about every change.
 
 ```bash
 npm run db:platform-admin -- first.last@example.org             # local
 node dist/platform-admin.js first.last@example.org              # in the container
 node dist/platform-admin.js first.last@example.org --remove
+node dist/platform-admin.js first.last@example.org --new-address new@example.org
 ```
 
-The bootstrap script gives it to the admin it creates. Other admins don't see the page, and can't change the account of
-a platform admin.
+A platform admin is automatically an admin of every chapter, with access to all its data. The right belongs to the account,
+not to a chapter:
+
+- **To add someone,** they need an account with a password. If they have none, invite them as an admin of any chapter first.
+- **Chapters can't change them.** Nobody can edit, deactivate or remove a platform admin in the app. "Benutzer*innen" shows
+  them to experts and admins in a list of their own, because they can see the data of the chapter.
+- **Memberships** they had stay stored without effect. After `--remove` they count again. Someone without any loses the
+  account with the right; the script asks for `--delete-account` then.
+- **The last one** can't be removed.
+- **The page "Plattform-Admins"** lists them. Other admins see neither this page nor "Kreisverbände".
+
+The bootstrap script makes the admin it creates a platform admin if there is none yet.
 
 ## Server
 
@@ -101,8 +146,7 @@ a platform admin.
 | `SMTP_SECURE`     | TLS from the start of the connection (port 465); otherwise STARTTLS is required, except for a mail catcher on `localhost` | `false`      |
 | `SMTP_USER`       | SMTP user name (empty: no login at the mail server)    | `user@example.com`                             |
 | `SMTP_PASSWORD`   | SMTP password                                 | *(secret)*                                     |
-| `EMAIL_FROM`      | Sender address of chapters without their own. Required in production; the sender name is a setting of the chapter | `aktionen@gruene-mitte.de`                     |
-| `SMTP_PROFILE_…`  | Mail servers of single chapters, optional, see [Emails](#emails) | |
+| `EMAIL_FROM`      | Sender address of all chapters. Required in production; the sender name is a setting of the chapter | `aktionen@gruene-mitte.de`                     |
 | `CRON_SECRET`     | Bearer token for the cron endpoints (min. 32 characters, otherwise locked) | `openssl rand -hex 32` |
 
 ### Processors
@@ -117,6 +161,18 @@ Required in production: the privacy policy names them.
 | `HOSTING_PRIVACY_URL`        | Privacy policy of the host                | `https://www.hetzner.com/de/legal/privacy-policy` |
 | `EMAIL_PROVIDER`             | Email service provider                    | `Verdigado eG`                                    |
 | `EMAIL_PROVIDER_PRIVACY_URL` | Privacy policy of the email provider      | `https://www.verdigado.com/datenschutz`           |
+
+### Operator
+
+Who runs the server for several chapters. Optional with one chapter; without it, a second one can't go live.
+
+| Variable | Description | Example |
+|---|---|---|
+| `OPERATOR_NAME` | Legal name | `BÜNDNIS 90/DIE GRÜNEN Kreisverband Leipzig` |
+| `OPERATOR_ADDRESS` | Address | `Hohe Straße 58, 04107 Leipzig` |
+
+The privacy policy of every chapter names the operator as its processor, except for the chapter whose "Rechtlicher Name" is exactly
+`OPERATOR_NAME`: it runs the app itself. If only one of the two is set, the server doesn't start.
 
 ### Map tiles
 
@@ -198,8 +254,6 @@ production instance has imported its settings.
 | Variable                 | Description | Example |
 |--------------------------|--------------|----------|
 | `NEXT_PUBLIC_THEME`      | Optional. `brutalist` (default, Grüne CI) or `emerald` (Leipzig OBM campaign 2027), see [design/theming.md](design/theming.md) | `emerald` |
-| `NEXT_PUBLIC_HERO_TITLE` | German heading in the campaign header of the home page (`emerald` only), optional | `"Mach mit im Wahlkampf!"` |
-| `NEXT_PUBLIC_HERO_TEXT`  | Text below it (`emerald` only), optional | `"Jede helfende Hand zählt."` |
 
 ### Data protection officer
 

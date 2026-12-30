@@ -8,14 +8,16 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   hint?: string;
   error?: string;
+  /** ID of a hint the caller shows below the field, instead of `hint` */
+  hintId?: string;
   options: { value: string; label: string }[];
   placeholder?: string;
 }
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, hint, error, options, placeholder, className = "", id, onChange, onInvalid, ...props }, ref) => {
+  ({ label, hint, hintId, error, options, placeholder, className = "", id, onChange, onInvalid, ...props }, ref) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, "-");
-    const { message, errorId, fieldProps } = useFieldError<HTMLSelectElement>({ error, onChange, onInvalid });
+    const { message, errorId, fieldProps } = useFieldError<HTMLSelectElement>({ error, hintId, onChange, onInvalid });
     return (
       <div className="w-full">
         {label && (

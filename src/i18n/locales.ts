@@ -12,7 +12,7 @@ export type Locale = (typeof LOCALES)[number];
 export const LOCALE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "English" };
 
 /** While nothing says otherwise */
-export const FALLBACK_LOCALE: Locale = "de";
+export const FALLBACK_LOCALE = "de" satisfies Locale;
 
 /** How long the browser keeps the language chosen on the account page. Named in the privacy policy. */
 export const LANGUAGE_COOKIE_MONTHS = 12;

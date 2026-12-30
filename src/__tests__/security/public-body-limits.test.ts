@@ -130,7 +130,7 @@ describe("Public API routes read bodies only up to a limit", () => {
     const offenders = files.filter((file) => {
       const source = readFileSync(file, "utf8");
       const readsBody = /\b(req|request)\.(json|formData|text|arrayBuffer)\(\)/.test(source);
-      const requiresLogin = /\bawait require(User|Staff|Admin|PlatformAdmin)\(\)/.test(source) || /isCronAuthorized\(/.test(source);
+      const requiresLogin = /\bawait require(User|Staff|Admin|PlatformAdmin)\(\)/.test(source) || /\breturn platformRoute\(/.test(source) || /isCronAuthorized\(/.test(source);
       // The login requirement comes before reading the body; without it, readJsonLimited is needed
       return readsBody && !requiresLogin;
     });

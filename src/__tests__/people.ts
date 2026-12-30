@@ -36,7 +36,9 @@ export const membership = ({ role, active = true, teamIds = [], chapterId = FIRS
 export type Person = Row & Partial<Omit<InChapter, "chapterId">>;
 
 /** The account as the database returns it, with its memberships: the one described here, and further ones if there are any */
-export function person({ role, active, teamIds, ...account }: Person): Row {
+export function person({ role, active, teamIds, ...fields }: Person): Row {
+  // The default of the database
+  const account = { platformAdmin: false, ...fields };
   return role ? { ...account, memberships: [membership({ role, active, teamIds }), ...(account.memberships ?? [])] } : account;
 }
 

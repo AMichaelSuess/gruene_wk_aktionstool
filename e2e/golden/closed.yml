@@ -1,0 +1,29 @@
+- banner:
+  - link "BÜNDNIS 90/DIE GRÜNEN Neustadt Wahlkampfaktionen":
+    - /url: /de
+    - text: BÜNDNIS 90/DIE GRÜNEN NeustadtWahlkampfaktionen
+- main:
+  - heading "Diese Seite ist geschlossen" [level=1]
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Neustadt nutzt diese Seite zurzeit nicht. Aktionen und Anmeldungen gibt es hier nicht mehr.
+  - paragraph: Links zum Abmelden aus unseren E-Mails funktionieren weiter.
+  - paragraph:
+    - text: Fragen? Schreib uns an
+    - link "info@musterstadt.example":
+      - /url: mailto:info@musterstadt.example
+    - text: .
+- region "Benachrichtigungen alt+T"
+- contentinfo:
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Neustadt
+  - link "Datenschutz":
+    - /url: /de/privacy
+  - link "Impressum":
+    - /url: https://www.musterstadt.example/imprint
+  - paragraph:
+    - text: Weiterentwickelt von Michael Süß für BÜNDNIS 90/DIE GRÜNEN Neustadt (
+    - link "GitHub":
+      - /url: https://github.com/AMichaelSuess/gruene_wk_aktionstool
+    - text: ) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (
+    - link "GitHub":
+      - /url: https://github.com/maassfm/gruene_wk_aktionstool
+    - text: )
+- alert

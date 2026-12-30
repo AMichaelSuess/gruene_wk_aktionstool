@@ -1,0 +1,55 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Local chapters" [level=1]
+  - text: All local chapters that use this platform. You are automatically an admin of each one.
+  - link "New chapter":
+    - /url: /en/manage/platform/new
+    - button "New chapter"
+  - heading "BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte" [level=2]
+  - paragraph: localhost:3300
+  - 'link "Manage: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"':
+    - /url: /en/manage/platform/<ID>
+    - 'button "Manage: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Manage
+  - 'button "Archive: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Archive
+  - text: Live You are here now
+  - heading "BÜNDNIS 90/DIE GRÜNEN Musterstadt" [level=2]
+  - paragraph: musterstadt.localhost:3300
+  - 'link "Manage: BÜNDNIS 90/DIE GRÜNEN Musterstadt"':
+    - /url: /en/manage/platform/<ID>
+    - 'button "Manage: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Manage
+  - 'button "Archive: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Archive
+  - text: Live
+- region "Notifications alt+T"
+- alert

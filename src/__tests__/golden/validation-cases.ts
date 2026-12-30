@@ -64,7 +64,7 @@ export type SchemaName =
   | "team"
   | "excelRow"
   | "bulkCategory"
-  | "districtUpdate";
+  | "districts";
 
 export interface ValidationCase {
   name: string;
@@ -188,9 +188,10 @@ export const VALIDATION_CASES: ValidationCase[] = [
     "too many actions": { ids: Array.from({ length: 1001 }, (_, i) => `action-${i}`) },
     "category unknown": { category: "PARTY" },
   }),
-  ...cases("districtUpdate", { id: "district-1", name: "Moabit", number: 1 }, {
-    "name too short": { name: "M" },
-    "number zero": { number: 0 },
+  ...cases("districts", { districts: [{ number: 1, name: "Moabit" }] }, {
+    "name too short": { districts: [{ number: 1, name: "M" }] },
+    "number zero": { districts: [{ number: 0, name: "Moabit" }] },
+    "number twice": { districts: [{ number: 1, name: "Moabit" }, { number: 1, name: "Mitte" }] },
   }),
 ];
 

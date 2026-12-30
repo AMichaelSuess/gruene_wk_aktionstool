@@ -46,9 +46,12 @@ export const isCurrentConsent = (value: unknown): value is ConsentVersion =>
 
 const FOR_ONE_CHAPTER: (string | null)[] = ["2026-12", "2026-12-en"] satisfies ConsentVersion[];
 
-/** Whether the person still has to agree: nobody asked them yet, or only about one of the chapters they belong to */
-export const needsConsent = (account: { consentAt: Date | null; consentVersion: string | null; memberships: unknown[] }) =>
-  !account.consentAt || (account.memberships.length > 1 && FOR_ONE_CHAPTER.includes(account.consentVersion));
+/**
+ * Whether the person still has to agree: nobody asked them yet, or only about one of the chapters
+ * they use. A platform admin can use one they don't belong to.
+ */
+export const needsConsent = (account: { chapterId: string; consentAt: Date | null; consentVersion: string | null; memberships: { chapterId: string }[] }) =>
+  !account.consentAt || (account.memberships.some(({ chapterId }) => chapterId !== account.chapterId) && FOR_ONE_CHAPTER.includes(account.consentVersion));
 
 /** `fullName` is the name of the chapter: whoever changes it changes the text people see */
 export const consentText = (locale: Locale, fullName: string) => CONSENT_TEXTS[CONSENT_VERSIONS[locale]](fullName);

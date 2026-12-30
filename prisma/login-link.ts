@@ -33,7 +33,7 @@ function readArguments() {
 
 /** The chapter with this address, or the only one there is */
 async function findChapter(host: string | undefined): Promise<{ id: string; origin: string }> {
-  const domains = await prisma.chapterDomain.findMany({ where: { isPrimary: true }, orderBy: { createdAt: "asc" } });
+  const domains = await prisma.chapterDomain.findMany({ where: { isPrimary: true, chapter: { status: "LIVE" } }, orderBy: { createdAt: "asc" } });
   const known = domains.map(({ hostname }) => hostname).join(", ");
   if (host === undefined && domains.length !== 1) {
     throw new UsageError(domains.length === 0 ? "No chapter has an address yet, start the app first" : `Which chapter? Add --chapter with one of: ${known}`);

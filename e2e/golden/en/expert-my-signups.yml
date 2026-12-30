@@ -8,14 +8,17 @@
     - text: View the public page →
 - complementary:
   - navigation:
+    - paragraph: Campaign
     - link "Actions":
       - /url: /en/manage/actions
     - link "Statistics":
       - /url: /en/manage/statistics
+    - paragraph: Local chapter
     - link "Users":
       - /url: /en/manage/users
   - paragraph: Expert Testperson
   - paragraph: Logged in as Expert
+  - paragraph: My area
   - link "My signups":
     - /url: /en/manage/my-signups
   - link "My account":

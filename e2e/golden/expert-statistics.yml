@@ -8,14 +8,17 @@
     - text: Öffentliche Seite ansehen →
 - complementary:
   - navigation:
+    - paragraph: Kampagne
     - link "Aktionen":
       - /url: /de/manage/actions
     - link "Statistik":
       - /url: /de/manage/statistics
+    - paragraph: Kreisverband
     - link "Benutzer*innen":
       - /url: /de/manage/users
   - paragraph: Expert Testperson
   - paragraph: Angemeldet als Expert*in
+  - paragraph: Mein Bereich
   - link "Meine Anmeldungen":
     - /url: /de/manage/my-signups
   - link "Mein Konto":

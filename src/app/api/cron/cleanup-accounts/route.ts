@@ -13,7 +13,7 @@ import { audit, logServerError } from "@/lib/audit";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { createPause, createRunGuard } from "@/lib/cron-guard";
 import type { ChapterInfo } from "@/lib/chapter";
-import { liveChapters } from "@/lib/chapter-settings";
+import { openedChapters } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { deleteAccount } from "@/lib/delete-account";
 import { toLocale } from "@/lib/language";
@@ -29,7 +29,8 @@ const runExclusive = createRunGuard();
  * Signups are not affected, they have their own rule (cleanup-signups).
  *
  * An account counts once, whatever the number of its chapters: the emails come from
- * the one the person has belonged to for the longest time.
+ * the one the person has belonged to for the longest time, an archived one only if there
+ * is no other. The link "Konto behalten" works there, too.
  */
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
@@ -62,7 +63,7 @@ async function cleanUp() {
   const now = new Date();
   const result = { notices: 0, reminders: 0, deleted: 0, failed: 0 };
 
-  const chapters = new Map((await liveChapters()).map((chapter) => [chapter.id, chapter]));
+  const chapters = new Map((await openedChapters()).map((chapter) => [chapter.id, chapter]));
   const accounts: Account[] = await prisma.user.findMany({
     where: inactiveAccountWhere(now),
     select: {
@@ -101,8 +102,8 @@ async function cleanUp() {
 
   const pause = createPause();
   for (const account of toNotify) {
-    const chapter = account.memberships.map(({ chapterId }) => chapters.get(chapterId)).find((found) => found !== undefined);
-    // Nobody can log in to a chapter that isn't live, or keep the account there
+    const mine = account.memberships.map(({ chapterId }) => chapters.get(chapterId)).filter((found) => found !== undefined);
+    const chapter = mine.find(({ archived }) => !archived) ?? mine.at(0);
     if (!chapter) continue;
     await pause();
     try {

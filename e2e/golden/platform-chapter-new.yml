@@ -1,0 +1,45 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "Kreisverband anlegen" [level=1]
+  - text: Der Kreisverband ist zuerst ein Entwurf, den niemand sehen kann. Alles Weitere trägst du danach ein. Voller Name * z. B. BÜNDNIS 90/DIE GRÜNEN Musterstadt
+  - textbox "Voller Name * z. B. BÜNDNIS 90/DIE GRÜNEN Musterstadt" [required]
+  - text: Kurzname * z. B. B90/GRÜNE Musterstadt
+  - textbox "Kurzname * z. B. B90/GRÜNE Musterstadt" [required]
+  - text: Adresse der Seite * Ohne https://, z. B. aktionen.gruene-musterstadt.de
+  - textbox "Adresse der Seite * Ohne https://, z. B. aktionen.gruene-musterstadt.de" [required]
+  - button "Erstellen"
+  - button "Abbrechen"
+- region "Benachrichtigungen alt+T"
+- alert

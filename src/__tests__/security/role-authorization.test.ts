@@ -35,15 +35,7 @@ describe("without the counts", () => {
     );
   });
 
-  it("GET /api/districts → EXPERT gets no counts", async () => {
-    const { GET } = await import("@/app/api/districts/route");
-    mockPrisma.district.findMany.mockResolvedValue([]);
-    const res = await GET();
-    expect(res.status).toBe(200);
-    expect(mockPrisma.district.findMany).toHaveBeenCalledWith({ orderBy: { number: "asc" } });
-  });
-
-  it("GET /api/districts is public, but without counts", async () => {
+  it("GET /api/districts is public", async () => {
     await mockAuth(null);
     const { GET } = await import("@/app/api/districts/route");
     mockPrisma.district.findMany.mockResolvedValue([]);
@@ -53,16 +45,12 @@ describe("without the counts", () => {
 });
 
 describe("ADMIN gets the counts for the administration", () => {
-  it("GET /api/teams and /api/districts → with number of members/teams and actions", async () => {
+  it("GET /api/teams → with number of members and actions", async () => {
     await mockAuth(ADMIN_SESSION);
     const teams = await import("@/app/api/teams/route");
-    const districts = await import("@/app/api/districts/route");
     mockPrisma.team.findMany.mockResolvedValue([]);
-    mockPrisma.district.findMany.mockResolvedValue([]);
 
     expect((await teams.GET()).status).toBe(200);
-    expect((await districts.GET()).status).toBe(200);
     expect(mockPrisma.team.findMany.mock.calls[0][0]?.include?._count).toBeTruthy();
-    expect(mockPrisma.district.findMany.mock.calls[0][0]?.include?._count).toBeTruthy();
   });
 });

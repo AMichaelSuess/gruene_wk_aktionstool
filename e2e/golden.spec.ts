@@ -80,7 +80,6 @@ test.describe("public", () => {
 const expertUserId = async () => (await db.user.findUniqueOrThrow({ where: { email: EXPERT.email } })).id;
 const volunteerUserId = async () => (await db.user.findUniqueOrThrow({ where: { email: VOLUNTEER.email } })).id;
 const adminUserId = async () => (await db.user.findUniqueOrThrow({ where: { email: ADMIN.email } })).id;
-const firstDistrictId = async () => (await db.district.findFirstOrThrow({ orderBy: { number: "asc" } })).id;
 
 test.describe("volunteer", () => {
   test.use({ storageState: "e2e/.auth/volunteer.json" });
@@ -157,7 +156,6 @@ test.describe("admin", () => {
     ["admin-action-signups-full", `/manage/actions/${fullAction.id}/signups`],
     ["admin-statistics", "/manage/statistics"],
     ["admin-users", "/manage/users"],
-    ["admin-users-volunteers", "/manage/users", { de: "Freiwillige", en: "Volunteers" }],
     ["admin-user-new", "/manage/users/new"],
     ["admin-user-edit-volunteer", async () => `/manage/users/${await volunteerUserId()}`],
     ["admin-user-edit", async () => `/manage/users/${await expertUserId()}`],
@@ -165,8 +163,6 @@ test.describe("admin", () => {
     ["admin-teams", "/manage/teams"],
     ["admin-team-new", "/manage/teams/new"],
     ["admin-team-edit", `/manage/teams/${TEAM_MITTE_ID}`],
-    ["admin-districts", "/manage/districts"],
-    ["admin-district-edit", async () => `/manage/districts/${await firstDistrictId()}`],
     ["admin-account", "/manage/account"],
   ]);
   recordDownloads([

@@ -24,7 +24,9 @@ import type { GET as getMe } from "@/app/api/me/route";
 import type { GET as getMyChapters } from "@/app/api/me/chapters/route";
 import type { GET as getMySignups } from "@/app/api/me/signups/route";
 import type { GET as getMyTeams } from "@/app/api/me/teams/route";
-import type { GET as getSettings } from "@/app/api/chapter/route";
+import type { GET as getSettings, PUT as putSettings } from "@/app/api/platform/chapters/[id]/settings/route";
+import type { POST as postChapter } from "@/app/api/platform/chapters/route";
+import type { GET as getChapter } from "@/app/api/platform/chapters/[id]/route";
 import type { POST as postSignups } from "@/app/api/signups/route";
 import type { POST as postSignupLookup } from "@/app/api/signups/lookup/route";
 import type { GET as getStatistics } from "@/app/api/statistics/route";
@@ -82,11 +84,14 @@ export type ImportDone = Exclude<ImportBody, { results: unknown }>;
 export type SignupResult = ApiData<typeof postSignups>;
 export type SignupLookup = ApiData<typeof postSignupLookup>;
 
-// Districts and teams: admins also get counts (and the team's district)
-type DistrictBody = ApiData<typeof getDistricts>[number];
+export type District = ApiData<typeof getDistricts>[number];
 export type Settings = ApiData<typeof getSettings>;
-export type District = Exclude<DistrictBody, { _count: unknown }>;
-export type AdminDistrict = Extract<DistrictBody, { _count: unknown }>;
+export type SavedSettings = ApiData<typeof putSettings>;
+/** One chapter, for platform admins; the list has the same fields */
+export type PlatformChapter = ApiData<typeof getChapter>;
+export type NewChapter = ApiData<typeof postChapter>;
+
+// Teams: admins also get counts and the district
 type TeamBody = ApiData<typeof getTeams>[number];
 export type Team = Exclude<TeamBody, { _count: unknown }>;
 export type AdminTeam = Extract<TeamBody, { _count: unknown }>;
@@ -101,7 +106,7 @@ export type PasswordLinkRedeemed = ApiData<typeof postPasswordLinkRedeem>;
 
 // Users and own account
 export type MyTeam = ApiData<typeof getMyTeams>[number];
-// Admins get every user with all fields, experts the members of their teams
+// Admins get every member with all fields, experts the members of their teams. Platform admins are in both lists, without the details
 type UserBody = ApiData<typeof getUsers>[number];
 export type TeamMember = Exclude<UserBody, { _count: unknown }>;
 export type AdminUser = Extract<UserBody, { _count: unknown }>;

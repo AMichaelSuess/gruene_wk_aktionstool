@@ -39,7 +39,7 @@ Eine Aktion kann **mehreren Teams** gehören – zum Beispiel einem Themen-Team 
 ## 2. Anmelden (Login)
 
 1. Öffne die App in deinem Browser.
-2. Klicke ganz unten auf **Login** oder rufe direkt `/login` auf.
+2. Klicke oben rechts auf **Login** oder rufe direkt `/login` auf.
 3. Gib deine **E-Mail-Adresse** ein und klicke auf **Weiter**.
 4. Du bekommst eine **E-Mail mit einem Link**. Öffne den Link auf dem Gerät, auf dem du arbeiten möchtest. Er gilt 15 Minuten und nur für eine Anmeldung.
 5. Gib dein **Passwort** ein und klicke auf **Anmelden**. Du kommst dann direkt zu deinen Aktionen.

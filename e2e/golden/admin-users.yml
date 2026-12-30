@@ -8,19 +8,19 @@
     - text: Öffentliche Seite ansehen →
 - complementary:
   - navigation:
+    - paragraph: Kampagne
     - link "Aktionen":
       - /url: /de/manage/actions
     - link "Statistik":
       - /url: /de/manage/statistics
-    - paragraph: Verwaltung
+    - paragraph: Kreisverband
     - link "Teams":
       - /url: /de/manage/teams
-    - link "Wahlkreise":
-      - /url: /de/manage/districts
     - link "Benutzer*innen":
       - /url: /de/manage/users
   - paragraph: Admin
   - paragraph: Angemeldet als Admin
+  - paragraph: Mein Bereich
   - link "Meine Anmeldungen":
     - /url: /de/manage/my-signups
   - link "Mein Konto":
@@ -31,9 +31,18 @@
   - link "Neue*r Benutzer*in":
     - /url: /de/manage/users/new
     - button "Neue*r Benutzer*in"
-  - group "Wen möchtest du sehen?":
-    - button "Expert*innen und Admins" [pressed]
-    - button "Freiwillige"
+  - search:
+    - searchbox "Name, E-Mail oder Team suchen"
+    - combobox "Rolle":
+      - option "Alle Rollen" [selected]
+      - option "Freiwillige*r"
+      - option "Expert*in"
+      - option "Admin"
+      - option "Plattform-Admin"
+    - combobox "Status":
+      - option "Alle Status" [selected]
+      - option "Aktiv"
+      - option "Inaktiv"
   - table:
     - rowgroup:
       - row "Name E-Mail Rolle Teams Status Aktionen":
@@ -44,6 +53,16 @@
         - columnheader "Status"
         - columnheader "Aktionen"
     - rowgroup:
+      - row "Admin admin@gruene-mitte.de Admin Alle Teams Aktiv Bearbeiten":
+        - cell "Admin"
+        - cell "admin@gruene-mitte.de"
+        - cell "Admin"
+        - cell "Alle Teams"
+        - cell "Aktiv"
+        - cell "Bearbeiten":
+          - link "Bearbeiten":
+            - /url: /de/manage/users/<ID>
+            - button "Bearbeiten"
       - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte Aktiv Bearbeiten Deaktivieren Entfernen":
         - cell "Expert Testperson"
         - cell "expert@gruene-mitte.de"
@@ -56,15 +75,29 @@
             - button "Bearbeiten"
           - button "Deaktivieren"
           - button "Entfernen"
-      - row "Admin admin@gruene-mitte.de Admin Alle Teams Aktiv Bearbeiten":
-        - cell "Admin"
-        - cell "admin@gruene-mitte.de"
-        - cell "Admin"
-        - cell "Alle Teams"
+      - row "Fritz Ehemals former-expert@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Entfernen":
+        - cell "Fritz Ehemals"
+        - cell "former-expert@e2e.test"
+        - cell "Freiwillige*r"
+        - cell "–"
         - cell "Aktiv"
-        - cell "Bearbeiten":
+        - cell "Bearbeiten Deaktivieren Entfernen":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
             - button "Bearbeiten"
+          - button "Deaktivieren"
+          - button "Entfernen"
+      - row "Vera Freiwillig volunteer@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Entfernen":
+        - cell "Vera Freiwillig"
+        - cell "volunteer@e2e.test"
+        - cell "Freiwillige*r"
+        - cell "–"
+        - cell "Aktiv"
+        - cell "Bearbeiten Deaktivieren Entfernen":
+          - link "Bearbeiten":
+            - /url: /de/manage/users/<ID>
+            - button "Bearbeiten"
+          - button "Deaktivieren"
+          - button "Entfernen"
 - region "Benachrichtigungen alt+T"
 - alert

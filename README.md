@@ -30,6 +30,7 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 
 **Customizable without code changes**
 - Settings page for platform admins: names, contact, imprint, map, privacy details and theme, effective at once
+- Several chapters in one instance, each with its own address, settings, teams and accounts; platform admins create, configure and archive them in the app
 - Two themes: `brutalist` (Grüne CI, default) and `emerald` (Leipzig OBM campaign)
 - Name of the areas ("Stadtbezirk" instead of "Wahlkreis"), areas without numbers, map section, tile server of the map, geocoding city
 - Contact form of the data protection officer instead of email and phone
@@ -53,7 +54,7 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 
 ## For other chapters
 
-Name, addresses, privacy details, map section and theme are settings in the database; the code and the Docker image stay unchanged. The first start imports them from environment variables, later a platform admin changes them on the page "Kreisverband". If a required value is missing, the server doesn't start and names it.
+Name, addresses, privacy details, map section and theme are settings in the database; the code and the Docker image stay unchanged. The first start imports them from environment variables, later a platform admin changes them on the page "Kreisverbände". The same instance can serve more chapters, which are added there, too. If a required value is missing, the server doesn't start and names it.
 
 - All settings and variables: [docs/configuration.md](docs/configuration.md) and [`.env.example`](.env.example)
 - Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (contains a complete example configuration for Leipzig)
@@ -69,7 +70,7 @@ cp .env.example .env          # adjust DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_U
 npx prisma migrate dev        # create the database
 npx prisma db seed            # load test data and test accounts
 npm run dev -- -p 3200        # http://localhost:3200 (the address in NEXTAUTH_URL at the first start)
-npm run db:platform-admin -- admin@gruene-mitte.de   # optional: open the page "Kreisverband"
+npm run db:platform-admin -- admin@gruene-mitte.de   # optional: open the page "Kreisverbände"
 ```
 
 The login needs a link from an email. To see all emails locally, run [Mailpit](https://mailpit.axllent.org) and set `SMTP_HOST=localhost`, `SMTP_PORT=1025` and an empty `SMTP_USER` and `SMTP_PASSWORD` in `.env`; the inbox is at http://localhost:8025, and nothing reaches real addresses:
@@ -84,6 +85,13 @@ Without a mail server, take the login link from the console of the dev server.
 |--------|------------------------|------------|
 | Admin  | admin@gruene-mitte.de  | admin1234  |
 | Expert | expert@gruene-mitte.de | expert1234 |
+
+The seed also creates a second, invented chapter at http://musterstadt.localhost:3200, with another design and English as its default language:
+
+| Role   | Email                      | Password   |
+|--------|----------------------------|------------|
+| Admin  | admin@musterstadt.example  | admin1234  |
+| Expert | expert@musterstadt.example | expert1234 |
 
 Only the seed creates these test accounts. **Never run the seed on a production database**; use `npm run db:bootstrap` for that.
 
