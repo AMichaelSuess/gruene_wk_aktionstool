@@ -88,8 +88,9 @@ export function AccountSections({ contactEmail }: { contactEmail: string }) {
         </p>
         <p>
           To protect against misuse, our server logs when and from which IP address links were requested, and when
-          someone logged in or tried to without success. The legal basis is our legitimate interest in protecting the
-          accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
+          someone logged in or tried to without success. It also logs which account exported data or changed something,
+          for example actions, teams or accounts. The log contains the number of the account, not the name. The legal
+          basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
         </p>
       </Section>
     </>

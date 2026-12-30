@@ -25,7 +25,7 @@ Your consent is voluntary, and you can withdraw it at any time. As a volunteer, 
 ## Emails and logs when you log in
 Anyone who enters an email address on the page “Log in” gets a link sent to it, even if there is no account for that address yet. The link is valid for 15 minutes. For this we store the email address and a checksum of the link. We delete both when you log in, or else automatically after the link has expired. If someone else entered your address, you can ignore the email: no account is created.
 If you sign up for an action without an account, the confirmation email also contains a link you can use to create one. It is valid for 24 hours, and we store the same data for it. When you open it, the details from your signup are already filled in. We only copy them to an account when you tap “Create an account”.
-To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
+To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. It also logs which account exported data or changed something, for example actions, teams or accounts. The log contains the number of the account, not the name. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
 
 ---
 

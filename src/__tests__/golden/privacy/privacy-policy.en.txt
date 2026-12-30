@@ -80,7 +80,7 @@ Your consent is voluntary, and you can withdraw it at any time. As a volunteer, 
 ## Emails and logs when you log in
 Anyone who enters an email address on the page “Log in” gets a link sent to it, even if there is no account for that address yet. The link is valid for 15 minutes. For this we store the email address and a checksum of the link. We delete both when you log in, or else automatically after the link has expired. If someone else entered your address, you can ignore the email: no account is created.
 If you sign up for an action without an account, the confirmation email also contains a link you can use to create one. It is valid for 24 hours, and we store the same data for it. When you open it, the details from your signup are already filled in. We only copy them to an account when you tap “Create an account”.
-To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
+To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. It also logs which account exported data or changed something, for example actions, teams or accounts. The log contains the number of the account, not the name. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
 
 ## Transfers to other countries
 We don't transfer your data to countries outside the European Union or the European Economic Area. Only if you use the button “Google Calendar” yourself can Google transfer data to the USA (see “Calendar entry”).
@@ -88,6 +88,7 @@ We don't transfer your data to countries outside the European Union or the Europ
 ## How long we store data
 The data from your signup (first name, last name, email address, phone number, Signal name, language) is deleted automatically 72 hours after the end of the action. After that we only store anonymous totals (number of signups per action) for statistics. These numbers don't allow any conclusions about individual people.
 For every email we send, we store a short log entry (email address, type of message, time; if you cancel a signup, also your name). These entries are deleted automatically after 7 days.
+The logs of our server, for example about logins to accounts with the IP address, are deleted automatically after 90 days.
 Your account as a volunteer is stored until you delete it. All details in it are then gone immediately. Your signups for actions stay in place until you cancel them or they are deleted 72 hours after the action. If you used to be an expert and created actions, those actions are kept without your name; if you are named there as the contact person, that entry stays. Write to us if you would like us to change it.
 We delete accounts that nobody uses any more. This never happens without notice:
 - If you haven't logged in for 12 months, we send you an email. It tells you the day on which we will delete your account: 30 days later.

@@ -110,8 +110,9 @@ export function AccountSections({ contactEmail }: { contactEmail: string }) {
         </p>
         <p>
           Zum Schutz vor Missbrauch protokolliert unser Server, wann und von welcher IP-Adresse Links angefordert
-          wurden und wann sich jemand angemeldet oder es vergeblich versucht hat. Rechtsgrundlage ist unser berechtigtes
-          Interesse, die Konten und die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f
+          wurden und wann sich jemand angemeldet oder es vergeblich versucht hat. Er protokolliert auch, welches Konto
+          Daten exportiert oder etwas geändert hat, zum Beispiel Aktionen, Teams oder Konten. Dabei steht im Protokoll die
+          Nummer des Kontos, nicht der Name. Rechtsgrundlage ist unser berechtigtes Interesse, die Konten und die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f
           DSGVO).
         </p>
       </section>

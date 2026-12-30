@@ -25,7 +25,7 @@ Die Einwilligung ist freiwillig, und du kannst sie jederzeit widerrufen. Als Fre
 ## E-Mails und Protokolle beim Anmelden
 Wer auf der Seite „Anmelden“ eine E-Mail-Adresse eingibt, bekommt dorthin einen Link, auch wenn es zu der Adresse noch kein Konto gibt. Der Link gilt 15 Minuten. Dafür speichern wir die E-Mail-Adresse und eine Prüfsumme des Links. Beides löschen wir beim Anmelden, sonst automatisch nach Ablauf des Links. Hat jemand anderes deine Adresse eingegeben, kannst du die E-Mail ignorieren: Es entsteht kein Konto.
 Meldest du dich ohne Konto für eine Aktion an, steht auch in der Bestätigungs-E-Mail ein Link, mit dem du ein Konto anlegen kannst. Er gilt 24 Stunden, und wir speichern dafür dasselbe. Öffnest du ihn, sind die Angaben aus deiner Anmeldung schon eingetragen. In ein Konto übernehmen wir sie erst, wenn du auf „Konto anlegen“ tippst.
-Zum Schutz vor Missbrauch protokolliert unser Server, wann und von welcher IP-Adresse Links angefordert wurden und wann sich jemand angemeldet oder es vergeblich versucht hat. Rechtsgrundlage ist unser berechtigtes Interesse, die Konten und die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
+Zum Schutz vor Missbrauch protokolliert unser Server, wann und von welcher IP-Adresse Links angefordert wurden und wann sich jemand angemeldet oder es vergeblich versucht hat. Er protokolliert auch, welches Konto Daten exportiert oder etwas geändert hat, zum Beispiel Aktionen, Teams oder Konten. Dabei steht im Protokoll die Nummer des Kontos, nicht der Name. Rechtsgrundlage ist unser berechtigtes Interesse, die Konten und die Daten der Freiwilligen vor unbefugtem Zugriff zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
 
 ---
 

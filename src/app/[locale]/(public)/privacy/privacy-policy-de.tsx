@@ -263,6 +263,10 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             (E-Mail-Adresse, Art der Nachricht, Zeitpunkt; bei einer Abmeldung auch deinen Namen).
             Diese Versandprotokolle werden <strong>nach 7 Tagen automatisch gelöscht</strong>.
           </p>
+          <p className="mb-3">
+            Die Protokolle unseres Servers, zum Beispiel über Anmeldungen bei Konten mit der IP-Adresse,
+            werden <strong>nach 90 Tagen automatisch gelöscht</strong>.
+          </p>
           <AccountRetention />
         </section>
 

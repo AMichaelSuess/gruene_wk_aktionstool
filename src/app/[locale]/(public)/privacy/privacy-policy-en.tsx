@@ -172,6 +172,10 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
             For every email we send, we store a short log entry (email address, type of message, time; if you cancel a
             signup, also your name). These entries are <strong>deleted automatically after 7 days</strong>.
           </p>
+          <p className="mb-3">
+            The logs of our server, for example about logins to accounts with the IP address, are{" "}
+            <strong>deleted automatically after 90 days</strong>.
+          </p>
           <AccountRetention />
         </Section>
 

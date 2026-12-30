@@ -93,7 +93,7 @@
   - heading "Emails and logs when you log in" [level=2]
   - paragraph: "Anyone who enters an email address on the page “Log in” gets a link sent to it, even if there is no account for that address yet. The link is valid for 15 minutes. For this we store the email address and a checksum of the link. We delete both when you log in, or else automatically after the link has expired. If someone else entered your address, you can ignore the email: no account is created."
   - paragraph: If you sign up for an action without an account, the confirmation email also contains a link you can use to create one. It is valid for 24 hours, and we store the same data for it. When you open it, the details from your signup are already filled in. We only copy them to an account when you tap “Create an account”.
-  - paragraph: To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
+  - paragraph: To protect against misuse, our server logs when and from which IP address links were requested, and when someone logged in or tried to without success. It also logs which account exported data or changed something, for example actions, teams or accounts. The log contains the number of the account, not the name. The legal basis is our legitimate interest in protecting the accounts and the data of the volunteers from unauthorized access (Art. 6(1)(f) GDPR).
   - heading "Transfers to other countries" [level=2]
   - paragraph: We don't transfer your data to countries outside the European Union or the European Economic Area. Only if you use the button “Google Calendar” yourself can Google transfer data to the USA (see “Calendar entry”).
   - heading "How long we store data" [level=2]
@@ -104,6 +104,10 @@
   - paragraph:
     - text: For every email we send, we store a short log entry (email address, type of message, time; if you cancel a signup, also your name). These entries are
     - strong: deleted automatically after 7 days
+    - text: .
+  - paragraph:
+    - text: The logs of our server, for example about logins to accounts with the IP address, are
+    - strong: deleted automatically after 90 days
     - text: .
   - paragraph:
     - strong: Your account as a volunteer
