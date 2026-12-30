@@ -14,14 +14,17 @@ import { themeConfig } from "@/lib/theme";
  * Header of the public pages. In themes with a campaign hero, the hero
  * replaces the header on the home page.
  */
-export default function PublicHeader({ session }: { session: Session | null }) {
+export default function PublicHeader({ session, closed }: { session: Session | null; closed?: boolean }) {
   const t = useTranslations();
   const { hero } = themeConfig(useChapter().theme);
   const pathname = usePathname();
+  // Visitors get the login, except in a closed chapter, which has none.
   // Logged-in users only see the switch to the internal area, as the counterpart
   // to "Oeffentliche Seite ansehen" in the internal area. Volunteers have none, only their own signups
   const link: HeaderLink | undefined = !session
-    ? undefined
+    ? closed
+      ? undefined
+      : { href: "/login", label: t("public.header.login"), icon: "internal" }
     : isStaff(session.user)
       ? { href: "/manage/actions", label: t("public.header.internalArea"), icon: "internal" }
       : { href: "/manage/my-signups", label: t("public.header.mySignups"), icon: "signups" };

@@ -266,13 +266,13 @@
   },
   "public": {
     "footer": {
-      "login": "Login",
       "logout": "Logout",
       "privacy": "Datenschutz",
       "imprint": "Impressum",
       "credits": "Weiterentwickelt von Michael Süß für {chapter} (<fork>GitHub</fork>) auf Basis des Aktionstools von BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (<original>GitHub</original>)"
     },
     "header": {
+      "login": "Login →",
       "internalArea": "Zum internen Bereich →",
       "mySignups": "Meine Anmeldungen →"
     },

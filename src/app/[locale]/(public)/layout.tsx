@@ -26,7 +26,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
   return (
     <NextIntlClientProvider messages={pageMessages(locale, "public", "signupForm")}>
       <div className="min-h-[calc(100vh_-_var(--env-bar))] flex flex-col">
-        <PublicHeader session={session} />
+        <PublicHeader session={session} closed={chapter.archived} />
 
         <main className="flex-1">{children}</main>
 
@@ -37,14 +37,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
               <p className="font-bold case-ui tracking-ui">{chapter.fullName}</p>
               <div className="flex gap-4">
-                {/* A closed chapter has no login */}
-                {chapter.archived ? null : session ? (
-                  <LogoutLink />
-                ) : (
-                  <Link href="/login" className="hover:text-white transition-colors case-ui tracking-ui font-bold">
-                    {t("login")}
-                  </Link>
-                )}
+                {session && !chapter.archived && <LogoutLink />}
                 <Link href="/privacy" className="hover:text-white transition-colors case-ui tracking-ui font-bold">
                   {t("privacy")}
                 </Link>

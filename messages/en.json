@@ -266,13 +266,13 @@
   },
   "public": {
     "footer": {
-      "login": "Log in",
       "logout": "Log out",
       "privacy": "Privacy",
       "imprint": "Imprint",
       "credits": "Developed further by Michael Süß for {chapter} (<fork>GitHub</fork>), based on the action tool of BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte (<original>GitHub</original>)"
     },
     "header": {
+      "login": "Log in →",
       "internalArea": "To the internal area →",
       "mySignups": "My signups →"
     },

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useLogOut } from "@/components/useLogOut";
 
-// Logout in the footer of the public pages, in place of the login link
+// Logout in the footer of the public pages; the login link is in the header
 export default function LogoutLink() {
   const t = useTranslations("public.footer");
   const logOut = useLogOut();
