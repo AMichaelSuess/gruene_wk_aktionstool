@@ -6,7 +6,7 @@
  * settings.spec.ts.
  */
 import { LOCALES, localePath } from "../src/i18n/locales";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { expectFitsEveryWidth } from "./helpers";
 import { db, test } from "./test";
 

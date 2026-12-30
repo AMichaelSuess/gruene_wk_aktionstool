@@ -1,14 +1,13 @@
 /**
  * One-time initial setup of a production database.
  *
- * Creates the districts (from DISTRICTS_JSON), one team per
+ * Creates the districts of the first chapter (src/lib/first-chapter.ts), one team per
  * district ("Team <Name>") and an admin account, without the demo data from
  * seed.ts. Running it more than once is harmless: districts are updated by
  * number, a team is only created for districts without a team, an existing
  * account is not changed.
  *
  * Required environment variables:
- *   DISTRICTS_JSON, e.g. [{"number": 1, "name": "Mitte"}, …]
  *   BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD (min. 12 characters),
  *   BOOTSTRAP_ADMIN_NAME (optional, default "Admin")
  *
@@ -16,8 +15,7 @@
  * Container: node dist/bootstrap.js
  */
 import bcrypt from "bcryptjs";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
-import { initialDistricts } from "../src/lib/initial-districts";
+import { FIRST_CHAPTER_ID, FIRST_DISTRICTS } from "../src/lib/first-chapter";
 import { splitName } from "../src/lib/person-name";
 import { createPrismaClient } from "../src/lib/prisma-client";
 
@@ -41,9 +39,7 @@ async function main() {
     fail("BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters long");
   }
 
-  const districts = initialDistricts(process.env) ?? fail("DISTRICTS_JSON must be set");
-
-  for (const dist of districts) {
+  for (const dist of FIRST_DISTRICTS) {
     const district = await prisma.district.upsert({
       where: { chapterId_number: { chapterId, number: dist.number } },
       update: { name: dist.name },
@@ -63,7 +59,7 @@ async function main() {
     }
   }
 
-  const configured = new Set(districts.map((dist) => dist.number));
+  const configured = new Set(FIRST_DISTRICTS.map((dist) => dist.number));
   const extra = await prisma.district.findMany({
     where: { chapterId, number: { notIn: [...configured] } },
   });

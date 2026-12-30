@@ -1,8 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID, FIRST_DISTRICTS } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
-import { initialDistricts } from "../src/lib/initial-districts";
 import { createPrismaClient } from "../src/lib/prisma-client";
 import { createDemoChapter, DEMO_ACCOUNTS } from "./demo-chapter";
 
@@ -12,22 +11,9 @@ const chapterId = FIRST_CHAPTER_ID;
 const TEAM_ID = "0197a000-0000-7000-8000-000000000101";
 const DISTRICT_TEAM_ID = "0197a000-0000-7000-8000-000000000102";
 
-// Real districts of Berlin-Mitte, for a database without DISTRICTS_JSON
-const DEMO_DISTRICTS = [
-  { number: 1, name: "Charité, Oranienburger Tor, Zionskirchplatz" },
-  { number: 2, name: "Alexanderplatz, Engelbecken, Leipziger Platz" },
-  { number: 3, name: "Südliches Moabit, Hansaviertel, Großer Tiergarten" },
-  { number: 4, name: "Nördliches Moabit, Westhafen" },
-  { number: 5, name: "Schillerpark, Rehberge" },
-  { number: 6, name: "Soldiner Straße, an der Panke entlang" },
-  { number: 7, name: "Humboldthain, Nettelbeckplatz" },
-];
-
 async function main() {
-  const districts = initialDistricts(process.env) ?? DEMO_DISTRICTS;
-
   const createdDistricts = [];
-  for (const dist of districts) {
+  for (const dist of FIRST_DISTRICTS) {
     const created = await prisma.district.upsert({
       where: { chapterId_number: { chapterId, number: dist.number } },
       update: { name: dist.name },

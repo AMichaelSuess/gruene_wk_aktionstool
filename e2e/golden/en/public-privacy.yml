@@ -44,11 +44,13 @@
     - text: or use the link to cancel your signup in your confirmation email. With an account, you can also do this under “My signups”. The withdrawal does not affect the lawfulness of the processing up to that point (Art. 7(3) GDPR).
   - heading "Recipients and processors" [level=2]
   - paragraph: "We don't sell your data to third parties or pass it on for other purposes. To run this platform, we use the following service providers as processors. We have data processing agreements with them under Art. 28 GDPR:"
+  - paragraph: Running the platform
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Kreisverband Leipzig Hohe Straße 58, 04107 Leipzig Runs this platform on our behalf, together for several local chapters. The people who look after the platform there can access all data, to set it up, maintain it and help us. Our emails are sent from the address of the operator; if one can't be delivered, the notice about it goes to its mailbox.
   - paragraph: Hosting
   - paragraph:
-    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Server location: Deutschland"
-    - link "https://www.hetzner.com/de/legal/privacy-policy":
-      - /url: https://www.hetzner.com/de/legal/privacy-policy
+    - text: "netcup GmbH Emmy-Noether-Straße 10, 76131 Karlsruhe Server location: Deutschland"
+    - link "https://www.netcup.com/de/kontakt/datenschutzerklaerung":
+      - /url: https://www.netcup.com/de/kontakt/datenschutzerklaerung
   - paragraph: Sending emails
   - paragraph:
     - text: Verdigado eG

@@ -63,11 +63,6 @@ describe("Content Security Policy", () => {
       "frame-ancestors 'none'",
     ]);
   });
-
-  it("takes the tile server from the environment while the app runs", async () => {
-    vi.stubEnv("NEXT_PUBLIC_MAP_TILE_URL", "https://{s}.tiles.example.org/{z}/{x}/{y}.png");
-    expect(await cspOf("/")).toContain("img-src 'self' data: https://*.tiles.example.org");
-  });
 });
 
 describe("Framing", () => {

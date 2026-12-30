@@ -4,14 +4,14 @@
 
 ## Where a setting belongs
 
-- [ ] Settings are split between the environment (server) and the database (chapter), with a platform default between them. Is it clear for each setting which side it is on, and is anything on the wrong one?
+- [ ] Settings are split between the environment (server), the code (operator, providers) and the database (chapter). Is it clear for each setting which side it is on, and is anything on the wrong one?
 - [ ] Can somebody find out which value applies right now, and where it comes from?
 - [ ] Some variables only count at the first start. Is that visible to a person who changes one and waits for an effect?
 - [ ] Which decisions are fixed in the code although chapters are likely to want them different? Which settings has nobody ever set to anything else?
 
 ## Reading settings
 
-- [ ] Which files read `process.env` themselves instead of going through `src/lib/platform-config.ts`, `src/lib/chapter-import.ts` or `src/lib/config-check.ts`? Is every variable checked somewhere before it is needed?
+- [ ] Which files read `process.env` themselves instead of going through `src/lib/platform-config.ts`, `src/lib/first-chapter.ts` or `src/lib/config-check.ts`? Is every variable checked somewhere before it is needed?
 - [ ] Does any behavior depend on the name of the environment where a setting would say it better? What differs between development, tests, staging and production beyond values?
 - [ ] Nothing about a chapter may be fixed during the build. Is there anything that is, such as a literal `NEXT_PUBLIC_` name or a page that no longer renders per request? What would notice it?
 - [ ] Settings are cached for a short time in each process. Does everything that changes them clear the cache, and is the delay harmless everywhere else?

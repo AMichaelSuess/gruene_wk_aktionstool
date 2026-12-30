@@ -4,7 +4,7 @@
  * Checks that deactivated users lose access within 5 minutes.
  * The tests run against the jwt callback of the NextAuth configuration.
  */
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fakePeople, membership } from "../people";
 import type { MockClient } from "../prisma-mock";

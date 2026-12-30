@@ -7,7 +7,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatDate } from "@/lib/dates";
 import { useChapter } from "@/components/ChapterProvider";
-import { localMapAttribution } from "@/lib/map-config";
+import { MAP_ATTRIBUTION, MAP_TILE_URL } from "@/lib/map-config";
 import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
 import { useLabels } from "@/components/useLabels";
 
@@ -139,7 +139,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
         dragging={!touch}
         className="h-full w-full"
       >
-        <TileLayer attribution={localMapAttribution(chapter.mapAttribution, locale)} url={chapter.mapTileUrl} />
+        <TileLayer attribution={MAP_ATTRIBUTION[locale]} url={MAP_TILE_URL} />
 
         <FitBounds actions={geoActions} />
 

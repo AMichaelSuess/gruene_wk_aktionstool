@@ -8,7 +8,7 @@ export function MissingList({ chapter: { missing } }: { chapter: PlatformChapter
   const labels: Record<string, string> = Object.fromEntries(settingsSections(t).flatMap(({ fields }) => fields.map(({ name, label }) => [name, label])));
   const todo = [
     ...(missing.settings.length > 0 ? [t("manage.platform.missing.settings", { fields: missing.settings.map((field) => labels[field] ?? field).join(", ") })] : []),
-    ...(["domain", "districts", "operator"] as const).filter((key) => missing[key]).map((key) => t(`manage.platform.missing.${key}`)),
+    ...(["domain", "districts"] as const).filter((key) => missing[key]).map((key) => t(`manage.platform.missing.${key}`)),
   ];
   return (
     <div className="text-sm text-ink">

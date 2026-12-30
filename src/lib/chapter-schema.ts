@@ -1,6 +1,5 @@
 /**
- * Checks the settings of a chapter: the import of the environment variables
- * (src/lib/chapter-import.ts) and the settings form use the same rules.
+ * Checks the settings of a chapter, as the settings form sends them.
  *
  * The values end up in links, email HTML, HTTP headers and the Content Security
  * Policy, so the format of URLs and domains is a security check, too.
@@ -18,7 +17,7 @@ const line = (max = 200) =>
     .max(max, rule("tooLong"))
     .regex(NO_CONTROL_CHARACTERS, rule("lineBreaks"));
 
-/** An empty field is stored as null: the platform default applies */
+/** An empty field is stored as null */
 const optional = <T extends z.ZodType<string, string>>(schema: T) =>
   z.preprocess((value) => (typeof value === "string" && !value.trim() ? null : value), schema.nullish()).transform((value) => value ?? null);
 
@@ -45,17 +44,14 @@ const embedDomain = () =>
 /** "2026-10" becomes the first day of that month */
 const month = () =>
   z
-    .string()
+    .string({ error: rule("required") })
     .regex(/^20\d\d-(0[1-9]|1[0-2])$/, rule("monthFormat"))
     .transform((value) => new Date(`${value}-01T00:00:00Z`));
 
 const number = (min: number, max: number) =>
   z.number({ error: rule("required") }).min(min, rule("invalid")).max(max, rule("invalid"));
 
-const DPO_FIELDS = ["dpoName", "dpoStreet", "dpoPostalCode", "dpoCity", "dpoEmail", "dpoPhone", "dpoContactUrl"] as const;
-const DPO_ADDRESS = ["dpoName", "dpoStreet", "dpoPostalCode", "dpoCity"] as const;
-
-export const settingsFields = z.object({
+const settingsFields = z.object({
   shortName: line(80),
   fullName: line(),
   legalName: line(),
@@ -82,67 +78,37 @@ export const settingsFields = z.object({
   supervisoryAuthorityEmail: email(),
   supervisoryAuthorityUrl: webUrl(),
 
-  dpoName: optional(line()),
-  dpoStreet: optional(line()),
-  dpoPostalCode: optional(line(20)),
-  dpoCity: optional(line()),
+  dpoName: line(),
+  dpoStreet: line(),
+  dpoPostalCode: line(20),
+  dpoCity: line(),
   dpoEmail: optional(email()),
   dpoPhone: optional(line(50)),
   dpoContactUrl: optional(webUrl()),
 
-  teamNames: optional(line()),
+  teamNames: line(),
   theme: z.enum(["BRUTALIST", "EMERALD"]).nullish().transform((value) => value ?? null),
   defaultLanguage: z.enum(["DE", "EN"]).nullish().transform((value) => value ?? null),
   districtType: z.enum(["ELECTORAL_DISTRICT", "CITY_DISTRICT"]).nullish().transform((value) => value ?? null),
   showDistrictNumbers: z.boolean().nullish().transform((value) => value ?? null),
-  privacyPolicyDate: month().nullish().transform((value) => value ?? null),
+  privacyPolicyDate: month(),
 
   embedDomains: z.array(embedDomain()).max(20, rule("tooMany")).default([]),
 });
 
-type DpoValues = Record<(typeof DPO_FIELDS)[number], string | null>;
-
-/** The data protection officer is one block, so details of two people never mix */
-function checkDpo(settings: DpoValues, ctx: z.RefinementCtx) {
-  if (DPO_FIELDS.every((field) => settings[field] === null)) return;
-  for (const field of DPO_ADDRESS) {
-    if (settings[field] === null) ctx.addIssue({ code: "custom", path: [field], message: rule("required") });
-  }
-  if (settings.dpoEmail === null && settings.dpoContactUrl === null) {
-    ctx.addIssue({ code: "custom", path: ["dpoEmail"], message: rule("emailOrContactUrl") });
-  }
-}
-
-/** All settings, as the import reads them from the variables */
-export const chapterSettingsSchema = settingsFields.superRefine(checkDpo);
+/** Volunteers must be able to write to the data protection officer */
+const lacksDpoContact = ({ dpoEmail, dpoContactUrl }: { dpoEmail: string | null; dpoContactUrl: string | null }) => dpoEmail === null && dpoContactUrl === null;
 
 /** Not in the form: they follow from the city, see saveSettings() */
 export const MAP_SETTINGS = ["mapLatitude", "mapLongitude", "mapZoom"] as const;
 type MapSetting = (typeof MAP_SETTINGS)[number];
 
 const formFields = settingsFields.omit({ mapLatitude: true, mapLongitude: true, mapZoom: true });
-export const settingsFormSchema = formFields.superRefine(checkDpo);
+export const settingsFormSchema = formFields.superRefine((settings, ctx) => {
+  if (lacksDpoContact(settings)) ctx.addIssue({ code: "custom", path: ["dpoEmail"], message: rule("emailOrContactUrl") });
+});
 
-/** The settings a chapter may leave empty, because the platform has a default */
-export const platformDefaultsSchema = settingsFields
-  .pick({
-    dpoName: true,
-    dpoStreet: true,
-    dpoPostalCode: true,
-    dpoCity: true,
-    dpoEmail: true,
-    dpoPhone: true,
-    dpoContactUrl: true,
-    teamNames: true,
-    theme: true,
-    defaultLanguage: true,
-    districtType: true,
-    showDistrictNumbers: true,
-    privacyPolicyDate: true,
-  })
-  .superRefine(checkDpo);
-
-/** What only a draft may lack; the database checks the same (chapters_complete_check) */
+/** What only a draft may lack; the database checks most of them, too (chapters_complete_check) */
 export const REQUIRED_SETTINGS = [
   "shortName", "fullName", "legalName", "responsibleBody", "subtitle", "senderName",
   "contactEmail", "websiteUrl", "imprintUrl",
@@ -150,6 +116,8 @@ export const REQUIRED_SETTINGS = [
   "mapLatitude", "mapLongitude", "mapZoom",
   "supervisoryAuthorityName", "supervisoryAuthorityStreet", "supervisoryAuthorityPostalCode",
   "supervisoryAuthorityCity", "supervisoryAuthorityPhone", "supervisoryAuthorityEmail", "supervisoryAuthorityUrl",
+  "dpoName", "dpoStreet", "dpoPostalCode", "dpoCity",
+  "teamNames", "privacyPolicyDate",
 ] as const satisfies (keyof z.output<typeof settingsFields>)[];
 type RequiredSetting = (typeof REQUIRED_SETTINGS)[number];
 
@@ -166,17 +134,20 @@ const emptyAsNull = (schema: z.ZodType) =>
 
 /** For a draft: what is filled in has to be right, what is missing may follow later */
 export const draftFormSchema = formFields
-  .extend(Object.fromEntries(REQUIRED_SETTINGS.filter((field) => !isMapSetting(field)).map((field) => [field, emptyAsNull(settingsFields.shape[field])])))
-  .superRefine((settings, ctx) => checkDpo(settings as DpoValues, ctx)) as unknown as z.ZodType<DraftFormData>;
+  .extend(Object.fromEntries(REQUIRED_SETTINGS.filter((field) => !isMapSetting(field)).map((field) => [field, emptyAsNull(settingsFields.shape[field])]))) as unknown as z.ZodType<DraftFormData>;
 
-/** Whether a stored chapter has all of them */
-export const isComplete = <T extends Record<RequiredSetting, unknown>>(
-  chapter: T
-): chapter is T & { [K in RequiredSetting]: NonNullable<T[K]> } => REQUIRED_SETTINGS.every((field) => chapter[field] !== null);
+/** Everything missingSettings() looks at */
+export const SETTINGS_TO_CHECK = [...REQUIRED_SETTINGS, "dpoEmail", "dpoContactUrl"] as const;
+type Checked = Record<RequiredSetting, unknown> & Parameters<typeof lacksDpoContact>[0];
 
-export type PlatformDefaults = z.output<typeof platformDefaultsSchema>;
+/** What a stored chapter lacks to be live */
+export const missingSettings = (chapter: Checked): (typeof SETTINGS_TO_CHECK)[number][] => [
+  ...REQUIRED_SETTINGS.filter((field) => chapter[field] === null),
+  ...(lacksDpoContact(chapter) ? (["dpoEmail"] as const) : []),
+];
 
-/** What the form sends and the import builds from the variables */
-export type ChapterSettingsInput = z.input<typeof chapterSettingsSchema>;
-/** What is stored; null = the platform default applies */
-export type ChapterSettingsData = z.output<typeof chapterSettingsSchema>;
+export const isComplete = <T extends Checked>(chapter: T): chapter is T & { [K in RequiredSetting]: NonNullable<T[K]> } =>
+  missingSettings(chapter).length === 0;
+
+/** What is stored; null = not given, or DEFAULT_SETTINGS applies (src/lib/chapter-defaults.ts) */
+export type ChapterSettingsData = z.output<typeof settingsFields>;

@@ -8,7 +8,7 @@
  */
 import { Prisma, type Role } from "@prisma/client";
 import { vi } from "vitest";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { mockModel, type MockRow } from "./prisma-mock";
 
 type Row = MockRow<"user">;

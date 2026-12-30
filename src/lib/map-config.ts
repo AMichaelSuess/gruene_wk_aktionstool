@@ -6,25 +6,23 @@ import type { Locale } from "@/i18n/locales";
  * reporting map errors, see
  * https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/
  *
- * Whoever changes NEXT_PUBLIC_MAP_TILE_URL also sets the matching attribution and
- * MAP_TILE_PROVIDER / MAP_TILE_PROVIDER_PRIVACY_URL for the privacy policy.
+ * Whoever changes it also changes the attribution, the provider named in both
+ * privacy policies and mapTileProviderPrivacyUrl in src/lib/platform-config.ts.
  */
-export const DEFAULT_MAP_TILE_URL = "https://tile.openstreetmap.de/{z}/{x}/{y}.png";
-export const DEFAULT_MAP_ATTRIBUTION =
-  'Daten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende ' +
-  '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
-  '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
-  '<a href="https://openstreetmap.org/fixthemap">mitmachen/Fehler melden</a>';
-const DEFAULT_MAP_ATTRIBUTION_EN =
-  'Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
-  '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
-  '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
-  '<a href="https://openstreetmap.org/fixthemap">contribute/report errors</a>';
-
-/** The default in the language of the page; a text from the environment stays as it is */
-export function localMapAttribution(attribution: string, locale: Locale): string {
-  return locale === "en" && attribution === DEFAULT_MAP_ATTRIBUTION ? DEFAULT_MAP_ATTRIBUTION_EN : attribution;
-}
+export const MAP_TILE_URL = "https://tile.openstreetmap.de/{z}/{x}/{y}.png";
+/** Leaflet inserts it as HTML, so it must never come from the database */
+export const MAP_ATTRIBUTION: Record<Locale, string> = {
+  de:
+    'Daten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende ' +
+    '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
+    '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
+    '<a href="https://openstreetmap.org/fixthemap">mitmachen/Fehler melden</a>',
+  en:
+    'Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
+    '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>), ' +
+    '<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>, ' +
+    '<a href="https://openstreetmap.org/fixthemap">contribute/report errors</a>',
+};
 
 /**
  * Source for the CSP (img-src/connect-src) from the tile URL: scheme and host,
@@ -33,11 +31,11 @@ export function localMapAttribution(attribution: string, locale: Locale): string
 export function tileSourceForCsp(tileUrl: string): string {
   const match = /^https:\/\/([^/?#]+)\//.exec(tileUrl);
   if (!match) {
-    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL must be an https URL: ${tileUrl}`);
+    throw new Error(`The tile URL must be an https URL: ${tileUrl}`);
   }
   const host = match[1].replace("{s}", "*");
   if (!/^(\*\.)?[a-z0-9.-]+(:\d+)?$/i.test(host)) {
-    throw new Error(`NEXT_PUBLIC_MAP_TILE_URL has no valid host: ${tileUrl}`);
+    throw new Error(`The tile URL has no valid host: ${tileUrl}`);
   }
   return `https://${host}`;
 }

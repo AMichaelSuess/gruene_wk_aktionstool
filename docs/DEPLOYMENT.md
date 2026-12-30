@@ -178,7 +178,6 @@ DATABASE_URL=postgresql://gruene:YOUR_SECURE_PASSWORD@localhost:5432/gruene_akti
 # NextAuth
 NEXTAUTH_SECRET=YOUR_NEXTAUTH_SECRET
 NEXTAUTH_URL=https://aktionen.gruene-mitte.de
-AUTH_TRUST_HOST=true
 
 # SMTP email
 SMTP_HOST=smtp.example.com
@@ -187,70 +186,17 @@ SMTP_SECURE=false
 SMTP_USER=aktionen@gruene-mitte.de
 SMTP_PASSWORD=YOUR_SMTP_PASSWORD
 EMAIL_FROM=aktionen@gruene-mitte.de
-EMAIL_FROM_NAME=Kreisvorstand B90/GRÜNE Berlin-Mitte
 
 # Cron job protection
 CRON_SECRET=YOUR_CRON_SECRET
 
 # Runtime environment
 NODE_ENV=production
-
-# ── Chapter configuration ────────────────────────────────────────────
-# Imported into the database on the first start; there are no defaults. The
-# complete list, with the required values: docs/configuration.md
-
-# Organization & branding
-NEXT_PUBLIC_ORG_SHORT_NAME="B90/GRÜNE Berlin-Mitte"
-NEXT_PUBLIC_ORG_FULL_NAME="BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"
-ORG_LEGAL_NAME="BÜNDNIS 90/DIE GRÜNEN Kreisverband Berlin-Mitte"
-ORG_RESPONSIBLE="Kreisvorstand BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"
-ORG_SUBTITLE="Kreisvorstand"
-
-# Contact & website
-CONTACT_EMAIL=info@gruene-mitte.de
-WEBSITE_URL=www.gruene-mitte.de
-IMPRINT_URL=https://gruene-mitte.de/impressum
-
-# Address
-ADDRESS_STREET="Tegeler Straße 31"
-ADDRESS_POSTAL_CODE=13353
-ADDRESS_CITY=Berlin
-
-# Data protection officer
-DPO_NAME="SCO-CON:SULT"
-DPO_STREET="Hauptstraße 27"
-DPO_POSTAL_CODE=53604
-DPO_CITY="Bad Honnef"
-DPO_EMAIL=datenschutz@gruene-berlin.de
-DPO_PHONE="02224/988290"
-
-# Supervisory authority (adjust for your federal state!)
-SUPERVISORY_AUTHORITY_NAME="Berliner Beauftragte für Datenschutz und Informationsfreiheit"
-SUPERVISORY_AUTHORITY_STREET="Alt-Moabit 59–61"
-SUPERVISORY_AUTHORITY_POSTAL_CODE=10555
-SUPERVISORY_AUTHORITY_CITY=Berlin
-SUPERVISORY_AUTHORITY_PHONE="030 / 138 89-0"
-SUPERVISORY_AUTHORITY_EMAIL=mailbox@datenschutz-berlin.de
-SUPERVISORY_AUTHORITY_URL=https://www.datenschutz-berlin.de
-
-# Processor (hosting)
-HOSTING_PROVIDER="Hetzner Online GmbH"
-HOSTING_ADDRESS="Industriestr. 25, 91710 Gunzenhausen"
-HOSTING_LOCATION=Deutschland
-HOSTING_PRIVACY_URL=https://www.hetzner.com/de/legal/privacy-policy
-
-# Processor (email)
-EMAIL_PROVIDER="Verdigado eG"
-EMAIL_PROVIDER_PRIVACY_URL=https://www.verdigado.com/datenschutz
-
-# Other
-PRIVACY_POLICY_DATE="März 2026"
-
-# Districts (JSON array; if not set, 7 Berlin-Mitte districts are used as the default)
-# DISTRICTS_JSON='[{"number":1,"name":"Wahlkreis 1"},{"number":2,"name":"Wahlkreis 2"}]'
 ```
 
-> **Note for other chapters:** The values in the "Chapter configuration" section control the entire branding — UI texts, email header and footer, privacy policy and imprint. The supervisory authority (`SUPERVISORY_AUTHORITY_*`) differs by federal state and must be adjusted accordingly.
+> **Your chapter:** its settings and districts are not variables. A new database starts with those in
+> `src/lib/first-chapter.ts`; hosting and email provider are in `src/lib/platform-config.ts`. Change both files before the
+> first start. Afterwards a platform admin changes the settings in the app. See [configuration.md](configuration.md).
 
 ### Generate secrets
 
@@ -733,50 +679,11 @@ journalctl -u gruene-aktionen | grep -i "email\|smtp\|mail"
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://gruene:pass@localhost:5432/gruene_aktionen` |
 | `NEXTAUTH_SECRET` | Secret key for JWT signing (at least 32 characters) | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | Public URL of the app (with https://) | `https://aktionen.gruene-mitte.de` |
-| `AUTH_TRUST_HOST` | Must be set to `true`, because the app runs behind Nginx | `true` |
 | `SMTP_HOST` | SMTP server hostname; required, because every login starts with an email | `smtp.example.com` |
 | `SMTP_PORT` | SMTP port | `587` |
 | `SMTP_SECURE` | TLS from the start of the connection (port 465) | `false` |
 | `SMTP_USER` | SMTP username | `aktionen@gruene-mitte.de` |
 | `SMTP_PASSWORD` | SMTP password | — |
 | `EMAIL_FROM` | Sender email address | `aktionen@gruene-mitte.de` |
-| `EMAIL_FROM_NAME` | Sender display name | `Kreisvorstand B90/GRÜNE Berlin-Mitte` |
 | `CRON_SECRET` | Bearer token for the cron API endpoint | `openssl rand -hex 16` |
 | `NODE_ENV` | Runtime environment | `production` |
-
-### Chapter configuration (all optional, defaults: Berlin-Mitte)
-
-| Variable | Description |
-|---|---|
-| `NEXT_PUBLIC_ORG_SHORT_NAME` | Short name of the organization (appears in the UI) |
-| `NEXT_PUBLIC_ORG_FULL_NAME` | Full name of the organization |
-| `ORG_LEGAL_NAME` | Legal name (for the privacy policy and imprint) |
-| `ORG_RESPONSIBLE` | Responsible person or role |
-| `ORG_SUBTITLE` | Subtitle (email header) |
-| `CONTACT_EMAIL` | Main contact address |
-| `WEBSITE_URL` | Website of the chapter |
-| `IMPRINT_URL` | Link to the imprint page |
-| `ADDRESS_STREET` | Street and house number |
-| `ADDRESS_POSTAL_CODE` | Postal code |
-| `ADDRESS_CITY` | City |
-| `DPO_NAME` | Name or organization of the data protection officer |
-| `DPO_STREET` | Street and house number of the DPO |
-| `DPO_POSTAL_CODE` | Postal code of the DPO |
-| `DPO_CITY` | City of the DPO |
-| `DPO_EMAIL` | Email address of the DPO |
-| `DPO_PHONE` | Phone number of the DPO |
-| `SUPERVISORY_AUTHORITY_NAME` | Name of the responsible data protection supervisory authority |
-| `SUPERVISORY_AUTHORITY_STREET` | Street and house number of the supervisory authority |
-| `SUPERVISORY_AUTHORITY_POSTAL_CODE` | Postal code of the supervisory authority |
-| `SUPERVISORY_AUTHORITY_CITY` | City of the supervisory authority |
-| `SUPERVISORY_AUTHORITY_PHONE` | Phone number of the supervisory authority |
-| `SUPERVISORY_AUTHORITY_EMAIL` | Email address of the supervisory authority |
-| `SUPERVISORY_AUTHORITY_URL` | Website of the supervisory authority |
-| `HOSTING_PROVIDER` | Name of the hosting provider |
-| `HOSTING_ADDRESS` | Address of the hosting provider |
-| `HOSTING_LOCATION` | Server location (country) |
-| `HOSTING_PRIVACY_URL` | Privacy policy of the hosting provider |
-| `EMAIL_PROVIDER` | Name of the email service provider |
-| `EMAIL_PROVIDER_PRIVACY_URL` | Privacy policy of the email provider |
-| `PRIVACY_POLICY_DATE` | Date of the privacy policy (e.g. `März 2026`) |
-| `DISTRICTS_JSON` | JSON array with `{"number": N, "name": "..."}` per district |

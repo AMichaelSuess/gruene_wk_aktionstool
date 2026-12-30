@@ -759,7 +759,6 @@
       "loadFailed": "The settings could not be loaded. Please reload the page.",
       "loading": "Loading settings...",
       "standard": "Default ({value})",
-      "standardApplies": "If empty, the default applies: {value}",
       "nameInConsent": "This name is also part of the consent for accounts. Change it only if you stay the same organization.",
       "labels": {
         "fullName": "Full name",
@@ -902,8 +901,7 @@
         "title": "Still missing before the chapter can go live:",
         "settings": "Settings: {fields}",
         "domain": "An address",
-        "districts": "At least one district",
-        "operator": "The operator of the platform. The technical team sets it on the server (OPERATOR_NAME and OPERATOR_ADDRESS)."
+        "districts": "At least one district"
       },
       "goLive": "Go live",
       "goLiveText": "{name} will then be available to everyone. You can then switch to it under “My local chapters” and invite admins under “Users”. First check that the address already works.",

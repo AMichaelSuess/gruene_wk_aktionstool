@@ -21,8 +21,8 @@ directly into a page or component. Outside the message files, on purpose:
 
 ## What stays German
 
-- Words the app has to understand: category and district names in Excel files, old names of environment
-  variables, values in old links (`GERMAN_TEXTS` in `src/__tests__/naming/scan.ts` lists the files)
+- Words the app has to understand: category and district names in Excel files, values in
+  old links (`GERMAN_TEXTS` in `src/__tests__/naming/scan.ts` lists the files)
 - The guide for campaign experts (`docs/anleitung-wahlkampfexperten.*`)
 - Golden masters that record the German UI (`e2e/golden/`, `src/__tests__/golden/`), but not
   their file names
@@ -102,7 +102,7 @@ terms are for the code that still uses German names.
 | Entwurf, Live, Archiviert | draft, live, archived | Status of a chapter, `ChapterStatus`. Schema |
 | Live schalten, Archivieren, Wieder öffnen | go live, archive, reopen | `PUT /api/platform/chapters/[id]/status` |
 | Hauptadresse | primary domain | `ChapterDomain.isPrimary`. Schema |
-| Betrieb der Plattform | operator | `OPERATOR_NAME`, `operatorOf()` |
+| Betrieb der Plattform | operator | `PLATFORM.operator`, `operatorOf()` |
 | Konto auch hier nutzen | join | With an account from another chapter: `joinChapter()`, `POST /api/accounts/join` |
 | Entfernen (Benutzer*in) | remove | Ends the membership; the account is deleted only with the last one. `endMembership()`, `DELETE /api/users/[id]` |
 | Freiwillige | volunteer | Signs up without an account or has one with `Role.VOLUNTEER`. Schema |

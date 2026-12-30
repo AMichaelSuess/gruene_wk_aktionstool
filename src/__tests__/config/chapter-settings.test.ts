@@ -1,133 +1,94 @@
 /**
- * The settings of the chapter while the app runs: defaults for empty ones,
+ * The settings of the chapters while the app runs: neutral values for empty ones,
  * what happens when the server starts, and how often the database is read.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveSettings, settingsProblems } from "@/lib/chapter-defaults";
-import { FIRST_CHAPTER_ID, readChapterVariables, readPlatformDefaults, SETTING_VARIABLES, type Env } from "@/lib/chapter-import";
-import type { ChapterSettingsData } from "@/lib/chapter-schema";
-import { initialDistricts } from "@/lib/initial-districts";
+import { resolveSettings } from "@/lib/chapter-defaults";
+import { settingsFormSchema, type ChapterSettingsData } from "@/lib/chapter-schema";
+import { FIRST_CHAPTER, FIRST_CHAPTER_ID, FIRST_DISTRICTS } from "@/lib/first-chapter";
+import { operatorOf, PLATFORM } from "@/lib/platform-config";
 import { prepareSettings } from "@/lib/startup";
-import { BERLIN_MITTE, BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../chapter-fixtures";
+import { BERLIN_MITTE, BERLIN_MITTE_SETTINGS } from "../chapter-fixtures";
 import { mockModel, type MockClient } from "../prisma-mock";
 
 const mockPrisma = {
-  chapter: mockModel("chapter", "findMany", "findUniqueOrThrow", "count", "updateMany"),
+  chapter: mockModel("chapter", "findMany", "updateMany"),
   chapterDomain: mockModel("chapterDomain", "count", "createMany"),
 } satisfies MockClient;
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const request = { headers: new Headers() };
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(request.headers) }));
 
-function stored(env: Env, changes: Partial<ChapterSettingsData> = {}) {
-  const read = readChapterVariables(env);
-  if (!read.ok) throw new Error(read.problems.join("\n"));
-  return { id: FIRST_CHAPTER_ID, status: "LIVE" as const, createdAt: new Date(), updatedAt: new Date(), ...read.settings, ...changes };
-}
-
-const NO_OFFICER = {
-  dpoName: null, dpoStreet: null, dpoPostalCode: null, dpoCity: null, dpoEmail: null, dpoPhone: null, dpoContactUrl: null,
-};
+const stored = (settings: ChapterSettingsData) => ({ id: FIRST_CHAPTER_ID, status: "LIVE" as const, createdAt: new Date(), updatedAt: new Date(), ...settings });
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockPrisma.chapter.findMany.mockResolvedValue([]);
+  mockPrisma.chapter.updateMany.mockResolvedValue({ count: 0 });
 });
 
-describe("defaults for empty settings", () => {
-  const resolve = (changes: Partial<ChapterSettingsData>, env: Env) =>
-    resolveSettings({ ...stored(BERLIN_MITTE_ENV, changes), hostname: BERLIN_MITTE.hostname }, readPlatformDefaults(env).defaults);
-
-  it("the value of the chapter wins over the platform default", () => {
-    expect(resolve({}, LEIPZIG_ENV)).toMatchObject({ ok: true, chapter: { teamNames: BERLIN_MITTE.teamNames, dpo: BERLIN_MITTE.dpo } });
+describe("the values in the code", () => {
+  it("the first chapter passes the checks of the settings form", () => {
+    const { mapLatitude: _latitude, mapLongitude: _longitude, mapZoom: _zoom, ...form } = FIRST_CHAPTER;
+    const month = FIRST_CHAPTER.privacyPolicyDate.toISOString().slice(0, 7);
+    expect(settingsFormSchema.parse({ ...form, privacyPolicyDate: month })).toEqual(form);
+    expect(new Set(FIRST_DISTRICTS.map(({ number }) => number)).size).toBe(FIRST_DISTRICTS.length);
   });
 
-  it("the default language is German until the chapter chooses another one", () => {
-    expect(resolve({}, {})).toMatchObject({ chapter: { defaultLocale: "de" } });
-    expect(resolve({ defaultLanguage: "EN" }, {})).toMatchObject({ chapter: { defaultLocale: "en" } });
+  it("it runs the platform itself, every other chapter names it as the operator", () => {
+    expect(operatorOf(FIRST_CHAPTER)).toBeNull();
+    expect(operatorOf(BERLIN_MITTE)).toBe(PLATFORM.operator);
+  });
+});
+
+describe("settings a chapter hasn't chosen", () => {
+  const resolve = (changes: Partial<ChapterSettingsData>) => resolveSettings({ id: FIRST_CHAPTER_ID, hostname: BERLIN_MITTE.hostname, ...BERLIN_MITTE_SETTINGS, ...changes });
+
+  it("get neutral values, never those of another chapter", () => {
+    expect(resolve({})).toMatchObject({ defaultLocale: "de", theme: "brutalist", districtType: "ELECTORAL_DISTRICT", showDistrictNumbers: true });
   });
 
-  it("an empty value takes the platform default", () => {
-    expect(resolve({ teamNames: null, theme: null, districtType: null }, LEIPZIG_ENV)).toMatchObject({
-      ok: true,
-      chapter: { teamNames: "Euer Wahlkampfteam", theme: "emerald", districtType: "CITY_DISTRICT" },
+  it("the choice of the chapter wins", () => {
+    expect(resolve({ defaultLanguage: "EN", theme: "EMERALD", districtType: "CITY_DISTRICT", showDistrictNumbers: false })).toMatchObject({
+      defaultLocale: "en", theme: "emerald", districtType: "CITY_DISTRICT", showDistrictNumbers: false,
     });
-  });
-
-  it("the details of two data protection officers never mix", () => {
-    const resolved = resolve(NO_OFFICER, LEIPZIG_ENV);
-    expect(resolved).toMatchObject({ ok: true, chapter: { dpo: { name: "Vetter Consulting", email: null, phone: null } } });
-    // The other way round: the chapter's own officer has no contact form
-    expect(resolve({}, LEIPZIG_ENV)).toMatchObject({ ok: true, chapter: { dpo: { contactUrl: null } } });
-  });
-
-  it("without any value, names what is missing instead of showing Berlin-Mitte", () => {
-    const empty = { ...NO_OFFICER, teamNames: null, privacyPolicyDate: null };
-    expect(resolve(empty, {})).toEqual({ ok: false, missing: ["dpoName", "teamNames", "privacyPolicyDate"] });
-    const problems = settingsProblems(stored(BERLIN_MITTE_ENV, empty), {});
-    expect(problems).toHaveLength(3);
-    expect(problems.join()).toMatch(/DPO_NAME.*ORG_TEAM_NAMES.*PRIVACY_POLICY_DATE/);
-  });
-
-  it("an unreadable default is a problem even if the chapter has its own value", () => {
-    expect(settingsProblems(stored(BERLIN_MITTE_ENV), { NEXT_PUBLIC_THEME: "blue" })[0]).toContain("NEXT_PUBLIC_THEME");
   });
 });
 
 describe("start of the server", () => {
+  const start = () => prepareSettings(mockPrisma as never, {});
   beforeEach(() => {
     mockPrisma.chapterDomain.count.mockResolvedValue(1);
   });
 
-  it("imports the settings on the first start", async () => {
-    mockPrisma.chapter.count.mockResolvedValue(1);
+  it("the first start fills in the first chapter and takes it live", async () => {
     mockPrisma.chapter.updateMany.mockResolvedValue({ count: 1 });
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
-    const { problems, notes } = await prepareSettings(mockPrisma as never, LEIPZIG_ENV);
+    const { problems, notes } = await start();
     expect(problems).toEqual([]);
-    expect(notes.join()).toContain("imported");
+    expect(notes).toEqual([expect.stringContaining("filled in")]);
+    const [{ where, data }] = mockPrisma.chapter.updateMany.mock.calls[0];
+    expect(data).toEqual({ ...FIRST_CHAPTER, status: "LIVE" });
+    // Never overwrites what somebody has changed, or another container has just stored
+    expect(where).toEqual({ id: FIRST_CHAPTER_ID, status: "DRAFT", shortName: null });
   });
 
-  it("names variables that no longer have an effect, without their values", async () => {
-    mockPrisma.chapter.count.mockResolvedValue(0);
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
-    const { problems, notes } = await prepareSettings(mockPrisma as never, { ...LEIPZIG_ENV, CONTACT_EMAIL: "new@example.org" });
-    expect(problems).toEqual([]);
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatch(/: CONTACT_EMAIL$/);
-    expect(mockPrisma.chapter.updateMany).not.toHaveBeenCalled();
+  it("says nothing on later starts", async () => {
+    mockPrisma.chapter.findMany.mockResolvedValue([stored(BERLIN_MITTE_SETTINGS)]);
+    expect(await start()).toEqual({ problems: [], notes: [] });
   });
 
-  it("says nothing when the variables still match", async () => {
-    mockPrisma.chapter.count.mockResolvedValue(0);
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
-    expect(await prepareSettings(mockPrisma as never, LEIPZIG_ENV)).toEqual({ problems: [], notes: [] });
-  });
-
-  it("with several live chapters, somebody has to be named as the operator", async () => {
-    mockPrisma.chapter.count.mockImplementation((async ({ where }: { where: { status: string } }) => (where.status === "LIVE" ? 2 : 0)) as never);
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
-    expect((await prepareSettings(mockPrisma as never, LEIPZIG_ENV)).notes).toEqual([expect.stringContaining("OPERATOR_NAME")]);
-    const env = { ...LEIPZIG_ENV, OPERATOR_NAME: "Operator", OPERATOR_ADDRESS: "Street 1" };
-    expect((await prepareSettings(mockPrisma as never, env)).notes).toEqual([]);
-  });
-
-  it("names variables that serve as defaults", async () => {
-    const settings = stored(LEIPZIG_ENV, { teamNames: null });
-    mockPrisma.chapter.count.mockResolvedValue(0);
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(settings);
-    const { notes } = await prepareSettings(mockPrisma as never, LEIPZIG_ENV);
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatch(/: ORG_TEAM_NAMES$/);
+  it("names an open chapter that lacks something, and what", async () => {
+    const incomplete = { ...stored(BERLIN_MITTE_SETTINGS), teamNames: null, dpoEmail: null, dpoContactUrl: null };
+    mockPrisma.chapter.findMany.mockResolvedValue([stored(FIRST_CHAPTER), incomplete]);
+    expect((await start()).problems).toEqual([`The settings of ${BERLIN_MITTE.fullName} lack: teamNames, dpoEmail`]);
+    expect(mockPrisma.chapter.findMany.mock.calls[0][0]).toMatchObject({ where: { status: { not: "DRAFT" } } });
   });
 });
 
 describe("address of the first chapter", () => {
-  const start = (url?: string) => prepareSettings(mockPrisma as never, { ...LEIPZIG_ENV, NEXTAUTH_URL: url });
+  const start = (url?: string) => prepareSettings(mockPrisma as never, { NEXTAUTH_URL: url });
 
   beforeEach(() => {
-    mockPrisma.chapter.count.mockResolvedValue(0);
-    mockPrisma.chapter.findUniqueOrThrow.mockResolvedValue(stored(LEIPZIG_ENV));
     mockPrisma.chapterDomain.count.mockResolvedValue(0);
   });
 
@@ -164,10 +125,10 @@ describe("settings by address", () => {
   const OTHER_ID = "0197a000-0000-7000-8000-0000000000bb";
   const domain = (chapterId: string, hostname: string, isPrimary: true | null) => ({ chapterId, hostname, isPrimary, createdAt: new Date() });
   const berlin = {
-    ...stored(BERLIN_MITTE_ENV),
+    ...stored(BERLIN_MITTE_SETTINGS),
     domains: [domain(FIRST_CHAPTER_ID, "former.example.org", null), domain(FIRST_CHAPTER_ID, BERLIN_MITTE.hostname, true)],
   };
-  const leipzig = { ...stored(LEIPZIG_ENV), id: OTHER_ID, domains: [domain(OTHER_ID, "leipzig.example.org", true)] };
+  const leipzig = { ...stored(FIRST_CHAPTER), id: OTHER_ID, domains: [domain(OTHER_ID, "leipzig.example.org", true)] };
   const requestTo = (host: string, more: Record<string, string> = {}) => {
     request.headers = new Headers({ host, ...more });
   };
@@ -178,12 +139,8 @@ describe("settings by address", () => {
     (await load()).forgetChapterSettings();
     mockPrisma.chapter.findMany.mockReset().mockResolvedValue([berlin, leipzig]);
     requestTo(BERLIN_MITTE.hostname);
-    // The platform defaults of the machine must not count: Coolify can pass the
-    // variables of the server to the Docker build, which runs the tests
-    for (const name of Object.values(SETTING_VARIABLES)) vi.stubEnv(name, "");
   });
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -254,19 +211,4 @@ describe("settings by address", () => {
     mockPrisma.chapter.findMany.mockRejectedValueOnce(new Error("down"));
     expect((await getChapterSettings()).fullName).toBe(BERLIN_MITTE.fullName);
   });
-});
-
-describe("DISTRICTS_JSON", () => {
-  it("reads the current and the former names", () => {
-    expect(initialDistricts({ DISTRICTS_JSON: '[{"number": 1, "name": "Mitte"}]' })).toEqual([{ number: 1, name: "Mitte" }]);
-    expect(initialDistricts({ "WAHLKREISE_JSON": '[{"nummer": 1, "name": "Mitte"}]' })).toEqual([{ number: 1, name: "Mitte" }]);
-    expect(initialDistricts({})).toBeNull();
-  });
-
-  it.each(["not json", "{}", "[]", '[{"name": "Mitte"}]', '[{"number": 1}]', '[{"number": 1, "name": "A"}, {"number": 1, "name": "B"}]'])(
-    "refuses %s",
-    (json) => {
-      expect(() => initialDistricts({ DISTRICTS_JSON: json })).toThrow("DISTRICTS_JSON");
-    }
-  );
 });

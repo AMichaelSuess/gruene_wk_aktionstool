@@ -759,7 +759,6 @@
       "loadFailed": "Die Einstellungen konnten nicht geladen werden. Bitte lade die Seite neu.",
       "loading": "Lade Einstellungen...",
       "standard": "Standard ({value})",
-      "standardApplies": "Leer gilt der Standard: {value}",
       "nameInConsent": "Dieser Name steht auch in der Einwilligung für Konten. Ändere ihn nur, wenn ihr dieselbe Organisation bleibt.",
       "labels": {
         "fullName": "Voller Name",
@@ -902,8 +901,7 @@
         "title": "Das fehlt noch, bevor der Kreisverband live gehen kann:",
         "settings": "Einstellungen: {fields}",
         "domain": "Eine Adresse",
-        "districts": "Mindestens ein Wahlkreis oder Stadtbezirk",
-        "operator": "Der Betreiber der Plattform. Die Technik trägt ihn auf dem Server ein (OPERATOR_NAME und OPERATOR_ADDRESS)."
+        "districts": "Mindestens ein Wahlkreis oder Stadtbezirk"
       },
       "goLive": "Live schalten",
       "goLiveText": "{name} ist danach für alle erreichbar. Danach kannst du unter „Meine Kreisverbände“ dorthin wechseln und unter „Benutzer*innen“ Admins einladen. Prüfe vorher, ob die Adresse schon funktioniert.",

@@ -3,7 +3,7 @@ import { AccountCookies, AccountRetention, AccountSections } from "./account-sec
 import { ExternalLink, MailLink, Section } from "./parts";
 import type { PrivacyPolicyProps } from "./privacy-policy-de";
 
-const DEFAULT_MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Germany), servers in Germany and Finland";
+const MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Germany), servers in Germany and Finland";
 
 /** Translation of privacy-policy-de.tsx, which is the binding version */
 export default function PrivacyPolicyEn({ chapter, platform, operator, date }: PrivacyPolicyProps) {
@@ -121,7 +121,7 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
         <Section title="Map">
           <p className="mb-3">
             On the home page we show the places of the actions on a map. Your browser loads the map images directly from
-            the map service {platform.mapTileProvider ?? DEFAULT_MAP_TILE_PROVIDER}. The map service then receives your
+            the map service {MAP_TILE_PROVIDER}. The map service then receives your
             IP address, information about your browser, the address of our website and the time of the request. The map
             can&apos;t be shown without this. The map service doesn&apos;t set any cookies.
           </p>

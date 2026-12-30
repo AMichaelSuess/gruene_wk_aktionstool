@@ -6,7 +6,7 @@
  * the last one: without created actions it is deleted, otherwise anonymized (GDPR:
  * personal data gone, actions stay). Admins cannot remove themselves.
  */
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockAuth, createRequest, createJsonRequest, ADMIN_SESSION, EXPERT_TEAM_A } from "./helpers";
 import { fakePeople, membership } from "../people";

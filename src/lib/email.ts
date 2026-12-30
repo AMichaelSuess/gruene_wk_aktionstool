@@ -3,7 +3,7 @@ import { translator } from "@/i18n/messages";
 import type { ChapterInfo } from "./chapter";
 import { chapterDb } from "./chapter-db";
 import { labelled, withEnvironmentBar } from "./environment";
-import { platformConfig, testEnvironment } from "./platform-config";
+import { senderAddress, testEnvironment } from "./platform-config";
 import { htmlToText } from "./plaintext";
 import { failedStatus, STATUS_SENT } from "./email-log";
 import { transporter } from "./smtp";
@@ -32,14 +32,13 @@ export async function sendEmail({ chapter, to, subject, html, locale, type, acti
     });
   };
   try {
-    const { emailFrom } = platformConfig();
     const environment = testEnvironment(chapter);
     const markedHtml = environment
       ? withEnvironmentBar(html, environment, themeConfig(chapter.theme).email, translator(locale)(`email.environment.${environment}`))
       : html;
     await transporter().sendMail({
       // As an object, so nodemailer quotes the name: it is free text
-      from: { name: chapter.senderName, address: emailFrom },
+      from: { name: chapter.senderName, address: senderAddress() },
       // Nobody reads the mailbox of the sender address
       replyTo: chapter.contactEmail,
       to,

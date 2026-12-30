@@ -15,10 +15,10 @@ export async function start() {
       for (const note of prepared.notes) log.info("CONFIGURATION", { note });
     } catch (error) {
       logServerError("start", error);
-      problems.push("The settings of the chapter could not be read from the database");
+      problems.push("The settings of the chapters could not be read from the database");
     }
   }
-  // Only for the import above. Auth.js would replace the host of every request with it
+  // Only for the first start, above. Auth.js would replace the host of every request with it
   delete process.env.NEXTAUTH_URL;
   delete process.env.AUTH_URL;
   if (problems.length === 0) {

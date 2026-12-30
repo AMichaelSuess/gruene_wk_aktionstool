@@ -5,8 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetChapterSettings } from "@/lib/chapter-settings";
-import { FIRST_CHAPTER_ID, readChapterVariables, SETTING_VARIABLES } from "@/lib/chapter-import";
-import { BERLIN_MITTE_ENV } from "../chapter-fixtures";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
+import { BERLIN_MITTE_SETTINGS } from "../chapter-fixtures";
 import { ADMIN_SESSION, createJsonRequest, createRequest, mockAuth } from "./helpers";
 import { person } from "../people";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
@@ -24,19 +24,13 @@ const db = {
 } satisfies MockClient;
 Object.assign(mockPrisma, db);
 
-const read = readChapterVariables(BERLIN_MITTE_ENV);
-if (!read.ok) throw new Error(read.problems.join());
-const STORED = { id: FIRST_CHAPTER_ID, status: "LIVE" as const, createdAt: new Date(), updatedAt: new Date(), ...read.settings };
+const STORED = { id: FIRST_CHAPTER_ID, status: "LIVE" as const, createdAt: new Date(), updatedAt: new Date(), ...BERLIN_MITTE_SETTINGS };
 
 const DISTRICTS = [{ id: "d1", number: 1, name: "Mitte", _count: { teams: 1, actions: 0, statistics: 0 } }] satisfies MockRow<"district">[];
 const DOMAINS = [{ hostname: "a.example.org" }, { hostname: "b.example.org" }] satisfies MockRow<"chapterDomain">[];
 /** The form has no fields for the map */
-const { mapLatitude: _latitude, mapLongitude: _longitude, mapZoom: _zoom, ...FORM } = read.settings;
+const { mapLatitude: _latitude, mapLongitude: _longitude, mapZoom: _zoom, ...FORM } = BERLIN_MITTE_SETTINGS;
 const params = { params: Promise.resolve({ id: FIRST_CHAPTER_ID }) };
-
-const NO_OFFICER = {
-  dpoName: null, dpoStreet: null, dpoPostalCode: null, dpoCity: null, dpoEmail: null, dpoPhone: null, dpoContactUrl: null,
-};
 
 const search = vi.fn<(url: string) => Promise<Response>>();
 
@@ -50,12 +44,9 @@ beforeEach(async () => {
   db.district.findMany.mockResolvedValue(DISTRICTS);
   vi.stubGlobal("fetch", search);
   search.mockRejectedValue(new Error("Nothing to look up"));
-  // The platform defaults of the machine must not decide what is missing
-  for (const name of Object.values(SETTING_VARIABLES)) vi.stubEnv(name, "");
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
@@ -83,10 +74,9 @@ describe("GET", () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it("says what applies while a setting is empty", async () => {
-    vi.stubEnv("ORG_TEAM_NAMES", "Euer Team");
+  it("says what applies while nothing is chosen, and only neutral values do", async () => {
     const { defaults } = await get();
-    expect(defaults).toMatchObject({ teamNames: "Euer Team", dpoName: null, showDistrictNumbers: true });
+    expect(defaults).toEqual({ theme: "BRUTALIST", districtType: "ELECTORAL_DISTRICT", showDistrictNumbers: true, defaultLanguage: "DE" });
   });
 });
 
@@ -112,6 +102,9 @@ describe("PUT", () => {
     [{ geocodingCity: null }, "geocodingCity", "required"],
     [{ districts: [] }, "districts", "required"],
     [{ dpoCity: null }, "dpoCity", "required"],
+    [{ dpoEmail: null }, "dpoEmail", "emailOrContactUrl"],
+    [{ teamNames: null }, "teamNames", "required"],
+    [{ privacyPolicyDate: null }, "privacyPolicyDate", "required"],
     [{ mainAddress: null, otherAddresses: [] }, "mainAddress", "required"],
     [{ mainAddress: null }, "mainAddress", "required"],
     [{ mainAddress: "https://a.example.org" }, "mainAddress", "invalidHostname"],
@@ -139,12 +132,5 @@ describe("PUT", () => {
     expect(res.status).toBe(503);
     expect(await jsonOf(res)).toMatchObject({ code: "mapSearchFailed" });
     expect(db.chapter.update).not.toHaveBeenCalled();
-  });
-
-  it("refuses to empty a setting without a default, or the server could not start again", async () => {
-    const res = await put({ ...NO_OFFICER, teamNames: null });
-    expect(await jsonOf(res)).toMatchObject({ issues: [{ field: "dpoName", rule: "required" }, { field: "teamNames", rule: "required" }] });
-    vi.stubEnv("ORG_TEAM_NAMES", "Euer Team");
-    expect((await put({ teamNames: null })).status).toBe(200);
   });
 });

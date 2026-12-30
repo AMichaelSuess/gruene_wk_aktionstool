@@ -11,7 +11,7 @@ import { createHmac } from "crypto";
 import bcrypt from "bcryptjs";
 import type { Browser, Locator, Page } from "@playwright/test";
 import type { Prisma, Role } from "@prisma/client";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";

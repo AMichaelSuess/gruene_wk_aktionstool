@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { test, db } from "./test";
 import { LOCALES, localePath, type Locale } from "../src/i18n/locales";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { downloadPath } from "../src/lib/download-locale";
 import { ACTIONS, ADMIN, EXPERT, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
 import { expectGoldenDownload, expectGoldenPage } from "./golden";

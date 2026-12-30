@@ -7,7 +7,7 @@
 import { createHash } from "crypto";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { Role } from "@prisma/client";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { ADMIN_SESSION, createJsonRequest, mockAuth } from "./helpers";
 import { CONSENTED, fakeCookies, fakeLoginTokens, loginRequest } from "./login-fakes";
 import { fakePeople, membership, type Person } from "../people";

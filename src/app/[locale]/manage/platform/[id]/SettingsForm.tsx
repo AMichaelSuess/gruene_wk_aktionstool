@@ -18,7 +18,7 @@ import { settingsSections, type Field, type FieldName } from "./fields";
 type Form = Partial<Record<FieldName, string>>;
 type District = Settings["districts"][number];
 
-/** Every setting as the text of its input; "" = empty, the default applies. Districts and further addresses are one line each */
+/** Every setting as the text of its input; "" = empty. Districts and further addresses are one line each */
 function toForm({ settings, districts, addresses }: Settings): Form {
   const [mainAddress = "", ...otherAddresses] = addresses.map(({ hostname }) => hostname);
   const texts = Object.entries(settings).map(([name, value]) => [name, Array.isArray(value) ? value.join("\n") : value === null ? "" : String(value)]);
@@ -157,23 +157,14 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
     setSaving(false);
   }
 
-  /** What applies while the field is empty, in the words of the page */
-  function defaultText({ name, options }: Field): string | null {
-    const value = name in loaded!.defaults ? loaded!.defaults[name as keyof Settings["defaults"]] : null;
-    if (value === null) return null;
-    return options?.find((option) => option.value === String(value))?.label ?? String(value);
-  }
-
-  function mustFill(field: Field): boolean {
-    if (field.required === "dpo") return loaded!.defaults.dpoName === null || fields.some(({ name }) => name.startsWith("dpo") && form[name]?.trim());
-    // Nothing to fall back on: the setting has to stay filled in
-    return field.required || (!field.optional && defaultText(field) === null);
+  /** What applies while nothing is chosen, in the words of the page */
+  function defaultText({ name, options }: Field): string {
+    const value = name in loaded!.defaults ? String(loaded!.defaults[name as keyof Settings["defaults"]]) : "";
+    return options?.find((option) => option.value === value)?.label ?? value;
   }
 
   function renderField(field: Field) {
-    const { name, label, hint, kind, options } = field;
-    const standard = defaultText(field);
-    const required = mustFill(field);
+    const { name, label, hint, kind, options, required } = field;
     const hintId = hint && `${name}-hint`;
     const props = {
       id: name,
@@ -184,20 +175,18 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
       hintId,
     };
     const fieldLabel = required ? `${label} *` : label;
-    const placeholder = standard ?? undefined;
     return (
       <div key={name} className={field.wide ? "sm:col-span-2" : ""}>
         {options ? (
           // As high as an Input, which it stands next to
-          <Select {...props} label={label} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: t("manage.chapter.standard", { value: standard ?? "" }) }, ...options]} />
+          <Select {...props} label={label} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: t("manage.chapter.standard", { value: defaultText(field) }) }, ...options]} />
         ) : kind === "lines" ? (
-          <Textarea {...props} label={fieldLabel} rows={name === "districts" ? 8 : undefined} placeholder={placeholder} />
+          <Textarea {...props} label={fieldLabel} rows={name === "districts" ? 8 : undefined} />
         ) : (
-          <Input {...props} label={fieldLabel} placeholder={placeholder} type={kind ?? "text"} />
+          <Input {...props} label={fieldLabel} type={kind ?? "text"} />
         )}
         {/* Below, unlike in other forms: above, hints of different length would shift the fields next to each other */}
         {hint && <p id={hintId} className="mt-1 text-xs text-gray-500">{hint}</p>}
-        {!options && standard !== null && !form[name] && <p className="mt-1 text-sm text-gray-600">{t("manage.chapter.standardApplies", { value: standard })}</p>}
         {name === "geocodingCity" && place && <p className="mt-1 text-sm font-bold text-ink">{t("manage.chapter.placeFound", { place })}</p>}
         {name === "fullName" && !draft && form.fullName !== loaded!.settings.fullName && (
           <p className="mt-1 text-sm font-bold text-ink">

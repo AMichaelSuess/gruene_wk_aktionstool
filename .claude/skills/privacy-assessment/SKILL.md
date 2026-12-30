@@ -31,7 +31,7 @@ If a finding belongs to a neighbor, write one sentence and point there.
 - **What is promised:** `src/app/[locale]/(public)/privacy/` and `/imprint/` (the German text is the binding one), the consent texts in `src/lib/consent.ts`, the checkbox in `src/components/SignupForm.tsx`, the emails in `src/lib/email-templates.ts`
 - **What is deleted:** `src/app/api/cron/cleanup-signups/route.ts`, `src/app/api/cron/cleanup-accounts/route.ts`, `src/lib/account-cleanup.ts`, `src/lib/delete-account.ts`, `src/lib/delete-chapter.ts`
 - **What leaves the app:** `src/lib/excel.ts`, `src/lib/email.ts`, `src/lib/geocoding.ts`, `src/lib/calendar.ts`, `src/lib/map-config.ts`, `src/lib/audit.ts`
-- **Who is who:** "Operator" and "Emails and cron jobs" in `docs/planning/multi-tenancy.md`, `operatorOf()` and `platformConfig()` in `src/lib/platform-config.ts`, "Processors" and "Operator" in `docs/configuration.md`
+- **Who is who:** "Operator" and "Emails and cron jobs" in `docs/planning/multi-tenancy.md`, `PLATFORM` and `operatorOf()` in `src/lib/platform-config.ts`, "Platform" in `docs/configuration.md`
 - **What has been decided:** `docs/implementation/login.md`, "Constraints" in `CLAUDE.md`, and the points for the DPO in "Release with volunteer accounts" in `docs/deployment/coolify-deployment.md`
 
 ## Inventory

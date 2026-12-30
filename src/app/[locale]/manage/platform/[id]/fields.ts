@@ -15,10 +15,7 @@ export interface Field {
   kind?: "email" | "lines";
   /** A select; the values are strings, see toForm() and fromForm() in SettingsForm.tsx */
   options?: { value: string; label: string }[];
-  /** "dpo": as soon as the chapter names its own data protection officer, or if there is no default for it */
-  required?: boolean | "dpo";
-  /** May stay empty, although there is no default for it */
-  optional?: boolean;
+  required?: boolean;
   /** The whole width of the card */
   wide?: boolean;
 }
@@ -63,7 +60,7 @@ export const settingsSections = (t: Translate): Section[] => [
     fields: [
       { name: "senderName", label: t("manage.chapter.labels.senderName"), hint: t("manage.chapter.hints.senderName"), required: true },
       { name: "subtitle", label: t("manage.chapter.labels.subtitle"), hint: t("manage.chapter.hints.subtitle"), required: true },
-      { name: "teamNames", label: t("manage.chapter.labels.teamNames"), hint: t("manage.chapter.hints.teamNames"), wide: true },
+      { name: "teamNames", label: t("manage.chapter.labels.teamNames"), hint: t("manage.chapter.hints.teamNames"), required: true, wide: true },
     ],
   },
   {
@@ -99,19 +96,19 @@ export const settingsSections = (t: Translate): Section[] => [
     title: t("manage.chapter.sections.dpo"),
     description: t("manage.chapter.sections.dpoHint"),
     fields: [
-      { name: "dpoName", label: t("manage.chapter.labels.dpoName"), hint: t("manage.chapter.hints.dpoName"), required: "dpo", wide: true },
-      { name: "dpoStreet", label: t("manage.chapter.labels.dpoStreet"), hint: t("manage.chapter.hints.dpoStreet"), required: "dpo", wide: true },
-      { name: "dpoPostalCode", label: t("manage.chapter.labels.dpoPostalCode"), hint: t("manage.chapter.hints.dpoPostalCode"), required: "dpo" },
-      { name: "dpoCity", label: t("manage.chapter.labels.dpoCity"), hint: t("manage.chapter.hints.dpoCity"), required: "dpo" },
-      { name: "dpoEmail", label: t("manage.chapter.labels.dpoEmail"), hint: t("manage.chapter.hints.dpoEmail"), kind: "email", optional: true },
-      { name: "dpoPhone", label: t("manage.chapter.labels.dpoPhone"), hint: t("manage.chapter.hints.dpoPhone"), optional: true },
-      { name: "dpoContactUrl", label: t("manage.chapter.labels.dpoContactUrl"), hint: t("manage.chapter.hints.dpoContactUrl"), optional: true, wide: true },
+      { name: "dpoName", label: t("manage.chapter.labels.dpoName"), hint: t("manage.chapter.hints.dpoName"), required: true, wide: true },
+      { name: "dpoStreet", label: t("manage.chapter.labels.dpoStreet"), hint: t("manage.chapter.hints.dpoStreet"), required: true, wide: true },
+      { name: "dpoPostalCode", label: t("manage.chapter.labels.dpoPostalCode"), hint: t("manage.chapter.hints.dpoPostalCode"), required: true },
+      { name: "dpoCity", label: t("manage.chapter.labels.dpoCity"), hint: t("manage.chapter.hints.dpoCity"), required: true },
+      { name: "dpoEmail", label: t("manage.chapter.labels.dpoEmail"), hint: t("manage.chapter.hints.dpoEmail"), kind: "email" },
+      { name: "dpoPhone", label: t("manage.chapter.labels.dpoPhone"), hint: t("manage.chapter.hints.dpoPhone") },
+      { name: "dpoContactUrl", label: t("manage.chapter.labels.dpoContactUrl"), hint: t("manage.chapter.hints.dpoContactUrl"), wide: true },
     ],
   },
   {
     title: t("manage.chapter.sections.privacy"),
     fields: [
-      { name: "privacyPolicyDate", label: t("manage.chapter.labels.privacyPolicyDate"), hint: t("manage.chapter.hints.privacyPolicyDate"), wide: true },
+      { name: "privacyPolicyDate", label: t("manage.chapter.labels.privacyPolicyDate"), hint: t("manage.chapter.hints.privacyPolicyDate"), required: true, wide: true },
       { name: "supervisoryAuthorityName", label: t("manage.chapter.labels.supervisoryAuthorityName"), hint: t("manage.chapter.hints.supervisoryAuthorityName"), required: true, wide: true },
       { name: "supervisoryAuthorityStreet", label: t("manage.chapter.labels.supervisoryAuthorityStreet"), hint: t("manage.chapter.hints.supervisoryAuthorityStreet"), required: true, wide: true },
       { name: "supervisoryAuthorityPostalCode", label: t("manage.chapter.labels.supervisoryAuthorityPostalCode"), hint: t("manage.chapter.hints.supervisoryAuthorityPostalCode"), required: true },
@@ -125,7 +122,7 @@ export const settingsSections = (t: Translate): Section[] => [
     title: t("manage.chapter.sections.embed"),
     description: t("manage.chapter.sections.embedHint"),
     fields: [
-      { name: "embedDomains", label: t("manage.chapter.labels.embedDomains"), hint: t("manage.chapter.hints.embedDomains"), kind: "lines", optional: true, wide: true },
+      { name: "embedDomains", label: t("manage.chapter.labels.embedDomains"), hint: t("manage.chapter.hints.embedDomains"), kind: "lines", wide: true },
     ],
   },
   {
@@ -133,7 +130,7 @@ export const settingsSections = (t: Translate): Section[] => [
     description: t("manage.platform.domains.hint"),
     fields: [
       { name: "mainAddress", label: t("manage.chapter.labels.mainAddress"), hint: t("manage.chapter.hints.mainAddress"), required: true, wide: true },
-      { name: "otherAddresses", label: t("manage.chapter.labels.otherAddresses"), hint: t("manage.chapter.hints.otherAddresses"), kind: "lines", optional: true, wide: true },
+      { name: "otherAddresses", label: t("manage.chapter.labels.otherAddresses"), hint: t("manage.chapter.hints.otherAddresses"), kind: "lines", wide: true },
     ],
   },
 ];

@@ -5,7 +5,7 @@
  * - PUT /api/users/[id]: promotion and demotion
  * - DELETE /api/me: volunteers delete their own account, nobody else's
  */
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import type { Account } from "@/lib/members";
 import {

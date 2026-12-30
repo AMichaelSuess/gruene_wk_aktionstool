@@ -31,7 +31,7 @@ src/app/globals.css                  :root { --t-* }                      ← br
 Components                           bg-primary, border-ui, rounded-card, shadow-ui, case-ui, …
 ```
 
-- **Read at runtime.** The theme is a setting of the chapter; a change applies from the next page load. An empty setting uses `NEXT_PUBLIC_THEME` as the platform default, then `brutalist`. Client components get it with `themeConfig(useChapter().theme)`.
+- **Read at runtime.** The theme is a setting of the chapter; a change applies from the next page load. An empty setting means `brutalist`. Client components get it with `themeConfig(useChapter().theme)`.
 - **CSS tokens** live in [`src/app/globals.css`](../../src/app/globals.css). Every visual decision is a `--t-*` variable. The `@theme inline` block maps them to Tailwind utilities.
 - **Non-CSS settings** live in [`src/lib/theme.ts`](../../src/lib/theme.ts): logo images (or a text wordmark), the campaign hero on the start page, map marker colors and the email palette.
 - **Emails** cannot use CSS variables, so [`src/lib/email-templates.ts`](../../src/lib/email-templates.ts) reads literal values from `theme.email`.
@@ -203,7 +203,7 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 2. **Fonts:** self-host new fonts in `public/fonts/` with an `@font-face` rule. Do not load them from a font CDN, because that is a DSGVO problem. Check the font license.
 3. **Theme module:** in `src/lib/theme.ts`, add the name to `THEME_NAMES` and add a `ThemeConfig` entry with logo, hero, map marker and the email palette. A campaign hero needs its texts in `src/lib/theme-texts.ts`: German is required, a language without a translation shows it.
 4. **Theme-specific CSS:** put rules beyond tokens (such as heading weights or Leaflet tweaks) under the `[data-theme="<name>"]` selector at the end of `globals.css`.
-5. **Docs:** add `docs/design/theme-<name>.md` and a row to the table at the top of this file. Add the value to the `NEXT_PUBLIC_THEME` description in `.env.example` and `docs/deployment/coolify-deployment.md`.
+5. **Docs:** add `docs/design/theme-<name>.md` and a row to the table at the top of this file.
 6. **Verify:** build with the new theme and check the public list, map, signup form, login, dashboard, admin overview and one rendered email.
 
 ---

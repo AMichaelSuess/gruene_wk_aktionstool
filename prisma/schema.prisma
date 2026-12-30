@@ -66,9 +66,9 @@ enum ChapterStatus {
 }
 
 // One organization that uses the app (UI: "Kreisverband") and its settings, checked by
-// chapterSettingsSchema (src/lib/chapter-schema.ts). The migration creates the first one
-// as an empty draft with the ID FIRST_CHAPTER_ID, the first start fills it in from
-// environment variables (src/lib/chapter-import.ts)
+// the schemas in src/lib/chapter-schema.ts. The migration creates the first one as an
+// empty draft with the ID FIRST_CHAPTER_ID, the first start fills it in from
+// src/lib/first-chapter.ts
 model Chapter {
   id        String        @id @default(uuid(7)) @db.Uuid
   createdAt DateTime      @default(now()) @db.Timestamptz(3)
@@ -106,8 +106,9 @@ model Chapter {
   supervisoryAuthorityEmail      String?
   supervisoryAuthorityUrl        String?
 
-  // From here on null = the platform default applies, whatever the status. The data
-  // protection officer is one block: all fields come from here or none
+  // From here on the database accepts null whatever the status. The app requires
+  // the data protection officer, the signature and the date (REQUIRED_SETTINGS);
+  // for the others null = DEFAULT_SETTINGS applies (src/lib/chapter-defaults.ts)
   dpoName       String?
   dpoStreet     String?
   dpoPostalCode String?

@@ -8,9 +8,10 @@
  */
 import type { Browser, Page } from "@playwright/test";
 import bcrypt from "bcryptjs";
-import { BERLIN_MITTE_ENV, LEIPZIG_ENV } from "../src/__tests__/chapter-fixtures";
+import { BERLIN_MITTE_SETTINGS } from "../src/__tests__/chapter-fixtures";
 import { LOCALES } from "../src/i18n/locales";
-import { FIRST_CHAPTER_ID, readChapterVariables, type Env } from "../src/lib/chapter-import";
+import type { ChapterSettingsData } from "../src/lib/chapter-schema";
+import { FIRST_CHAPTER, FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { DEMO_CHAPTER_ID } from "../prisma/demo-chapter";
 import { e2eEnv } from "./env";
@@ -34,14 +35,12 @@ const EMBED_PATH = `/embed/actions/${ACTIONS.publicAction.id}`;
 const readDistricts = () => db.district.findMany({ where: { chapterId: FIRST_CHAPTER_ID }, select: { number: true, name: true }, orderBy: { number: "asc" } });
 
 /** Changes the settings the way the page does, so the running server uses them at once */
-async function applySettings(page: Page, env: Env, extra: Record<string, unknown> = {}) {
-  const read = readChapterVariables(env);
-  if (!read.ok) throw new Error(read.problems.join("\n"));
+async function applySettings(page: Page, settings: ChapterSettingsData, extra: Record<string, unknown> = {}) {
   const districts = await readDistricts();
   const mainAddress = new URL(e2eEnv.NEXTAUTH_URL).host;
-  const privacyPolicyDate = read.settings.privacyPolicyDate?.toISOString().slice(0, 7) ?? null;
+  const privacyPolicyDate = settings.privacyPolicyDate.toISOString().slice(0, 7);
   const res = await page.request.put(`/api/platform/chapters/${FIRST_CHAPTER_ID}/settings`, {
-    data: { ...read.settings, privacyPolicyDate, districts, mainAddress, otherAddresses: [], ...extra },
+    data: { ...settings, privacyPolicyDate, districts, mainAddress, otherAddresses: [], ...extra },
     headers: { Origin: new URL(test.info().project.use.baseURL!).origin },
   });
   expect(res.status(), await res.text()).toBe(200);
@@ -159,10 +158,10 @@ test.describe("settings page", () => {
 
 test.describe("the same build as Leipzig", () => {
   test.beforeAll(async ({ browser }) => {
-    await asPlatformAdmin(browser, (page) => applySettings(page, LEIPZIG_ENV, { embedDomains: ["https://allowed.example"] }));
+    await asPlatformAdmin(browser, (page) => applySettings(page, FIRST_CHAPTER, { embedDomains: ["https://allowed.example"] }));
   });
   test.afterAll(async ({ browser }) => {
-    await asPlatformAdmin(browser, (page) => applySettings(page, BERLIN_MITTE_ENV));
+    await asPlatformAdmin(browser, (page) => applySettings(page, BERLIN_MITTE_SETTINGS));
   });
 
   test("home page: name, design, campaign text and words for the districts", async ({ page }) => {
@@ -214,10 +213,11 @@ test.describe("the same build as Leipzig", () => {
         // Only a page that has loaded everything can be free of other names
         await expect(page.getByText(shown).first()).toBeVisible();
         await expect(page.getByText(LOADING)).toHaveCount(0);
-        // Whoever runs the platform is another organization, and named as such in the policy
-        const text = (await textOf(page)).replace(e2eEnv.OPERATOR_NAME, "");
+        const text = await textOf(page);
         expect(text).toContain("Leipzig");
         expect(text).not.toMatch(foreign);
+        // It runs the platform itself, so its policy names nobody else for that
+        expect(text).not.toMatch(/Betrieb der Plattform|Running the platform/);
       }
     });
   }

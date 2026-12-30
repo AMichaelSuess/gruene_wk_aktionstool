@@ -54,10 +54,10 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 
 ## For other chapters
 
-Name, addresses, privacy details, map section and theme are settings in the database; the code and the Docker image stay unchanged. The first start imports them from environment variables, later a platform admin changes them on the page "Kreisverbände". The same instance can serve more chapters, which are added there, too. If a required value is missing, the server doesn't start and names it.
+Name, addresses, privacy details, map section and theme are settings in the database; the code and the Docker image stay unchanged. The first chapter starts with the values in [`src/lib/first-chapter.ts`](src/lib/first-chapter.ts), later a platform admin changes them on the page "Kreisverbände". Hosting and email provider are in `src/lib/platform-config.ts`. The same instance can serve more chapters, which are added there, too. If a required value is missing, the server doesn't start and names it.
 
 - All settings and variables: [docs/configuration.md](docs/configuration.md) and [`.env.example`](.env.example)
-- Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (contains a complete example configuration for Leipzig)
+- Deployment: [docs/deployment/coolify-deployment.md](docs/deployment/coolify-deployment.md) (with the complete configuration)
 
 ## Local development
 

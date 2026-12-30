@@ -1,5 +1,3 @@
-import { platformProblems } from "@/lib/platform-config";
-
 /**
  * Configuration checked once at server start (see src/instrumentation.ts).
  *
@@ -23,6 +21,7 @@ export function checkConfig(env: Record<string, string | undefined> = process.en
 
   // Every login starts with an email, so without a mail server nobody gets in
   if (!env.SMTP_HOST) errors.push("SMTP_HOST is missing (nobody could log in without the login email)");
+  if (!env.EMAIL_FROM?.trim()) errors.push("EMAIL_FROM is missing (the sender address of all emails)");
 
-  return [...errors, ...platformProblems(env)];
+  return errors;
 }
