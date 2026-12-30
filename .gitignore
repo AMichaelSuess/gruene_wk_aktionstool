@@ -48,5 +48,7 @@ next-env.d.ts
 
 # prisma - migrations must be in the repo for `prisma migrate deploy`!
 .planning/
-.claude
+# Claude Code: personal settings stay out, the shared skills are part of the repo
+.claude/*
+!.claude/skills/
 /scripts
