@@ -19,7 +19,7 @@ are assumed here: they are part of the Coolify instance, not of this app.
 4. [Create the application](#4-create-the-application)
 5. [Environment variables](#5-environment-variables)
 6. [First deployment](#6-first-deployment)
-7. [Initial setup (bootstrap)](#7-initial-setup-bootstrap)
+7. [The first admin](#7-the-first-admin)
 8. [Scheduled Tasks (cron jobs)](#8-scheduled-tasks-cron-jobs)
 9. [Final checklist](#9-final-checklist)
 10. [Deploying updates](#10-deploying-updates)
@@ -130,9 +130,6 @@ openssl rand -base64 32
 
 # CRON_SECRET: protects the cron endpoints (at least 32 characters, otherwise they are locked)
 openssl rand -hex 32
-
-# BOOTSTRAP_ADMIN_PASSWORD: password of the first admin account (at least 12 characters)
-openssl rand -base64 18
 ```
 
 > **Caution:** If `NEXTAUTH_SECRET` is changed later, all users are signed out.
@@ -244,7 +241,6 @@ image's metadata, and secrets don't belong there.
 | `NEXTAUTH_SECRET` | from [section 3](#3-generate-secrets) |
 | `CRON_SECRET` | from [section 3](#3-generate-secrets) |
 | `SMTP_PASSWORD` | password of the SMTP mailbox |
-| `BOOTSTRAP_ADMIN_PASSWORD` | only for the initial setup, delete afterwards ([section 7](#7-initial-setup-bootstrap)) |
 
 ### 5.2 Required values: Runtime
 
@@ -256,8 +252,7 @@ image's metadata, and secrets don't belong there.
 | `SMTP_SECURE` | `true` | optional, only for port 465. Without it (port 587), STARTTLS is mandatory: if the server doesn't offer it, nothing is sent. |
 | `SMTP_USER` | `aktionen@<DOMAIN>` | |
 | `EMAIL_FROM` | `aktionen@<DOMAIN>` | **Must be set.** Sender address of all chapters, must match the SMTP account |
-| `BOOTSTRAP_ADMIN_EMAIL` | `first.last@example.org` | only for the initial setup |
-| `BOOTSTRAP_ADMIN_NAME` | `First Last` | optional, default `Admin` |
+| `ADMIN_EMAIL` | `first.last@example.org` | the [first admin](#7-the-first-admin); has no effect once an admin has a password |
 
 ### 5.3 What is not a variable
 
@@ -295,11 +290,9 @@ SMTP_HOST=<SMTP server>
 SMTP_USER=aktionen@gruene-leipzig.de
 EMAIL_FROM=aktionen@gruene-leipzig.de
 
-# ── First start and initial setup, delete afterwards ──
+# ── First start, without effect afterwards ──
 NEXTAUTH_URL=https://aktionen.gruene-leipzig.de
-BOOTSTRAP_ADMIN_EMAIL=<email of the first admin>
-BOOTSTRAP_ADMIN_NAME=<first and last name>
-BOOTSTRAP_ADMIN_PASSWORD=<openssl rand -base64 18>
+ADMIN_EMAIL=<email of the first admin>
 ```
 
 ---
@@ -331,63 +324,24 @@ otherwise first do a release as in [section 10](#10-deploying-updates).
    # {"status":"ok"}
    ```
 
-The database now contains all tables, but no electoral districts and no account yet.
+The database now contains the chapter with its city districts and **one team per city district** (e.g. "Team Alt-West"),
+and the first admin has an invitation in their mailbox. There is **no** demo data.
 
 ---
 
-## 7. Initial setup (bootstrap)
-
-The bootstrap script creates:
-
-- the city districts from `src/lib/first-chapter.ts`,
-- **one team per city district** named "Team <city district>" (e.g. "Team Alt-West"),
-- an admin account from `BOOTSTRAP_ADMIN_*`, who is also a platform admin (if there is none yet) and may change the settings.
-
-It creates **no** demo data.
+## 7. The first admin
 
 > ⚠️ **Never run `prisma db seed` in production.** The seed creates demo accounts with
 > known passwords (`admin1234`, `expert1234`) and demo actions.
 
-1. Check that `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`
-   are set and that the container was restarted after setting them.
-2. In the application: **Terminal** → select the container → run:
-
-   ```bash
-   node dist/bootstrap.js
-   ```
-
-   Expected output:
-
-   ```
-   District 1: Mitte
-     Team created: Team Mitte
-   District 2: Nordost
-     Team created: Team Nordost
-   ...
-   District 10: Nord
-     Team created: Team Nord
-   Admin account vorname.nachname@example.org created
-   ```
-
-3. **Delete `BOOTSTRAP_ADMIN_PASSWORD` in Coolify** (and optionally the other
-   `BOOTSTRAP_ADMIN_*` variables and `NEXTAUTH_URL`), then Restart.
-4. Sign in with the admin account at `https://<DOMAIN>/login`: enter the address, open the link in the
-   email, enter the password. **This needs working SMTP.** If no email arrives, see
-   [Nobody can log in](#nobody-can-log-in-emergency-access); the reason is in the `email_logs` table.
-5. Under **Admin** → **"Benutzer*innen"**, create the accounts of the team leads and assign each to
+1. The person whose address is in `ADMIN_EMAIL` opens the link in the invitation and chooses a password. They are an admin
+   and a platform admin. If no email arrives, **Restart** sends a new one, also after the address was corrected; the reason
+   is in the `email_logs` table. [More about it](../configuration.md#the-first-admin)
+2. They enter their name under **"Mein Konto"**.
+3. Under **"Benutzer*innen"**, create the accounts of the team leads and assign each to
    the team of their city district. Each person gets an invitation by email and chooses their password
    with the link in it.
-6. Create a **second admin account**, so that one admin can send the other a link for a new password.
-
-The script can be run again safely:
-
-- City districts are updated by their number (changed names are applied).
-  City districts that are no longer in the file are kept; the script prints
-  a warning about them.
-- A team is only created for city districts that don't have a team assigned yet. Teams renamed
-  in the admin area stay unchanged. A deleted team, however, is created again by the script on
-  the next run.
-- An existing account is **not** changed, not even its password.
+4. Create a **second admin account**, so that one admin can send the other a link for a new password.
 
 ---
 
@@ -439,11 +393,10 @@ is skipped; if the task is still running, it responds with `409`.
 - [ ] `https://<DOMAIN>/api/health` returns `{"status":"ok"}`
 - [ ] Health check in Coolify is enabled and green
 - [ ] Request size limit is in effect (the check command returns `413`, see [section 4](#request-size-limit))
-- [ ] Login with the bootstrap admin works, including the email with the link
+- [ ] Login with the first admin works, including the email with the link
 - [ ] There are at least two active admin accounts
 - [ ] Login emails reach the providers the team uses, and not the spam folder
 - [ ] Emergency login script tried once ([section 13](#nobody-can-log-in-emergency-access))
-- [ ] `BOOTSTRAP_ADMIN_PASSWORD` is deleted from Coolify
 - [ ] **Privacy policy** (`/privacy`) shows the correct information: chapter,
       data protection officer, supervisory authority, hosting provider, email provider
 - [ ] **Imprint** (`/imprint`) is correct
@@ -965,15 +918,13 @@ The steps are those of production, with these differences:
    DATABASE_URL=<internal Postgres URL of the STAGING database>
    NEXTAUTH_SECRET=<a new one, never the one of production: it signs the login sessions>
    CRON_SECRET=<a new one>
-   BOOTSTRAP_ADMIN_PASSWORD=<a new one, delete after the initial setup>
    NEXTAUTH_URL=https://<STAGING_DOMAIN>
    ```
 
    SMTP is required here too, because every login starts with an email. Best use a separate mailbox:
    its password can be revoked on its own, and test emails don't count towards the sending limits of
    production.
-7. **Deploy**, then run the [bootstrap script](#7-initial-setup-bootstrap) and delete
-   `BOOTSTRAP_ADMIN_PASSWORD`.
+7. **Deploy**, then choose a password with the link in the [invitation](#7-the-first-admin).
 8. **Scheduled Tasks:** the same four as in production ([section 8](#8-scheduled-tasks-cron-jobs)).
 
 ### Check

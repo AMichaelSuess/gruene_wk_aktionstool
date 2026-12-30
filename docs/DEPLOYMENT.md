@@ -179,6 +179,9 @@ DATABASE_URL=postgresql://gruene:YOUR_SECURE_PASSWORD@localhost:5432/gruene_akti
 NEXTAUTH_SECRET=YOUR_NEXTAUTH_SECRET
 NEXTAUTH_URL=https://aktionen.gruene-mitte.de
 
+# The first admin, invited by email at the first start
+ADMIN_EMAIL=admin@example.org
+
 # SMTP email
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
@@ -230,13 +233,10 @@ cd ~/app
 
 # Run migrations (creates all tables)
 npx prisma migrate deploy
-
-# Initial setup: districts, one team each and the first admin account
-# (password at least 12 characters; remove the variables from the shell afterwards)
-BOOTSTRAP_ADMIN_EMAIL=admin@example.org \
-BOOTSTRAP_ADMIN_PASSWORD='<long password>' \
-npm run db:bootstrap
 ```
+
+The first start of the app does the rest: it creates the chapter with its districts and teams, and invites the first admin
+by email.
 
 > **Important:** Don't use `npx prisma db seed` – the seed is only for local development and creates demo accounts with known passwords (`admin1234`, `expert1234`).
 
@@ -461,8 +461,8 @@ gunzip -c /home/gruene/backups/gruene_aktionen_YYYYMMDD_HHMMSS.sql.gz | psql -U 
 - [ ] App is running: `systemctl status gruene-aktionen` shows `active (running)`
 - [ ] HTTPS reachable: `https://aktionen.gruene-mitte.de` opens the app
 - [ ] Login works
-- [ ] Admin account created with `npm run db:bootstrap` (no seed, no demo accounts in the database)
-- [ ] **Chapter configuration adjusted** (org name, address, DPO, supervisory authority, districts set in `.env`)
+- [ ] The first admin has chosen a password (no seed, no demo accounts in the database)
+- [ ] **Chapter configuration adjusted** (org name, address, DPO, supervisory authority, districts: under "Kreisverbände")
 - [ ] Privacy policy and imprint checked in the browser (correct org data)
 - [ ] Email sending tested (make a test signup)
 - [ ] Backup script tested

@@ -55,21 +55,32 @@ export const FIRST_CHAPTER: ChapterSettingsData = {
   embedDomains: [],
 };
 
-/** Created by prisma/bootstrap.ts and the seed. The numbers only set the order */
+/** Created with the first chapter, one team each. The numbers only set the order */
 export const FIRST_DISTRICTS = ["Mitte", "Nordost", "Ost", "Südost", "Süd", "Südwest", "West", "Alt-West", "Nordwest", "Nord"].map((name, i) => ({
   number: i + 1,
   name,
 }));
 
 /**
- * Fills in the first chapter, if it is still the empty draft from the migration.
+ * Fills in the first chapter, if it is still the empty draft from the migration, and
+ * creates its districts and teams. A database from before the settings were in it has
+ * such a draft, too, but its own districts and teams: they stay as they are.
  * True if it did. If two containers start at the same time, the first one wins:
  * for the second, the condition no longer holds.
  */
-export async function fillFirstChapter(client: Pick<PrismaClient, "chapter">): Promise<boolean> {
-  const empty = { id: FIRST_CHAPTER_ID, status: "DRAFT", shortName: null } satisfies Prisma.ChapterWhereInput;
-  const { count } = await client.chapter.updateMany({ where: empty, data: { ...FIRST_CHAPTER, status: "LIVE" } });
-  return count === 1;
+export async function fillFirstChapter(client: Pick<PrismaClient, "$transaction">): Promise<boolean> {
+  const chapterId = FIRST_CHAPTER_ID;
+  const empty = { id: chapterId, status: "DRAFT", shortName: null } satisfies Prisma.ChapterWhereInput;
+  return client.$transaction(async (tx) => {
+    const { count } = await tx.chapter.updateMany({ where: empty, data: { ...FIRST_CHAPTER, status: "LIVE" } });
+    if (count !== 1) return false;
+    if ((await tx.district.count({ where: { chapterId } })) > 0 || (await tx.team.count({ where: { chapterId } })) > 0) return true;
+    for (const district of FIRST_DISTRICTS) {
+      const { id: districtId } = await tx.district.create({ data: { chapterId, ...district } });
+      await tx.team.create({ data: { chapterId, districtId, name: `Team ${district.name}` } });
+    }
+    return true;
+  });
 }
 
 type Env = Record<string, string | undefined>;

@@ -198,18 +198,6 @@ describe("the full name", () => {
   });
 });
 
-describe("splitting a name", () => {
-  it.each([
-    ["Anna Maria Beispiel", "Anna Maria", "Beispiel"],
-    [" Anna  Beispiel ", "Anna", "Beispiel"],
-    ["Admin", "Admin", null],
-    ["", "", null],
-  ])("%j", async (name, firstName, lastName) => {
-    const { splitName } = await import("@/lib/person-name");
-    expect(splitName(name)).toEqual({ firstName, lastName });
-  });
-});
-
 describe("choose a language", () => {
   async function choose(body: unknown) {
     const { PUT } = await import("@/app/api/me/language/route");

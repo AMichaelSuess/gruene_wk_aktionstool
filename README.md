@@ -47,7 +47,7 @@ Web app for coordinating campaign actions for chapters of BÜNDNIS 90/DIE GRÜNE
 
 **Operations and quality**
 - Docker image for [Coolify](docs/deployment/coolify-deployment.md) with a health endpoint
-- Bootstrap script for new production databases (instead of the seed with demo accounts)
+- A new database sets itself up at the first start: chapter, districts, teams and the invitation of the first admin
 - Required configuration is checked before the migrations run
 - Playwright end-to-end tests in addition to the Vitest tests; the tests run in the Docker build
 - REST-style API paths in English (`/api/actions`, `/api/signups`, …), current dependencies, Dependabot
@@ -93,7 +93,7 @@ The seed also creates a second, invented chapter at http://musterstadt.localhost
 | Admin  | admin@musterstadt.example  | admin1234  |
 | Expert | expert@musterstadt.example | expert1234 |
 
-Only the seed creates these test accounts. **Never run the seed on a production database**; use `npm run db:bootstrap` for that.
+Only the seed creates these test accounts. **Never run the seed on a production database**; the first start sets it up.
 
 More commands:
 

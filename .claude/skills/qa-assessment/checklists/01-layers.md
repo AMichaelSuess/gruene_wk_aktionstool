@@ -15,7 +15,7 @@
 - [ ] Apart from Playwright, only the isolation test uses a real database. What does it prove beyond the separation of chapters, and is anything credited to it that it doesn't check?
 - [ ] React components have no tests of their own, only recorded pages and browser tests. Is there logic in components (selection, filters, forms with several states, upload preview) that neither really reaches? Would moving it into a function be simpler than adding a component layer?
 - [ ] `src/proxy.ts` decides on hosts, languages, access and headers for every request. Is it tested as a whole or in parts, and does the order of its rules matter somewhere without a test?
-- [ ] Scripts for emergencies and setup (`prisma/login-link.ts`, `prisma/bootstrap.ts`, `prisma/platform-admin.ts`, `prisma/delete-chapter.ts`, `prisma/check-settings.ts`): is any of them ever run by a test, bundled as in the image?
+- [ ] Scripts for emergencies and setup (`prisma/login-link.ts`, `prisma/platform-admin.ts`, `prisma/delete-chapter.ts`, `prisma/check-settings.ts`): is any of them ever run by a test, bundled as in the image?
 
 ## Balance
 

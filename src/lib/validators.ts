@@ -71,6 +71,9 @@ export const loginLinkSchema = z.object({
   locale: localeSchema,
 });
 
+/** ADMIN_EMAIL, see src/lib/first-admin.ts */
+export const firstAdminSchema = emailSchema();
+
 // Name of an account. Some people have only one, so the last name may be empty
 const nameFields = {
   firstName: singleLine(2, 100),

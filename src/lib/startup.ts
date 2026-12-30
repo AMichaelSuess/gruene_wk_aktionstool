@@ -26,7 +26,7 @@ export async function incompleteChapters(client: Pick<PrismaClient, "chapter">):
   });
 }
 
-export async function prepareSettings(client: Pick<PrismaClient, "chapter" | "chapterDomain">, env: Record<string, string | undefined>): Promise<Prepared> {
+export async function prepareSettings(client: Pick<PrismaClient, "chapter" | "chapterDomain" | "$transaction">, env: Record<string, string | undefined>): Promise<Prepared> {
   const filled = await fillFirstChapter(client);
   const address = await importFirstHostname(client, env);
   return {

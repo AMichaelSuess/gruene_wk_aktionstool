@@ -1,6 +1,7 @@
 import { logServerError } from "@/lib/audit";
 import { checkConfig } from "@/lib/config-check";
 import { prisma } from "@/lib/db";
+import { inviteFirstAdmin } from "@/lib/first-admin";
 import { forwardConsole, log, logLevel } from "@/lib/log";
 import { prepareSettings } from "@/lib/startup";
 
@@ -23,6 +24,8 @@ export async function start() {
   delete process.env.AUTH_URL;
   if (problems.length === 0) {
     log.info("SERVER_STARTED", { logLevel: logLevel() });
+    // Not awaited: a slow mail server must not delay the first answer
+    inviteFirstAdmin(process.env).catch((error: unknown) => logServerError("inviteFirstAdmin", error));
     return;
   }
 

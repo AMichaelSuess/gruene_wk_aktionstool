@@ -73,8 +73,8 @@ export async function sendInvitation(user: Member, adminId: string): Promise<boo
   return sent;
 }
 
-/** Sends the link. False if it could not be sent; never throws, the account exists either way. */
-export async function sendPasswordLink(user: Member, adminId: string): Promise<boolean> {
+/** Sends the link. False if it could not be sent; never throws, the account exists either way. `adminId` is null for the first admin */
+export async function sendPasswordLink(user: Member, adminId: string | null): Promise<boolean> {
   const invitation = isInvitation(user);
   let sent = false;
   try {

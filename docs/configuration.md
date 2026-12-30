@@ -16,6 +16,8 @@ existing teams and actions have to belong to one. The first start fills it in wi
 
 - Existing settings are never overwritten. A change in the file has no effect on a database that has its chapter.
 - `NEXTAUTH_URL` becomes the address of the chapter, see [Addresses](#addresses).
+- The districts in the file are created, with one team each, unless the database already has districts or teams.
+- `ADMIN_EMAIL` becomes the first admin, see [The first admin](#the-first-admin).
 
 Somebody else who runs the app with a database of their own puts their own chapter into this file before the first start,
 and their providers into the files under [Platform](#platform).
@@ -24,6 +26,18 @@ If a chapter that is live or archived lacks a required setting, a production ser
 without the variables it needs. The log lists every problem (`Configuration incomplete`). The container checks this before
 it runs the migrations, so the database is still untouched and the previous version can keep running. Check your own
 machine with `npm run db:check-settings`.
+
+### The first admin
+
+While no admin has a password, every start creates the account for `ADMIN_EMAIL`, if there is none yet, and emails it an
+invitation: a link to choose a password, valid for 7 days. The person is an admin of the first chapter and a platform admin,
+and enters their name under "Mein Konto".
+
+- **The email doesn't arrive, or the link has expired:** restart the app, and a new one is sent. The earlier link stops working.
+- **The address was wrong:** correct the variable and restart. The invitation moves to the new address.
+- **The mail server doesn't work yet:** `node dist/login-link.js <email> --reset-password` prints a password and a link.
+
+As soon as an admin has a password, the variable has no effect any more and can be removed.
 
 ### Settings that may stay empty
 
@@ -135,7 +149,7 @@ not to a chapter:
 - **The last one** can't be removed.
 - **The page "Plattform-Admins"** lists them. Other admins see neither this page nor "Kreisverbände".
 
-The bootstrap script makes the admin it creates a platform admin if there is none yet.
+The first admin of a new server is one, see [The first admin](#the-first-admin).
 
 ## Server
 
@@ -144,6 +158,7 @@ The bootstrap script makes the admin it creates a platform admin if there is non
 | `DATABASE_URL`    | PostgreSQL connection string                  | `postgresql://user:pass@localhost:5432/dbname` |
 | `NEXTAUTH_SECRET` | Key for signing JWTs (min. 32 characters)     | `openssl rand -base64 32`                      |
 | `NEXTAUTH_URL`    | Only for the first start: address of the first chapter, see [Addresses](#addresses). If its host name starts with `staging.`, every page and email is marked as coming from a test system | `https://aktionen.gruene-mitte.de`             |
+| `ADMIN_EMAIL`     | Only for a new database: address of [the first admin](#the-first-admin) | `admin@example.org` |
 | `SMTP_HOST`       | SMTP server. Required in production: every login starts with an email | `smtp.example.com`     |
 | `SMTP_PORT`       | Optional, default `587`                       | `465`                                          |
 | `SMTP_SECURE`     | Optional. `true`: TLS from the start of the connection (port 465); otherwise STARTTLS is required, except for a mail catcher on `localhost` | `false`      |
@@ -177,15 +192,3 @@ whose "Rechtlicher Name" is exactly the name of the operator: it runs the app it
 `mapTileProviderPrivacyUrl` in `platform-config.ts`, and checks whether the section "Übermittlung in Drittländer" of the
 privacy policy is still correct. An alternative is basemap.de (BKG, Germany only):
 `https://sgx.geodatenzentrum.de/wmts_basemapde/tile/1.0.0/de_basemapde_web_raster_farbe/default/GLOBAL_WEBMERCATOR/{z}/{y}/{x}.png`.
-
-## Initial setup
-
-Only for the one-time run of `npm run db:bootstrap` (or `node dist/bootstrap.js` in the container); remove them afterwards.
-
-| Variable                   | Description                            |
-|----------------------------|----------------------------------------|
-| `BOOTSTRAP_ADMIN_EMAIL`    | Email of the first admin account       |
-| `BOOTSTRAP_ADMIN_PASSWORD` | Password (min. 12 characters)          |
-| `BOOTSTRAP_ADMIN_NAME`     | Name of the first admin account        |
-
-The script creates the districts in `src/lib/first-chapter.ts`, with one team each.

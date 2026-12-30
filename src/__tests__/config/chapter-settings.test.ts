@@ -14,7 +14,10 @@ import { mockModel, type MockClient } from "../prisma-mock";
 const mockPrisma = {
   chapter: mockModel("chapter", "findMany", "updateMany"),
   chapterDomain: mockModel("chapterDomain", "count", "createMany"),
+  district: mockModel("district", "count", "create"),
+  team: mockModel("team", "count", "create"),
 } satisfies MockClient;
+const client = { ...mockPrisma, $transaction: (run: (tx: typeof mockPrisma) => unknown) => run(mockPrisma) };
 vi.mock("@/lib/db", () => ({ prisma: mockPrisma }));
 const request = { headers: new Headers() };
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(request.headers) }));
@@ -25,6 +28,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockPrisma.chapter.findMany.mockResolvedValue([]);
   mockPrisma.chapter.updateMany.mockResolvedValue({ count: 0 });
+  mockPrisma.district.count.mockResolvedValue(0);
+  mockPrisma.team.count.mockResolvedValue(0);
+  mockPrisma.district.create.mockResolvedValue({ id: "district-1" });
 });
 
 describe("the values in the code", () => {
@@ -56,7 +62,7 @@ describe("settings a chapter hasn't chosen", () => {
 });
 
 describe("start of the server", () => {
-  const start = () => prepareSettings(mockPrisma as never, {});
+  const start = () => prepareSettings(client as never, {});
   beforeEach(() => {
     mockPrisma.chapterDomain.count.mockResolvedValue(1);
   });
@@ -72,9 +78,26 @@ describe("start of the server", () => {
     expect(where).toEqual({ id: FIRST_CHAPTER_ID, status: "DRAFT", shortName: null });
   });
 
-  it("says nothing on later starts", async () => {
+  it("it creates the districts, with one team each", async () => {
+    mockPrisma.chapter.updateMany.mockResolvedValue({ count: 1 });
+    await start();
+    expect(mockPrisma.district.create.mock.calls.map(([{ data }]) => data.name)).toEqual(FIRST_DISTRICTS.map(({ name }) => name));
+    expect(mockPrisma.team.create).toHaveBeenCalledTimes(FIRST_DISTRICTS.length);
+    expect(mockPrisma.team.create.mock.calls[0][0].data).toEqual({ chapterId: FIRST_CHAPTER_ID, districtId: "district-1", name: `Team ${FIRST_DISTRICTS[0].name}` });
+  });
+
+  it.each(["district", "team"] as const)("but none in a database that has a %s from before", async (model) => {
+    mockPrisma.chapter.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma[model].count.mockResolvedValue(1);
+    await start();
+    expect(mockPrisma.district.create).not.toHaveBeenCalled();
+    expect(mockPrisma.team.create).not.toHaveBeenCalled();
+  });
+
+  it("says and creates nothing on later starts", async () => {
     mockPrisma.chapter.findMany.mockResolvedValue([stored(BERLIN_MITTE_SETTINGS)]);
     expect(await start()).toEqual({ problems: [], notes: [] });
+    expect(mockPrisma.district.create).not.toHaveBeenCalled();
   });
 
   it("names an open chapter that lacks something, and what", async () => {
@@ -86,7 +109,7 @@ describe("start of the server", () => {
 });
 
 describe("address of the first chapter", () => {
-  const start = (url?: string) => prepareSettings(mockPrisma as never, { NEXTAUTH_URL: url });
+  const start = (url?: string) => prepareSettings(client as never, { NEXTAUTH_URL: url });
 
   beforeEach(() => {
     mockPrisma.chapterDomain.count.mockResolvedValue(0);
