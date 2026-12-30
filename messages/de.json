@@ -1063,9 +1063,9 @@
       "start": "{date}, {start} Uhr",
       "signups": "{count, plural, one {{count} Anmeldung} other {{count} Anmeldungen}}",
       "none": "Noch keine Anmeldungen.",
-      "newToday": "Neue Anmeldungen heute",
+      "newSignups": "Neue Anmeldungen in den letzten 24 Stunden",
       "newCount": "{count} neu",
-      "cancelledToday": "Abmeldungen heute",
+      "newCancellations": "Abmeldungen in den letzten 24 Stunden",
       "button": "Zum internen Bereich"
     },
     "membership": {

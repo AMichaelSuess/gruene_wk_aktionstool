@@ -37,18 +37,23 @@ async function send() {
   );
 }
 
-async function sendForChapter({ chapter, db, pause }: ChapterRun) {
-  const now = new Date();
-  const todayUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const tomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-  const dayAfterTomorrowUTC = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 2));
+async function sendForChapter({ chapter, db, startedAt, pause }: ChapterRun) {
+  const todayUTC = new Date(Date.UTC(startedAt.getUTCFullYear(), startedAt.getUTCMonth(), startedAt.getUTCDate()));
+  const tomorrowUTC = new Date(Date.UTC(startedAt.getUTCFullYear(), startedAt.getUTCMonth(), startedAt.getUTCDate() + 1));
+  const dayAfterTomorrowUTC = new Date(Date.UTC(startedAt.getUTCFullYear(), startedAt.getUTCMonth(), startedAt.getUTCDate() + 2));
 
-  // Find all registrations from today
-  const todaysSignups = await db.signup.findMany({
+  // What is new since the run a day ago, not since midnight: that would leave out whoever
+  // signs up or cancels in the evening after the job. From the full hour, because the
+  // scheduler is never exact to the second; better named twice than never.
+  const newSince = new Date(startedAt);
+  newSince.setUTCHours(startedAt.getUTCHours() - 24, 0, 0, 0);
+
+  // Find all new registrations
+  const newSignups = await db.signup.findMany({
     where: {
       createdAt: {
-        gte: todayUTC,
-        lt: tomorrowUTC,
+        gte: newSince,
+        lt: startedAt,
       },
     },
     include: {
@@ -65,13 +70,13 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
     include: { signups: true },
   });
 
-  // Find today's self-cancellations via EmailLog
-  const todaysUnsubscribes = await db.emailLog.findMany({
+  // Find the new self-cancellations via EmailLog
+  const newUnsubscribes = await db.emailLog.findMany({
     where: {
       type: "UNSUBSCRIBE",
       sentAt: {
-        gte: todayUTC,
-        lt: tomorrowUTC,
+        gte: newSince,
+        lt: startedAt,
       },
     },
     include: {
@@ -79,7 +84,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
     },
   });
 
-  if (todaysSignups.length === 0 && actionsTomorrow.length === 0 && todaysUnsubscribes.length === 0) {
+  if (newSignups.length === 0 && actionsTomorrow.length === 0 && newUnsubscribes.length === 0) {
     return { emailsSent: 0, emailsFailed: 0, signups: 0, actionsTomorrow: 0, unsubscribes: 0 };
   }
 
@@ -88,13 +93,13 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
     string,
     {
       name: string;
-      actions: Map<string, { title: string; date: Date; startTime: string; signups: typeof todaysSignups }>;
+      actions: Map<string, { title: string; date: Date; startTime: string; signups: typeof newSignups }>;
       actionsTomorrow: { title: string; date: Date; startTime: string; endTime: string; address: string; signups: { firstName: string; lastName: string; email: string; phone: string | null; signalName: string | null }[] }[];
       unsubscribes: { firstName: string; lastName: string; actionTitle: string; actionDate: Date }[];
     }
   >();
 
-  for (const signup of todaysSignups) {
+  for (const signup of newSignups) {
     const { contactEmail: email, contactName: name } = signup.action;
 
     if (!byContact.has(email)) {
@@ -138,8 +143,8 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
     });
   }
 
-  // Add today's cancellations to the map
-  for (const log of todaysUnsubscribes) {
+  // Add the new cancellations to the map
+  for (const log of newUnsubscribes) {
     if (!log.action) continue; // action was deleted
 
     const { contactEmail: email, contactName: name } = log.action;
@@ -160,7 +165,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
 
   // Send one email per contact, skipping anyone who already got
   // today's summary from an earlier run
-  const already = await alreadyNotified(db, "DAILY_SUMMARY");
+  const already = await alreadyNotified(db, "DAILY_SUMMARY", startedAt);
   const localeFor = await recipientLocales(chapter, [...byContact.keys()]);
   let emailsSent = 0;
   let emailsFailed = 0;
@@ -195,8 +200,8 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
   return {
     emailsSent,
     emailsFailed,
-    signups: todaysSignups.length,
+    signups: newSignups.length,
     actionsTomorrow: actionsTomorrow.length,
-    unsubscribes: todaysUnsubscribes.length,
+    unsubscribes: newUnsubscribes.length,
   };
 }

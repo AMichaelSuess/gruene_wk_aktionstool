@@ -41,6 +41,8 @@ export function createPause(): () => Promise<void> {
 export interface ChapterRun {
   chapter: ChapterInfo;
   db: ChapterDb;
+  /** When the job started, the same for every chapter: a long run passes midnight, and "tomorrow" must stay the same day */
+  startedAt: Date;
   /** Before every email */
   pause: () => Promise<void>;
 }
@@ -53,9 +55,10 @@ export async function forEachChapter<T>(job: string, work: (run: ChapterRun) => 
   const results: T[] = [];
   const failedChapters: string[] = [];
   const pause = createPause();
+  const startedAt = new Date();
   for (const chapter of await liveChapters()) {
     try {
-      results.push(await work({ chapter, db: chapterDb(chapter.id), pause }));
+      results.push(await work({ chapter, db: chapterDb(chapter.id), startedAt, pause }));
     } catch (error) {
       logServerError(`${job} (chapter ${chapter.id})`, error);
       failedChapters.push(chapter.id);
@@ -76,13 +79,13 @@ export const sum = (numbers: number[]) => numbers.reduce((total, number) => tota
 // even if the job is triggered again (manual run, platform retry)
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
 
-/** Recipients who already received a mail of this type in the last 12 hours. */
-export async function alreadyNotified(db: ChapterDb, type: EmailType, now = new Date()): Promise<Set<string>> {
+/** Recipients who already received a mail of this type in the 12 hours before the job started, or since. */
+export async function alreadyNotified(db: ChapterDb, type: EmailType, startedAt: Date): Promise<Set<string>> {
   const logs = await db.emailLog.findMany({
     where: {
       type: type,
       status: STATUS_SENT,
-      sentAt: { gte: new Date(now.getTime() - RESEND_WINDOW_MS) },
+      sentAt: { gte: new Date(startedAt.getTime() - RESEND_WINDOW_MS) },
     },
     select: { recipientEmail: true },
   });

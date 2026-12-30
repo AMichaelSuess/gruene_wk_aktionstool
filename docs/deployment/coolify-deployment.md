@@ -497,7 +497,7 @@ it is usually preselected).
 
 | Task | Purpose | Time |
 |---|---|---|
-| `daily-summary` | daily summary to the contacts | 21:00 summer time / 20:00 winter time. The endpoint calculates with the UTC date, so it must not run after 24:00 UTC. |
+| `daily-summary` | daily summary to the contacts | 21:00 summer time / 20:00 winter time. It names the signups and cancellations of the 24 hours before, so it has to run once a day at the same time. "Tomorrow" is calculated with the UTC date, so it must not start after 24:00 UTC. |
 | `cleanup-signups` | deletes signup data 72 h after the action ends, email logs after 7 days and expired login links (GDPR) | hourly |
 | `cleanup-accounts` | tells volunteers whose account is unused for 12 months that it will be deleted, reminds them and deletes it (GDPR; [details](../implementation/login.md#inactive-accounts)) | 10:00 summer time / 09:00 winter time |
 | `send-reminders` | reminder to signed-up volunteers on the evening before the action | 19:00 summer time / 18:00 winter time |

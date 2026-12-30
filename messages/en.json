@@ -1063,9 +1063,9 @@
       "start": "{date}, {start}",
       "signups": "{count, plural, one {{count} signup} other {{count} signups}}",
       "none": "No signups yet.",
-      "newToday": "New signups today",
+      "newSignups": "New signups in the last 24 hours",
       "newCount": "{count} new",
-      "cancelledToday": "Cancelled signups today",
+      "newCancellations": "Cancelled signups in the last 24 hours",
       "button": "To the internal area"
     },
     "membership": {

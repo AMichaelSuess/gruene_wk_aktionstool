@@ -619,7 +619,7 @@ export function dailySummaryEmail(
 
   const newSignupsHtml = actions.length > 0
     ? `
-      <h2>${t("email.dailySummary.newToday")}</h2>
+      <h2>${t("email.dailySummary.newSignups")}</h2>
       ${actions.map((a) => {
       const when = { date: formatDate(locale, a.date, "day"), start: e(a.startTime) };
       return `
@@ -636,7 +636,7 @@ export function dailySummaryEmail(
 
   const unsubscribesHtml = unsubscribes.length > 0
     ? `
-      <h2>${t("email.dailySummary.cancelledToday")}</h2>
+      <h2>${t("email.dailySummary.newCancellations")}</h2>
       <ul>
         ${unsubscribes.map((a) =>
       `<li>${e(a.firstName)} ${e(a.lastName)} — ${e(a.actionTitle)} (${formatDate(locale, a.actionDate, "day")})</li>`

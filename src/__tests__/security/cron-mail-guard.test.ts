@@ -6,6 +6,7 @@
  *   another run
  * - An email that wasn't sent is counted as failed, and the job answers 500
  * - Every chapter gets its turn, and an error in one doesn't stop the others
+ * - A run that passes midnight keeps the day it started on, for every chapter
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
@@ -134,6 +135,39 @@ describe("daily-summary", () => {
   });
 });
 
+describe("what is new in the daily summary", () => {
+  /** The period one run asks for: signups and cancellations */
+  async function periodsOf(start: string) {
+    vi.clearAllMocks();
+    mockPrisma.signup.findMany.mockResolvedValue([]);
+    mockPrisma.action.findMany.mockResolvedValue([]);
+    mockPrisma.emailLog.findMany.mockResolvedValue([]);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(start) });
+    try {
+      const { POST } = await import("@/app/api/cron/daily-summary/route");
+      expect((await POST(cronRequest("daily-summary"))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    const periods = [mockPrisma.signup.findMany.mock.calls[0][0]?.where?.createdAt, mockPrisma.emailLog.findMany.mock.calls[0][0]?.where?.sentAt];
+    return periods as { gte: Date; lt: Date }[];
+  }
+
+  it("signups and cancellations after the job are in the summary of the next day", async () => {
+    // The first run starts a few seconds earlier than the second one
+    const first = await periodsOf("2027-07-02T19:00:01Z");
+    const second = await periodsOf("2027-07-03T19:00:09Z");
+    for (const [i, { gte, lt }] of second.entries()) {
+      expect(gte.getTime()).toBeLessThanOrEqual(first[i].lt.getTime());
+      for (const moment of ["2027-07-02T19:00:05Z", "2027-07-02T21:30:00Z", "2027-07-03T18:59:00Z"].map((time) => new Date(time))) {
+        expect(moment >= gte && moment < lt).toBe(true);
+      }
+      // What the first run had at midday isn't new any more
+      expect(new Date("2027-07-02T12:00:00Z") < gte).toBe(true);
+    }
+  });
+});
+
 describe("daily-summary that can't be sent", () => {
   it("answers 500 and counts it as failed", async () => {
     mockPrisma.signup.findMany.mockResolvedValue([
@@ -190,5 +224,55 @@ describe("several chapters", () => {
     expect(res.status).toBe(500);
     expect(await jsonOf(res)).toMatchObject({ emailsSent: 1, failedChapters: [BERLIN_MITTE.id] });
     log.mockRestore();
+  });
+
+  describe("a run that passes midnight", () => {
+    /** Runs a job for two chapters; the clock shows `later` once the first one has sent its email */
+    async function runPastMidnight(load: () => Promise<{ POST: (req: NextRequest) => Promise<Response> }>, start: string, later: string) {
+      vi.mocked(liveChapters).mockResolvedValue([BERLIN_MITTE, SECOND]);
+      vi.useFakeTimers({ toFake: ["setTimeout", "Date"], now: new Date(start) });
+      sendEmail.mockImplementationOnce(async () => {
+        vi.setSystemTime(new Date(later));
+        return true;
+      });
+      try {
+        const { POST } = await load();
+        const run = POST(cronRequest("job"));
+        await vi.runAllTimersAsync();
+        expect((await run).status).toBe(200);
+        expect(Date.now()).toBeGreaterThanOrEqual(new Date(later).getTime());
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(sent().map(([chapterId]) => chapterId)).toEqual([BERLIN_MITTE.id, SECOND.id]);
+    }
+
+    it.each([
+      // Midnight in Berlin is 22:00 UTC in summer and 23:00 UTC in winter
+      ["summer", "2027-07-02T17:00:00Z", "2027-07-02T22:20:00Z", "2027-07-03", "2027-07-04"],
+      ["winter", "2027-01-15T17:00:00Z", "2027-01-15T23:20:00Z", "2027-01-16", "2027-01-17"],
+    ])("reminders in %s: the last chapter is reminded of the same day as the first", async (_season, start, later, tomorrow, dayAfter) => {
+      mockPrisma.signup.findMany.mockResolvedValue([SIGNUP("a@test.de")]);
+      await runPastMidnight(() => import("@/app/api/cron/send-reminders/route"), start, later);
+
+      const dates = mockPrisma.signup.findMany.mock.calls.map(([args]) => args?.where?.action?.date);
+      const expected = { gte: new Date(tomorrow), lt: new Date(dayAfter) };
+      expect(dates).toEqual([expected, expected]);
+    });
+
+    it("daily summary: the last chapter gets the same day as the first", async () => {
+      mockPrisma.signup.findMany.mockResolvedValue([
+        { ...SIGNUP("max@test.de"), actionId: "a1", lastName: "Muster", phone: null, signalName: null },
+      ]);
+      mockPrisma.action.findMany.mockResolvedValue([]);
+      await runPastMidnight(() => import("@/app/api/cron/daily-summary/route"), "2027-07-02T19:00:00Z", "2027-07-03T00:20:00Z");
+
+      const lastDay = { gte: new Date("2027-07-01T19:00:00Z"), lt: new Date("2027-07-02T19:00:00Z") };
+      const tomorrow = { gte: new Date("2027-07-03"), lt: new Date("2027-07-04") };
+      expect(mockPrisma.signup.findMany.mock.calls.map(([args]) => args?.where?.createdAt)).toEqual([lastDay, lastDay]);
+      expect(mockPrisma.action.findMany.mock.calls.map(([args]) => args?.where?.date)).toEqual([tomorrow, tomorrow]);
+      const unsubscribes = mockPrisma.emailLog.findMany.mock.calls.filter(([args]) => args?.where?.type === "UNSUBSCRIBE");
+      expect(unsubscribes.map(([args]) => args?.where?.sentAt)).toEqual([lastDay, lastDay]);
+    });
   });
 });

@@ -37,19 +37,18 @@ async function send() {
   );
 }
 
-async function sendForChapter({ chapter, db, pause }: ChapterRun) {
+async function sendForChapter({ chapter, db, startedAt, pause }: ChapterRun) {
   // Determine "tomorrow" in Berlin local time.
   // The cron runs at 17:00 UTC (= 19:00 CEST / 18:00 CET).
   // We compute tomorrow's date boundaries in the Europe/Berlin timezone so
   // that datum comparisons match the local calendar date stored in the DB.
-  const now = new Date();
   const berlinFormatter = new Intl.DateTimeFormat("de-DE", {
     timeZone: "Europe/Berlin",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   });
-  const parts = berlinFormatter.formatToParts(now);
+  const parts = berlinFormatter.formatToParts(startedAt);
   const berlinDay = Number(parts.find((p) => p.type === "day")!.value);
   const berlinMonth = Number(parts.find((p) => p.type === "month")!.value) - 1;
   const berlinYear = Number(parts.find((p) => p.type === "year")!.value);
@@ -121,7 +120,7 @@ async function sendForChapter({ chapter, db, pause }: ChapterRun) {
 
   // Send one reminder email per volunteer, skipping anyone already reminded
   // by an earlier run today
-  const already = await alreadyNotified(db, "REMINDER");
+  const already = await alreadyNotified(db, "REMINDER", startedAt);
   const localeFor = await recipientLocales(chapter, [...byEmail.keys()]);
   let emailsSent = 0;
   let emailsFailed = 0;
