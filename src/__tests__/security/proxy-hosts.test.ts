@@ -42,6 +42,12 @@ describe("a host nobody has registered", () => {
     expect((await send("evil.example", "/api/signups", { method: "POST" })).status).toBe(404);
   });
 
+  it("no host at all: only the images that Next.js asks itself for", async () => {
+    const ask = (path: string) => proxy(new NextRequest(`http://0.0.0.0:3000${path}`), {} as NextFetchEvent);
+    expect((await ask("/logo_green.png")).headers.get("x-middleware-next")).toBe("1");
+    for (const path of ["/", "/de/login", "/api/actions", "/embed/actions/a1"]) expect((await ask(path)).status, path).toBe(404);
+  });
+
   it("health check and cron jobs are called on the machine itself", async () => {
     for (const path of ["/api/health", "/api/cron/daily-summary"]) {
       expect((await send("localhost:3000", path)).headers.get("x-middleware-next"), path).toBe("1");

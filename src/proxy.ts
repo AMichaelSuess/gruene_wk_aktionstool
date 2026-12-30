@@ -105,7 +105,9 @@ function atAddressOf(req: NextRequest, { hostname, origin }: ChapterInfo): NextR
 }
 
 async function answer(req: NextRequest, event: NextFetchEvent): Promise<{ response: Response; chapter: ChapterInfo | null }> {
-  if (isWithoutChapter(req.nextUrl.pathname)) return { response: NextResponse.next(), chapter: null };
+  // Next.js fetches a logo that it resizes from itself, without a host. These files are the same in every chapter
+  const isInternalImage = !req.headers.has("host") && PUBLIC_FILE.test(req.nextUrl.pathname);
+  if (isInternalImage || isWithoutChapter(req.nextUrl.pathname)) return { response: NextResponse.next(), chapter: null };
   let chapter: ChapterInfo | null;
   try {
     chapter = await chapterOfHost(req.headers.get("host"));
