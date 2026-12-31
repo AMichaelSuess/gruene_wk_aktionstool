@@ -73,7 +73,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
   }
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t("manage.teams.edit")} />
 
       <Card>
@@ -82,20 +82,22 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label={t("fields.teamName")}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-            minLength={2}
-          />
-          <Select
-            label={t("manage.optional", { label: districtWords.singular })}
-            value={form.districtId}
-            onChange={(e) => setForm({ ...form, districtId: e.target.value })}
-            options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(w, "singular") }))}
-            placeholder={t("manage.teams.everywhereOption")}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label={t("fields.teamName")}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              minLength={2}
+            />
+            <Select
+              label={t("manage.optional", { label: districtWords.singular })}
+              value={form.districtId}
+              onChange={(e) => setForm({ ...form, districtId: e.target.value })}
+              options={districts.map((w) => ({ value: w.id, label: formatDistrictWithLabel(w, "singular") }))}
+              placeholder={t("manage.teams.everywhereOption")}
+            />
+          </div>
 
           {error && <FormError>{error}</FormError>}
 

@@ -168,68 +168,66 @@ export default function SignupForm({
   }
 
   return (
-    <div className="max-w-2xl">
-      {/* handleSubmit checks every field itself, so all errors show at once */}
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {/* Honeypot - hidden from humans */}
-        <div className="hidden" aria-hidden="true">
-          <input
-            type="text"
-            name="website"
-            value={form.honeypot}
-            onChange={(e) => updateForm("honeypot", e.target.value)}
-            tabIndex={-1}
-            autoComplete="off"
-          />
-        </div>
-
-        <NameFields values={form} errors={errors} onChange={updateForm} />
-
-        <div>
-          <Input
-            label={t("signupForm.email")}
-            hint={t("common.required")}
-            type="email"
-            value={form.email}
-            onChange={(e) => updateForm("email", e.target.value)}
-            error={emailError}
-          />
-        </div>
-
-        <PhoneSignalFields values={form} errors={errors} onChange={updateForm} />
-
-        {account && (
-          <Checkbox
-            label={t("signupForm.remember")}
-            hint={t("signupForm.rememberHint")}
-            checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
-          />
-        )}
-
-        <Checkbox
-          id="privacy-consent"
-          label={
-            <>
-              {t("signupForm.privacy")}{" "}
-              <TextLink href="/privacy" target="_blank" strong>
-                {t("signupForm.privacyPolicy")}
-              </TextLink>
-            </>
-          }
-          hint={t("common.required")}
-          error={privacyError}
-          checked={form.privacy}
-          onChange={(e) => updateForm("privacy", e.target.checked)}
+    // handleSubmit checks every field itself, so all errors show at once
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {/* Honeypot - hidden from humans */}
+      <div className="hidden" aria-hidden="true">
+        <input
+          type="text"
+          name="website"
+          value={form.honeypot}
+          onChange={(e) => updateForm("honeypot", e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
         />
+      </div>
+
+      <NameFields values={form} errors={errors} onChange={updateForm} />
+
+      <div>
+        <Input
+          label={t("signupForm.email")}
+          hint={t("common.required")}
+          type="email"
+          value={form.email}
+          onChange={(e) => updateForm("email", e.target.value)}
+          error={emailError}
+        />
+      </div>
+
+      <PhoneSignalFields values={form} errors={errors} onChange={updateForm} />
+
+      {account && (
+        <Checkbox
+          label={t("signupForm.remember")}
+          hint={t("signupForm.rememberHint")}
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+        />
+      )}
+
+      <Checkbox
+        id="privacy-consent"
+        label={
+          <>
+            {t("signupForm.privacy")}{" "}
+            <TextLink href="/privacy" target="_blank" strong>
+              {t("signupForm.privacyPolicy")}
+            </TextLink>
+          </>
+        }
+        hint={t("common.required")}
+        error={privacyError}
+        checked={form.privacy}
+        onChange={(e) => updateForm("privacy", e.target.checked)}
+      />
 
 
-        {error && <FormError>{error}</FormError>}
+      {error && <FormError>{error}</FormError>}
 
-        <Button type="submit" loading={loading} size="lg" className="w-full sm:w-auto">
-          {t("signupForm.submit")}
-        </Button>
-      </form>
-    </div>
+      <Button type="submit" loading={loading} size="lg" className="w-full sm:w-auto">
+        {t("signupForm.submit")}
+      </Button>
+    </form>
   );
 }

@@ -47,7 +47,7 @@ export default function NewChapterPage() {
   );
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t("manage.platform.createTitle")} description={t("manage.platform.createHint")} />
       <Card>
         <form onSubmit={handleSubmit} className="space-y-4">

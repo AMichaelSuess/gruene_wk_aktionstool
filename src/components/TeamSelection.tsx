@@ -47,7 +47,7 @@ export default function TeamSelection({
       {teams.length === 0 ? (
         <p className="text-sm text-gray-600">{t("manage.noTeams")}</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
           {teams.map((team) => (
             <Checkbox
               key={team.id}

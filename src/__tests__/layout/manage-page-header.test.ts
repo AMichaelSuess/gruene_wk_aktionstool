@@ -4,7 +4,8 @@
  * Hand-written title rows (title and buttons in one flex row without
  * wrapping) were wider than the screen on phones and shifted the whole
  * page including the header. PageHeader wraps; this test keeps a new page
- * from building its own <h1> again.
+ * from building its own <h1> again. It also keeps the pages equally wide: forms
+ * put fields next to each other instead of making the page narrow.
  */
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "fs";
@@ -34,5 +35,6 @@ describe("internal pages use PageHeader", () => {
     const src = readFileSync(file, "utf8");
     expect(src, "own <h1> instead of <PageHeader>").not.toMatch(/<h1[\s>]/);
     expect(src, "<PageHeader> is missing").toMatch(/<PageHeader[\s/>]/);
+    expect(src, "the page is narrower than the others").not.toMatch(/^ {2,4}<div className="[^"]*\bmax-w-/m);
   });
 });

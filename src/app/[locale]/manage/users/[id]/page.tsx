@@ -139,7 +139,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const emailEdited = form.email.trim().toLowerCase() !== savedEmail;
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t("manage.users.edit")} />
 
       <Card>
@@ -180,33 +180,37 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
               {invited && ` ${t("manage.users.emailInvited")}`}
             </p>
           )}
-          <Select
-            label={t("fields.role")}
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
-            disabled={isSelf}
-            options={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel({ role }) }))}
-          />
-          {promoted && (
-            <p className="text-sm text-gray-600">
-              {t("manage.users.promoted")}
-            </p>
-          )}
-          {demoted && (
-            <p className="text-sm text-gray-600">
-              {t("manage.users.demoted")}
-            </p>
-          )}
-          <Select
-            label={t("manage.status")}
-            value={form.active ? "active" : "inactive"}
-            onChange={(e) => setForm({ ...form, active: e.target.value === "active" })}
-            disabled={isSelf}
-            options={[
-              { value: "active", label: accountStatus("active") },
-              { value: "inactive", label: accountStatus("inactive") },
-            ]}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-4">
+              <Select
+                label={t("fields.role")}
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
+                disabled={isSelf}
+                options={ROLE_OPTIONS.map((role) => ({ value: role, label: roleLabel({ role }) }))}
+              />
+              {promoted && (
+                <p className="text-sm text-gray-600">
+                  {t("manage.users.promoted")}
+                </p>
+              )}
+              {demoted && (
+                <p className="text-sm text-gray-600">
+                  {t("manage.users.demoted")}
+                </p>
+              )}
+            </div>
+            <Select
+              label={t("manage.status")}
+              value={form.active ? "active" : "inactive"}
+              onChange={(e) => setForm({ ...form, active: e.target.value === "active" })}
+              disabled={isSelf}
+              options={[
+                { value: "active", label: accountStatus("active") },
+                { value: "inactive", label: accountStatus("inactive") },
+              ]}
+            />
+          </div>
           {isSelf && (
             <p className="text-sm text-gray-600">
               {t("manage.users.ownRole")}
@@ -221,7 +225,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             ) : allTeams.length === 0 ? (
               <p className="text-sm text-gray-500">{t("manage.noTeams")}</p>
             ) : (
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 {allTeams.map((team) => (
                   <Checkbox
                     key={team.id}

@@ -124,7 +124,7 @@ function SignupPageContent() {
     const signedUp = results.filter((r) => r.success);
     const failed = results.filter((r) => !r.success);
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
+      <div className="max-w-7xl mx-auto px-4 py-12">
         <Card size="lg" elevation="brand">
           {signedUp.length > 0 ? (
             <>
@@ -140,7 +140,7 @@ function SignupPageContent() {
               <h2 className="font-headline font-bold text-ink text-lg case-ui mt-6 mb-3">
                 {t("calendar")}
               </h2>
-              <ul className="space-y-3">
+              <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {signedUp.map(({ actionId }) => {
                   const action = actionsById.get(actionId);
                   return (
@@ -205,7 +205,7 @@ function SignupPageContent() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="max-w-7xl mx-auto px-4 py-6">
       {/* Back link */}
       <TextLink href="/" className="inline-block mb-6 text-sm">{t("back")}</TextLink>
 
@@ -221,9 +221,10 @@ function SignupPageContent() {
           action={<ButtonLink href="/" >{t("toOverview")}</ButtonLink>}
         />
       ) : (
-        <>
+        // On wide screens the selected actions are beside the form
+        <div className="grid grid-cols-1 lg:grid-cols-3 items-start gap-6">
           {/* Selected actions summary */}
-          <Card size="sm" className="mb-6">
+          <Card size="sm">
             <p className="text-sm font-bold case-ui tracking-ui text-ink mb-3">
               {t("selected", { count: availableIds.length })}
             </p>
@@ -250,19 +251,21 @@ function SignupPageContent() {
           </Card>
 
           {/* Registration form */}
-          {account === undefined ? (
-            <LoadingText>{t("loadingForm")}</LoadingText>
-          ) : (
-            <SignupForm
-              selectedIds={availableIds}
-              onSuccess={(outcomes, failedToRemember) => {
-                setResults(outcomes);
-                setNotRemembered(failedToRemember);
-              }}
-              account={account ?? undefined}
-            />
-          )}
-        </>
+          <div className="lg:col-span-2">
+            {account === undefined ? (
+              <LoadingText>{t("loadingForm")}</LoadingText>
+            ) : (
+              <SignupForm
+                selectedIds={availableIds}
+                onSuccess={(outcomes, failedToRemember) => {
+                  setResults(outcomes);
+                  setNotRemembered(failedToRemember);
+                }}
+                account={account ?? undefined}
+              />
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

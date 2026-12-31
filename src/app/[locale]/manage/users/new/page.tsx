@@ -81,7 +81,7 @@ export default function NewUserPage() {
   }
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t("manage.users.new")} />
 
       <Card>
@@ -106,22 +106,24 @@ export default function NewUserPage() {
               maxLength={100}
             />
           </div>
-          <Input
-            label={t("shared.email")}
-            type="email"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            required
-          />
-          <Select
-            label={t("fields.role")}
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
-            options={[
-              { value: "EXPERT", label: roleLabel({ role: "EXPERT" }) },
-              { value: "ADMIN", label: roleLabel({ role: "ADMIN" }) },
-            ]}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label={t("shared.email")}
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
+            <Select
+              label={t("fields.role")}
+              value={form.role}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
+              options={[
+                { value: "EXPERT", label: roleLabel({ role: "EXPERT" }) },
+                { value: "ADMIN", label: roleLabel({ role: "ADMIN" }) },
+              ]}
+            />
+          </div>
 
           <FieldGroup label={t("fields.teams")}>
             {form.role === "ADMIN" ? (
@@ -129,7 +131,7 @@ export default function NewUserPage() {
             ) : teams.length === 0 ? (
               <p className="text-sm text-gray-500">{t("manage.noTeams")}</p>
             ) : (
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 {teams.map((team) => (
                   <Checkbox
                     key={team.id}

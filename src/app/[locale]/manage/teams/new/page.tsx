@@ -50,7 +50,7 @@ export default function NewTeamPage() {
   }
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title={t("manage.teams.new")} />
 
       <Card>
@@ -59,22 +59,24 @@ export default function NewTeamPage() {
         </CardHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label={t("fields.teamName")}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
-          />
-          <Select
-            label={t("manage.optional", { label: districtWords.singular })}
-            value={form.districtId}
-            onChange={(e) => setForm({ ...form, districtId: e.target.value })}
-            options={districts.map((dist) => ({
-              value: dist.id,
-              label: formatDistrict(dist),
-            }))}
-            placeholder={t("manage.teams.everywhereOption")}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label={t("fields.teamName")}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
+            <Select
+              label={t("manage.optional", { label: districtWords.singular })}
+              value={form.districtId}
+              onChange={(e) => setForm({ ...form, districtId: e.target.value })}
+              options={districts.map((dist) => ({
+                value: dist.id,
+                label: formatDistrict(dist),
+              }))}
+              placeholder={t("manage.teams.everywhereOption")}
+            />
+          </div>
 
           {error && <FormError>{error}</FormError>}
 

@@ -109,7 +109,7 @@ export default function NewActionPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <PageHeader title={t("manage.actions.new")} />
 
       <div className="mb-6">
@@ -181,22 +181,24 @@ export default function NewActionPage() {
               placeholder={t("manage.actions.addressPlaceholder")}
             />
 
-            <Select
-              label={districtWords.singular}
-              value={form.districtId}
-              onChange={(e) => updateForm("districtId", e.target.value)}
-              options={districtOptions(districts)}
-              placeholder={t("manage.pleaseChoose")}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Select
+                label={districtWords.singular}
+                value={form.districtId}
+                onChange={(e) => updateForm("districtId", e.target.value)}
+                options={districtOptions(districts)}
+                placeholder={t("manage.pleaseChoose")}
+              />
 
-            <Select
-              label={t("manage.actionType")}
-              value={form.category}
-              onChange={(e) => updateForm("category", e.target.value)}
-              options={categoryOptions}
-              placeholder={t("manage.pleaseChoose")}
-              required
-            />
+              <Select
+                label={t("manage.actionType")}
+                value={form.category}
+                onChange={(e) => updateForm("category", e.target.value)}
+                options={categoryOptions}
+                placeholder={t("manage.pleaseChoose")}
+                required
+              />
+            </div>
 
             <TeamSelection
               teams={teams}
@@ -237,14 +239,16 @@ export default function NewActionPage() {
               </div>
             </div>
 
-            <Input
-              label={t("manage.optional", { label: t("fields.maxParticipants") })}
-              type="number"
-              value={form.maxParticipants}
-              onChange={(e) => updateForm("maxParticipants", e.target.value)}
-              min="1"
-              placeholder={t("manage.actions.unlimited")}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label={t("manage.optional", { label: t("fields.maxParticipants") })}
+                type="number"
+                value={form.maxParticipants}
+                onChange={(e) => updateForm("maxParticipants", e.target.value)}
+                min="1"
+                placeholder={t("manage.actions.unlimited")}
+              />
+            </div>
 
             {error && <FormError>{error}</FormError>}
 

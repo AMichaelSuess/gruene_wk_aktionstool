@@ -37,7 +37,7 @@ export default function ChapterPage({ params }: { params: Promise<{ id: string }
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title={chapter.fullName}
         description={t(`manage.platform.statusText.${chapter.status}`, { address: chapter.domains.at(0)?.hostname ?? "" })}
