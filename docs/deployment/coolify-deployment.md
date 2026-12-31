@@ -102,8 +102,11 @@ reverse proxy to the new network automatically; domains and SSL keep working unc
    - **Database Name:** `gruene_aktionen`
    - **Username / Password:** let Coolify generate them
 3. Enable **Scheduled Backups**:
-   - **Frequency:** `0 2 * * *` (daily at 02:00 UTC)
+   - **Frequency:** `30 2 * * *` (daily at 02:30 UTC)
    - **S3:** select the S3 storage already set up on the instance
+   - **Retention:** set **Days to keep** to `7` under **Local backups** and to `30` under **S3 backups**, and leave the
+     other limits at `0`. The default `0` means no limit: backups would be kept forever
+     ([why these values](#how-long-backups-are-kept))
 4. **Network settings:**
    - **SSL:** `Disabled`: the app and database talk to each other only inside their own Docker
      network on the same server.
@@ -408,7 +411,9 @@ is skipped; if the task is still running, it responds with `409`.
 - [ ] Logs are collected and an alert reports errors ([logs-loki-grafana.md](logs-loki-grafana.md)), and the privacy
       policy names how long they are kept
 - [ ] Database backup run once manually (**Backup Now**) and visible in the S3 storage
-- [ ] Data processing agreement (DPA, German "AVV") with the hosting provider is in place
+- [ ] Backup retention set to 7 days locally and 30 days on S3, as the privacy policy says
+- [ ] Coolify's notification about failed backups is on and reaches somebody
+- [ ] Data processing agreements (DPA, German "AVV") with the hosting provider and the provider of the S3 storage are in place
 
 ---
 
@@ -456,7 +461,7 @@ Because of `--ff-only`, the released commit is the same one CI has checked on `m
 
 If the release contains new files under `prisma/migrations/`:
 
-1. Coolify → database → **Backups** → **Backup Now**
+1. Coolify → database → **Backups** → **Backup Now**. This backup [expires](#how-long-backups-are-kept) like the daily ones
 2. Then deploy as above. The migration runs when the container starts; its result is in the
    container log.
 
@@ -775,7 +780,8 @@ with a newer schema, as long as the migration only added columns or tables. For
 destructive migrations (columns deleted or renamed), only the backup helps:
 
 1. Stop the application in Coolify
-2. Restore the database from the backup taken before the release
+2. Restore the database from the backup taken before the release, with the steps in
+   [Restoring a backup](#restoring-a-backup)
 3. Start the older image or deploy the revert
 
 An exception although nothing was deleted: with volunteer accounts, see
@@ -806,13 +812,65 @@ DATABASE_URL="postgresql://<USER>:<PASSWORD>@localhost:5440/gruene_aktionen" npx
 
 ### Backups
 
-- **Automatic:** daily at 02:00 UTC to S3 (see [section 2](#postgresql-database))
+- **Automatic:** daily at 02:30 UTC, on the server and on S3 (see [section 2](#postgresql-database))
 - **Manual:** database → **Backups** → **Backup Now**
-- **Restore:** database → **Backups** → desired execution → **Restore**
+- **Restore:** see [Restoring a backup](#restoring-a-backup)
 
-Signup data is deleted 72 h after the action ends, but stays in older backups until the
-retention period expires. Keep the backup retention in Coolify correspondingly short and
-take it into account in the privacy policy.
+### How long backups are kept
+
+| Copy | Days to keep | Purpose |
+|---|---|---|
+| Local | 7 | quick restore after a bad release or a mistake |
+| S3 | 30 | mistakes noticed late, loss of the server |
+
+Signup data is deleted 72 h after the action ends, but stays in older backups until they expire. The privacy policy
+names the 30 days, in German and English: change it together with the setting. It also names the provider of the S3
+storage (`PLATFORM` in `src/lib/platform-config.ts`), which needs a data processing agreement like the hosting provider.
+
+- **Only the days are limited.** Coolify deletes a backup as soon as one of the limits is reached. With a limit on the
+  number, every **Backup Now** would push out a daily backup.
+- **Backups made before a release expire too**, on the server after 7 days and on S3 after 30. If one has to last longer
+  as the way back, download it, store it encrypted, and delete it once the release has proven itself.
+- **Without new backups, nothing expires:** Coolify counts the days from the newest successful backup. A failed backup
+  therefore has to reach somebody (Coolify → **Notifications**).
+- **S3 bucket:** versioning and object lock must be off, or have a matching expiry. Otherwise deleted backups stay there.
+
+### Restoring a backup
+
+A restore brings back what was deleted since the backup: withdrawn signups, deleted accounts, deleted actions. Everything
+entered since then is lost. Remove the deleted data again **before the app sends emails**, otherwise people who withdrew
+get a reminder.
+
+1. **Switch off the scheduled tasks** `daily-summary`, `send-reminders` and `cleanup-accounts`: they send emails.
+2. **Stop the application**, but not the database.
+3. **Save the withdrawals**, if the current database can still be read. Connect with `psql` through the
+   [SSH tunnel](#access-via-ssh-tunnel), and enter the time of the backup in UTC:
+
+   ```sql
+   \copy (SELECT "actionId", "recipientEmail" FROM email_logs WHERE type = 'UNSUBSCRIBE' AND "actionId" IS NOT NULL AND "sentAt" >= '<YYYY-MM-DD HH:MM>+00') TO 'withdrawals.csv' CSV
+   ```
+
+   The email log goes back 7 days. If the database can't be read, the daily summaries in the mailboxes of the contacts
+   name the withdrawals.
+4. **Restore:** database → **Backups** → desired execution → **Restore**.
+5. **Remove the withdrawn signups again**, in one `psql` session:
+
+   ```sql
+   CREATE TEMP TABLE withdrawals ("actionId" uuid, email text);
+   \copy withdrawals FROM 'withdrawals.csv' CSV
+   DELETE FROM signups USING withdrawals WHERE signups."actionId" = withdrawals."actionId" AND signups.email = withdrawals.email;
+   ```
+
+   Then delete `withdrawals.csv`: it contains email addresses.
+6. **Start the application** with an image that fits the backup ([section 11](#11-rollback)).
+7. **Run `cleanup-signups`** with **Execute Now**. It deletes the signups and email logs whose time is up.
+8. **Delete accounts, signups and actions again.** Search the [log](logs-loki-grafana.md) for `USER_DELETED`,
+   `SIGNUP_DELETED` and `ACTION_DELETED` since the backup, and delete the same ones in the app. The lines contain IDs, not
+   names. An account in several chapters has to be removed in each of them, unless the line says `"result":"ended"`: then
+   only in the chapter it names.
+9. **Check what else was changed since the backup**, above all `ACTION_CANCELLED`, `USER_UPDATED` and `PASSWORD_CHANGED`:
+   a cancelled action takes place again, a person who was deactivated can log in again, and old passwords are valid again.
+10. **Switch the three tasks on again**, and tell the contacts from when to when signups were lost.
 
 ---
 
