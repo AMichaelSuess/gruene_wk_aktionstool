@@ -15,6 +15,7 @@
  */
 import type { Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { E2E_PORT } from "./env";
 import { FIXED_IDS } from "./fixtures";
 import { LOADING } from "./helpers";
 import { expect } from "./test";
@@ -29,6 +30,8 @@ const ENGLISH_MONTHS = "January|February|March|April|May|June|July|August|Septem
 const ENGLISH_SHORT = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec";
 
 const REPLACEMENTS: [RegExp, string][] = [
+  // Every working copy has its own port, the stored copies have the default one
+  [new RegExp(`\\blocalhost:${E2E_PORT}\\b`, "g"), "localhost:3300"],
   // Fixed IDs of the fixtures, then generated ones, e.g. in link targets
   ...Object.entries(FIXED_IDS).map(([id, name]): [RegExp, string] => [new RegExp(id, "g"), name]),
   [/\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, "<ID>"],

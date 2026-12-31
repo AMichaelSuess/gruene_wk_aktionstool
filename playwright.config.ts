@@ -7,7 +7,7 @@ const GEOCODING_STUB = pathToFileURL("e2e/geocoding-stub.mjs").href;
 /**
  * End-to-end tests against a production build with its own database.
  * `npm run e2e` resets the E2E database, builds into .next-e2e and starts
- * the app on port 3300, so a dev server on 3200 keeps running.
+ * the app on port 3300 (E2E_PORT in .env), so a dev server on 3200 keeps running.
  */
 export default defineConfig({
   testDir: "e2e",

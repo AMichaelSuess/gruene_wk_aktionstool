@@ -101,6 +101,8 @@ More commands:
 npm run check                 # type check, lint (no warnings) and Vitest
 npm test                      # Vitest
 npm run e2e                   # Playwright (own database, port 3300)
+npm run worktree -- new <name>     # second working copy with its own branch, database and ports
+npm run worktree -- remove <name>  # delete it, once its commits are in main
 npm run typecheck
 npm run lint
 npx prisma generate           # after a change to schema.prisma or a new migration

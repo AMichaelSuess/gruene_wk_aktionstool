@@ -100,7 +100,8 @@ export async function expectFiltersStayInPlace(page: Page, chips: string[]) {
         }),
       ),
     );
-  await expect(rows.first()).toBeVisible();
+  // Chips that are loaded, like the districts, come later than the others
+  for (const name of chips) await expect(rows.getByRole("button", { name, exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const before = await positions();
   expect(before.length).toBeGreaterThan(chips.length);

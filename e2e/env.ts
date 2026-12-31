@@ -1,7 +1,7 @@
 /**
  * Environment of the E2E server and of the test helpers.
  *
- * Takes only the database URL from the local .env. Everything else in it
+ * Takes only the database URL and the port from the local .env. Everything else in it
  * is blanked, so the golden masters in e2e/golden.spec.ts don't depend on how
  * this machine is configured: e2e/prepare-db.ts writes the settings of
  * Berlin-Mitte into the database. Always points at a separate database and never at
@@ -13,7 +13,7 @@ import { parseEnv } from "util";
 const localVariables: Record<string, string | undefined> = existsSync(".env")
   ? parseEnv(readFileSync(".env", "utf8"))
   : {};
-const KEPT_FROM_ENV = ["DATABASE_URL", "E2E_DATABASE_URL"];
+const KEPT_FROM_ENV = ["DATABASE_URL", "E2E_DATABASE_URL", "E2E_PORT"];
 // Child processes of the E2E server already have them (from e2eEnv)
 for (const name of KEPT_FROM_ENV) {
   const value = localVariables[name];
@@ -28,11 +28,12 @@ const hidden = Object.fromEntries(
     .map((name) => [name, ""]),
 );
 
-export const E2E_PORT = 3300;
+/** In a worktree its own (tools/worktree.mjs), so the tests of several working copies can run at the same time */
+export const E2E_PORT = Number(process.env.E2E_PORT || 3300);
 export const E2E_BASE_URL = `http://localhost:${E2E_PORT}`;
 export const E2E_DIST_DIR = ".next-e2e";
 // e2e/smtp-sink.ts, the mail server of all chapters
-export const E2E_SMTP_PORT = 3325;
+export const E2E_SMTP_PORT = E2E_PORT + 25;
 /** The second chapter, from prisma/demo-chapter.ts. Only browsers find it: Node.js needs the name in the Host header */
 export const MUSTERSTADT_URL = `http://musterstadt.localhost:${E2E_PORT}`;
 
