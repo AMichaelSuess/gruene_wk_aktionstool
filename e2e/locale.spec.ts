@@ -2,6 +2,7 @@
  * Addresses with and without a language: old links still work, access rules
  * hold for every prefix, and links stay in the language of the page.
  */
+import { E2E_BASE_URL } from "./env";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { ACTIONS, ADMIN, EXPERT } from "./fixtures";
 import { login, loginAsVolunteer, loginLink, submitPassword } from "./login";
@@ -27,8 +28,8 @@ test("addresses without a language are redirected on the same site only", async 
   for (const [address, location] of LOCATIONS) {
     const res = await page.request.get(address, { maxRedirects: 0, headers: { "X-Forwarded-Host": "evil.example" } });
     expect(res.status(), address).toBe(307);
-    // A path without a host: the browser can't leave the site
-    expect(res.headers().location, address).toBe(location);
+    // Next.js may leave out the host. If there is one, it must be ours: the browser can't leave the site
+    expect(new URL(res.headers().location, E2E_BASE_URL).href, address).toBe(E2E_BASE_URL + location);
   }
 });
 

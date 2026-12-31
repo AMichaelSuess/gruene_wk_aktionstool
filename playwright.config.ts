@@ -86,8 +86,9 @@ export default defineConfig({
   ],
   webServer: {
     command: process.env.E2E_SKIP_BUILD
-      ? `npx tsx e2e/prepare-db.ts && npx next start -p ${E2E_PORT}`
-      : `npx tsx e2e/prepare-db.ts && npx next build && npx next start -p ${E2E_PORT}`,
+      ? `npx tsx e2e/prepare-db.ts && npx next start -H :: -p ${E2E_PORT}`
+      : `npx tsx e2e/prepare-db.ts && npx next build && npx next start -H :: -p ${E2E_PORT}`,
+    // "-H ::" as in the container: there, Next.js takes this for the address of every request.
     // Not `url`: Playwright would first check that nothing answers there, and
     // under WSL (mirrored networking) a closed port hangs for ~20 s instead of
     // refusing. prepare-db.ts checks the port. Next.js prints this line once
