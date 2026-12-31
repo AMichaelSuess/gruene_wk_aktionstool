@@ -39,11 +39,12 @@
   - combobox "Rolle":
     - option "Expert*in" [selected]
     - option "Admin"
-  - text: Teams
-  - checkbox "Bezirksteam BVV"
-  - text: Bezirksteam BVV
-  - checkbox "Team Mitte"
-  - text: Team Mitte
+  - group "Teams":
+    - text: Teams
+    - checkbox "Bezirksteam BVV"
+    - text: Bezirksteam BVV
+    - checkbox "Team Mitte"
+    - text: Team Mitte
   - paragraph: Die Person bekommt eine E-Mail mit einem Link und wählt damit ihr Passwort. Der Link gilt 7 Tage.
   - button "Erstellen und einladen"
   - button "Abbrechen"

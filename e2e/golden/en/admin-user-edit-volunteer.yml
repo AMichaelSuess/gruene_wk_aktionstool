@@ -44,8 +44,9 @@
   - combobox "Status":
     - option "Active" [selected]
     - option "Inactive"
-  - text: Teams
-  - paragraph: Volunteers don't belong to any team.
+  - group "Teams":
+    - text: Teams
+    - paragraph: Volunteers don't belong to any team.
   - paragraph: Password
   - paragraph: Volunteers have no password. They log in only with the link from the email.
   - button "Save"

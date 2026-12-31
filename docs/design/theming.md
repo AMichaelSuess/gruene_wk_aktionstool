@@ -53,10 +53,9 @@ Components                           bg-primary, border-ui, rounded-card, shadow
 | `hover` | `--t-hover` | Hover fill of white or transparent clickables (secondary, outline, action, ghost buttons, nav items) | `#FFFFFF` (unchanged) | `#C8DA20` |
 | `hover-primary` / `hover-primary-ink` | `--t-hover-primary*` | Hover fill and text of primary buttons | `#005538` / `#FFF` (unchanged) | `#C8DA20` / `#002D2D` |
 | `hover-danger` | `--t-hover-danger` | Hover fill of danger buttons | `#E6007E` (unchanged) | `#8A003C` |
-| `hover-chip` / `hover-chip-ink` | `--t-hover-chip*` | Hover fill and text of filter chips and the list/map toggle | `#000000` / `#FFF` | `#C8DA20` / `#002D2D` |
 | `ink` | `--t-ink` | Body text, dark fills | `#000000` | `#002D2D` |
 | `line` | `--t-line` | Container borders and dividers | `#000000` | `#C9D7D6` |
-| `line-strong` | `--t-line-strong` | Borders of form controls and clickable chips (≥ 3:1 against white) | `#000000` | `#5C7A7C` |
+| `line-strong` | `--t-line-strong` | Borders of form controls (≥ 3:1 against white) | `#000000` | `#5C7A7C` |
 | `focus` | `--t-focus` | Focus outline | `#000000` | `#003C40` |
 | — (`focus-chrome`) | `--t-focus-chrome` | Focus outline inside header, footer and campaign hero | `#000000` | `#C8DA20` |
 | — (`focus-bar`) | `--t-focus-bar` | Focus outline inside the selection bar | `#000000` | `#C8DA20` |
@@ -92,11 +91,13 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 |---|---|---|---|---|
 | `border-ui` | `--t-border` | Default border width (also `border-t-ui`, `-b-`, `-l-`, `-r-`, `divide-y-ui`) | `2px` | `1px` |
 | `border-t-ui-thick`, `border-b-ui-thick` | `--t-border-thick` | Header/footer and bottom-sheet edges | `3px` | `0` |
-| `border-badge` | `--t-border-badge` | Badges and chips | `1px` | `0` |
-| `rounded-card` | `--t-radius-card` | Cards, panels, dialogs, tables | `0` | `1rem` |
-| `rounded-control` | `--t-radius-control` | Inputs, selects | `0` | `0.5rem` |
-| `rounded-button` | `--t-radius-button` | Buttons, nav items, filter chips, segmented toggles | `0` | pill |
+| `border-badge` | `--t-border-badge` | Badges | `1px` | `0` |
+| `rounded-card` | `--t-radius-card` | Cards, panels, dialogs, tables | `0` | `1.25rem` |
+| `rounded-control` | `--t-radius-control` | Inputs, selects | `0` | `0.875rem` |
+| `rounded-button` | `--t-radius-button` | Buttons, nav items | `0` | pill |
 | `rounded-badge` | `--t-radius-badge` | Badges | `0` | pill |
+| `rounded-chip` | `--t-radius-chip` | Filter chips and other choices | pill | pill |
+| `rounded-check` | `--t-radius-check` | Checkboxes | `0` | `0.375rem` |
 
 ### 2.4 Elevation and interaction
 
@@ -107,6 +108,8 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 | `shadow-ui-lg` | Elevated cards (login) | `6px 6px 0 #000` | soft, larger |
 | `shadow-ui-xl` | Dialogs | `8px 8px 0 #000` | soft, largest |
 | `shadow-ui-brand`, `-brand-sm`, `-brand-lg` | Outline button, public confirmation cards | brand-colored offset | soft |
+| `shadow-raised` | Something to choose: chip, option | `0 2px 0 #000` | soft, with a light upper edge |
+| `shadow-well` | Recessed: empty checkbox, track of a switch | `inset 0 2px 0` | soft inset |
 | `shadow-ui-selected` | Selected clickable card | `4px 4px 0 #005538` | 2 px emerald ring + soft shadow |
 | `shadow-ui-up` | Bottom sheets (negative Y) | `0 -4px 0 #000` | soft, upward |
 | `shadow-ui-warning` | Warning boxes | `3px 3px 0 #ca8a04` | soft |
@@ -114,7 +117,7 @@ Use them with any color utility: `bg-primary`, `text-ink`, `border-line-strong`,
 
 The press utilities exist so the brutalist "push the button down" effect can be switched off per theme. Always pair `hover:shadow-ui-sm` with `hover:press-sm` and `active:shadow-none` with `active:press`.
 
-Themes without the press effect need another clear hover signal, so every clickable also gets a hover fill: `hover:bg-hover` on white or transparent elements, `hover:bg-hover-primary hover:text-hover-primary-ink` on primary fills, `hover:bg-hover-danger` on danger fills (on `<button>` with `enabled:` in front, so disabled buttons stay unchanged). In brutalist the fills equal the resting colors; in emerald they turn Gelbgrün like the campaign website's buttons. Clickable cards get `hover:border-line-strong`. Exception: a selected toggle (active filter chip, `Button variant="primary"` with `aria-pressed`) keeps its fill on hover, so a click shows its result immediately.
+Themes without the press effect need another clear hover signal, so every clickable also gets a hover fill: `hover:bg-hover` on white or transparent elements, `hover:bg-hover-primary hover:text-hover-primary-ink` on primary fills, `hover:bg-hover-danger` on danger fills (on `<button>` with `enabled:` in front, so disabled buttons stay unchanged). In brutalist the fills equal the resting colors; in emerald they turn Gelbgrün like the campaign website's buttons. Clickable cards get `hover:border-line-strong`. Exception: a selected toggle (`Button variant="primary"` with `aria-pressed`) keeps its fill on hover, so a click shows its result immediately.
 
 ---
 
@@ -124,8 +127,8 @@ Themes without the press effect need another clear hover signal, so every clicka
 
 1. **Only use tokens for anything theme-specific.** No hex colors, no `border-black`, no `border-2`, no `uppercase`, no `rounded-*` sizes, no arbitrary `shadow-[…]`.
 2. **Pick the role, not the look.** A container border is `border-line`. A form control border is `border-line-strong`. A header is `bg-chrome`, not `bg-primary`.
-3. **Every bordered surface needs a radius token** (`rounded-card`, `rounded-control`, `rounded-button` or `rounded-badge`). It is `0` in brutalist, so forgetting it only shows up in other themes.
-4. **Check both themes.** Switch "Design" under "Kreisverbände" → "Verwalten" on the dev server before considering UI work done.
+3. **Every bordered surface needs a radius token** (`rounded-card`, `rounded-control`, `rounded-button`, `rounded-badge` or `rounded-check`). It is `0` in brutalist, so forgetting it only shows up in other themes.
+4. **Check both themes.** A component: in the showcase. A page: switch "Design" under "Kreisverbände" → "Verwalten" on the dev server before considering UI work done.
 5. **Contrast.** Light accents (`accent`, `warning`, `highlight`, `cta` in emerald) are backgrounds or text on dark surfaces only, never text on white. Text on them uses `ink`, `cta-ink` or `highlight-ink`.
 6. **Sticky at the top.** Development and staging have a bar above every page. Whatever sticks to the top adds its height to the offset: `top-(--env-bar)`, `top-[calc(4rem_+_var(--env-bar))]`; full-height pages use `min-h-[calc(100vh_-_var(--env-bar))]`. In production `--env-bar` is `0px`.
 7. **Target audience.** Many volunteers are older and less tech-savvy. Keep labels clear, controls large (`min-h-[44px]` for touch targets) and focus outlines visible.
@@ -133,7 +136,22 @@ Themes without the press effect need another clear hover signal, so every clicka
 
 ### Component patterns
 
-These are the class strings the shared components use (see `src/components/ui/`).
+**Look for a component first.** The showcase (`/manage/platform/showcase`, "Showcase" in the menu of platform admins, in every environment) has every component of `src/components/ui/`, says when to use it and switches between the themes, for that tab only. `src/__tests__/layout/component-library.test.ts` fails when a page builds one of them by hand, or when a component is missing from the showcase or used nowhere else.
+
+| Need | Component |
+|---|---|
+| Button, link that looks like one, link in a text | `Button`, `ButtonLink`, `TextLink`; `TextButton` for a minor action next to a title |
+| Filter: a few visible options, or a long list to search | `Chip` in a `FilterRow`, `ListFilter` |
+| Switch of the view, setting that is saved with the click | `SegmentedControl`, `ChoiceGroup` |
+| Field, several that belong together | `Input`, `Select`, `Textarea`, `Checkbox`, `FieldGroup` |
+| Surface, state, something selected | `Card` (`size`, `elevation`, `interactive`, `selected`), `Badge`, `Tag` |
+| List for wide screens, list with nothing in it, still loading, failed to load | `Table`, `EmptyState`, `LoadingText`, `LoadError` |
+| Result of a click, message that stays, error of a form or field | `toast`, `Notice`, `FormError`, `FieldError` |
+| Question before something happens | `Dialog` with `DialogActions` |
+
+A new component: a file in `src/components/ui/`, an example in `src/app/[locale]/manage/platform/showcase/`, a row here. `Card` and the others have props for their variants, because a class like `p-8` passed to them does not reliably win over their own.
+
+These are the class strings the components use.
 
 **Button** — base, applied to every variant:
 ```
@@ -149,27 +167,18 @@ disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:pr
 | `danger` | `bg-danger text-white border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm enabled:hover:bg-hover-danger active:shadow-none active:press` |
 | `outline` | `bg-white text-primary border-ui border-primary shadow-ui-brand hover:shadow-ui-brand-sm hover:press-sm enabled:hover:bg-hover active:shadow-none active:press` |
 | `action` | `bg-white text-ink border-ui border-line hover:border-primary hover:text-primary enabled:hover:bg-hover` |
+| `cta` | `bg-cta text-cta-ink font-headline border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm enabled:hover:bg-cta-hover active:shadow-none active:press`, the main public call to action |
 | `ghost` | `bg-transparent text-primary border-ui border-transparent hover:border-line hover:shadow-ui enabled:hover:bg-hover` |
 
 Sizes: `sm` `px-3 py-1.5 text-sm` · `md` `px-4 py-2 text-base` · `lg` `px-6 py-3 text-lg`
 
-**Public call to action** (selection bar):
-```
-rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui px-6 py-3
-border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press
-```
-
 **Card:** `bg-white rounded-card border-ui border-line shadow-ui p-4 md:p-6`
 **Card title:** `font-headline font-bold text-lg case-ui tracking-ui text-primary`
 **Elevated card:** `shadow-ui-lg` instead of `shadow-ui` (or `shadow-ui-brand-lg` on public confirmation pages)
-**Clickable card:** `shadow-ui hover:border-line-strong hover:shadow-ui-sm hover:press-sm transition-all`; selected: `border-primary shadow-ui-selected`
+**Clickable card:** `shadow-ui hover:border-line-strong hover:shadow-ui-sm hover:press-sm transition-all`; selected: `border-primary bg-accent/20 shadow-ui-selected`
 
-**Input / Select:**
-```
-w-full px-3 py-2 rounded-control border-ui border-line-strong bg-white transition-shadow
-focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus placeholder:text-gray-400
-```
-Error state: `border-danger` instead of `border-line-strong`; message `mt-1 text-sm font-bold text-danger`.
+**Input / Textarea / Select** (`src/components/ui/fieldStyles.ts`): what a person fills in is recessed (`shadow-well`), a Select opens on a click and is raised (`shadow-raised`), its arrow in a tile of `bg-primary/10`. Both `rounded-control border-ui border-line-strong bg-white`, `enabled:hover:border-ink`, placeholder `text-gray-500`, disabled flat in `bg-muted`.
+Error state: `border-danger bg-danger/5` instead of `border-line-strong bg-white`; message `mt-1 text-sm font-bold text-danger`.
 
 **Field error** (`src/components/ui/FieldError.tsx`): icon and `text-sm font-bold text-danger` below the field, whose border becomes `border-danger`. Input, Select and Textarea show it for `error` and for everything the browser checks (`required`, `minLength`, `type="email"`, …), in German and instead of the browser's bubble (`useFieldError.ts`). A raw `<input>` with such an attribute has to use the hook too; `src/__tests__/layout/field-errors.test.ts` checks that.
 
@@ -178,7 +187,24 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 
 **Badge:** `inline-flex items-center rounded-badge px-2 py-0.5 text-xs font-bold case-ui tracking-ui border-badge border-line` plus one of `bg-gray-100 text-ink` · `bg-primary text-white` · `bg-warning text-ink` · `bg-danger text-white` · `bg-info text-white`.
 
-**Filter chip:** `rounded-button text-xs px-2 py-1 font-bold case-ui tracking-ui border-ui`; active `bg-primary text-white border-line`; idle `bg-white text-ink border-line-strong hover:bg-hover-chip hover:text-hover-chip-ink`.
+**What is chosen** looks the same everywhere (`src/components/ui/choiceStyles.ts`):
+
+| Look | Meaning | Where |
+|---|---|---|
+| Fill in `primary` | Does something, or shows where you are | `Button`, menu |
+| Fill in `accent`, border and mark in `ink` | Chosen by the person | `Chip`, `SegmentedControl`, `ChoiceGroup`, `Checkbox`, `ListFilter`, `Tag`; as a tint (`bg-accent/20`) `Card` with `selected` |
+| `shadow-raised` | Can be pressed; goes down while it is | the same, except `Tag` and `Card`; `Select` |
+| `shadow-well` | Recessed: empty or to fill in | `Checkbox` that is not ticked, track of the `SegmentedControl`, `Input`, `Textarea` |
+
+The fill alone is too light on white (below 3:1), so it always comes with the border in `ink`.
+
+**Filter chip:** must not look like a button: `rounded-chip border`, small, normal weight and case, an icon in front, shadow straight down instead of to the side; colors from `choiceStyles`. "Alle" gets `bg-muted` instead (`all`), so only real filters stand out. The check mark takes the place of the icon or of padding, so the chip keeps its width.
+
+**List filter** (`ListFilter`): one bar in a `Card`, search and dropdowns side by side with lines between them (`Input` and `Select` with `bare`). A dropdown that is set gets the same highlighter, `bg-accent`.
+
+**Icons of filters** (`FilterIcon`): for `FilterRow` and `Chip`; `CATEGORY_ICONS` has the one of each type of action.
+
+**Theme preview:** `data-theme` also works on an element inside the page, which then has the values of that theme. The theme switcher of the showcase draws its previews with it, so a new theme gets one by itself.
 
 **Dialog:** `<dialog class="backdrop:bg-ink/60 bg-white rounded-card border-ui border-line shadow-ui-xl p-0 max-w-lg w-full mx-4">`, header divider `border-b-ui border-line`.
 
@@ -193,7 +219,7 @@ Label: `text-sm font-bold case-ui tracking-ui text-ink`.
 
 **Bottom sheet:** `fixed bottom-0 inset-x-0 bg-bar border-t-ui-thick border-line shadow-ui-up`.
 
-**Tables:** wrapper `rounded-card border-ui border-line overflow-hidden shadow-ui`, head `bg-muted border-b-ui border-line`, body `divide-y-ui divide-line`.
+**Table:** wrapper `rounded-card border-ui border-line overflow-hidden shadow-ui`, head `bg-muted border-b-ui border-line`, body `divide-y-ui divide-line`.
 
 ---
 
@@ -223,7 +249,7 @@ UI is themed (setting of the chapter: brutalist | emerald). See docs/design/them
   warning, danger, info, success, highlight}; border-ui / border-*-ui / border-*-ui-thick /
   border-badge; rounded-{card, control, button, badge}; shadow-ui{-sm,-lg,-xl,-brand,-selected,-up};
   case-ui + tracking-ui for labels; hover:press-sm / active:press with the shadow hover pattern.
-- Reuse src/components/ui/ (Button, Card, Input, Select, Badge, Dialog) before writing new markup.
+- Use the components of src/components/ui/, see the showcase at /manage/platform/showcase.
 - Header/footer: bg-chrome. Form controls: border-line-strong + rounded-control.
 - Light accents (accent, warning, highlight, cta) are never text on white.
 - Check UI in both themes.

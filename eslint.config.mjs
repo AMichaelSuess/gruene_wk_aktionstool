@@ -155,6 +155,11 @@ const eslintConfig = defineConfig([
     files: ["src/app/**/privacy/*.tsx", "src/app/**/imprint/*.tsx", "src/app/**/TranslationNote.tsx"],
     rules: { "no-restricted-syntax": ["error", ...SYNTAX_IN_PAGES] },
   },
+  {
+    // A tool for developers, in English only
+    files: ["src/app/**/platform/showcase/*.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...SYNTAX_IN_PAGES] },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

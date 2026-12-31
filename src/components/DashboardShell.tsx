@@ -38,6 +38,7 @@ function navItems(t: Translate) {
     myChapters: { href: "/manage/my-chapters", label: t("manage.myChapters.title"), icon: "switch" },
     account: { href: "/manage/account", label: t("manage.myAccount"), icon: "account" },
     chapters: { href: "/manage/platform", label: t("manage.nav.platform"), icon: "chapters", activePrefix: "/manage/platform/" },
+    showcase: { href: "/manage/platform/showcase", label: t("manage.nav.showcase"), icon: "showcase" },
     teams: { href: "/manage/teams", label: t("fields.teams"), icon: "teams", activePrefix: "/manage/teams/" },
   } satisfies Record<string, NavItem>;
 }
@@ -52,7 +53,7 @@ const SECTIONS: Record<Role, Sections> = {
   ADMIN: (t, items, platformAdmin) => [
     campaign(t, items),
     { title: t("manage.nav.chapter"), items: [items.teams, items.users] },
-    ...(platformAdmin ? [{ title: t("manage.nav.platformArea"), items: [items.chapters] }] : []),
+    ...(platformAdmin ? [{ title: t("manage.nav.platformArea"), items: [items.chapters, items.showcase] }] : []),
   ],
   // Experts: statistics and users show only their own teams
   EXPERT: (t, items) => [campaign(t, items), { title: t("manage.nav.chapter"), items: [items.users] }],
@@ -60,7 +61,9 @@ const SECTIONS: Record<Role, Sections> = {
 };
 
 function isActive(item: NavItem, pathname: string) {
-  return pathname === item.href || (!!item.activePrefix && pathname.startsWith(item.activePrefix));
+  if (pathname === item.href) return true;
+  // The showcase has its own entry
+  return !!item.activePrefix && pathname.startsWith(item.activePrefix) && pathname !== "/manage/platform/showcase";
 }
 
 const titleClass = "px-3 mb-2 text-xs font-bold case-ui tracking-ui text-ink/60";

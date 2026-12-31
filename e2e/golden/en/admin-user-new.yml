@@ -39,11 +39,12 @@
   - combobox "Role":
     - option "Expert" [selected]
     - option "Admin"
-  - text: Teams
-  - checkbox "Bezirksteam BVV"
-  - text: Bezirksteam BVV
-  - checkbox "Team Mitte"
-  - text: Team Mitte
+  - group "Teams":
+    - text: Teams
+    - checkbox "Bezirksteam BVV"
+    - text: Bezirksteam BVV
+    - checkbox "Team Mitte"
+    - text: Team Mitte
   - paragraph: The person will get an email with a link to choose their password. The link is valid for 7 days.
   - button "Add and invite"
   - button "Cancel"

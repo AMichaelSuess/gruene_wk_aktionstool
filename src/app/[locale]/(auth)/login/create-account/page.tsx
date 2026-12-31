@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { buttonClassName } from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import type { AccountLinkInfo } from "@/lib/api";
 import { ACCOUNT_LINK_HOURS } from "@/lib/login-link-config";
 import LoginCard, { LinkError, LinkLoading } from "../LoginCard";
@@ -38,12 +37,12 @@ export default function CreateAccountPage() {
           {t("createLink.expired", { hours: ACCOUNT_LINK_HOURS })}
         </p>
       </div>
-      <Link
+      <ButtonLink
         href={address ? `/login?${new URLSearchParams({ email: address }).toString()}` : "/login"}
-        className={`${buttonClassName()} mt-6 w-full text-center`}
+        className="mt-6 w-full"
       >
         {t("continue")}
-      </Link>
+      </ButtonLink>
     </LoginCard>
   );
 }

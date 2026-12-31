@@ -12,6 +12,7 @@ import { useLabels } from "@/components/useLabels";
 import { useTranslations } from "next-intl";
 import { readJson, type AdminTeam, type District, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
+import LoadingText from "@/components/ui/LoadingText";
 
 export default function EditTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { apiErrorText } = useErrorText();
@@ -68,7 +69,7 @@ export default function EditTeamPage({ params }: { params: Promise<{ id: string 
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">{t("manage.teams.loadingOne")}</div>;
+    return <LoadingText>{t("manage.teams.loadingOne")}</LoadingText>;
   }
 
   return (

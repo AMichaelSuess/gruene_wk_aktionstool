@@ -25,8 +25,9 @@
   - text: Signal-Nutzername Alternativ Telefonnummer
   - textbox "Signal-Nutzername Alternativ Telefonnummer":
     - /placeholder: z.B. name.123
-  - checkbox "Angaben für die nächste Anmeldung merken Wir speichern Name, Telefonnummer und Signal-Nutzernamen in deinem Konto."
-  - text: Angaben für die nächste Anmeldung merken Wir speichern Name, Telefonnummer und Signal-Nutzernamen in deinem Konto.
+  - checkbox "Angaben für die nächste Anmeldung merken"
+  - text: Angaben für die nächste Anmeldung merken
+  - paragraph: Wir speichern Name, Telefonnummer und Signal-Nutzernamen in deinem Konto.
   - checkbox "Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu. Datenschutzerklärung"
   - text: Ich stimme der Verarbeitung meiner Daten zum Zweck der Koordination von Wahlkampfaktionen zu.
   - link "Datenschutzerklärung":

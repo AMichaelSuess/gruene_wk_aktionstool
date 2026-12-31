@@ -1,0 +1,82 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /en/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /en/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /en/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /en/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /en/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Toaster" [level=3]
+  - paragraph: "The result of a click: something in a list, a saved form or setting. Errors in a form stay at the form."
+  - button "Success"
+  - button "Info"
+  - button "Warning"
+  - button "Error"
+  - heading "Notice" [level=3]
+  - paragraph: A message that stays on the page. neutral for an explanation that needs no attention.
+  - paragraph: Neutral
+  - text: You can also sign up without an account.
+  - paragraph: Info
+  - text: Please choose your own password first.
+  - paragraph: Success
+  - text: All settings are complete.
+  - paragraph: Warning
+  - text: Two actions have no place on the map.
+  - paragraph: Danger
+  - text: One of the signups did not work. Without a title
+  - heading "Dialog and DialogActions" [level=3]
+  - paragraph: Before something that can't be undone. The button names what happens, the way out comes first.
+  - button "Delete team"
+  - heading "LoadingText" [level=3]
+  - paragraph: In place of content that is still loading.
+  - paragraph: Fetching the teams…
+  - heading "LoadError" [level=3]
+  - paragraph: In place of a list that could not be loaded.
+  - alert:
+    - paragraph: The actions could not be loaded.
+    - paragraph: Please try again in a moment.
+    - button "Try again"
+- region "Notifications alt+T"
+- alert

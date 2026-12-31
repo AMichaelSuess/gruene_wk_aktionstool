@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from "next-intl";
-import { buttonClassName } from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import { downloadPath } from "@/lib/download-locale";
 
 interface AddToCalendarProps {
@@ -18,18 +18,19 @@ export default function AddToCalendar({ actionId, className = "" }: AddToCalenda
   const id = encodeURIComponent(actionId);
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
-      <a href={downloadPath(locale, `/api/actions/${id}/calendar`)} className={buttonClassName("primary", "sm")}>
+      <ButtonLink size="sm" href={downloadPath(locale, `/api/actions/${id}/calendar`)}>
         📆 {t("add")}
-      </a>
+      </ButtonLink>
       {/* New tab: Google cannot be opened in an iframe (embed) */}
-      <a
+      <ButtonLink
         href={downloadPath(locale, `/api/actions/${id}/calendar/google`)}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonClassName("secondary", "sm")}
+        variant="secondary"
+        size="sm"
       >
         {t("google")}
-      </a>
+      </ButtonLink>
     </div>
   );
 }

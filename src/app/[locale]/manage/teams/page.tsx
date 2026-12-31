@@ -2,14 +2,16 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import { useLabels } from "@/components/useLabels";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type AdminTeam, type ErrorBody } from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
+import Card from "@/components/ui/Card";
 
 type Team = AdminTeam;
 
@@ -53,7 +55,7 @@ export default function TeamsPage() {
   }
 
   if (loading) {
-    return <div className="text-gray-500">{t("manage.teams.loading")}</div>;
+    return <LoadingText>{t("manage.teams.loading")}</LoadingText>;
   }
 
   return (
@@ -61,18 +63,13 @@ export default function TeamsPage() {
       <PageHeader
         title={t("fields.teams")}
         actions={
-          <Link href="/manage/teams/new">
-            <Button>{t("manage.teams.new")}</Button>
-          </Link>
+          <ButtonLink href="/manage/teams/new">{t("manage.teams.new")}</ButtonLink>
         }
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {teams.map((team) => (
-          <div
-            key={team.id}
-            className="bg-white rounded-card border-ui border-line p-4 shadow-ui"
-          >
+          <Card key={team.id} size="sm">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-headline font-bold text-primary text-lg case-ui tracking-ui">{team.name}</h3>
@@ -83,9 +80,7 @@ export default function TeamsPage() {
                 </p>
               </div>
               <div className="flex flex-wrap justify-end gap-2">
-                <Link href={`/manage/teams/${team.id}`}>
-                  <Button variant="outline" size="sm">{t("manage.edit")}</Button>
-                </Link>
+                <ButtonLink href={`/manage/teams/${team.id}`} variant="outline" size="sm">{t("manage.edit")}</ButtonLink>
                 <Button variant="danger" size="sm" onClick={() => setDeleteTarget(team)}>
                   {t("manage.delete")}
                 </Button>
@@ -95,7 +90,7 @@ export default function TeamsPage() {
               <span>👤 {t("manage.teams.members", { count: team._count.members })}</span>
               <span>📋 {t("manage.actionsCount", { count: team._count.actions })}</span>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
@@ -110,25 +105,25 @@ export default function TeamsPage() {
             <p className="mb-6 text-gray-700">
               {t("manage.teams.notYet", { name: deleteTarget.name, parts: contentsText(deleteTarget._count) })}
             </p>
-            <div className="flex justify-end">
+            <DialogActions>
               <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
                 {t("common.close")}
               </Button>
-            </div>
+            </DialogActions>
           </>
         ) : (
           <>
             <p className="mb-6 text-gray-700">
               {t("manage.deleteText", { name: deleteTarget?.name ?? "" })}
             </p>
-            <div className="flex flex-wrap gap-3 justify-end">
+            <DialogActions>
               <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
                 {t("common.cancel")}
               </Button>
               <Button variant="danger" onClick={confirmDelete}>
                 {t("manage.teams.delete")}
               </Button>
-            </div>
+            </DialogActions>
           </>
         )}
       </Dialog>

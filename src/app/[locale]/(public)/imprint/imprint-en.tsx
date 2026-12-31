@@ -1,5 +1,6 @@
 import TranslationNote from "../TranslationNote";
 import type { ChapterInfo } from "@/lib/chapter";
+import Card from "@/components/ui/Card";
 
 /** Translation of imprint-de.tsx, which is the binding version */
 export default function ImprintEn({ chapter }: { chapter: ChapterInfo }) {
@@ -9,7 +10,7 @@ export default function ImprintEn({ chapter }: { chapter: ChapterInfo }) {
         Imprint
       </h1>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8 space-y-6 text-gray-700 leading-relaxed">
+      <Card size="lg" className="space-y-6 text-gray-700 leading-relaxed">
         <TranslationNote page="/imprint" />
 
         <section>
@@ -54,7 +55,7 @@ export default function ImprintEn({ chapter }: { chapter: ChapterInfo }) {
             responsible for the content of those pages.
           </p>
         </section>
-      </div>
+      </Card>
     </div>
   );
 }

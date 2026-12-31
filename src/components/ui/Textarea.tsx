@@ -2,6 +2,7 @@
 
 import { forwardRef, type TextareaHTMLAttributes } from "react";
 import FieldError from "./FieldError";
+import { fieldClassName } from "./fieldStyles";
 import { useFieldError } from "./useFieldError";
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -29,11 +30,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={textareaId}
           rows={rows}
-          className={`w-full px-3 py-2 rounded-control border-ui bg-white transition-shadow focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus placeholder:text-gray-400 resize-y ${
-            message
-              ? "border-danger"
-              : "border-line-strong"
-          } ${className}`}
+          className={`${fieldClassName({ kind: "text", error: !!message })} px-3 py-2 resize-y ${className}`}
           {...props}
           {...fieldProps}
         />

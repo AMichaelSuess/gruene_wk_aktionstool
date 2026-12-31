@@ -11,7 +11,7 @@ The default theme ("Grünes Design" in the settings of a chapter). Token mechani
 | Principle | Implementation |
 |---|---|
 | **Clarity through contrast** | 2 px black borders separate every element. Content needs no shadow or color to stand out. |
-| **Geometric honesty** | No border radius. 90° corners everywhere. Shape comes from structure, not softening. |
+| **Geometric honesty** | No border radius. 90° corners everywhere, except on filter chips, which must not look like buttons. Shape comes from structure, not softening. |
 | **Tactile interactivity** | Offset drop shadows make interactive elements feel physically present. Hover and active states simulate pressing a physical button. |
 | **Intentional color** | A tight palette with one dominant brand color. Accent colors carry semantic meaning only (warning, danger, info). |
 | **Bold, uppercase labels** | All labels, nav items and buttons are uppercase with tracked letter spacing. Typography does the visual work. |

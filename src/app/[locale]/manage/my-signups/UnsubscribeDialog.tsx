@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatDate } from "@/lib/dates";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody, type MySignup } from "@/lib/api";
 
@@ -49,14 +49,14 @@ export default function UnsubscribeDialog({ signup, onClose, onDone }: Unsubscri
         <p>{t("unsubscribeText")}</p>
       </div>
       {error && <div className="mb-4"><FormError>{error}</FormError></div>}
-      <div className="flex flex-wrap gap-3 justify-end">
+      <DialogActions>
         <Button type="button" variant="secondary" onClick={onClose}>
           {common("cancel")}
         </Button>
         <Button type="button" variant="danger" loading={sending} onClick={handleUnsubscribe}>
           {t("unsubscribeSubmit")}
         </Button>
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }

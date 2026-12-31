@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
-import { card, dateInDays } from "./helpers";
+import { card, dateInDays, expectFiltersStayInPlace } from "./helpers";
 
 test.use({ storageState: "e2e/.auth/expert.json" });
 
@@ -13,7 +13,7 @@ test.describe("Expert: actions", () => {
     // The internal area starts with the action list
     await page.goto("/manage");
     await expect(page).toHaveURL("/de/manage/actions");
-    await page.getByRole("button", { name: "Neue Aktion" }).click();
+    await page.getByRole("link", { name: "Neue Aktion" }).click();
     await expect(page).toHaveURL("/de/manage/actions/new");
 
     await page.getByLabel("Titel").fill(title);
@@ -114,6 +114,11 @@ test.describe("Expert: actions", () => {
     await expect(page.getByRole("heading", { name: ACTIONS.publicAction.title, exact: true })).toHaveCount(0);
   });
 
+  test("setting a filter moves nothing in the filter card", async ({ page }) => {
+    await page.goto("/manage/actions");
+    await expectFiltersStayInPlace(page, ["Diese Woche", "Flyern"]);
+  });
+
   test("share a link to an action", async ({ page, context }) => {
     const { id, title: title } = ACTIONS.publicAction;
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -129,7 +134,7 @@ test.describe("Expert: actions", () => {
     const newTitle = `${title} (geändert)`;
     const { description, status } = await db.action.findUniqueOrThrow({ where: { id } });
     await page.goto("/manage/actions");
-    await card(page, title).getByRole("button", { name: "Bearbeiten" }).click();
+    await card(page, title).getByRole("link", { name: "Bearbeiten" }).click();
     await expect(page).toHaveURL(`/de/manage/actions/${id}`);
 
     await page.getByLabel("Titel").fill(newTitle);
@@ -147,7 +152,7 @@ test.describe("Expert: actions", () => {
   test("view signups and delete one", async ({ page }) => {
     const { id, title: title, signup: signup } = ACTIONS.deleteSignup;
     await page.goto("/manage/actions");
-    await card(page, title).getByRole("button", { name: "Anmeldungen" }).click();
+    await card(page, title).getByRole("link", { name: "Anmeldungen" }).click();
     await expect(page).toHaveURL(`/de/manage/actions/${id}/signups`);
 
     const row = page.getByRole("row").filter({ hasText: signup.lastName });
@@ -182,7 +187,7 @@ test.describe("Expert: actions", () => {
   test("export actions as Excel", async ({ page }) => {
     await page.goto("/manage/actions");
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Excel exportieren" }).click();
+    await page.getByRole("link", { name: "Excel exportieren" }).click();
     expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);
   });
 });

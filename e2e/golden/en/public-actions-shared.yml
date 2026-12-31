@@ -41,17 +41,17 @@
     - button "7"
   - button "Reset filters"
   - heading "Campaign actions" [level=1]
-  - button "List"
-  - button "Map"
+  - group "View":
+    - button "List" [pressed]
+    - button "Map"
   - heading "E2E Infostand am Markt" [level=3]
-  - checkbox [checked]:
-    - img
+  - checkbox "E2E Infostand am Markt" [checked]
   - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Info stand 0 signups / 10 places"
   - heading "E2E Haustür ohne freie Plätze" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür ohne freie Plätze" [disabled]
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Door-to-door 1 signup / 1 places Full 1 action selected E2E Infostand am Markt"

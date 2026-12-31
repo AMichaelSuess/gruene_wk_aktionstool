@@ -37,42 +37,43 @@
     - button "6"
     - button "7"
   - heading "Campaign actions" [level=1]
-  - button "List"
-  - button "Map"
+  - group "View":
+    - button "List" [pressed]
+    - button "Map"
   - paragraph: Select one or more actions to sign up.
   - heading "E2E Infostand am Markt" [level=3]
-  - checkbox
+  - checkbox "E2E Infostand am Markt"
   - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Info stand 0 signups / 10 places"
   - heading "E2E Haustür Abmeldung" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür Abmeldung"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Door-to-door 1 signup / 10 places"
   - heading "E2E Flyern zum Bearbeiten" [level=3]
-  - checkbox
+  - checkbox "E2E Flyern zum Bearbeiten"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Handing out flyers 0 signups / 10 places"
   - heading "E2E Plakatieren mit Anmeldung" [level=3]
-  - checkbox
+  - checkbox "E2E Plakatieren mit Anmeldung"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Putting up posters 1 signup / 10 places"
   - heading "E2E Infostand zum Absagen" [level=3]
-  - checkbox
+  - checkbox "E2E Infostand zum Absagen"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Info stand 0 signups / 10 places"
   - heading "E2E Aktion zum Löschen" [level=3]
-  - checkbox
+  - checkbox "E2E Aktion zum Löschen"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Other 0 signups / 10 places"
   - heading "E2E Haustür ohne freie Plätze" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür ohne freie Plätze" [disabled]
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. District 1: Charité, Oranienburger Tor, Zionskirchplatz Door-to-door 1 signup / 1 places Full"

@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import BrandLogo from "@/components/BrandLogo";
 import { useChapter } from "@/components/ChapterProvider";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 
 interface LoginCardProps {
   title: string;
@@ -29,10 +30,10 @@ export default function LoginCard({ title, children, wide = false }: LoginCardPr
           <p className="text-gray-600 mt-2">{t("portal")}</p>
         </div>
 
-        <div className="bg-white rounded-card border-ui border-line p-6 sm:p-8 shadow-ui-lg">
+        <Card size="lg" elevation="raised">
           <h2 className={`font-headline text-xl font-bold text-primary case-ui ${wide ? "mb-4" : "mb-6"}`}>{title}</h2>
           {children}
-        </div>
+        </Card>
 
         <p className="text-center text-sm text-gray-500 mt-6">
           {t("noAccountNeeded")}

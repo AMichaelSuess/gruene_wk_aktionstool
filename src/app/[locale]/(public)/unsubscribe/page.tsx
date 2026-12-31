@@ -1,11 +1,14 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { formatDate } from "@/lib/dates";
 import { readJson, type SignupLookup } from "@/lib/api";
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
+import TextLink from "@/components/ui/TextLink";
 
 type Status = "loading" | "ready" | "sending" | "done" | "invalid" | "error";
 
@@ -57,7 +60,7 @@ function ConfirmContent() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-      <div className="bg-white rounded-card border-ui border-line p-8 shadow-ui-brand-lg">
+      <Card size="lg" elevation="brand">
         {status === "loading" ? (
           <p className="text-ink">{common("loading")}</p>
         ) : status === "invalid" ? (
@@ -103,31 +106,17 @@ function ConfirmContent() {
               {t("unsubscribe.pressButton")}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={handleUnsubscribe}
-                disabled={status === "sending"}
-                className="rounded-button bg-primary text-white text-lg font-bold px-6 py-3 border-ui border-line shadow-ui hover:shadow-none hover:press enabled:hover:bg-hover-primary enabled:hover:text-hover-primary-ink transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {t(status === "sending" ? "unsubscribe.sending" : "unsubscribe.submit")}
-              </button>
-              <Link
-                href="/"
-                className="rounded-button bg-white text-ink font-bold px-6 py-3 border-ui border-line shadow-ui hover:shadow-none hover:press hover:bg-hover transition-all inline-block"
-              >
-                {common("cancel")}
-              </Link>
+              <Button size="lg" onClick={handleUnsubscribe} disabled={status === "sending"}>{t(status === "sending" ? "unsubscribe.sending" : "unsubscribe.submit")}</Button>
+              <ButtonLink href="/" variant="secondary" size="lg">{common("cancel")}</ButtonLink>
             </div>
           </>
         )}
         {(status === "done" || status === "invalid" || status === "error") && (
-          <Link
-            href="/"
-            className="mt-6 inline-block text-primary hover:underline font-bold"
-          >
+          <TextLink href="/" strong className="mt-6 inline-block">
             {t("signup.back")}
-          </Link>
+          </TextLink>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

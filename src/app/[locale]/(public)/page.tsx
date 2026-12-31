@@ -13,6 +13,8 @@ import LoadError from "@/components/LoadError";
 import { loadList } from "@/lib/load-list";
 import type { District, PublicActionListItem } from "@/lib/api";
 import { buildFilterParams, parseFilterParams } from "@/lib/filter-params";
+import EmptyState from "@/components/ui/EmptyState";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 
 function MapLoading() {
   const t = useTranslations("public.home");
@@ -127,28 +129,15 @@ function ActionsPageInner() {
           <h1 className="font-headline text-xl md:text-3xl font-bold text-primary case-ui">
             {t("home.title")}
           </h1>
-          <div className="flex overflow-hidden rounded-button border-ui border-line">
-            <button
-              onClick={() => setView("list")}
-              className={`px-4 py-2 text-sm font-bold case-ui tracking-ui min-h-[44px] transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-                view === "list"
-                  ? "bg-primary text-white"
-                  : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
-              }`}
-            >
-              {t("home.list")}
-            </button>
-            <button
-              onClick={() => setView("map")}
-              className={`px-4 py-2 text-sm font-bold case-ui tracking-ui min-h-[44px] transition-colors border-l-ui border-line focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-                view === "map"
-                  ? "bg-primary text-white"
-                  : "bg-white text-ink hover:bg-hover-chip hover:text-hover-chip-ink"
-              }`}
-            >
-              {t("home.map")}
-            </button>
-          </div>
+          <SegmentedControl
+            label={t("home.view")}
+            options={[
+              { value: "list", label: t("home.list"), icon: "list" },
+              { value: "map", label: t("home.map"), icon: "map" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
         </div>
 
         {loading ? (
@@ -158,23 +147,12 @@ function ActionsPageInner() {
         ) : loadError ? (
           <LoadError onRetry={handleRetry} />
         ) : actions.length === 0 && onlyShared ? (
-          <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
-            <p className="font-headline font-bold text-lg case-ui tracking-ui">
-              {t("home.sharedOver", { count: filters.sharedIds.length })}
-            </p>
-            <Button className="mt-4" onClick={() => handleFilterChange(EMPTY_FILTER)}>
-              {t("home.showAll")}
-            </Button>
-          </div>
+          <EmptyState
+            title={t("home.sharedOver", { count: filters.sharedIds.length })}
+            action={<Button onClick={() => handleFilterChange(EMPTY_FILTER)}>{t("home.showAll")}</Button>}
+          />
         ) : actions.length === 0 ? (
-          <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
-            <p className="font-headline font-bold text-lg case-ui tracking-ui">
-              {t("home.none")}
-            </p>
-            <p className="text-gray-600 text-base mt-2">
-              {t("home.noneHint")}
-            </p>
-          </div>
+          <EmptyState title={t("home.none")} text={t("home.noneHint")} />
         ) : view === "list" ? (
           <div className="space-y-3">
             {selectedIds.size === 0 && (

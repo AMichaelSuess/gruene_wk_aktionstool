@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, use } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import type { Role } from "@prisma/client";
 import { useErrorText } from "@/components/useErrorText";
@@ -18,6 +18,10 @@ import { readJson, type AdminUserDetail, type ErrorBody, type Team, type Updated
 import { useLabels } from "@/components/useLabels";
 import { useTranslations } from "next-intl";
 import { canHaveTeams, isStaff } from "@/lib/roles";
+import LoadingText from "@/components/ui/LoadingText";
+import Checkbox from "@/components/ui/Checkbox";
+import FieldGroup from "@/components/ui/FieldGroup";
+import TextLink from "@/components/ui/TextLink";
 
 const ROLE_OPTIONS = ["EXPERT", "ADMIN", "VOLUNTEER"] as const;
 
@@ -127,7 +131,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   }
 
   if (fetchLoading) {
-    return <div className="text-gray-500">{t("manage.users.loadingOne")}</div>;
+    return <LoadingText>{t("manage.users.loadingOne")}</LoadingText>;
   }
 
   const promoted = isStaff(form) && !isStaff({ role: savedRole });
@@ -209,10 +213,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             </p>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              {t("fields.teams")}
-            </label>
+          <FieldGroup label={t("fields.teams")}>
             {form.role === "ADMIN" ? (
               <p className="text-sm text-gray-600">{t("manage.adminTeams")}</p>
             ) : !canHaveTeams(form) ? (
@@ -222,19 +223,16 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
             ) : (
               <div className="space-y-2">
                 {allTeams.map((team) => (
-                  <label key={team.id} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.teamIds.includes(team.id)}
-                      onChange={() => toggleTeam(team.id)}
-                      className="w-4 h-4 accent-primary cursor-pointer"
-                    />
-                    <span className="text-sm text-gray-700">{team.name}</span>
-                  </label>
+                  <Checkbox
+                    key={team.id}
+                    label={team.name}
+                    checked={form.teamIds.includes(team.id)}
+                    onChange={() => toggleTeam(team.id)}
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </FieldGroup>
 
           <div>
             <p className="text-sm font-bold case-ui tracking-ui text-ink mb-2">{t("fields.password")}</p>
@@ -242,9 +240,9 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
               <p className="text-sm text-gray-600">
                 {t.rich("manage.users.ownPassword", {
                   link: (text) => (
-                    <Link href="/manage/account" className="text-primary underline font-bold">
+                    <TextLink href="/manage/account" strong>
                       {text}
-                    </Link>
+                    </TextLink>
                   ),
                 })}
               </p>

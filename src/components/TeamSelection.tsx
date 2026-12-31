@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Checkbox from "@/components/ui/Checkbox";
+import FieldGroup from "@/components/ui/FieldGroup";
 
 interface Team {
   id: string;
@@ -32,35 +34,37 @@ export default function TeamSelection({
   }
 
   return (
-    <fieldset className="w-full">
-      <legend className="block text-sm font-bold case-ui tracking-ui text-ink mb-1">{t("fields.teams")}</legend>
-      <p className="text-sm text-gray-600 mb-2">
-        {t("manage.teamSelection.text")}
-        {isAdmin && ` ${t("manage.teamSelection.admin")}`}
-        {hint && ` ${hint}`}
-      </p>
+    <FieldGroup
+      label={t("fields.teams")}
+      hint={
+        <>
+          {t("manage.teamSelection.text")}
+          {isAdmin && ` ${t("manage.teamSelection.admin")}`}
+          {hint && ` ${hint}`}
+        </>
+      }
+    >
       {teams.length === 0 ? (
         <p className="text-sm text-gray-600">{t("manage.noTeams")}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {teams.map((team) => (
-            <label key={team.id} className="flex items-center gap-2 cursor-pointer py-1">
-              <input
-                type="checkbox"
-                checked={value.includes(team.id)}
-                onChange={() => toggle(team.id)}
-                className="w-5 h-5 accent-primary cursor-pointer shrink-0"
-              />
-              <span className="text-ink">
-                {team.name}
-                {ownTeamIds.includes(team.id) && (
-                  <span className="text-sm text-gray-600"> {t("manage.teamSelection.own")}</span>
-                )}
-              </span>
-            </label>
+            <Checkbox
+              key={team.id}
+              label={
+                <>
+                  {team.name}
+                  {ownTeamIds.includes(team.id) && (
+                    <span className="text-gray-600"> {t("manage.teamSelection.own")}</span>
+                  )}
+                </>
+              }
+              checked={value.includes(team.id)}
+              onChange={() => toggle(team.id)}
+            />
           ))}
         </div>
       )}
-    </fieldset>
+    </FieldGroup>
   );
 }

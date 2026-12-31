@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Toaster as SonnerToaster, toast as sonnerToast } from "sonner";
 import { useEffect, type ReactNode, type RefObject } from "react";
+import { SignalIcon, signalIcons } from "./signals";
 
 // Short feedback after operations in lists (delete, cancel, import) and after
 // saving a form or a setting.
@@ -45,51 +46,15 @@ export function useToastLift(ref: RefObject<HTMLElement | null>, active: boolean
   }, [ref, active]);
 }
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
-}
-
 const icons = {
-  success: (
-    <Icon>
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </Icon>
-  ),
-  error: (
-    <Icon>
-      <path d="M6 6l12 12M18 6L6 18" />
-    </Icon>
-  ),
-  warning: (
-    <Icon>
-      <path d="M12 5v9" />
-      <path d="M12 19h.01" />
-    </Icon>
-  ),
-  info: (
-    <Icon>
-      <path d="M12 11v8" />
-      <path d="M12 5h.01" />
-    </Icon>
-  ),
+  success: signalIcons.success,
+  error: signalIcons.danger,
+  warning: signalIcons.warning,
+  info: signalIcons.info,
   close: (
-    <Icon>
+    <SignalIcon>
       <path d="M7 7l10 10M17 7L7 17" />
-    </Icon>
+    </SignalIcon>
   ),
 };
 

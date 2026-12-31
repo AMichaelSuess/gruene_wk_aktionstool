@@ -30,15 +30,16 @@
   - heading "Benutzer*innen" [level=1]
   - link "Neue*r Benutzer*in":
     - /url: /de/manage/users/new
-    - button "Neue*r Benutzer*in"
   - search:
     - searchbox "Name, E-Mail oder Team suchen"
+    - text: Rolle
     - combobox "Rolle":
       - option "Alle Rollen" [selected]
       - option "Freiwillige*r"
       - option "Expert*in"
       - option "Admin"
       - option "Plattform-Admin"
+    - text: Status
     - combobox "Status":
       - option "Alle Status" [selected]
       - option "Aktiv"
@@ -62,7 +63,6 @@
         - cell "Bearbeiten":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
-            - button "Bearbeiten"
       - row "Expert Testperson expert@gruene-mitte.de Expert*in Team Mitte Aktiv Bearbeiten Deaktivieren Entfernen":
         - cell "Expert Testperson"
         - cell "expert@gruene-mitte.de"
@@ -72,7 +72,6 @@
         - cell "Bearbeiten Deaktivieren Entfernen":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
-            - button "Bearbeiten"
           - button "Deaktivieren"
           - button "Entfernen"
       - row "Fritz Ehemals former-expert@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Entfernen":
@@ -84,7 +83,6 @@
         - cell "Bearbeiten Deaktivieren Entfernen":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
-            - button "Bearbeiten"
           - button "Deaktivieren"
           - button "Entfernen"
       - row "Vera Freiwillig volunteer@e2e.test Freiwillige*r – Aktiv Bearbeiten Deaktivieren Entfernen":
@@ -96,7 +94,6 @@
         - cell "Bearbeiten Deaktivieren Entfernen":
           - link "Bearbeiten":
             - /url: /de/manage/users/<ID>
-            - button "Bearbeiten"
           - button "Deaktivieren"
           - button "Entfernen"
 - region "Benachrichtigungen alt+T"

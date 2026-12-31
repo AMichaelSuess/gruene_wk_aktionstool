@@ -1,3 +1,4 @@
+import Card from "@/components/ui/Card";
 import TranslationNote from "../TranslationNote";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections-en";
 import { ExternalLink, MailLink, Section } from "./parts";
@@ -12,7 +13,7 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
     <div className="max-w-3xl mx-auto px-4 py-12 hyphens-auto wrap-break-word">
       <h1 className="font-headline text-3xl font-bold text-primary case-ui mb-2">Privacy policy</h1>
 
-      <div className="bg-white rounded-card border-ui border-line p-6 md:p-8 space-y-6 shadow-ui leading-relaxed">
+      <Card size="lg" className="space-y-6 leading-relaxed">
         <TranslationNote page="/privacy" />
 
         <Section title="Who is responsible">
@@ -236,7 +237,7 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
         <p className="text-sm text-gray-500 border-t-ui border-line pt-4">
           {chapter.legalName} · Last updated: {date}
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -37,42 +37,43 @@
     - button "6"
     - button "7"
   - heading "Aktionen" [level=1]
-  - button "Liste"
-  - button "Karte"
+  - group "Ansicht":
+    - button "Liste" [pressed]
+    - button "Karte"
   - paragraph: Wähle eine oder mehrere Aktionen aus, um dich anzumelden.
   - heading "E2E Infostand am Markt" [level=3]
-  - checkbox
+  - checkbox "E2E Infostand am Markt"
   - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Infostand 0 Anmeldungen / 10 Plätze"
   - heading "E2E Haustür Abmeldung" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür Abmeldung"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Haustür 1 Anmeldung / 10 Plätze"
   - heading "E2E Flyern zum Bearbeiten" [level=3]
-  - checkbox
+  - checkbox "E2E Flyern zum Bearbeiten"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Flyern 0 Anmeldungen / 10 Plätze"
   - heading "E2E Plakatieren mit Anmeldung" [level=3]
-  - checkbox
+  - checkbox "E2E Plakatieren mit Anmeldung"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Plakatieren 1 Anmeldung / 10 Plätze"
   - heading "E2E Infostand zum Absagen" [level=3]
-  - checkbox
+  - checkbox "E2E Infostand zum Absagen"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Infostand 0 Anmeldungen / 10 Plätze"
   - heading "E2E Aktion zum Löschen" [level=3]
-  - checkbox
+  - checkbox "E2E Aktion zum Löschen"
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Sonstiges 0 Anmeldungen / 10 Plätze"
   - heading "E2E Haustür ohne freie Plätze" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür ohne freie Plätze" [disabled]
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Haustür 1 Anmeldung / 1 Plätze Ausgebucht"

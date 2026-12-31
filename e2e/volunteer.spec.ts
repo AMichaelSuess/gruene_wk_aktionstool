@@ -165,7 +165,7 @@ test.describe("Volunteer: account from the confirmation of a signup", () => {
     await page.getByLabel("E-Mail").fill(email);
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 4545454");
     await page.getByRole("textbox", { name: /^Signal-Nutzername/ }).fill("sina.42");
-    await page.locator("label[for=privacy-consent]").first().click();
+    await page.locator("#privacy-consent").check();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
     await expect(page.getByText("Möchtest du deine Anmeldungen später ansehen oder ändern?")).toBeVisible();
     // The signup itself creates a link, but no account
@@ -530,7 +530,7 @@ test.describe("Volunteer: filled-in signup form", () => {
     await expect(page.getByLabel(REMEMBER)).not.toBeChecked();
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 3434343");
     await page.getByLabel(REMEMBER).check();
-    await page.locator("label[for=privacy-consent]").first().click();
+    await page.locator("#privacy-consent").check();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
     expect(await stored(email)).toMatchObject({
@@ -547,7 +547,7 @@ test.describe("Volunteer: filled-in signup form", () => {
     // Signing up a friend changes nothing in the account
     await page.getByLabel("Vorname").fill("Frida");
     await page.getByLabel("E-Mail").fill(`friend${DOMAIN}`);
-    await page.locator("label[for=privacy-consent]").first().click();
+    await page.locator("#privacy-consent").check();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
     expect(await stored(email)).toMatchObject({ firstName: "Petra Maria", email });

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "./test";
 
 /**
- * The card with the heading `title` that contains a button `button`
+ * The card with the heading `title` that contains a button or link `button`
  * (action list, teams, districts). Outer containers also contain heading and
  * button, so the innermost match (the last one in document order) is the card.
  */
@@ -10,7 +10,7 @@ export function card(page: Page, title: string, button = "Bearbeiten"): Locator 
   return page
     .locator("div")
     .filter({ has: page.getByRole("heading", { name: title, exact: true }) })
-    .filter({ has: page.getByRole("button", { name: button, exact: true }) })
+    .filter({ has: page.getByRole("button", { name: button, exact: true }).or(page.getByRole("link", { name: button, exact: true })) })
     .last();
 }
 
@@ -86,4 +86,29 @@ export async function expectFitsEveryWidth(page: Page, paths: string[]) {
       expect(result, `${path} at ${width}px`).toEqual({ page: 0, content: 0, tooWide: [], overflows: [] });
     });
   }
+}
+
+/** Sets a filter in every row that has the chips named: neither a chip nor a label may move, or the next click misses */
+export async function expectFiltersStayInPlace(page: Page, chips: string[]) {
+  const rows = page.getByRole("group").filter({ has: page.getByRole("button", { name: "Alle", exact: true }) });
+  const positions = () =>
+    rows.evaluateAll((groups) =>
+      groups.flatMap((group) =>
+        [group, ...group.querySelectorAll("button, :scope > span")].map((e) => {
+          const { x, y, width, height } = e.getBoundingClientRect();
+          return `${e.textContent}: ${[x, y, width, height].map((n) => n.toFixed(1)).join(" ")}`;
+        }),
+      ),
+    );
+  await expect(rows.first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await positions();
+  expect(before.length).toBeGreaterThan(chips.length);
+  for (const name of chips) {
+    const chip = rows.getByRole("button", { name, exact: true });
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  }
+  // toPass: a chip goes down while it is pressed
+  await expect(async () => expect(await positions()).toEqual(before)).toPass({ timeout: 3000 });
 }

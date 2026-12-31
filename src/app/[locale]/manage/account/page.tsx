@@ -16,6 +16,8 @@ import PageHeader from "@/components/PageHeader";
 import { readJson, type ErrorBody, type Me } from "@/lib/api";
 import { useLabels } from "@/components/useLabels";
 import { isStaff } from "@/lib/roles";
+import LoadingText from "@/components/ui/LoadingText";
+import Notice from "@/components/ui/Notice";
 
 const emptyDetails = { firstName: "", lastName: "", phone: "", signalName: "" };
 const emptyPasswordForm = { currentPassword: "", newPassword: "", repeated: "" };
@@ -131,7 +133,7 @@ export default function AccountPage() {
   }
 
   if (loading) {
-    return <div className="text-gray-500">{t("manage.account.loading")}</div>;
+    return <LoadingText>{t("manage.account.loading")}</LoadingText>;
   }
 
   return (
@@ -139,12 +141,9 @@ export default function AccountPage() {
       <PageHeader title={t("manage.myAccount")} />
 
       {mustChangePassword && (
-        <div role="status" className="rounded-card border-ui border-primary bg-white text-ink p-4 space-y-1">
-          <p className="font-bold">{t("manage.account.choosePassword")}</p>
-          <p className="text-sm">
-            {t("manage.account.choosePasswordHint")}
-          </p>
-        </div>
+        <Notice variant="info" role="status" title={t("manage.account.choosePassword")}>
+          <p>{t("manage.account.choosePasswordHint")}</p>
+        </Notice>
       )}
 
       {/* One card per row; on wide screens the fields of a card are side by side */}

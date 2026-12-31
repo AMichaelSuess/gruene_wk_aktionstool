@@ -96,7 +96,7 @@ test("a signup in English is remembered, and its calendar entry is English", asy
   await page.getByLabel("Last name").fill("English");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("textbox", { name: /^Phone number/ }).fill("0170 6666666");
-  await page.locator('label[for="privacy-consent"]').first().click();
+  await page.locator("#privacy-consent").check();
   await page.getByRole("button", { name: "Sign up now" }).click();
   await expect(page.getByText("You are signed up!")).toBeVisible();
   expect((await db.signup.findFirst({ where: { email } }))?.locale).toBe("EN");

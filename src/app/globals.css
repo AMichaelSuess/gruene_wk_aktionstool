@@ -28,8 +28,6 @@
   --color-hover-primary: var(--t-hover-primary); /* primary buttons */
   --color-hover-primary-ink: var(--t-hover-primary-ink);
   --color-hover-danger: var(--t-hover-danger);   /* danger buttons */
-  --color-hover-chip: var(--t-hover-chip);       /* filter chips, view toggle */
-  --color-hover-chip-ink: var(--t-hover-chip-ink);
 
   /* Ink and lines */
   --color-ink: var(--t-ink);                     /* body text, dark fills */
@@ -81,6 +79,8 @@
   --radius-control: var(--t-radius-control);
   --radius-button: var(--t-radius-button);
   --radius-badge: var(--t-radius-badge);
+  --radius-chip: var(--t-radius-chip);           /* filter chips and other choices */
+  --radius-check: var(--t-radius-check);         /* checkboxes */
 
   /* Elevation */
   --shadow-ui-sm: var(--t-shadow-sm);
@@ -92,11 +92,22 @@
   --shadow-ui-brand-lg: var(--t-shadow-brand-lg);
   --shadow-ui-up: var(--t-shadow-up);
   --shadow-ui-warning: var(--t-shadow-warning);
+  --shadow-raised: var(--t-shadow-raised);       /* something to choose: chip, option */
+  --shadow-well: var(--t-shadow-well);           /* recessed: empty checkbox, track of a switch */
   --shadow-ui-selected: var(--t-shadow-selected); /* selected, clickable card */
+
+  /* The check mark of a chip that was just switched on */
+  --animate-pop: pop 180ms ease-out;
+  @keyframes pop {
+    from { transform: scale(0.4); }
+    70% { transform: scale(1.15); }
+  }
 }
 
 /* ── Theme: brutalist (default) — Soft Brutalism × Grüne CI ───────── */
-:root {
+/* data-theme can also be on an element inside the page, which then has the
+   values of that theme: previews in the showcase */
+:root, [data-theme="brutalist"] {
   --t-primary: #005538;
   --t-primary-hover: #006644;
   --t-chrome: #005538;
@@ -111,9 +122,6 @@
   --t-hover-primary: #005538;
   --t-hover-primary-ink: #FFFFFF;
   --t-hover-danger: #E6007E;
-  /* Chips have no shadow to press, so they invert to black */
-  --t-hover-chip: #000000;
-  --t-hover-chip-ink: #FFFFFF;
 
   --t-ink: #000000;
   --t-line: #000000;
@@ -150,6 +158,8 @@
   --t-radius-control: 0;
   --t-radius-button: 0;
   --t-radius-badge: 0;
+  --t-radius-chip: 9999px;     /* the only round corners here: buttons are square */
+  --t-radius-check: 0;
 
   --t-shadow-sm: 2px 2px 0 #000;
   --t-shadow: 4px 4px 0 #000;
@@ -161,6 +171,9 @@
   --t-shadow-up: 0 -4px 0 #000;
   --t-shadow-warning: 3px 3px 0 #ca8a04;
   --t-shadow-selected: 4px 4px 0 #005538;
+  /* Straight down like a key, not to the side like the buttons */
+  --t-shadow-raised: 0 2px 0 #000, inset 0 -2px 0 rgb(0 0 0 / 0.08);
+  --t-shadow-well: inset 0 2px 0 rgb(0 0 0 / 0.14);
 
   /* Hover/active "press" offset for elements with hard shadows */
   --t-press-sm: 2px;
@@ -168,7 +181,7 @@
 }
 
 /* ── Theme: emerald — Leipzig OBM campaign 2027 ───────────────────── */
-:root[data-theme="emerald"] {
+[data-theme="emerald"] {
   --t-primary: #003C40;        /* Emerald */
   --t-primary-hover: #004C50;  /* Emerald, lighter shade */
   --t-chrome: #002D2D;         /* Emerald, darker shade: website menu */
@@ -184,8 +197,6 @@
   --t-hover-primary: #C8DA20;
   --t-hover-primary-ink: #002D2D;
   --t-hover-danger: #8A003C;
-  --t-hover-chip: #C8DA20;
-  --t-hover-chip-ink: #002D2D;
 
   --t-ink: #002D2D;
   --t-line: #C9D7D6;
@@ -219,10 +230,12 @@
   --t-border: 1px;
   --t-border-thick: 0;
   --t-border-badge: 0;
-  --t-radius-card: 1rem;
-  --t-radius-control: 0.5rem;
+  --t-radius-card: 1.25rem;
+  --t-radius-control: 0.875rem;
   --t-radius-button: 9999px;
   --t-radius-badge: 9999px;
+  --t-radius-chip: 9999px;
+  --t-radius-check: 0.375rem;
 
   --t-shadow-sm: 0 1px 2px rgb(0 45 45 / 0.08), 0 1px 3px rgb(0 45 45 / 0.08);
   --t-shadow: 0 1px 3px rgb(0 45 45 / 0.08), 0 4px 12px rgb(0 45 45 / 0.08);
@@ -235,6 +248,8 @@
   --t-shadow-warning: 0 1px 3px rgb(0 45 45 / 0.08);
   /* 1px border + 2px ring = clear 3px outline for selected cards */
   --t-shadow-selected: 0 0 0 2px #003C40, 0 4px 12px rgb(0 45 45 / 0.12);
+  --t-shadow-raised: 0 1px 1px rgb(0 45 45 / 0.14), 0 2px 5px rgb(0 45 45 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -2px 0 rgb(0 45 45 / 0.07);
+  --t-shadow-well: inset 0 1px 3px rgb(0 45 45 / 0.25);
 
   --t-press-sm: 0;
   --t-press: 0;
@@ -367,6 +382,16 @@
 @layer base {
   input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]) {
     color: var(--color-gray-900);
+  }
+  /* Same tile as the arrow of a Select. Firefox has no way to style it */
+  input::-webkit-calendar-picker-indicator {
+    padding: 0.25rem;
+    border-radius: var(--t-radius-control);
+    background-color: color-mix(in srgb, var(--t-primary) 10%, transparent);
+    cursor: pointer;
+  }
+  input::-webkit-calendar-picker-indicator:hover {
+    background-color: var(--t-accent);
   }
 }
 

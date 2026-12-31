@@ -27,6 +27,7 @@ import {
   type SavedAction,
   type Team,
 } from "@/lib/api";
+import LoadingText from "@/components/ui/LoadingText";
 
 export default function EditActionPage({ params }: { params: Promise<{ id: string }> }) {
   const t = useTranslations();
@@ -122,7 +123,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
   }
 
   if (loading) {
-    return <div className="text-gray-500">{t("manage.actions.loadingOne")}</div>;
+    return <LoadingText>{t("manage.actions.loadingOne")}</LoadingText>;
   }
 
   return (
@@ -208,7 +209,7 @@ export default function EditActionPage({ params }: { params: Promise<{ id: strin
             isAdmin={isAdmin}
           />
 
-          <div className="border-t border-gray-200 pt-4 mt-4">
+          <div className="border-t-ui border-line pt-4 mt-4">
             <h3 className="font-bold text-gray-700 mb-3">{t("manage.contactPerson")}</h3>
             <div className="space-y-4">
               <Input

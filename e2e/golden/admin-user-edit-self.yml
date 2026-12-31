@@ -45,8 +45,9 @@
     - option "Aktiv" [selected]
     - option "Inaktiv"
   - paragraph: Deine eigene Rolle und deinen Status kann nur eine andere Admin-Person ändern.
-  - text: Teams
-  - paragraph: Admins haben automatisch Zugriff auf alle Teams und Aktionen. Eine Team-Zuordnung ist nicht nötig.
+  - group "Teams":
+    - text: Teams
+    - paragraph: Admins haben automatisch Zugriff auf alle Teams und Aktionen. Eine Team-Zuordnung ist nicht nötig.
   - paragraph: Passwort
   - paragraph:
     - text: Dein eigenes Passwort änderst du unter

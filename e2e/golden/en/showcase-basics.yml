@@ -1,0 +1,115 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /en/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /en/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /en/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /en/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /en/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Colors" [level=3]
+  - paragraph: "By role, never by value: bg-primary, text-ink, border-line. Each theme fills in its own."
+  - list:
+    - listitem:
+      - paragraph: primary
+      - paragraph: Main buttons, headings, active states
+    - listitem:
+      - paragraph: chrome
+      - paragraph: Header and footer
+    - listitem:
+      - paragraph: accent
+      - paragraph: What a person chose, highlight on chrome. Never text on white
+    - listitem:
+      - paragraph: cta
+      - paragraph: Signing up on public pages
+    - listitem:
+      - paragraph: bar
+      - paragraph: Bar with the selected actions
+    - listitem:
+      - paragraph: ink
+      - paragraph: Text
+    - listitem:
+      - paragraph: muted
+      - paragraph: Head of a table, quiet surfaces
+    - listitem:
+      - paragraph: canvas
+      - paragraph: Background of the page
+    - listitem:
+      - paragraph: success
+      - paragraph: It worked
+    - listitem:
+      - paragraph: info
+      - paragraph: Good to know
+    - listitem:
+      - paragraph: warning
+      - paragraph: Needs attention, never text on white
+    - listitem:
+      - paragraph: danger
+      - paragraph: Errors, deleting, cancelling
+    - listitem:
+      - paragraph: highlight
+      - paragraph: Second color of a chart
+  - heading "Type" [level=3]
+  - paragraph: font-headline with case-ui for headings and labels. The title of an internal page is always PageHeader.
+  - paragraph: Title of a public page
+  - paragraph: Title of an internal page
+  - paragraph: Title of a card
+  - paragraph: Label of a field
+  - paragraph: "Text: volunteers sign up for an action in a few steps."
+  - paragraph: "Hint: a phone number or a Signal name is enough."
+  - heading "Shadows and corners" [level=3]
+  - paragraph: Every surface with a border needs a corner token, even though it is square in one of the themes.
+  - text: shadow-ui-sm shadow-ui shadow-ui-lg shadow-ui-xl shadow-ui-brand shadow-ui-selected shadow-raised shadow-well rounded-card rounded-control rounded-button rounded-badge rounded-chip rounded-check
+  - heading "NavIcon" [level=3]
+  - paragraph: Icons of the menu, in the color of the text. Always next to a word.
+  - text: actions statistics teams users chapters switch account signups logout public internal showcase
+  - heading "FilterIcon" [level=3]
+  - paragraph: Icons of filters and of the types of actions, for Chip and FilterRow. Always next to a word.
+  - text: calendar clock tag pin team hide morning daytime evening door flyer stand poster talk other list map write sheet search
+  - heading "BrandLogo" [level=3]
+  - paragraph: Renders nothing in a theme that writes the name of the chapter as a wordmark.
+  - img "Sunflower"
+  - img "Sunflower"
+- region "Notifications alt+T"
+- alert

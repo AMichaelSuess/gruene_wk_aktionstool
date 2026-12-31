@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import { toast, useToastLift } from "@/components/ui/Toaster";
 import Select from "@/components/ui/Select";
 import { isToday } from "date-fns/isToday";
@@ -22,6 +21,15 @@ import ShareLinkButton from "@/components/ShareLinkButton";
 import { readJson, type ActionListItem, type ErrorBody, type MyTeam, type Team } from "@/lib/api";
 import type { ActionStatus } from "@prisma/client";
 import { downloadPath } from "@/lib/download-locale";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
+import Card from "@/components/ui/Card";
+import Checkbox from "@/components/ui/Checkbox";
+import { CATEGORY_ICONS } from "@/components/FilterIcon";
+import Chip from "@/components/ui/Chip";
+import EmptyState from "@/components/ui/EmptyState";
+import FilterRow from "@/components/ui/FilterRow";
+import TextButton from "@/components/ui/TextButton";
 
 type Action = ActionListItem;
 type TeamOption = Team | MyTeam;
@@ -328,7 +336,7 @@ export default function DashboardPage() {
   // Only render once the saved filters are there, so the list doesn't
   // briefly flash with the default filters
   if (loading || savedFilters === null) {
-    return <div className="text-gray-500 p-8">{t("manage.actions.loading")}</div>;
+    return <LoadingText>{t("manage.actions.loading")}</LoadingText>;
   }
 
   return (
@@ -339,72 +347,45 @@ export default function DashboardPage() {
           <>
             {filteredActions.length > 0 && (
               <>
-                <a href={downloadPath(locale, `/api/actions/export?format=xlsx${exportQuery}`)}>
-                  <Button variant="outline" size="sm">{t("manage.actions.excel")}</Button>
-                </a>
-                <a href={downloadPath(locale, `/api/actions/export?format=txt${exportQuery}`)}>
-                  <Button variant="outline" size="sm">{t("manage.actions.signalText")}</Button>
-                </a>
+                <ButtonLink href={downloadPath(locale, `/api/actions/export?format=xlsx${exportQuery}`)} variant="outline" size="sm">{t("manage.actions.excel")}</ButtonLink>
+                <ButtonLink href={downloadPath(locale, `/api/actions/export?format=txt${exportQuery}`)} variant="outline" size="sm">{t("manage.actions.signalText")}</ButtonLink>
               </>
             )}
-            <Link href="/manage/actions/new">
-              <Button>{t("manage.actions.new")}</Button>
-            </Link>
+            <ButtonLink href="/manage/actions/new">{t("manage.actions.new")}</ButtonLink>
           </>
         }
       />
 
       {/* Filter */}
-      <div className="mb-8 bg-white rounded-card border-ui border-line p-4 shadow-ui">
+      <Card size="sm" className="mb-8">
         <div className="flex items-center justify-between gap-4 pb-3 mb-4 border-b-ui border-line">
           <h2 className="font-headline text-lg font-bold case-ui">{t("manage.actions.filter.title")}</h2>
           {filtersActive && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-xs font-bold case-ui tracking-ui text-ink underline underline-offset-2 cursor-pointer hover:text-primary hover:decoration-2 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-            >
+            <TextButton onClick={resetFilters}>
               {t("manage.actions.filter.reset")}
-            </button>
+            </TextButton>
           )}
         </div>
         <div className="space-y-4">
-          <FilterRow label={t("manage.actions.filter.period")}>
+          <FilterRow icon="calendar" label={t("manage.actions.filter.period")}>
             {DATE_FILTERS.map((value) => (
-              <Button
-                key={value}
-                variant={dateFilter === value ? "primary" : "outline"}
-                size="sm"
-                aria-pressed={dateFilter === value}
-                onClick={() => updateFilter("dateFilter", value)}
-              >
+              <Chip key={value} all={value === "all"} active={dateFilter === value} onClick={() => updateFilter("dateFilter", value)}>
                 {t(`manage.actions.filter.${value}`)}
-              </Button>
+              </Chip>
             ))}
           </FilterRow>
-          <FilterRow label={t("manage.actions.filter.type")}>
-            <Button
-              variant={categoryFilter.length === 0 ? "primary" : "outline"}
-              size="sm"
-              aria-pressed={categoryFilter.length === 0}
-              onClick={() => updateFilter("categoryFilter", [])}
-            >
+          <FilterRow icon="tag" label={t("manage.actions.filter.type")}>
+            <Chip all active={categoryFilter.length === 0} onClick={() => updateFilter("categoryFilter", [])}>
               {t("manage.actions.filter.all")}
-            </Button>
+            </Chip>
             {categoryOptions.map((cat) => (
-              <Button
-                key={cat.value}
-                variant={categoryFilter.includes(cat.value) ? "primary" : "outline"}
-                size="sm"
-                aria-pressed={categoryFilter.includes(cat.value)}
-                onClick={() => toggleCategoryFilter(cat.value)}
-              >
+              <Chip key={cat.value} icon={CATEGORY_ICONS[cat.value]} active={categoryFilter.includes(cat.value)} onClick={() => toggleCategoryFilter(cat.value)}>
                 {cat.label}
-              </Button>
+              </Chip>
             ))}
           </FilterRow>
           {showTeamFilter && (
-            <FilterRow label={t("manage.actions.filter.team")}>
+            <FilterRow icon="team" label={t("manage.actions.filter.team")}>
               <div className="w-full sm:w-64">
                 <Select
                   aria-label={t("manage.actions.filter.team")}
@@ -416,66 +397,48 @@ export default function DashboardPage() {
               </div>
             </FilterRow>
           )}
-          <FilterRow label={t("manage.actions.filter.hide")}>
+          <FilterRow icon="hide" label={t("manage.actions.filter.hide")}>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
-              <FilterCheckbox
+              <Checkbox
+                label={t("manage.actions.filter.cancelled")}
                 checked={activeOnly}
-                onChange={(checked) => updateFilter("activeOnly", checked)}
-              >
-                {t("manage.actions.filter.cancelled")}
-              </FilterCheckbox>
-              <FilterCheckbox
+                onChange={(e) => updateFilter("activeOnly", e.target.checked)}
+              />
+              <Checkbox
+                label={t("manage.actions.filter.past")}
                 checked={hidePast}
-                onChange={(checked) => updateFilter("hidePast", checked)}
-              >
-                {t("manage.actions.filter.past")}
-              </FilterCheckbox>
-              <FilterCheckbox
+                onChange={(e) => updateFilter("hidePast", e.target.checked)}
+              />
+              <Checkbox
+                label={t("manage.actions.filter.others")}
                 checked={onlyOwn}
-                onChange={(checked) => updateFilter("onlyOwn", checked)}
-              >
-                {t("manage.actions.filter.others")}
-              </FilterCheckbox>
+                onChange={(e) => updateFilter("onlyOwn", e.target.checked)}
+              />
             </div>
           </FilterRow>
         </div>
-      </div>
+      </Card>
 
       {filteredActions.length === 0 ? (
-        <div className="bg-white rounded-card border-ui border-line shadow-ui p-8 text-center text-gray-500">
-          <p>{t("manage.actions.none")}</p>
-          {actions.length === 0 && (
-            <Link href="/manage/actions/new" className="text-primary font-bold hover:underline mt-2 inline-block">
-              {t("manage.actions.createFirst")}
-            </Link>
-          )}
-        </div>
+        <EmptyState
+          title={t("manage.actions.none")}
+          action={actions.length === 0 && <ButtonLink href="/manage/actions/new">{t("manage.actions.createFirst")}</ButtonLink>}
+        />
       ) : (
         <div className="space-y-3">
-          <label className="flex items-center gap-2 text-sm font-bold case-ui cursor-pointer">
-            <input
-              type="checkbox"
-              checked={allVisibleSelected}
-              onChange={toggleSelectAll}
-              className="w-4 h-4 accent-primary cursor-pointer"
-            />
-            {t("manage.actions.selectAll")}
-          </label>
+          <Checkbox
+            label={<strong>{t("manage.actions.selectAll")}</strong>}
+            checked={allVisibleSelected}
+            onChange={toggleSelectAll}
+          />
           {filteredActions.map((action) => (
-            <div
-              key={action.id}
-              className={`bg-white rounded-card border-ui shadow-ui p-4 ${
-                selectedIds.has(action.id) ? "border-primary" : "border-line"
-              }`}
-            >
+            <Card key={action.id} size="sm" selected={selectedIds.has(action.id)}>
               <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
                 <div className="flex flex-1 gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selectedIds.has(action.id)}
                     onChange={() => toggleSelection(action.id)}
                     aria-label={t("manage.actions.select", { title: action.title })}
-                    className="w-4 h-4 mt-1 accent-primary cursor-pointer shrink-0"
                   />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center flex-wrap gap-2 mb-1">
@@ -493,12 +456,7 @@ export default function DashboardPage() {
                     {action.teams.length > 0 && (
                       <p className="flex flex-wrap gap-1">
                         {action.teams.map((team) => (
-                          <span
-                            key={team.id}
-                            className="text-xs font-bold case-ui tracking-ui rounded-badge bg-ink text-white px-2 py-0.5 inline-block mt-1"
-                          >
-                            {team.name}
-                          </span>
+                          <Badge key={team.id} variant="ink" className="mt-1">{team.name}</Badge>
                         ))}
                       </p>
                     )}
@@ -514,17 +472,9 @@ export default function DashboardPage() {
 
                 {/* At most 20rem wide next to the text, so the buttons wrap on tablets */}
                 <div className="flex flex-col gap-2 shrink-0 sm:max-w-xs xl:max-w-none sm:flex-row sm:flex-wrap items-start">
-                  <Link href={`/manage/actions/${action.id}/signups`} className="sm:w-auto self-start">
-                    <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                      {t("manage.signups")}
-                    </Button>
-                  </Link>
+                  <ButtonLink href={`/manage/actions/${action.id}/signups`} variant="outline" size="sm" className="sm:w-auto self-start">{t("manage.signups")}</ButtonLink>
                   <div className="flex flex-wrap gap-2 w-full sm:w-auto self-start items-center">
-                    <Link href={`/manage/actions/${action.id}`} className="flex-1 sm:flex-none self-start">
-                      <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                        {t("manage.edit")}
-                      </Button>
-                    </Link>
+                    <ButtonLink href={`/manage/actions/${action.id}`} variant="outline" size="sm" className="flex-1 sm:flex-none self-start">{t("manage.edit")}</ButtonLink>
                     {action.status !== "CANCELLED" && (
                       <ShareLinkButton
                         actionIds={[action.id]}
@@ -567,7 +517,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
@@ -615,14 +565,14 @@ export default function DashboardPage() {
         <p className="mb-6 text-gray-700">
           {t("manage.actions.changeCategoryText", { count: selectedIds.size, category: categoryLabel(bulkCategory) })}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setBulkConfirm(false)}>
             {t("common.cancel")}
           </Button>
           <Button onClick={confirmBulkCategory} disabled={bulkSaving}>
             {bulkSaving ? t("manage.actions.changing") : t("manage.actions.change")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
 
       <Dialog
@@ -633,14 +583,14 @@ export default function DashboardPage() {
         <p className="mb-6 text-gray-700">
           {t("manage.actions.cancelText")}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setCancelId(null)}>
             {t("manage.actions.keep")}
           </Button>
           <Button variant="danger" onClick={confirmCancel}>
             {t("manage.actions.cancel")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
 
       <Dialog
@@ -654,14 +604,14 @@ export default function DashboardPage() {
             count: reactivateTarget?._count.signups ?? 0,
           })}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setReactivateTarget(null)}>
             {t("common.cancel")}
           </Button>
           <Button onClick={confirmReactivate}>
             {t("manage.actions.reactivate")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
 
       <Dialog
@@ -676,48 +626,16 @@ export default function DashboardPage() {
             strong: (text) => <strong>{text}</strong>,
           })}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
             {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDelete}>
             {t("manage.deletePermanently")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </div>
-  );
-}
-
-// One filter row: label on the left, above it on phones
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-4">
-      <span className="text-sm font-bold case-ui sm:w-32 shrink-0">{label}</span>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
-    </div>
-  );
-}
-
-function FilterCheckbox({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="flex items-baseline gap-2 text-sm cursor-pointer">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="self-center w-5 h-5 accent-primary cursor-pointer"
-      />
-      {children}
-    </label>
   );
 }
 

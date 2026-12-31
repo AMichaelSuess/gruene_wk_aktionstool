@@ -41,17 +41,17 @@
     - button "7"
   - button "Filter zurücksetzen"
   - heading "Aktionen" [level=1]
-  - button "Liste"
-  - button "Karte"
+  - group "Ansicht":
+    - button "Liste" [pressed]
+    - button "Karte"
   - heading "E2E Infostand am Markt" [level=3]
-  - checkbox [checked]:
-    - img
+  - checkbox "E2E Infostand am Markt" [checked]
   - paragraph: Wir sprechen Leute am Stand an. Flyer liegen bereit.
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Infostand 0 Anmeldungen / 10 Plätze"
   - heading "E2E Haustür ohne freie Plätze" [level=3]
-  - checkbox
+  - checkbox "E2E Haustür ohne freie Plätze" [disabled]
   - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 12:00 Uhr
   - paragraph: 📍 Alexanderplatz 1
   - text: "👋 E.K. WK 1: Charité, Oranienburger Tor, Zionskirchplatz Haustür 1 Anmeldung / 1 Plätze Ausgebucht 1 Aktion ausgewählt E2E Infostand am Markt"

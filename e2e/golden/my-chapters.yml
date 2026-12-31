@@ -21,6 +21,8 @@
     - paragraph: Plattform
     - link "Kreisverbände":
       - /url: /de/manage/platform
+    - link "Showcase":
+      - /url: /de/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Angemeldet als Plattform-Admin
   - paragraph: Mein Bereich
@@ -44,6 +46,6 @@
       - paragraph: musterstadt.localhost:3300
       - 'link "Wechseln: B90/GRÜNE Musterstadt"':
         - /url: http://musterstadt.localhost:3300/manage
-        - 'button "Wechseln: B90/GRÜNE Musterstadt"': Wechseln
+        - text: Wechseln
 - region "Benachrichtigungen alt+T"
 - alert

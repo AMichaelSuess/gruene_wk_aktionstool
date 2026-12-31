@@ -1,0 +1,82 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+    - link "Showcase":
+      - /url: /de/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /de/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /de/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /de/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /de/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /de/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Toaster" [level=3]
+  - paragraph: "The result of a click: something in a list, a saved form or setting. Errors in a form stay at the form."
+  - button "Success"
+  - button "Info"
+  - button "Warning"
+  - button "Error"
+  - heading "Notice" [level=3]
+  - paragraph: A message that stays on the page. neutral for an explanation that needs no attention.
+  - paragraph: Neutral
+  - text: You can also sign up without an account.
+  - paragraph: Info
+  - text: Please choose your own password first.
+  - paragraph: Success
+  - text: All settings are complete.
+  - paragraph: Warning
+  - text: Two actions have no place on the map.
+  - paragraph: Danger
+  - text: One of the signups did not work. Without a title
+  - heading "Dialog and DialogActions" [level=3]
+  - paragraph: Before something that can't be undone. The button names what happens, the way out comes first.
+  - button "Delete team"
+  - heading "LoadingText" [level=3]
+  - paragraph: In place of content that is still loading.
+  - paragraph: Fetching the teams…
+  - heading "LoadError" [level=3]
+  - paragraph: In place of a list that could not be loaded.
+  - alert:
+    - paragraph: Die Aktionen konnten nicht geladen werden.
+    - paragraph: Bitte versuche es gleich noch einmal.
+    - button "Nochmal versuchen"
+- region "Benachrichtigungen alt+T"
+- alert

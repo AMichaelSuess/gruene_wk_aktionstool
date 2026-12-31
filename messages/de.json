@@ -15,6 +15,7 @@
     "campaignActions": "Wahlkampfaktionen",
     "notifications": "Benachrichtigungen",
     "closeNotification": "Meldung schließen",
+    "clearSearch": "Suche leeren",
     "environment": {
       "development": "DEV – Lokale Entwicklung",
       "staging": "STAGING – Dies ist ein Testsystem"
@@ -278,6 +279,7 @@
       "mySignups": "Meine Anmeldungen →"
     },
     "home": {
+      "view": "Ansicht",
       "title": "Aktionen",
       "list": "Liste",
       "map": "Karte",
@@ -525,6 +527,7 @@
       "platform": "Kreisverbände",
       "campaign": "Kampagne",
       "platformArea": "Plattform",
+      "showcase": "Showcase",
       "personal": "Mein Bereich"
     },
     "edit": "Bearbeiten",

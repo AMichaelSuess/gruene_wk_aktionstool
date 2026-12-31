@@ -10,6 +10,11 @@ interface DialogProps {
   children: ReactNode;
 }
 
+/** The buttons at the end of a dialog, the one that goes ahead last */
+export function DialogActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap justify-end gap-3">{children}</div>;
+}
+
 export default function Dialog({ open, onClose, title, children }: DialogProps) {
   const t = useTranslations("common");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -38,6 +43,7 @@ export default function Dialog({ open, onClose, title, children }: DialogProps) 
             {title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             className="text-ink hover:bg-ink hover:text-white rounded-button w-8 h-8 flex items-center justify-center border-ui border-line text-xl leading-none font-bold transition-colors"
             aria-label={t("close")}

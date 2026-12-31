@@ -1,3 +1,4 @@
+import TextLink from "@/components/ui/TextLink";
 import type { ReactNode } from "react";
 
 /** Building blocks of the English privacy policy */
@@ -12,16 +13,16 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 export function MailLink({ email }: { email: string }) {
   return (
-    <a href={`mailto:${email}`} className="text-primary underline">
+    <TextLink href={`mailto:${email}`}>
       {email}
-    </a>
+    </TextLink>
   );
 }
 
 export function ExternalLink({ href, children = href }: { href: string; children?: ReactNode }) {
   return (
-    <a href={href} className="text-primary underline break-all" target="_blank" rel="noopener noreferrer">
+    <TextLink href={href} className="break-all" target="_blank" rel="noopener noreferrer">
       {children}
-    </a>
+    </TextLink>
   );
 }

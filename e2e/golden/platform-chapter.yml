@@ -21,6 +21,8 @@
     - paragraph: Plattform
     - link "Kreisverbände":
       - /url: /de/manage/platform
+    - link "Showcase":
+      - /url: /de/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Angemeldet als Plattform-Admin
   - paragraph: Mein Bereich
@@ -36,7 +38,6 @@
   - text: Erreichbar unter musterstadt.localhost:3300.
   - link "Zurück":
     - /url: /de/manage/platform
-    - button "Zurück"
   - paragraph: Felder mit * sind Pflicht.
   - heading "Name und Aussehen" [level=3]
   - text: Voller Name *

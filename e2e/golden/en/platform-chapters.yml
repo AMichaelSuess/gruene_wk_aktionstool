@@ -21,6 +21,8 @@
     - paragraph: Platform
     - link "Local chapters":
       - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Logged in as Platform admin
   - paragraph: My area
@@ -36,19 +38,18 @@
   - text: All local chapters that use this platform. You are automatically an admin of each one.
   - link "New chapter":
     - /url: /en/manage/platform/new
-    - button "New chapter"
   - heading "BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte" [level=2]
   - paragraph: localhost:3300
   - 'link "Manage: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"':
     - /url: /en/manage/platform/<ID>
-    - 'button "Manage: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Manage
+    - text: Manage
   - 'button "Archive: BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte"': Archive
   - text: Live You are here now
   - heading "BÜNDNIS 90/DIE GRÜNEN Musterstadt" [level=2]
   - paragraph: musterstadt.localhost:3300
   - 'link "Manage: BÜNDNIS 90/DIE GRÜNEN Musterstadt"':
     - /url: /en/manage/platform/<ID>
-    - 'button "Manage: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Manage
+    - text: Manage
   - 'button "Archive: BÜNDNIS 90/DIE GRÜNEN Musterstadt"': Archive
   - text: Live
 - region "Notifications alt+T"

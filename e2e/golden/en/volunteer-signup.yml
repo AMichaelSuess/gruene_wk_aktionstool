@@ -25,8 +25,9 @@
   - text: Signal username Or your phone number
   - textbox "Signal username Or your phone number":
     - /placeholder: e.g. name.123
-  - checkbox "Remember my details for the next signup We save your name, phone number and Signal username in your account."
-  - text: Remember my details for the next signup We save your name, phone number and Signal username in your account.
+  - checkbox "Remember my details for the next signup"
+  - text: Remember my details for the next signup
+  - paragraph: We save your name, phone number and Signal username in your account.
   - checkbox "I agree that my data is processed to coordinate campaign actions. Privacy policy"
   - text: I agree that my data is processed to coordinate campaign actions.
   - link "Privacy policy":

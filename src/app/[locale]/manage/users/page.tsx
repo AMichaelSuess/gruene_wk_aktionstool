@@ -2,29 +2,29 @@
 
 import type { Translate } from "@/i18n/messages";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
-import Dialog from "@/components/ui/Dialog";
-import Input from "@/components/ui/Input";
-import Select from "@/components/ui/Select";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
+import ListFilter from "@/components/ui/ListFilter";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type AdminUser, type ErrorBody, type TeamMember } from "@/lib/api";
 import { useLabels } from "@/components/useLabels";
 import { isPlatformAdmin, isStaff } from "@/lib/roles";
 import { useTranslations } from "next-intl";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
+import Card from "@/components/ui/Card";
+import Table, { TableHeading, TableRow } from "@/components/ui/Table";
+import EmptyState from "@/components/ui/EmptyState";
 
 // Experts get the members of their teams, admins everyone in the chapter with more fields
 type User = TeamMember | AdminUser;
 
 const ROLES = ["VOLUNTEER", "EXPERT", "ADMIN", "PLATFORM_ADMIN"] as const;
 const STATUSES = ["active", "inactive"] as const;
-
-// As high as the search field next to them
-const FILTER_HEIGHT = "min-h-[calc(2.6rem+2*var(--t-border))]";
 
 /** "" = no filter. All that are set have to match */
 const NO_FILTER = { search: "", role: "", status: "" };
@@ -127,9 +127,7 @@ export default function UsersPage() {
     if (user.platformAdmin) return <p className="text-sm text-gray-600">{t("manage.users.platformAdmin")}</p>;
     return (
       <div className={`flex flex-wrap gap-2 ${align}`}>
-        <Link href={`/manage/users/${user.id}`}>
-          <Button variant="outline" size="sm">{t("manage.edit")}</Button>
-        </Link>
+        <ButtonLink href={`/manage/users/${user.id}`} variant="outline" size="sm">{t("manage.edit")}</ButtonLink>
         {/* Deactivating or removing yourself locks you out */}
         {user.id !== session?.user.id && (
           <>
@@ -146,14 +144,14 @@ export default function UsersPage() {
   }
 
   function renderList() {
-    if (shown.length === 0) return <p className="text-gray-600">{t("manage.users.noMatch")}</p>;
+    if (shown.length === 0) return <EmptyState title={t("manage.users.noMatch")} />;
     return (
       <>
         {/* Cards up to 1280px: next to the sidebar the table is otherwise too wide
             and the email or buttons would be cut off */}
         <div className="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-4">
           {shown.map((user) => (
-            <div key={user.id} className="bg-white rounded-card border-ui border-line p-4 shadow-ui">
+            <Card key={user.id} size="sm">
               <div className="font-medium">{user.name}</div>
               <div className="text-sm text-gray-700 break-all">{user.email}</div>
               <div className="flex flex-wrap gap-2 mt-2">
@@ -166,49 +164,47 @@ export default function UsersPage() {
                 </div>
               )}
               {isAdmin && <div className="mt-3">{renderActions(user, "justify-start")}</div>}
-            </div>
+            </Card>
           ))}
         </div>
 
         {/* Wide screens: table */}
-        <div className="hidden xl:block rounded-card border-ui border-line overflow-x-auto shadow-ui">
-          <table className="w-full">
-            <thead className="bg-muted border-b-ui border-line">
-              <tr>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.name")}</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("shared.email")}</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.role")}</th>
-                <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.teams")}</th>
+        <Table
+          className="hidden xl:block"
+          head={
+            <>
+                <TableHeading>{t("fields.name")}</TableHeading>
+                <TableHeading>{t("shared.email")}</TableHeading>
+                <TableHeading>{t("fields.role")}</TableHeading>
+                <TableHeading>{t("fields.teams")}</TableHeading>
                 {isAdmin && (
                   <>
-                    <th className="text-left px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("manage.status")}</th>
-                    <th className="text-right px-4 py-3 text-sm font-bold text-ink case-ui tracking-ui">{t("fields.actions")}</th>
+                    <TableHeading>{t("manage.status")}</TableHeading>
+                    <TableHeading align="right">{t("fields.actions")}</TableHeading>
                   </>
                 )}
-              </tr>
-            </thead>
-            <tbody className="divide-y-ui divide-line">
+            </>
+          }
+        >
               {shown.map((user) => (
-                <tr key={user.id} className="hover:bg-muted/50 bg-white">
-                  <td className="px-4 py-3 font-medium">{user.name}</td>
-                  <td className="px-4 py-3 text-gray-700">{user.email}</td>
-                  <td className="px-4 py-3">
+                <TableRow key={user.id}>
+                  <td className="font-medium">{user.name}</td>
+                  <td className="text-gray-700">{user.email}</td>
+                  <td>
                     <RoleBadge user={user} />
                   </td>
-                  <td className="px-4 py-3 text-gray-700 text-sm">{teamsText(t, user)}</td>
+                  <td className="text-gray-700 text-sm">{teamsText(t, user)}</td>
                   {isAdmin && (
                     <>
-                      <td className="px-4 py-3">
+                      <td>
                         <StatusBadge user={user} />
                       </td>
-                      <td className="px-4 py-3">{renderActions(user, "justify-end")}</td>
+                      <td>{renderActions(user, "justify-end")}</td>
                     </>
                   )}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </Table>
       </>
     );
   }
@@ -220,58 +216,42 @@ export default function UsersPage() {
         description={!isAdmin && t("manage.users.description")}
         actions={
           isAdmin && (
-            <Link href="/manage/users/new">
-              <Button>{t("manage.users.new")}</Button>
-            </Link>
+            <ButtonLink href="/manage/users/new">{t("manage.users.new")}</ButtonLink>
           )
         }
       />
 
-      <div role="search" className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative flex-1">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m16.5 16.5 4.5 4.5" />
-          </svg>
-          <Input
-            id="user-search"
-            type="search"
-            className="pl-10"
-            aria-label={t("manage.users.search")}
-            placeholder={t("manage.users.search")}
-            value={filter.search}
-            onChange={(e) => updateFilter({ search: e.target.value })}
-          />
-        </div>
-        <div className="sm:w-48">
-          <Select
-            id="user-role"
-            className={FILTER_HEIGHT}
-            aria-label={t("fields.role")}
-            placeholder={t("manage.users.allRoles")}
-            // Experts see no volunteers here
-            options={ROLES.filter((role) => isAdmin || role !== "VOLUNTEER").map((role) => ({ value: role, label: t(`enums.role.${role}`) }))}
-            value={filter.role}
-            onChange={(e) => updateFilter({ role: e.target.value })}
-          />
-        </div>
-        {/* Experts see only active people */}
-        {isAdmin && (
-          <div className="sm:w-48">
-            <Select
-              id="user-status"
-              className={FILTER_HEIGHT}
-              aria-label={t("manage.status")}
-              placeholder={t("manage.users.allStatuses")}
-              options={STATUSES.map((status) => ({ value: status, label: t(`enums.accountStatus.${status}`) }))}
-              value={filter.status}
-              onChange={(e) => updateFilter({ status: e.target.value })}
-            />
-          </div>
-        )}
+      <div className="mb-4">
+        <ListFilter
+          search={{ id: "user-search", label: t("manage.users.search"), value: filter.search, onChange: (search) => updateFilter({ search }) }}
+          selects={[
+            {
+              id: "user-role",
+              label: t("fields.role"),
+              all: t("manage.users.allRoles"),
+              // Experts see no volunteers here
+              options: ROLES.filter((role) => isAdmin || role !== "VOLUNTEER").map((role) => ({ value: role, label: t(`enums.role.${role}`) })),
+              value: filter.role,
+              onChange: (role: string) => updateFilter({ role }),
+            },
+            // Experts see only active people
+            ...(isAdmin
+              ? [
+                  {
+                    id: "user-status",
+                    label: t("manage.status"),
+                    all: t("manage.users.allStatuses"),
+                    options: STATUSES.map((status) => ({ value: status, label: t(`enums.accountStatus.${status}`) })),
+                    value: filter.status,
+                    onChange: (status: string) => updateFilter({ status }),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
 
-      {loading ? <div className="text-gray-500">{t("manage.users.loading")}</div> : renderList()}
+      {loading ? <LoadingText>{t("manage.users.loading")}</LoadingText> : renderList()}
 
       <Dialog
         open={removeTarget !== null}
@@ -290,14 +270,14 @@ export default function UsersPage() {
         <p className="mb-6 text-sm text-gray-600">
           {t(removeTarget && !isStaff(removeTarget) ? "manage.users.volunteerSignups" : "manage.users.contactStays")}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setRemoveTarget(null)}>
             {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmRemoval} disabled={removing}>
             {removing ? t("manage.users.removing") : t("manage.users.remove")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </div>
   );

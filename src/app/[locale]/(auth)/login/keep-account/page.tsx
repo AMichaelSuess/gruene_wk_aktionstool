@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
-import Button, { buttonClassName } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import FormError from "@/components/ui/FormError";
 import { INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
 import LoginCard from "../LoginCard";
@@ -58,9 +58,9 @@ export default function KeepAccountPage() {
           </p>
           <p>{t("keep.notSure")}</p>
         </div>
-        <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
+        <ButtonLink href="/login" className="mt-6 w-full">
           {t("toLogin")}
-        </Link>
+        </ButtonLink>
       </LoginCard>
     );
   }

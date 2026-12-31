@@ -2,10 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
 import { useErrorText } from "@/components/useErrorText";
-import Button, { buttonClassName } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import { readJson, type ErrorBody, type PasswordLinkInfo, type PasswordLinkRedeemed } from "@/lib/api";
@@ -147,9 +148,9 @@ export default function SetPasswordPage() {
         </p>
         <p>{t("setPassword.expired")}</p>
       </div>
-      <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
+      <ButtonLink href="/login" className="mt-6 w-full">
         {t("toLogin")}
-      </Link>
+      </ButtonLink>
     </LoginCard>
   );
 }

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { toast } from "@/components/ui/Toaster";
 import { CHAPTERS_CHANGED } from "@/components/useMyChapters";
@@ -50,10 +50,10 @@ export function StatusDialog({ chapter, onChange, onClose }: StatusActionProps &
         {obstacle ?? <p>{t(`manage.platform.${step}Text`, { name })}</p>}
         {error && <FormError>{error}</FormError>}
       </div>
-      <div className="flex flex-wrap gap-3 justify-end">
+      <DialogActions>
         <Button variant="secondary" onClick={onClose}>{t(obstacle ? "common.close" : "common.cancel")}</Button>
         {!obstacle && <Button variant={variant} loading={busy} onClick={confirm}>{label}</Button>}
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }

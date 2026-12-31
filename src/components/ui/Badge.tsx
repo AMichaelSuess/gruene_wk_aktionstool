@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type BadgeVariant = "default" | "success" | "warning" | "danger" | "info";
+type BadgeVariant = "default" | "success" | "warning" | "danger" | "info" | "ink";
 
 interface BadgeProps {
   children: ReactNode;
@@ -14,6 +14,7 @@ const variantStyles: Record<BadgeVariant, string> = {
   warning: "bg-warning text-ink border-badge border-line",
   danger: "bg-danger text-white border-badge border-line",
   info: "bg-info text-white border-badge border-line",
+  ink: "bg-ink text-white border-badge border-line",
 };
 
 export default function Badge({ children, variant = "default", className = "" }: BadgeProps) {

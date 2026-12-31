@@ -26,6 +26,7 @@ const PLATFORM_PAGES = [
   ["platform-chapter-new", "/manage/platform/new"],
   ["platform-chapter", `/manage/platform/${DEMO_CHAPTER_ID}`],
   ["my-chapters", "/manage/my-chapters"],
+  ...["basics", "actions", "forms", "content", "feedback"].map((section) => [`showcase-${section}`, `/manage/platform/showcase?section=${section}`]),
 ];
 const STATE = PLATFORM_ADMIN_STATE;
 const EMBED_PATH = `/embed/actions/${ACTIONS.publicAction.id}`;
@@ -117,9 +118,32 @@ test.describe("settings page", () => {
     expect((await page.request.get(`/api/users/${id}`)).status()).toBe(404);
   });
 
-  test("fits every width", async ({ page }) => {
-    // The user list, too: it shows the platform admins
-    await expectFitsEveryWidth(page, ["/de", "/en"].flatMap((l) => [`${l}/manage/users`, `${l}/manage/account`, ...PLATFORM_PAGES.map(([, path]) => l + path)]));
+  for (const locale of LOCALES) {
+    test(`fits every width (${locale})`, async ({ page }) => {
+      // The user list, too: it shows the platform admins
+      const paths = ["/manage/users", "/manage/account", ...PLATFORM_PAGES.map(([, path]) => path)];
+      await expectFitsEveryWidth(page, paths.map((path) => `/${locale}${path}`));
+    });
+  }
+
+  test("the showcase switches the theme for this tab only, until the person leaves", async ({ page }) => {
+    const theme = page.locator("html");
+    await page.goto("/manage/platform/showcase");
+    await expect(theme).toHaveAttribute("data-theme", "brutalist");
+    await page.getByRole("button", { name: "Theme Brutalist" }).click();
+    await page.getByRole("group", { name: "Themes" }).getByRole("button", { name: "Emerald" }).click();
+    await expect(theme).toHaveAttribute("data-theme", "emerald");
+    // The logo in the header follows, it is no CSS
+    await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
+    await page.getByRole("link", { name: "Forms" }).click();
+    await expect(page).toHaveURL("/de/manage/platform/showcase?section=forms");
+    await expect(theme).toHaveAttribute("data-theme", "emerald");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Bitte fülle dieses Feld aus")).toBeVisible();
+    await page.getByRole("complementary").getByRole("link", { name: "Statistik" }).click();
+    await expect(page).toHaveURL("/de/manage/statistics");
+    await expect(theme).toHaveAttribute("data-theme", "brutalist");
+    expect((await db.chapter.findUniqueOrThrow({ where: { id: FIRST_CHAPTER_ID } })).theme).not.toBe("emerald");
   });
 
   test("a change shows at once and leaves the other settings alone", async ({ page }) => {
@@ -128,7 +152,7 @@ test.describe("settings page", () => {
     const districts = await readDistricts();
     await page.goto("/manage/actions");
     await page.getByRole("complementary").getByRole("link", { name: "Kreisverbände", exact: true }).click();
-    await page.getByRole("button", { name: /^Verwalten: .*Berlin-Mitte/ }).click();
+    await page.getByRole("link", { name: /^Verwalten: .*Berlin-Mitte/ }).click();
     await page.getByLabel("Voller Name").fill("Grüne Teststadt");
     await expect(page.getByText("Dieser Name steht auch in der Einwilligung für Konten.")).toBeVisible();
     await page.getByRole("textbox", { name: "Nummern und Namen der Gebiete" }).fill(districts.map(({ number, name }, i) => `${number} ${i ? name : "E2E-Bezirk"}`).join("\n"));

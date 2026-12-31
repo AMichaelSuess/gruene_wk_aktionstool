@@ -2,18 +2,20 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/dates";
 import LoadError from "@/components/LoadError";
 import PageHeader from "@/components/PageHeader";
 import Badge from "@/components/ui/Badge";
-import Button, { buttonClassName } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { toast } from "@/components/ui/Toaster";
 import type { MySignup } from "@/lib/api";
 import { loadList } from "@/lib/load-list";
 import EditSignupDialog from "./EditSignupDialog";
 import UnsubscribeDialog from "./UnsubscribeDialog";
+import LoadingText from "@/components/ui/LoadingText";
+import EmptyState from "@/components/ui/EmptyState";
+import ButtonLink from "@/components/ui/ButtonLink";
 
 type OpenDialog = { kind: "edit" | "unsubscribe"; signup: MySignup };
 
@@ -128,22 +130,20 @@ export default function MySignupsPage() {
         title={t("mySignups.title")}
         description={t("mySignups.description")}
         actions={
-          <Link href="/" className={buttonClassName()}>
+          <ButtonLink href="/">
             {t("mySignups.more")}
-          </Link>
+          </ButtonLink>
         }
       />
 
       {loadError ? (
         <LoadError onRetry={() => setLoadAttempt((n) => n + 1)} />
       ) : !signups ? (
-        <p className="text-gray-500">{t("loadingSignups")}</p>
+        <LoadingText>{t("loadingSignups")}</LoadingText>
       ) : (
         <div className="space-y-8">
           {upcoming.length === 0 ? (
-            <Card>
-              <p className="text-ink">{t("mySignups.none")}</p>
-            </Card>
+            <EmptyState title={t("mySignups.none")} />
           ) : (
             <div className="space-y-4">
               {upcoming.map((signup) => (

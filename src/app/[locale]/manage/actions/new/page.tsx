@@ -8,6 +8,7 @@ import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import Textarea from "@/components/ui/Textarea";
 import Select from "@/components/ui/Select";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
@@ -111,28 +112,16 @@ export default function NewActionPage() {
     <div className="max-w-2xl">
       <PageHeader title={t("manage.actions.new")} />
 
-      {/* Tab Toggle */}
-      <div className="flex gap-2 mb-6">
-        <button
-          onClick={() => setTab("manual")}
-          className={`rounded-button px-4 py-2 font-bold text-sm case-ui tracking-ui border-ui border-line transition-all ${
-            tab === "manual"
-              ? "bg-primary text-white shadow-ui-sm"
-              : "bg-white text-ink shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover"
-          }`}
-        >
-          {t("manage.actions.manual")}
-        </button>
-        <button
-          onClick={() => setTab("excel")}
-          className={`rounded-button px-4 py-2 font-bold text-sm case-ui tracking-ui border-ui border-line transition-all ${
-            tab === "excel"
-              ? "bg-primary text-white shadow-ui-sm"
-              : "bg-white text-ink shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover"
-          }`}
-        >
-          {t("manage.import.title")}
-        </button>
+      <div className="mb-6">
+        <SegmentedControl
+          label={t("manage.actions.new")}
+          options={[
+            { value: "manual", label: t("manage.actions.manual"), icon: "write" },
+            { value: "excel", label: t("manage.import.title"), icon: "sheet" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </div>
 
       {tab === "manual" ? (

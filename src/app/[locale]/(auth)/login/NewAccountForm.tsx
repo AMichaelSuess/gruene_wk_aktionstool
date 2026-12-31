@@ -11,6 +11,7 @@ import { readJson, type AccountLinkInfo, type ErrorBody, type NewAccount } from 
 import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logInWithLink, VOLUNTEER_START_PAGE } from "./linkLogin";
+import Notice from "@/components/ui/Notice";
 
 interface NewAccountFormProps {
   email: string;
@@ -82,9 +83,11 @@ export default function NewAccountForm({ email, token, details, fromSignup = fal
         })}
       </p>
       {!fromSignup && (
-        <p className="rounded-card border-ui border-line bg-muted p-3 text-sm text-ink">
+        <Notice>
+          <p>
           {t.rich("login.newAccount.staff", { strong: (text) => <strong>{text}</strong> })}
         </p>
+        </Notice>
       )}
       {details && (
         <p className="text-ink">{t("login.newAccount.check")}</p>

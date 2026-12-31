@@ -1,0 +1,119 @@
+- banner:
+  - link "Sonnenblume BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Wahlkampfaktionen · Interner Bereich":
+    - /url: /de/manage/actions
+    - img "Sonnenblume"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteWahlkampfaktionen · Interner Bereich
+  - link "Öffentliche Seite ansehen":
+    - /url: /de
+    - text: Öffentliche Seite ansehen →
+- complementary:
+  - navigation:
+    - paragraph: Kampagne
+    - link "Aktionen":
+      - /url: /de/manage/actions
+    - link "Statistik":
+      - /url: /de/manage/statistics
+    - paragraph: Kreisverband
+    - link "Teams":
+      - /url: /de/manage/teams
+    - link "Benutzer*innen":
+      - /url: /de/manage/users
+    - paragraph: Plattform
+    - link "Kreisverbände":
+      - /url: /de/manage/platform
+    - link "Showcase":
+      - /url: /de/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Angemeldet als Plattform-Admin
+  - paragraph: Mein Bereich
+  - link "Meine Anmeldungen":
+    - /url: /de/manage/my-signups
+  - link "Mein Konto":
+    - /url: /de/manage/account
+  - link "Meine Kreisverbände":
+    - /url: /de/manage/my-chapters
+  - button "Abmelden"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /de/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /de/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /de/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /de/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /de/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Card" [level=3]
+  - paragraph: sm for entries of a list, md for forms, lg for a page that is one card. A clickable card is always interactive.
+  - text: "Small Medium Large, raised: login Large, brand: result on a public page Interactive Selected"
+  - heading "CardTitle" [level=3]
+  - text: Content below a CardHeader
+  - heading "ActionCard" [level=3]
+  - paragraph: An action on the public page. Can't be selected when it is full.
+  - heading "Info stand at the market" [level=3]
+  - checkbox "Info stand at the market" [checked]
+  - paragraph: We talk to people about the new cycle path.
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 13:00 Uhr
+  - paragraph: 📍 Market square 1
+  - text: 👋 Kim Alle Wahlkreise Infostand 2 Anmeldungen / 6 Plätze
+  - heading "Flyers at the station" [level=3]
+  - text: Geändert
+  - checkbox "Flyers at the station" [disabled]
+  - paragraph: We talk to people about the new cycle path.
+  - paragraph: 📅 <WEEKDAY>, <DATE> · 10:00 – 13:00 Uhr
+  - paragraph: 📍 Market square 1
+  - text: 👋 Kim Alle Wahlkreise Flyern 6 Anmeldungen / 6 Plätze Ausgebucht
+  - heading "Badge" [level=3]
+  - paragraph: A short state or type, never clickable. Color alone never carries the meaning.
+  - text: Default Success Info Warning Danger Ink
+  - heading "Tag" [level=3]
+  - paragraph: Something the person selected, with or without a way to remove it.
+  - text: Info stand at the market
+  - button "Remove Info stand at the market": ×
+  - text: Flyers at the station
+  - button "Remove Flyers at the station": ×
+  - text: Without removing
+  - heading "Table" [level=3]
+  - paragraph: For wide screens. Below that, show the same entries as cards. embedded in a Card, compact with many columns.
+  - table:
+    - rowgroup:
+      - row "Name Email Status":
+        - columnheader "Name"
+        - columnheader "Email"
+        - columnheader "Status"
+    - rowgroup:
+      - row "Kim kim@example.org Active":
+        - cell "Kim"
+        - cell "kim@example.org"
+        - cell "Active"
+      - row "Alex alex@example.org Inactive":
+        - cell "Alex"
+        - cell "alex@example.org"
+        - cell "Inactive"
+  - table:
+    - rowgroup:
+      - row "Name Email Status":
+        - columnheader "Name"
+        - columnheader "Email"
+        - columnheader "Status"
+    - rowgroup:
+      - row "Kim kim@example.org Active":
+        - cell "Kim"
+        - cell "kim@example.org"
+        - cell "Active"
+      - row "Alex alex@example.org Inactive":
+        - cell "Alex"
+        - cell "alex@example.org"
+        - cell "Inactive"
+  - heading "EmptyState" [level=3]
+  - paragraph: In place of a list with nothing in it. Says what to do next, if there is something.
+  - paragraph: No actions yet
+  - paragraph: Create the first one, and it shows up here.
+  - button "New action"
+- region "Benachrichtigungen alt+T"
+- alert

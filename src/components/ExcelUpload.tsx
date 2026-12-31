@@ -3,16 +3,18 @@
 import type { Translate } from "@/i18n/messages";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useRef } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
+import Table, { TableHeading, TableRow } from "@/components/ui/Table";
 import TeamSelection from "@/components/TeamSelection";
 import { useLabels } from "@/components/useLabels";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type ImportDone, type ImportPreview } from "@/lib/api";
 import { downloadPath } from "@/lib/download-locale";
+import TextLink from "@/components/ui/TextLink";
 
 type ValidationResult = ImportPreview["results"][number];
 
@@ -150,13 +152,14 @@ export default function ExcelUpload({
         <ul className="my-4 border-ui border-line rounded-card divide-y-ui divide-line">
           {done.notFound.map((action) => (
             <li key={action.id} className="p-3">
-              <Link
+              <TextLink
                 href={`/manage/actions/${action.id}`}
                 aria-label={t("manage.import.editAction", { title: action.title })}
-                className="font-bold text-primary underline break-words"
+                strong
+                className="break-words"
               >
                 {action.title}
-              </Link>
+              </TextLink>
               <p className="text-sm break-words">{action.address}</p>
             </li>
           ))}
@@ -175,13 +178,13 @@ export default function ExcelUpload({
       </CardHeader>
 
       <div className="mb-4">
-        <a
+        <TextLink
           href={downloadPath(locale, "/api/actions/import-template")}
           download
-          className="text-primary hover:underline text-sm font-medium"
+          className="text-sm"
         >
           📥 {t("manage.import.template")}
-        </a>
+        </TextLink>
       </div>
 
       <div className="mb-4">
@@ -202,8 +205,8 @@ export default function ExcelUpload({
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`border-ui border-dashed rounded-xl p-8 text-center transition-colors ${
-          dragOver ? "border-success bg-success/5" : "border-gray-300"
+        className={`border-ui border-dashed rounded-card p-8 text-center transition-colors ${
+          dragOver ? "border-success bg-success/5" : "border-line-strong"
         }`}
       >
         <p className="text-gray-500 mb-3">
@@ -234,53 +237,49 @@ export default function ExcelUpload({
             {t("manage.import.preview", { valid: validCount, total: results.length })}
           </h3>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[600px]">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-2 px-2">#</th>
-                  <th className="text-left py-2 px-2">{t("manage.status")}</th>
-                  <th className="text-left py-2 px-2">{t("fields.title")}</th>
-                  <th className="text-left py-2 px-2">{t("fields.date")}</th>
-                  <th className="text-left py-2 px-2">{t("fields.address")}</th>
-                  <th className="text-left py-2 px-2">{districtWords.short}</th>
-                  <th className="text-left py-2 px-2">{t("fields.category")}</th>
-                  <th className="text-left py-2 px-2">{t("fields.teams")}</th>
-                  <th className="text-left py-2 px-2">{t("manage.import.errors")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
+          <Table
+            embedded
+            compact
+            head={
+              <>
+                  <TableHeading>#</TableHeading>
+                  <TableHeading>{t("manage.status")}</TableHeading>
+                  <TableHeading>{t("fields.title")}</TableHeading>
+                  <TableHeading>{t("fields.date")}</TableHeading>
+                  <TableHeading>{t("fields.address")}</TableHeading>
+                  <TableHeading>{districtWords.short}</TableHeading>
+                  <TableHeading>{t("fields.category")}</TableHeading>
+                  <TableHeading>{t("fields.teams")}</TableHeading>
+                  <TableHeading>{t("manage.import.errors")}</TableHeading>
+              </>
+            }
+          >
                 {results.map((r) => (
-                  <tr
-                    key={r.index}
-                    className={r.valid ? "bg-green-50" : "bg-red-50"}
-                  >
-                    <td className="py-2 px-2">{r.index + 1}</td>
-                    <td className="py-2 px-2">
+                  <TableRow key={r.index} tone={r.valid ? "success" : "danger"}>
+                    <td>{r.index + 1}</td>
+                    <td>
                       <Badge variant={r.valid ? "success" : "danger"}>
                         {r.valid ? t("manage.import.ok") : t("manage.import.error")}
                       </Badge>
                     </td>
-                    <td className="py-2 px-2">{String(r.row.title || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.date || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.address || "")}</td>
-                    <td className="py-2 px-2">{String(r.row.district || "")}</td>
-                    <td className="py-2 px-2">
+                    <td>{String(r.row.title || "")}</td>
+                    <td>{String(r.row.date || "")}</td>
+                    <td>{String(r.row.address || "")}</td>
+                    <td>{String(r.row.district || "")}</td>
+                    <td>
                       {categoryLabel(String(r.row.category || ""))}
                     </td>
-                    <td className="py-2 px-2">
+                    <td>
                       {Array.isArray(r.row.teams) && r.row.teams.length > 0
                         ? r.row.teams.join(", ")
                         : "–"}
                     </td>
-                    <td className="py-2 px-2 text-red-600">
+                    <td className="font-bold text-danger">
                       {r.errors.map((issue) => issueText(issue, { context: "excel" })).join(", ")}
                     </td>
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </Table>
 
           <div className="mt-4">
             <Button

@@ -21,6 +21,8 @@
     - paragraph: Platform
     - link "Local chapters":
       - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Logged in as Platform admin
   - paragraph: My area
@@ -44,6 +46,6 @@
       - paragraph: musterstadt.localhost:3300
       - 'link "Switch: B90/GRÜNE Musterstadt"':
         - /url: http://musterstadt.localhost:3300/manage
-        - 'button "Switch: B90/GRÜNE Musterstadt"': Switch
+        - text: Switch
 - region "Notifications alt+T"
 - alert

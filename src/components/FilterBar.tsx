@@ -5,6 +5,11 @@ import { useState } from "react";
 import { useChapter } from "@/components/ChapterProvider";
 import { useLabels } from "@/components/useLabels";
 import { themeConfig } from "@/lib/theme";
+import { CATEGORY_ICONS } from "@/components/FilterIcon";
+import Chip from "@/components/ui/Chip";
+import FilterRow from "@/components/ui/FilterRow";
+import Input from "@/components/ui/Input";
+import TextButton from "@/components/ui/TextButton";
 
 interface FilterState {
   /** IDs from a shared link ("Mit dir geteilt"); empty when no link was shared */
@@ -68,21 +73,17 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
   }
 
   const resetLink = activeFilterCount > 0 && (
-    <button
-      type="button"
-      onClick={resetFilters}
-      className="shrink-0 text-xs font-bold case-ui tracking-ui text-ink underline underline-offset-2 cursor-pointer hover:text-primary hover:decoration-2 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-    >
+    <TextButton onClick={resetFilters}>
       {t("reset")}
-    </button>
+    </TextButton>
   );
 
   // Only present while a shared link is active. Without IDs it can't be
   // switched on again, so the row disappears after deselecting.
   const sharedRow = filters.sharedIds.length > 0 && (
-    <FilterRow label={t("actions")}>
-      <Chip active onClick={() => onFilterChange({ ...filters, sharedIds: [] })}>
-        {t("shared")} <span aria-hidden="true">✕</span>
+    <FilterRow size="sm" icon="flyer" label={t("actions")}>
+      <Chip size="sm" active onClick={() => onFilterChange({ ...filters, sharedIds: [] })}>
+        {t("shared")}
       </Chip>
     </FilterRow>
   );
@@ -115,42 +116,46 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
         >
           <div className="flex-1 min-w-0 space-y-3 lg:space-y-2">
             {sharedRow && <div className="hidden lg:block">{sharedRow}</div>}
-            <FilterRow label={t("date")}>
+            <FilterRow size="sm" icon="calendar" label={t("date")}>
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <input
+                <Input
                   type="date"
                   aria-label={t("dateFrom")}
                   value={filters.date}
                   onChange={(e) => onFilterChange({ ...filters, date: e.target.value })}
-                  className={DATE_INPUT_CLASS}
+                  compact
                 />
                 <span className="text-ink font-bold" aria-hidden="true">–</span>
-                <input
+                <Input
                   type="date"
                   aria-label={t("dateTo")}
                   value={filters.dateTo}
                   onChange={(e) => onFilterChange({ ...filters, dateTo: e.target.value })}
-                  className={DATE_INPUT_CLASS}
+                  compact
                 />
               </div>
             </FilterRow>
 
-            <FilterRow label={t("timeOfDay")}>
+            <FilterRow size="sm" icon="clock" label={t("timeOfDay")}>
               <Chip
+                size="sm"
+                all
                 active={filters.timeOfDay.length === 0}
                 onClick={() => onFilterChange({ ...filters, timeOfDay: [] })}
               >
                 {t("all")}
               </Chip>
               {TIMES_OF_DAY.map((time) => (
-                <Chip key={time} active={filters.timeOfDay.includes(time)} onClick={() => toggleTimeOfDay(time)}>
+                <Chip key={time} size="sm" icon={time} active={filters.timeOfDay.includes(time)} onClick={() => toggleTimeOfDay(time)}>
                   {t(time)}
                 </Chip>
               ))}
             </FilterRow>
 
-            <FilterRow label={t("type")}>
+            <FilterRow size="sm" icon="tag" label={t("type")}>
               <Chip
+                size="sm"
+                all
                 active={filters.categories.length === 0}
                 onClick={() => onFilterChange({ ...filters, categories: [] })}
               >
@@ -159,6 +164,8 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               {categoryOptions.map((cat) => (
                 <Chip
                   key={cat.value}
+                  size="sm"
+                  icon={CATEGORY_ICONS[cat.value]}
                   active={filters.categories.includes(cat.value)}
                   onClick={() => toggleCategory(cat.value)}
                 >
@@ -167,8 +174,10 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               ))}
             </FilterRow>
 
-            <FilterRow label={districtWords.short}>
+            <FilterRow size="sm" icon="pin" label={districtWords.short}>
               <Chip
+                size="sm"
+                all
                 active={filters.districts.length === 0}
                 onClick={() => onFilterChange({ ...filters, districts: [] })}
               >
@@ -177,11 +186,11 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
               {districts.map((dist) => (
                 <Chip
                   key={dist.number}
+                  size="sm"
                   active={filters.districts.includes(dist.number)}
                   onClick={() => toggleDistrict(dist.number)}
                   // Number chips stay compact (long Berlin names); the name is in the tooltip
                   title={showDistrictNumbers ? dist.name : undefined}
-                  compact={showDistrictNumbers}
                 >
                   {showDistrictNumbers ? dist.number : dist.name}
                 </Chip>
@@ -189,8 +198,11 @@ export default function FilterBar({ filters, onFilterChange, districts }: Filter
             </FilterRow>
           </div>
 
-          {/* Top right on large screens */}
-          <div className="hidden lg:block">{resetLink}</div>
+          {/* Top right on large screens. Keeps its space when it is hidden: the chips would
+              otherwise get less room with the first filter, wrap, and move the whole bar */}
+          <div className={`hidden lg:block ${activeFilterCount > 0 ? "" : "invisible"}`}>
+            <TextButton onClick={resetFilters}>{t("reset")}</TextButton>
+          </div>
         </div>
       </div>
     </div>
@@ -205,51 +217,6 @@ const EMPTY_FILTER: FilterState = {
   districts: [],
   categories: [],
 };
-
-const DATE_INPUT_CLASS =
-  "min-w-0 flex-1 sm:flex-none text-sm rounded-control border-ui border-line-strong bg-white px-2 py-1 focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus";
-
-// One filter row: label on the left, above it on phones
-function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-      <span className="text-xs font-bold case-ui tracking-ui text-ink shrink-0 sm:w-28">{label}</span>
-      <div className="flex flex-wrap items-center gap-1">{children}</div>
-    </div>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  title,
-  compact = false,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  title?: string;
-  compact?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      aria-pressed={active}
-      className={`rounded-button text-xs font-bold border-ui transition-colors cursor-pointer focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus ${
-        compact ? "w-7 h-7" : "px-2 py-1 case-ui tracking-ui"
-      } ${
-        active
-          ? "bg-primary text-white border-line"
-          : "bg-white text-ink border-line-strong hover:bg-hover-chip hover:text-hover-chip-ink"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export type { FilterState };
 export { EMPTY_FILTER };

@@ -28,8 +28,9 @@
   - button "Log out"
 - main:
   - heading "New action" [level=1]
-  - button "Create manually"
-  - button "Excel import"
+  - group "New action":
+    - button "Create manually" [pressed]
+    - button "Excel import"
   - heading "Create an action" [level=3]
   - text: Title
   - textbox "Title" [required]:

@@ -28,13 +28,10 @@
   - heading "Aktionen" [level=1]
   - link "Excel exportieren":
     - /url: /api/actions/export?format=xlsx&hidePast=true
-    - button "Excel exportieren"
   - link "Signal-Text":
     - /url: /api/actions/export?format=txt&hidePast=true
-    - button "Signal-Text"
   - link "Neue Aktion":
     - /url: /de/manage/actions/new
-    - button "Neue Aktion"
   - heading "Filter" [level=2]
   - group "Zeitraum":
     - text: Zeitraum
@@ -60,7 +57,7 @@
     - checkbox "Von anderen angelegte"
     - text: Von anderen angelegte
   - checkbox "Alle auswählen"
-  - text: Alle auswählen
+  - strong: Alle auswählen
   - checkbox "E2E Infostand am Markt auswählen"
   - heading "E2E Infostand am Markt" [level=3]
   - text: Aktiv Infostand
@@ -70,10 +67,8 @@
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-public/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-public
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Haustür Abmeldung auswählen"
@@ -85,10 +80,8 @@
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-unsubscribe/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-unsubscribe
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Flyern zum Bearbeiten auswählen"
@@ -100,10 +93,8 @@
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-edit/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-edit
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Plakatieren mit Anmeldung auswählen"
@@ -115,10 +106,8 @@
   - paragraph: 👥 1 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-signup-delete/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-signup-delete
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Infostand zum Absagen auswählen"
@@ -130,10 +119,8 @@
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-cancel/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-cancel
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Aktion zum Löschen auswählen"
@@ -145,10 +132,8 @@
   - paragraph: 👥 0 Anmeldungen / 10 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-delete/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-delete
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
   - checkbox "E2E Haustür ohne freie Plätze auswählen"
@@ -160,10 +145,8 @@
   - paragraph: 👥 1 Anmeldungen / 1 Plätze
   - link "Anmeldungen":
     - /url: /de/manage/actions/e2e-action-full/signups
-    - button "Anmeldungen"
   - link "Bearbeiten":
     - /url: /de/manage/actions/e2e-action-full
-    - button "Bearbeiten"
   - button "Link teilen"
   - button "Absagen"
 - region "Benachrichtigungen alt+T"

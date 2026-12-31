@@ -1,0 +1,120 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /en/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /en/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /en/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /en/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /en/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Button" [level=3]
+  - paragraph: One primary button per form or page. danger only for what deletes or cancels, cta only for signing up.
+  - button "Primary"
+  - button "Secondary"
+  - button "Outline"
+  - button "Action"
+  - button "Ghost"
+  - button "Danger"
+  - button "Call to action"
+  - button "Small"
+  - button "Medium"
+  - button "Large"
+  - button "Disabled" [disabled]
+  - button "Saving" [disabled]:
+    - img
+    - text: Saving
+  - heading "ButtonLink" [level=3]
+  - paragraph: Leads to a page or a download and looks like a Button. Never a Button inside of a link.
+  - link "Primary link":
+    - /url: /en/manage/platform/showcase
+  - link "Outline link":
+    - /url: /en/manage/platform/showcase
+  - heading "TextLink and TextButton" [level=3]
+  - paragraph: TextLink within a text, strong when it stands alone. TextButton for a minor action next to a title.
+  - paragraph:
+    - text: More about this in the
+    - link "privacy policy":
+      - /url: /en/privacy
+    - text: .
+  - link "Back to the overview":
+    - /url: /en/manage/platform/showcase
+  - button "Reset the filter below"
+  - heading "FilterRow and Chip" [level=3]
+  - paragraph: For a few options that should all be visible, several at a time. Looks unlike a Button, because it only narrows a list. An icon turns into the check mark. Small on the public page.
+  - group "Type":
+    - text: Type
+    - button "All"
+    - button "Canvassing"
+    - button "Flyers" [pressed]
+    - button "Info stand"
+  - group "Type, small":
+    - text: Type, small
+    - button "Canvassing"
+    - button "Flyers" [pressed]
+    - button "Info stand"
+    - button "1"
+  - heading "ListFilter" [level=3]
+  - paragraph: Search and dropdowns above a long list, e.g. the users. Marks what is set. Takes the same space however many options there are.
+  - search:
+    - searchbox "Search name, email or team"
+    - text: Role
+    - combobox "Role":
+      - option "All roles" [selected]
+      - option "Expert"
+      - option "Admin"
+  - heading "SegmentedControl" [level=3]
+  - paragraph: Switches between views of the same content.
+  - group "View":
+    - button "List" [pressed]
+    - button "Map"
+  - heading "ChoiceGroup" [level=3]
+  - paragraph: A setting with a few options, saved with the click. With many options, use a Select in a form.
+  - group "Text size":
+    - button "Normal" [pressed]
+    - button "Large"
+  - group "Text size, disabled":
+    - button "Normal" [disabled] [pressed]
+    - button "Large" [disabled]
+- region "Notifications alt+T"
+- alert

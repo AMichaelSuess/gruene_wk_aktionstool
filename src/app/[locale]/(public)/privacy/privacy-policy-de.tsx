@@ -1,3 +1,5 @@
+import Card from "@/components/ui/Card";
+import TextLink from "@/components/ui/TextLink";
 import type { ChapterInfo } from "@/lib/chapter";
 import type { operatorOf, platformConfig } from "@/lib/platform-config";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections-de";
@@ -21,7 +23,7 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
         Datenschutzerklärung
       </h1>
 
-      <div className="bg-white rounded-card border-ui border-line p-6 md:p-8 space-y-6 shadow-ui leading-relaxed">
+      <Card size="lg" className="space-y-6 leading-relaxed">
 
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
@@ -50,9 +52,9 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
               <>
                 <br />
                 E-Mail:{" "}
-                <a href={`mailto:${chapter.dpo.email}`} className="text-primary underline">
+                <TextLink href={`mailto:${chapter.dpo.email}`}>
                   {chapter.dpo.email}
-                </a>
+                </TextLink>
               </>
             )}
             {chapter.dpo.phone && (
@@ -65,14 +67,13 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
               <>
                 <br />
                 Kontakt:{" "}
-                <a
+                <TextLink
                   href={chapter.dpo.contactUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary underline"
                 >
                   Kontaktformular
-                </a>
+                </TextLink>
               </>
             )}
           </p>
@@ -115,9 +116,9 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
           <p>
             Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen – formlos
             per E-Mail an{" "}
-            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+            <TextLink href={`mailto:${chapter.contactEmail}`}>
               {chapter.contactEmail}
-            </a>{" "}
+            </TextLink>{" "}
             oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Mit einem Konto geht das auch unter
             „Meine Anmeldungen“. Der Widerruf berührt nicht die
             Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
@@ -152,26 +153,24 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             {platform.hostingProvider}<br />
             {platform.hostingAddress}<br />
             Serverstandort: {platform.hostingLocation}<br />
-            <a
+            <TextLink
               href={platform.hostingPrivacyUrl}
-              className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
               {platform.hostingPrivacyUrl}
-            </a>
+            </TextLink>
           </p>
           <p className="font-bold mb-1">E-Mail-Versand</p>
           <p>
             {platform.emailProvider}<br />
-            <a
+            <TextLink
               href={platform.emailProviderPrivacyUrl}
-              className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
               {platform.emailProviderPrivacyUrl}
-            </a>
+            </TextLink>
           </p>
         </section>
 
@@ -192,14 +191,14 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             dieser selbst verantwortlich. Näheres in seiner Datenschutzerklärung:
           </p>
           <p>
-            <a
+            <TextLink
               href={platform.mapTileProviderPrivacyUrl}
-              className="text-primary underline break-all"
+              className="break-all"
               target="_blank"
               rel="noopener noreferrer"
             >
               {platform.mapTileProviderPrivacyUrl}
-            </a>
+            </TextLink>
           </p>
         </section>
 
@@ -222,14 +221,14 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             Google-Konto zuordnen; Daten können dabei auch in die USA übermittelt werden. Das
             geschieht nur, wenn du diesen Knopf selbst nutzt. Für die Verarbeitung bei Google ist
             Google verantwortlich:{" "}
-            <a
+            <TextLink
               href="https://policies.google.com/privacy"
-              className="text-primary underline break-all"
+              className="break-all"
               target="_blank"
               rel="noopener noreferrer"
             >
               https://policies.google.com/privacy
-            </a>
+            </TextLink>
           </p>
         </section>
 
@@ -318,9 +317,9 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
           </ul>
           <p>
             Zur Ausübung deiner Rechte wende dich an:{" "}
-            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+            <TextLink href={`mailto:${chapter.contactEmail}`}>
               {chapter.contactEmail}
-            </a>
+            </TextLink>
           </p>
         </section>
 
@@ -337,18 +336,17 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             {chapter.supervisoryAuthorityPostalCode} {chapter.supervisoryAuthorityCity}<br />
             Telefon: {chapter.supervisoryAuthorityPhone}<br />
             E-Mail:{" "}
-            <a href={`mailto:${chapter.supervisoryAuthorityEmail}`} className="text-primary underline">
+            <TextLink href={`mailto:${chapter.supervisoryAuthorityEmail}`}>
               {chapter.supervisoryAuthorityEmail}
-            </a>
+            </TextLink>
             <br />
-            <a
+            <TextLink
               href={chapter.supervisoryAuthorityUrl}
-              className="text-primary underline"
               target="_blank"
               rel="noopener noreferrer"
             >
               {chapter.supervisoryAuthorityUrl}
-            </a>
+            </TextLink>
           </p>
         </section>
 
@@ -358,16 +356,16 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
           </h2>
           <p>
             Bei Fragen zum Datenschutz wende dich an:{" "}
-            <a href={`mailto:${chapter.contactEmail}`} className="text-primary underline">
+            <TextLink href={`mailto:${chapter.contactEmail}`}>
               {chapter.contactEmail}
-            </a>
+            </TextLink>
           </p>
         </section>
 
         <p className="text-sm text-gray-500 border-t-ui border-line pt-4">
           {chapter.legalName} · Stand: {date}
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

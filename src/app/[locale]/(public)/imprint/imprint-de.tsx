@@ -1,4 +1,5 @@
 import type { ChapterInfo } from "@/lib/chapter";
+import Card from "@/components/ui/Card";
 
 /** Whoever changes this text has to change imprint-en.tsx too */
 export default function ImprintDe({ chapter }: { chapter: ChapterInfo }) {
@@ -8,7 +9,7 @@ export default function ImprintDe({ chapter }: { chapter: ChapterInfo }) {
         Impressum
       </h1>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8 space-y-6 text-gray-700 leading-relaxed">
+      <Card size="lg" className="space-y-6 text-gray-700 leading-relaxed">
         <section>
           <h2 className="font-headline text-xl font-bold text-primary case-ui mb-3">
             Angaben gemäß § 5 DDG
@@ -51,7 +52,7 @@ export default function ImprintDe({ chapter }: { chapter: ChapterInfo }) {
             ausschließlich deren Betreiber verantwortlich.
           </p>
         </section>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import FormError from "@/components/ui/FormError";
 import { toast } from "@/components/ui/Toaster";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { LOCALE_NAMES, LOCALES, type Locale } from "@/i18n/locales";
+import ChoiceGroup from "@/components/ui/ChoiceGroup";
 
 // Files, because Windows shows no flag emojis
 const FLAGS: Record<Locale, string> = { de: "/flags/de.svg", en: "/flags/en.svg" };
@@ -75,33 +76,18 @@ export default function LanguageCard() {
           <CardTitle>{t("title")}</CardTitle>
           <p className="mt-1 text-sm text-gray-600">{t("hint")}</p>
         </div>
-        <div className="flex flex-wrap gap-3" role="group" aria-label={t("title")}>
-          {LOCALES.map((locale) => (
-            <button
-              key={locale}
-              type="button"
-              lang={locale}
-              aria-pressed={locale === current}
-              disabled={saving}
-              onClick={() => handleChoose(locale)}
-              className={`inline-flex min-h-11 items-center gap-3 rounded-button border-ui bg-white px-4 py-2 font-bold text-ink cursor-pointer disabled:opacity-50 ${
-                locale === current ? "border-primary shadow-ui-selected" : "border-line-strong"
-              }`}
-            >
-              {/* Looks like a choice, not like the filled buttons that save a form */}
-              <span
-                aria-hidden="true"
-                className={`flex size-5 shrink-0 items-center justify-center rounded-full border-ui ${
-                  locale === current ? "border-primary" : "border-line-strong"
-                }`}
-              >
-                {locale === current && <span className="size-2.5 rounded-full bg-primary" />}
-              </span>
-              <Image src={FLAGS[locale]} alt="" width={30} height={18} unoptimized className="border border-line" />
-              {LOCALE_NAMES[locale]}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label={t("title")}
+          options={LOCALES.map((locale) => ({
+            value: locale,
+            label: LOCALE_NAMES[locale],
+            lang: locale,
+            icon: <Image src={FLAGS[locale]} alt="" width={30} height={18} unoptimized className="border border-line" />,
+          }))}
+          value={current}
+          onChange={handleChoose}
+          disabled={saving}
+        />
       </div>
       {error && (
         <div className="mt-4">

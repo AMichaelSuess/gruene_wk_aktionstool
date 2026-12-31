@@ -13,7 +13,8 @@ export type NavIconName =
   | "signups"
   | "logout"
   | "public"
-  | "internal";
+  | "internal"
+  | "showcase";
 
 const paths: Record<NavIconName, React.ReactNode> = {
   actions: (
@@ -84,7 +85,18 @@ const paths: Record<NavIconName, React.ReactNode> = {
       <path d="m10 17 5-5-5-5M15 12H3" />
     </>
   ),
+  // Building blocks
+  showcase: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <circle cx="17.5" cy="6.5" r="3.5" />
+    </>
+  ),
 };
+
+export const NAV_ICONS = Object.keys(paths) as NavIconName[];
 
 export default function NavIcon({ name }: { name: NavIconName }) {
   return (

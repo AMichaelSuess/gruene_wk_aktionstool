@@ -44,11 +44,12 @@
   - combobox "Status":
     - option "Active" [selected]
     - option "Inactive"
-  - text: Teams
-  - checkbox "Bezirksteam BVV"
-  - text: Bezirksteam BVV
-  - checkbox "Team Mitte" [checked]
-  - text: Team Mitte
+  - group "Teams":
+    - text: Teams
+    - checkbox "Bezirksteam BVV"
+    - text: Bezirksteam BVV
+    - checkbox "Team Mitte" [checked]
+    - text: Team Mitte
   - paragraph: Password
   - paragraph: Has this person forgotten their password? Then send them a link to choose a new one.
   - button "Send link"

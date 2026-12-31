@@ -9,6 +9,8 @@ import { useLabels } from "@/components/useLabels";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type Statistics } from "@/lib/api";
 import { downloadPath } from "@/lib/download-locale";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
 
 type Stats = Statistics;
 
@@ -32,7 +34,7 @@ export default function AdminPage() {
   if (!stats) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">{t("manage.statistics.loading")}</div>
+        <LoadingText>{t("manage.statistics.loading")}</LoadingText>
       </div>
     );
   }
@@ -56,12 +58,7 @@ export default function AdminPage() {
         actions={
           // Plain link: the export is a file download, not a page navigation
           isAdmin && (
-            <a
-              href={downloadPath(locale, "/api/statistics/export")}
-              className="inline-flex items-center justify-center rounded-button px-4 py-2 text-base bg-primary text-white font-bold case-ui tracking-ui border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm hover:bg-hover-primary hover:text-hover-primary-ink active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-            >
-              {t("manage.statistics.export")}
-            </a>
+            <ButtonLink href={downloadPath(locale, "/api/statistics/export")}>{t("manage.statistics.export")}</ButtonLink>
           )
         }
       />

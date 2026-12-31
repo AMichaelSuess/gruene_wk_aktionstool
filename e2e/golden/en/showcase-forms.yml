@@ -1,0 +1,108 @@
+- banner:
+  - link "Sunflower BÜNDNIS 90/DIE GRÜNEN Berlin-Mitte Campaign actions · Internal area":
+    - /url: /en/manage/actions
+    - img "Sunflower"
+    - text: BÜNDNIS 90/DIE GRÜNEN Berlin-MitteCampaign actions · Internal area
+  - link "View the public page":
+    - /url: /en
+    - text: View the public page →
+- complementary:
+  - navigation:
+    - paragraph: Campaign
+    - link "Actions":
+      - /url: /en/manage/actions
+    - link "Statistics":
+      - /url: /en/manage/statistics
+    - paragraph: Local chapter
+    - link "Teams":
+      - /url: /en/manage/teams
+    - link "Users":
+      - /url: /en/manage/users
+    - paragraph: Platform
+    - link "Local chapters":
+      - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
+  - paragraph: Petra Plattform
+  - paragraph: Logged in as Platform admin
+  - paragraph: My area
+  - link "My signups":
+    - /url: /en/manage/my-signups
+  - link "My account":
+    - /url: /en/manage/account
+  - link "My local chapters":
+    - /url: /en/manage/my-chapters
+  - button "Log out"
+- main:
+  - heading "Showcase" [level=1]
+  - text: Every component of the library, as the pages use it. Nothing here is saved or sent.
+  - navigation "Sections":
+    - link "Basics":
+      - /url: /en/manage/platform/showcase?section=basics
+    - link "Buttons and choices":
+      - /url: /en/manage/platform/showcase?section=actions
+    - link "Forms":
+      - /url: /en/manage/platform/showcase?section=forms
+    - link "Content":
+      - /url: /en/manage/platform/showcase?section=content
+    - link "Feedback":
+      - /url: /en/manage/platform/showcase?section=feedback
+  - button "Theme Brutalist"
+  - heading "Input, Select, Textarea" [level=3]
+  - paragraph: Always with a label. A hint next to it says what is optional. compact is for a filter bar.
+  - text: First name
+  - textbox "First name": Kim
+  - text: Phone number optional
+  - textbox "Phone number optional":
+    - /placeholder: 0170 1234567
+  - text: Role
+  - combobox "Role":
+    - option "Please choose" [selected]
+    - option "Expert"
+    - option "Admin"
+  - text: Disabled
+  - textbox "Disabled" [disabled]: Cannot be changed
+  - text: Description
+  - textbox "Description": We meet at the entrance of the park.
+  - textbox "From"
+  - heading "Checkbox and FieldGroup" [level=3]
+  - paragraph: A real checkbox in the look of the theme. Several that belong together get their label from a FieldGroup.
+  - group "Teams":
+    - text: Teams
+    - paragraph: An action can belong to several teams.
+    - checkbox "Team North" [checked]
+    - text: Team North
+    - checkbox "Team South"
+    - text: Team South
+    - checkbox "Climate team"
+    - text: Climate team
+  - checkbox "Trust this browser" [checked]
+  - text: Trust this browser
+  - paragraph: Only on your own device.
+  - checkbox "Disabled" [disabled]
+  - text: Disabled
+  - checkbox "Without a visible label, large" [checked]
+  - heading "Errors" [level=3]
+  - paragraph: "FieldError below its field: the fields show it by themselves. FormError above the button. Never as a toast."
+  - text: Email
+  - textbox "Email" [invalid]: kim@
+  - paragraph: Please enter a valid email address
+  - text: District
+  - combobox "District" [invalid]:
+    - option "Please choose" [selected]
+  - paragraph: Please choose something
+  - checkbox "I agree" [invalid]
+  - text: I agree
+  - paragraph: Please tick this box
+  - paragraph: FieldError by itself, for a field of your own
+  - alert: The action could not be saved. Please try again.
+  - heading "A whole form" [level=3]
+  - paragraph: Send it empty to see the errors, and with a name to see the toast.
+  - text: Name of the team
+  - textbox "Name of the team" [required]
+  - checkbox "I have read the notes" [required]
+  - text: I have read the notes
+  - button "Save"
+  - button "Cancel"
+- region "Notifications alt+T"
+- alert

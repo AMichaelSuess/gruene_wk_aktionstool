@@ -11,6 +11,7 @@ import SignupForm, {
 } from "@/components/SignupForm";
 import AddToCalendar from "@/components/AddToCalendar";
 import { readJson, type ActionDetail, type PublicActionDetail } from "@/lib/api";
+import Card from "@/components/ui/Card";
 
 export default function EmbedActionPage() {
   const t = useTranslations();
@@ -57,7 +58,7 @@ export default function EmbedActionPage() {
 
   if (!actionTitle) {
     return (
-      <div className="p-4 text-center text-red-600 font-bold case-ui text-sm">
+      <div className="p-4 text-center text-danger font-bold case-ui text-sm">
         {t("errors.actionNotFound")}
       </div>
     );
@@ -65,7 +66,7 @@ export default function EmbedActionPage() {
 
   if (result?.success) {
     return (
-      <div className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
+      <Card>
         <h2 className="font-headline text-xl font-bold case-ui text-primary mb-2">
           {t("signupForm.success")}
         </h2>
@@ -73,18 +74,18 @@ export default function EmbedActionPage() {
         <AlreadySignedUpNotice />
         <AccountOffer />
         <AddToCalendar actionId={actionId} className="mt-4" />
-      </div>
+      </Card>
     );
   }
 
   if (result) {
     return (
-      <div role="alert" className="p-6 rounded-card bg-white text-ink border-ui border-line shadow-ui">
+      <Card role="alert">
         <h2 className="font-headline text-xl font-bold case-ui text-danger mb-2">
           {t("signupForm.notPossible")}
         </h2>
         <p><FailureText code={result.code} /></p>
-      </div>
+      </Card>
     );
   }
 

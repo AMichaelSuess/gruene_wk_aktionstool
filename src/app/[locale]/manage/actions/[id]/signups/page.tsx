@@ -4,11 +4,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, use } from "react";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import PageHeader from "@/components/PageHeader";
 import { readJson, type ActionDetail, type ActionSignup, type PublicActionDetail } from "@/lib/api";
 import { downloadPath } from "@/lib/download-locale";
+import LoadingText from "@/components/ui/LoadingText";
+import EmptyState from "@/components/ui/EmptyState";
+import Table, { TableHeading, TableRow } from "@/components/ui/Table";
 
 type Signup = ActionSignup;
 type Action = ActionDetail | PublicActionDetail;
@@ -53,7 +56,7 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
   }
 
   if (loading) {
-    return <div className="text-gray-500">{t("manage.loadingSignups")}</div>;
+    return <LoadingText>{t("manage.loadingSignups")}</LoadingText>;
   }
 
   return (
@@ -74,16 +77,14 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
       />
 
       {signups.length === 0 ? (
-        <Card>
-          <p className="text-gray-500 text-center py-8">{t("manage.actionSignups.none")}</p>
-        </Card>
+        <EmptyState title={t("manage.actionSignups.none")} />
       ) : (
         <Card>
           <CardHeader>
             <CardTitle>{t("manage.actionSignups.count", { count: signups.length })}</CardTitle>
           </CardHeader>
           {/* Mobile: stacked cards */}
-          <div className="block md:hidden divide-y divide-gray-100">
+          <div className="block md:hidden divide-y-ui divide-line">
             {signups.map((a) => (
               <div key={a.id} className="py-3">
                 <div className="font-medium">{a.firstName} {a.lastName}</div>
@@ -97,36 +98,35 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
             ))}
           </div>
           {/* Desktop: table */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("fields.name")}</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("shared.email")}</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("manage.phone")}</th>
-                  <th className="text-left py-2 text-sm font-bold text-gray-600">{t("manage.signal")}</th>
-                  <th className="text-right py-2 text-sm font-bold text-gray-600">{t("fields.actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
+          <Table
+            embedded
+            className="hidden md:block"
+            head={
+              <>
+                  <TableHeading>{t("fields.name")}</TableHeading>
+                  <TableHeading>{t("shared.email")}</TableHeading>
+                  <TableHeading>{t("manage.phone")}</TableHeading>
+                  <TableHeading>{t("manage.signal")}</TableHeading>
+                  <TableHeading align="right">{t("fields.actions")}</TableHeading>
+              </>
+            }
+          >
                 {signups.map((a) => (
-                  <tr key={a.id} className="hover:bg-gray-50">
-                    <td className="py-2 font-medium">
+                  <TableRow key={a.id}>
+                    <td className="font-medium">
                       {a.firstName} {a.lastName}
                     </td>
-                    <td className="py-2 text-gray-600">{a.email}</td>
-                    <td className="py-2 text-gray-600">{a.phone || "–"}</td>
-                    <td className="py-2 text-gray-600">{a.signalName || "–"}</td>
-                    <td className="py-2 text-right">
+                    <td className="text-gray-700">{a.email}</td>
+                    <td className="text-gray-700">{a.phone || "–"}</td>
+                    <td className="text-gray-700">{a.signalName || "–"}</td>
+                    <td className="text-right">
                       <Button variant="danger" size="sm" onClick={() => setDeleteTarget(a)}>
                   {t("manage.delete")}
                 </Button>
                     </td>
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </Table>
         </Card>
       )}
 
@@ -140,14 +140,14 @@ export default function SignupsPage({ params }: { params: Promise<{ id: string }
             name: `${deleteTarget?.firstName ?? ""} ${deleteTarget?.lastName ?? ""}`,
           })}
         </p>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
             {t("common.cancel")}
           </Button>
           <Button variant="danger" onClick={confirmDelete}>
             {t("manage.actionSignups.delete")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </div>
   );

@@ -29,6 +29,7 @@
   - text: Die Mitglieder deiner Teams und die Admins.
   - search:
     - searchbox "Name, E-Mail oder Team suchen"
+    - text: Rolle
     - combobox "Rolle":
       - option "Alle Rollen" [selected]
       - option "Expert*in"

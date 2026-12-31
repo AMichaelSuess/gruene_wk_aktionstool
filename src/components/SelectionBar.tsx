@@ -5,6 +5,8 @@ import { useRef } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useToastLift } from "@/components/ui/Toaster";
 import ShareLinkButton from "@/components/ShareLinkButton";
+import Button from "@/components/ui/Button";
+import Tag from "@/components/ui/Tag";
 
 interface SelectionBarProps {
   selectedIds: string[];
@@ -39,12 +41,7 @@ export default function SelectionBar({ selectedIds, actionTitles }: SelectionBar
             </span>
             <div className="flex flex-wrap gap-1.5 mt-0.5">
               {selectedIds.map((id) => (
-                <span
-                  key={id}
-                  className="rounded-badge text-xs bg-primary text-white px-2 py-1 font-bold case-ui tracking-ui border-badge border-line"
-                >
-                  {actionTitles.get(id) || id}
-                </span>
+                <Tag key={id}>{actionTitles.get(id) || id}</Tag>
               ))}
             </div>
           </div>
@@ -56,12 +53,9 @@ export default function SelectionBar({ selectedIds, actionTitles }: SelectionBar
               title={selectedIds.map((id) => actionTitles.get(id)).filter((t): t is string => !!t)}
               className="w-full sm:w-auto"
             />
-            <button
-              onClick={handleSignUp}
-              className="w-full sm:w-auto shrink-0 rounded-button bg-cta text-cta-ink hover:bg-cta-hover font-headline font-bold case-ui text-base px-6 py-3 border-ui border-line shadow-ui hover:shadow-ui-sm hover:press-sm active:shadow-none active:press transition-all focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-            >
+            <Button variant="cta" size="lg" onClick={handleSignUp} className="w-full sm:w-auto shrink-0">
               {t("signUp")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

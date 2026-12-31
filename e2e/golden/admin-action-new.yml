@@ -28,8 +28,9 @@
   - button "Abmelden"
 - main:
   - heading "Neue Aktion" [level=1]
-  - button "Manuell anlegen"
-  - button "Excel-Import"
+  - group "Neue Aktion":
+    - button "Manuell anlegen" [pressed]
+    - button "Excel-Import"
   - heading "Aktion anlegen" [level=3]
   - text: Titel
   - textbox "Titel" [required]:

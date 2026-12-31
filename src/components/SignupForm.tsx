@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
-import FieldError from "@/components/ui/FieldError";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import {
@@ -14,9 +13,11 @@ import {
   withoutErrorOf,
   type ContactErrors,
 } from "@/components/ContactFields";
-import { Link } from "@/i18n/navigation";
 import { readJson, type ErrorBody, type Me, type SignupResult } from "@/lib/api";
 import type { ApiErrorCode } from "@/lib/api-errors";
+import Checkbox from "@/components/ui/Checkbox";
+import Notice from "@/components/ui/Notice";
+import TextLink from "@/components/ui/TextLink";
 
 /**
  * Shown on every success screen. The signup response deliberately does not say
@@ -34,12 +35,9 @@ export function AlreadySignedUpNotice() {
 export function AccountOffer() {
   const t = useTranslations("signupForm.accountOffer");
   return (
-    <div className="mt-6 rounded-card border-ui border-line bg-muted p-4 text-ink">
-      <p className="font-bold">{t("title")}</p>
-      <p className="mt-1">
-        {t("text")}
-      </p>
-    </div>
+    <Notice title={t("title")} className="mt-6">
+      <p className="text-base">{t("text")}</p>
+    </Notice>
   );
 }
 
@@ -201,60 +199,30 @@ export default function SignupForm({
         <PhoneSignalFields values={form} errors={errors} onChange={updateForm} />
 
         {account && (
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
-            />
-            <span className="text-sm text-gray-700">
-              {t("signupForm.remember")}
-              <span className="block text-xs text-gray-500">
-                {t("signupForm.rememberHint")}
-              </span>
-            </span>
-          </label>
+          <Checkbox
+            label={t("signupForm.remember")}
+            hint={t("signupForm.rememberHint")}
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
         )}
 
-        <div className="flex items-start gap-3">
-          {/* Square brutalist checkbox */}
-          <div className="relative mt-1 shrink-0">
-            <input
-              type="checkbox"
-              id="privacy-consent"
-              checked={form.privacy}
-              onChange={(e) => updateForm("privacy", e.target.checked)}
-              className="sr-only"
-            />
-            <label
-              htmlFor="privacy-consent"
-              className={`w-5 h-5 border-ui border-line-strong flex items-center justify-center cursor-pointer transition-colors ${
-                form.privacy ? "bg-primary" : "bg-white"
-              }`}
-            >
-              {form.privacy && (
-                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                  <path strokeLinecap="square" strokeLinejoin="miter" d="M5 13l4 4L19 7" />
-                </svg>
-              )}
-            </label>
-          </div>
-          <div>
-            <label htmlFor="privacy-consent" className="text-sm text-gray-700 cursor-pointer">
+        <Checkbox
+          id="privacy-consent"
+          label={
+            <>
               {t("signupForm.privacy")}{" "}
-              <Link
-                href="/privacy"
-                target="_blank"
-                className="text-primary font-bold hover:underline"
-              >
+              <TextLink href="/privacy" target="_blank" strong>
                 {t("signupForm.privacyPolicy")}
-              </Link>
-            </label>
-            <p className="text-xs text-gray-400 mt-0.5">{t("common.required")}</p>
-            {privacyError && <FieldError>{privacyError}</FieldError>}
-          </div>
-        </div>
+              </TextLink>
+            </>
+          }
+          hint={t("common.required")}
+          error={privacyError}
+          checked={form.privacy}
+          onChange={(e) => updateForm("privacy", e.target.checked)}
+        />
+
 
         {error && <FormError>{error}</FormError>}
 

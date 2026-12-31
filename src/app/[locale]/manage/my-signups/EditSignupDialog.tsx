@@ -12,9 +12,10 @@ import {
 } from "@/components/ContactFields";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody, type MySignup } from "@/lib/api";
+import Checkbox from "@/components/ui/Checkbox";
 
 interface EditSignupDialogProps {
   signup: MySignup;
@@ -72,25 +73,17 @@ export default function EditSignupDialog({ signup, hasOthers, onClose, onDone }:
         <NameFields values={form} errors={errors} onChange={handleChange} />
         <PhoneSignalFields values={form} errors={errors} onChange={handleChange} />
         {hasOthers && (
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={applyToAll}
-              onChange={(e) => setApplyToAll(e.target.checked)}
-              className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
-            />
-            <span className="text-sm text-ink">{t("manage.mySignups.applyToAll")}</span>
-          </label>
+          <Checkbox label={t("manage.mySignups.applyToAll")} checked={applyToAll} onChange={(e) => setApplyToAll(e.target.checked)} />
         )}
         {error && <FormError>{error}</FormError>}
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button type="button" variant="secondary" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button type="submit" loading={saving}>
             {t("common.save")}
           </Button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   );

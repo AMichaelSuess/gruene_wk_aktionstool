@@ -76,7 +76,7 @@ describe("pages of the internal area", () => {
     expect(pageRedirect(user, "/manage/account/new-page")).toBe("/manage/my-signups");
   });
 
-  const PLATFORM_PAGES = ["/manage/platform", "/manage/platform/id-1", "/manage/platform/new"];
+  const PLATFORM_PAGES = ["/manage/platform", "/manage/platform/id-1", "/manage/platform/new", "/manage/platform/showcase"];
 
   it("experts are sent from the admin pages to the actions, admins may open every page but those for platform admins", () => {
     expect(pages.filter((page) => pageRedirect(expert, page) !== null).sort()).toEqual([

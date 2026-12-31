@@ -57,7 +57,7 @@ async function signUp(page: Page, { url, action }: Chapter, locale: "de" | "en",
   await page.getByLabel(words.last).fill("Beide");
   await page.getByLabel(words.email).fill(email);
   await page.getByRole("textbox", { name: words.phone }).fill("0170 8888888");
-  await page.locator('label[for="privacy-consent"]').first().click();
+  await page.locator("#privacy-consent").check();
   await page.getByRole("button", { name: words.submit }).click();
   await expect(page.getByText(words.done)).toBeVisible();
 }

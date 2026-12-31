@@ -33,7 +33,8 @@ test.describe("Admin: administration", () => {
     await expect(page.getByText("Niemand passt zu dieser Suche.")).toBeVisible();
 
     await page.getByLabel("Status").selectOption("Alle Status");
-    await page.getByLabel("Name, E-Mail oder Team suchen").fill("");
+    await page.getByRole("button", { name: "Suche leeren" }).click();
+    await expect(page.getByLabel("Name, E-Mail oder Team suchen")).toBeFocused();
     await page.getByLabel("Rolle").selectOption("Freiwillige*r");
     await expect(row(VOLUNTEER.email)).toBeVisible();
     await expect(row(EXPERT.email)).toHaveCount(0);
@@ -138,7 +139,7 @@ test.describe("Admin: administration", () => {
   test("create a team and delete it again", async ({ page }) => {
     const name = "E2E Team";
     await page.goto("/manage/teams");
-    await page.getByRole("button", { name: "Neues Team" }).click();
+    await page.getByRole("link", { name: "Neues Team" }).click();
     await expect(page).toHaveURL("/de/manage/teams/new");
 
     await page.getByLabel("Teamname").fill(name);

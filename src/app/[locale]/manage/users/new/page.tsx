@@ -15,6 +15,8 @@ import PageHeader from "@/components/PageHeader";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type CreatedUser, type ErrorBody, type Team } from "@/lib/api";
 import { INVITATION_DAYS } from "@/lib/login-link-config";
+import Checkbox from "@/components/ui/Checkbox";
+import FieldGroup from "@/components/ui/FieldGroup";
 
 export default function NewUserPage() {
   const t = useTranslations();
@@ -121,10 +123,7 @@ export default function NewUserPage() {
             ]}
           />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              {t("fields.teams")}
-            </label>
+          <FieldGroup label={t("fields.teams")}>
             {form.role === "ADMIN" ? (
               <p className="text-sm text-gray-600">{t("manage.adminTeams")}</p>
             ) : teams.length === 0 ? (
@@ -132,19 +131,16 @@ export default function NewUserPage() {
             ) : (
               <div className="space-y-2">
                 {teams.map((team) => (
-                  <label key={team.id} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.teamIds.includes(team.id)}
-                      onChange={() => toggleTeam(team.id)}
-                      className="w-4 h-4 accent-primary cursor-pointer"
-                    />
-                    <span className="text-sm text-gray-700">{team.name}</span>
-                  </label>
+                  <Checkbox
+                    key={team.id}
+                    label={team.name}
+                    checked={form.teamIds.includes(team.id)}
+                    onChange={() => toggleTeam(team.id)}
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </FieldGroup>
 
           <p className="text-sm text-gray-600">
             {t("manage.users.invitationHint", { days: INVITATION_DAYS })}

@@ -10,6 +10,7 @@ import { useChapter } from "@/components/ChapterProvider";
 import { localMapAttribution } from "@/lib/map-config";
 import { themeConfig, type ThemeConfig, type ThemeName } from "@/lib/theme";
 import { useLabels } from "@/components/useLabels";
+import Button from "@/components/ui/Button";
 
 // Fix default marker icons
 const DefaultIcon = L.icon({
@@ -114,7 +115,7 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
 
   return (
     <div
-      className="relative h-[500px] md:h-[600px] rounded-xl overflow-hidden border border-gray-200"
+      className="relative h-[500px] md:h-[600px] rounded-card overflow-hidden border-ui border-line"
       onTouchMove={handleTouchMove}
       onTouchEnd={(e) => {
         if (e.touches.length === 0 && hintTimer.current) {
@@ -169,12 +170,9 @@ export default function ActionMap({ actions, onSelect }: ActionMapProps) {
                   {t("card.signups", { count: action._count.signups })}
                   {action.maxParticipants ? ` / ${action.maxParticipants}` : ""}
                 </p>
-                <button
-                  onClick={() => onSelect(action.id)}
-                  className="mt-2 text-sm bg-primary text-white px-3 py-1 rounded-button font-bold hover:bg-primary-hover"
-                >
+                <Button size="sm" className="mt-2" onClick={() => onSelect(action.id)}>
                   {t("map.signUp")}
-                </button>
+                </Button>
               </div>
             </Popup>
           </Marker>

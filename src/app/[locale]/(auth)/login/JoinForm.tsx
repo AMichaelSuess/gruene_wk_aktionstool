@@ -11,6 +11,7 @@ import { readJson, type ErrorBody } from "@/lib/api";
 import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logInWithLink, VOLUNTEER_START_PAGE } from "./linkLogin";
+import Notice from "@/components/ui/Notice";
 
 interface JoinFormProps {
   email: string;
@@ -66,9 +67,11 @@ export default function JoinForm({ email, token, onRejected }: JoinFormProps) {
           strong: (text) => <strong className="wrap-anywhere">{text}</strong>,
         })}
       </p>
-      <p className="rounded-card border-ui border-line bg-muted p-3 text-sm text-ink">
+      <Notice>
+          <p>
         {t.rich("login.join.other", { strong: (text) => <strong>{text}</strong> })}
       </p>
+        </Notice>
       <ConsentCheckbox checked={consent} onChange={setConsent} />
       {error && <FormError>{error}</FormError>}
       <Button type="submit" loading={saving} className="w-full">

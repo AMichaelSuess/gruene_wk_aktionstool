@@ -57,7 +57,7 @@ test.describe("as platform admin", () => {
 
     test("create a chapter, fill it in and take it live", async ({ page, browser }) => {
       await page.goto("/manage/platform");
-      await page.getByRole("button", { name: "Neuer Kreisverband" }).click();
+      await page.getByRole("link", { name: "Neuer Kreisverband" }).click();
       await page.getByLabel("Voller Name").fill("BÜNDNIS 90/DIE GRÜNEN Neustadt");
       await page.getByLabel("Kurzname").fill(NAME);
       await page.getByLabel("Adresse der Seite").fill(`http://${HOSTNAME}/`);
@@ -139,7 +139,7 @@ test.describe("as platform admin", () => {
     // Their access is not a membership, but the list says that they have it
     await expect(page.getByRole("row")).toHaveCount(2);
     await expect(page.getByRole("row").filter({ hasText: PLATFORM_ADMIN.email })).toBeVisible();
-    await page.getByRole("button", { name: "Neue*r Benutzer*in" }).click();
+    await page.getByRole("link", { name: "Neue*r Benutzer*in" }).click();
     await page.getByLabel("Vorname").fill("Nia");
     await page.getByLabel("Nachname").fill("Neustadt");
     await page.getByLabel("E-Mail").fill(FIRST_ADMIN.email);

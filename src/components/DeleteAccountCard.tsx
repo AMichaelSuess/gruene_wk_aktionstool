@@ -2,15 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import { useLogOut } from "@/components/useLogOut";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
 import { useMyChapters } from "@/components/useMyChapters";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import { readJson, type ErrorBody } from "@/lib/api";
+import TextLink from "@/components/ui/TextLink";
 
 /** "Konto löschen" in "Mein Konto", for volunteers */
 export default function DeleteAccountCard() {
@@ -60,22 +60,22 @@ export default function DeleteAccountCard() {
             {t.rich("deleteAccount.signupsStay", {
               strong: (text) => <strong>{text}</strong>,
               link: (text) => (
-                <Link href="/manage/my-signups" className="text-primary underline">
+                <TextLink href="/manage/my-signups">
                   {text}
-                </Link>
+                </TextLink>
               ),
             })}
           </p>
         </div>
         {error && <div className="mb-4"><FormError>{error}</FormError></div>}
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
             {common("cancel")}
           </Button>
           <Button type="button" variant="danger" loading={deleting} onClick={handleDelete}>
             {t("deletePermanently")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </Card>
   );

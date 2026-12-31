@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useSession } from "next-auth/react";
 import { formatDate } from "@/lib/dates";
 import SignupForm, {
@@ -14,9 +14,15 @@ import SignupForm, {
 } from "@/components/SignupForm";
 import AddToCalendar from "@/components/AddToCalendar";
 import LoadError from "@/components/LoadError";
-import Button from "@/components/ui/Button";
 import { loadList } from "@/lib/load-list";
 import { readJson, type Me, type PublicActionListItem } from "@/lib/api";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/ui/EmptyState";
+import Notice from "@/components/ui/Notice";
+import Tag from "@/components/ui/Tag";
+import TextLink from "@/components/ui/TextLink";
 
 type Action = PublicActionListItem;
 
@@ -119,7 +125,7 @@ function SignupPageContent() {
     const failed = results.filter((r) => !r.success);
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-card border-ui border-line p-6 sm:p-8 shadow-ui-brand-lg">
+        <Card size="lg" elevation="brand">
           {signedUp.length > 0 ? (
             <>
               <h1 className="font-headline font-bold text-primary text-2xl case-ui mb-2">
@@ -159,11 +165,8 @@ function SignupPageContent() {
           )}
 
           {failed.length > 0 && (
-            <div className="mt-6 rounded-card border-ui border-line p-4" role="alert">
-              <p className="font-bold text-danger mb-2">
-                {t("failedFor", { count: failed.length })}
-              </p>
-              <ul className="space-y-1 text-ink">
+            <Notice variant="danger" role="alert" title={t("failedFor", { count: failed.length })} className="mt-6">
+              <ul className="space-y-1 text-base">
                 {failed.map((r) => (
                   <li key={r.actionId}>
                     <span className="font-bold">{actionTitles.get(r.actionId) ?? t("action")}:</span>{" "}
@@ -171,32 +174,32 @@ function SignupPageContent() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Notice>
           )}
 
           {notRemembered && (
             <p role="alert" className="mt-6 text-ink">
               {t.rich("notRemembered", {
                 account: (text) => (
-                  <Link href="/manage/account" className="text-primary underline">
+                  <TextLink href="/manage/account">
                     {text}
-                  </Link>
+                  </TextLink>
                 ),
               })}
             </p>
           )}
 
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-            <Link href="/" className="text-primary hover:underline font-bold">
+            <TextLink href="/" strong>
               {t("back")}
-            </Link>
+            </TextLink>
             {account && (
-              <Link href="/manage/my-signups" className="text-primary hover:underline font-bold">
+              <TextLink href="/manage/my-signups" strong>
                 {t("seeMySignups")}
-              </Link>
+              </TextLink>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -204,12 +207,7 @@ function SignupPageContent() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
       {/* Back link */}
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1 text-sm text-primary hover:underline font-medium mb-6"
-      >
-        {t("back")}
-      </Link>
+      <TextLink href="/" className="inline-block mb-6 text-sm">{t("back")}</TextLink>
 
       <h1 className="font-headline text-2xl md:text-3xl font-bold text-primary case-ui mb-6">
         {form("title")}
@@ -218,40 +216,29 @@ function SignupPageContent() {
       {loadError ? (
         <LoadError onRetry={handleRetry} />
       ) : !loading && availableIds.length === 0 ? (
-        <div className="bg-white rounded-card border-ui border-line p-8 text-center shadow-ui">
-          <p className="font-headline font-bold text-lg case-ui tracking-ui">
-            {selectedIds.length === 0 ? t("noneSelected") : t("selectedOver", { count: selectedIds.length })}
-          </p>
-          <Link href="/" className="inline-block mt-4">
-            <Button>{t("toOverview")}</Button>
-          </Link>
-        </div>
+        <EmptyState
+          title={selectedIds.length === 0 ? t("noneSelected") : t("selectedOver", { count: selectedIds.length })}
+          action={<ButtonLink href="/" >{t("toOverview")}</ButtonLink>}
+        />
       ) : (
         <>
           {/* Selected actions summary */}
-          <div className="rounded-card border-ui border-line p-4 mb-6 shadow-ui">
+          <Card size="sm" className="mb-6">
             <p className="text-sm font-bold case-ui tracking-ui text-ink mb-3">
               {t("selected", { count: availableIds.length })}
             </p>
             {loading ? (
-              <p className="text-sm text-gray-400">{t("loadingActions")}</p>
+              <LoadingText>{t("loadingActions")}</LoadingText>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {availableIds.map((id) => (
-                  <span
+                  <Tag
                     key={id}
-                    className="inline-flex items-center gap-1 rounded-badge text-xs bg-primary text-white px-2.5 py-1 border-badge border-line font-bold case-ui tracking-ui"
+                    onRemove={() => removeAction(id)}
+                    removeLabel={t("remove", { title: actionTitles.get(id) ?? "" })}
                   >
                     {actionTitles.get(id)}
-                    <button
-                      type="button"
-                      onClick={() => removeAction(id)}
-                      className="ml-0.5 text-white/70 hover:text-white transition-colors focus:outline-none focus-visible:outline-[3px] focus-visible:outline-focus"
-                      aria-label={t("remove", { title: actionTitles.get(id) ?? "" })}
-                    >
-                      ×
-                    </button>
-                  </span>
+                  </Tag>
                 ))}
               </div>
             )}
@@ -260,11 +247,11 @@ function SignupPageContent() {
                 {t("dropped", { count: dropped })}
               </p>
             )}
-          </div>
+          </Card>
 
           {/* Registration form */}
           {account === undefined ? (
-            <p className="text-sm text-gray-400">{t("loadingForm")}</p>
+            <LoadingText>{t("loadingForm")}</LoadingText>
           ) : (
             <SignupForm
               selectedIds={availableIds}

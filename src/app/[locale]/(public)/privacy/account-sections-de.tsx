@@ -1,3 +1,4 @@
+import TextLink from "@/components/ui/TextLink";
 import { LANGUAGE_COOKIE_MONTHS } from "@/i18n/locales";
 import { DELETION_NOTICE_DAYS, DELETION_REMINDER_DAYS, INACTIVE_MONTHS } from "@/lib/account-cleanup-config";
 import { ACCOUNT_LINK_HOURS, INVITATION_DAYS, LOGIN_LINK_MINUTES, RESET_LINK_HOURS } from "@/lib/login-link-config";
@@ -12,9 +13,9 @@ const HEADING = "font-headline text-xl font-bold text-primary case-ui mb-3";
 
 function ContactAddress({ email }: { email: string }) {
   return (
-    <a href={`mailto:${email}`} className="text-primary underline">
+    <TextLink href={`mailto:${email}`}>
       {email}
-    </a>
+    </TextLink>
   );
 }
 

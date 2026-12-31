@@ -70,14 +70,14 @@ To switch to Obviously later, add its `@font-face` rules and put `"Obviously"` f
 ## 4. Shape
 
 - **Borders:** `border-ui` = 1 px in `line` (light) or `line-strong` (controls). No thick rules (`*-ui-thick` = 0). Badges have no border.
-- **Radius:** cards 1rem, inputs 0.5rem, buttons and badges fully rounded (pill).
+- **Radius:** cards 1.25rem, inputs 0.875rem, checkboxes 0.375rem; buttons, badges, filter chips, segmented controls and choices are fully rounded (pill), like every button on the campaign website. No square shapes in this theme.
 - **Focus:** 3 px emerald outline with a 2 px offset. On the dark header, footer, campaign hero and selection bar the outline is yellow-green (`focus-chrome`, `focus-bar`), as on the website; emerald would be invisible there.
 
 ---
 
 ## 5. Elevation and interaction
 
-Soft, emerald-tinted shadows (`rgb(0 45 45 / …)`) replace the hard offsets. Elements do not move on hover (`press*` = 0), so hover has to be visible in color: buttons and sidebar items fill yellow-green with dark emerald text, as on the campaign website (`hover`, `hover-primary`), danger buttons turn a darker raspberry (`#8A003C`), clickable cards get the stronger `line-strong` border. Filter chips keep their dark emerald hover fill.
+Soft, emerald-tinted shadows (`rgb(0 45 45 / …)`) replace the hard offsets. Elements do not move on hover (`press*` = 0), so hover has to be visible in color: buttons and sidebar items fill yellow-green with dark emerald text, as on the campaign website (`hover`, `hover-primary`), danger buttons turn a darker raspberry (`#8A003C`), clickable cards get the stronger `line-strong` border. Filter chips are pills like the buttons; they differ by their size, normal weight, thin line, icon and check mark.
 
 A selected action card gets a 2 px emerald ring on top of its 1 px border (`shadow-ui-selected`), so the selection is as obvious as in the brutalist theme.
 

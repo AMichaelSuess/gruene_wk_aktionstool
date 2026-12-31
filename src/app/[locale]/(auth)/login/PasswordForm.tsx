@@ -10,6 +10,7 @@ import Input from "@/components/ui/Input";
 import { CONSENT_VERSIONS } from "@/lib/consent";
 import ConsentCheckbox from "./ConsentCheckbox";
 import FixedAddress from "./FixedAddress";
+import Checkbox from "@/components/ui/Checkbox";
 
 const START_PAGE = "/manage/actions";
 
@@ -81,20 +82,12 @@ export default function PasswordForm({ email, token, needsConsent, stillUsable }
       />
 
       {token && (
-        <div>
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={trustBrowser}
-              onChange={(e) => setTrustBrowser(e.target.checked)}
-              className="mt-0.5 w-5 h-5 shrink-0 accent-primary cursor-pointer"
-            />
-            <span className="text-sm text-ink">{t("login.password.trust")}</span>
-          </label>
-          <p className="mt-1 ml-8 text-sm text-gray-600">
-            {t("login.password.trustHint")}
-          </p>
-        </div>
+        <Checkbox
+          label={t("login.password.trust")}
+          hint={t("login.password.trustHint")}
+          checked={trustBrowser}
+          onChange={(e) => setTrustBrowser(e.target.checked)}
+        />
       )}
 
       {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}

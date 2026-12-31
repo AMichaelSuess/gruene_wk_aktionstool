@@ -3,6 +3,7 @@ import { readFile } from "fs/promises";
 import { test, expect, db } from "./test";
 import { E2E_PORT } from "./env";
 import { ACTIONS } from "./fixtures";
+import { expectFiltersStayInPlace } from "./helpers";
 import { BERLIN_MITTE } from "../src/__tests__/chapter-fixtures";
 import { signupConfirmationEmail } from "../src/lib/email-templates";
 
@@ -41,6 +42,11 @@ test.describe("Public pages", () => {
     }
   });
 
+  test("setting a filter moves nothing in the filter bar", async ({ page }) => {
+    await page.goto("/");
+    await expectFiltersStayInPlace(page, ["Abends", "Flyern", "3"]);
+  });
+
   test("an address that belongs to no chapter shows nothing, only the health check answers", async ({ request }) => {
     // The same server under a name that is not registered
     const at = (path: string) => request.get(`http://127.0.0.1:${E2E_PORT}${path}`, { maxRedirects: 0 });
@@ -65,8 +71,7 @@ test.describe("Signing up for an action", () => {
     await page.getByLabel("E-Mail").fill("anna@e2e.test");
     // The Signal field's hint also says "Telefonnummer"
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 3333333");
-    // Styled checkbox: the input is visually hidden, the visible box is a label
-    await page.locator('label[for="privacy-consent"]').first().click();
+    await page.locator("#privacy-consent").check();
     await expect(page.locator("#privacy-consent")).toBeChecked();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 
@@ -98,7 +103,7 @@ test.describe("Signing up for an action", () => {
     await page.getByLabel("Nachname").fill("Teilweise");
     await page.getByLabel("E-Mail").fill("bernd@e2e.test");
     await page.getByRole("textbox", { name: /^Telefonnummer/ }).fill("0170 5555555");
-    await page.locator('label[for="privacy-consent"]').first().click();
+    await page.locator("#privacy-consent").check();
     await page.getByRole("button", { name: "Jetzt anmelden" }).click();
 
     await expect(page.getByText("Anmeldung erfolgreich!")).toBeVisible();
@@ -202,7 +207,7 @@ test.describe("Signup page with actions that no longer take place", () => {
     await page.goto("/signup?actions=does-not-exist");
     await expect(page.getByText("Die ausgewählte Aktion findet nicht mehr statt.")).toBeVisible();
     await expect(page.getByLabel("Vorname")).toHaveCount(0);
-    await page.getByRole("button", { name: "Zur Aktionsübersicht" }).click();
+    await page.getByRole("link", { name: "Zur Aktionsübersicht", exact: true }).click();
     await expect(page).toHaveURL("/de");
   });
 });

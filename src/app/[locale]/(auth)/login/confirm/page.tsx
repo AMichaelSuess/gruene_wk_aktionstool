@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { buttonClassName } from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import type { LoginLinkInfo } from "@/lib/api";
 import { LOGIN_LINK_MINUTES } from "@/lib/login-link-config";
 import JoinForm from "../JoinForm";
@@ -73,9 +72,9 @@ export default function ConfirmLoginPage() {
           {t("confirm.locked")}
         </p>
       </div>
-      <Link href="/login" className={`${buttonClassName()} mt-6 w-full text-center`}>
+      <ButtonLink href="/login" className="mt-6 w-full">
         {t("confirm.requestNew")}
-      </Link>
+      </ButtonLink>
     </LoginCard>
   );
 }

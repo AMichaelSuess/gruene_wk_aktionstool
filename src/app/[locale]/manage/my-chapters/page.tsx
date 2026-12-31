@@ -4,8 +4,10 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import LoadError from "@/components/LoadError";
 import PageHeader from "@/components/PageHeader";
-import Button from "@/components/ui/Button";
 import { readJson, type MyChapter } from "@/lib/api";
+import LoadingText from "@/components/ui/LoadingText";
+import ButtonLink from "@/components/ui/ButtonLink";
+import Card from "@/components/ui/Card";
 
 /** The chapters the person can log in to, to switch between them. The menu shows it to people with several */
 export default function MyChaptersPage() {
@@ -25,9 +27,10 @@ export default function MyChaptersPage() {
 
   function renderList() {
     if (failed) return <LoadError onRetry={load} />;
-    if (!chapters) return <div className="text-gray-500">{t("loading")}</div>;
+    if (!chapters) return <LoadingText>{t("loading")}</LoadingText>;
     return (
-      <ul className="bg-white rounded-card border-ui border-line shadow-ui divide-y-ui divide-line">
+      <Card size="none">
+        <ul className="divide-y-ui divide-line">
         {chapters.map(({ name, url, current }) => (
           <li key={url} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-h-16 px-4 py-3">
             <div className="min-w-0">
@@ -38,13 +41,12 @@ export default function MyChaptersPage() {
               <span className="text-sm text-gray-700">{t("current")}</span>
             ) : (
               // Each chapter has its own address, so this leaves the site
-              <a href={url}>
-                <Button variant="outline" size="sm" aria-label={t("switchTo", { name })}>{t("switch")}</Button>
-              </a>
+              <ButtonLink href={url} variant="outline" size="sm" aria-label={t("switchTo", { name })}>{t("switch")}</ButtonLink>
             )}
           </li>
         ))}
-      </ul>
+        </ul>
+      </Card>
     );
   }
 

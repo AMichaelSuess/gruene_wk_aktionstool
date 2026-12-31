@@ -44,8 +44,9 @@
   - combobox "Status":
     - option "Aktiv" [selected]
     - option "Inaktiv"
-  - text: Teams
-  - paragraph: Freiwillige gehören zu keinem Team.
+  - group "Teams":
+    - text: Teams
+    - paragraph: Freiwillige gehören zu keinem Team.
   - paragraph: Passwort
   - paragraph: Freiwillige haben kein Passwort. Sie melden sich nur mit dem Link aus der E-Mail an.
   - button "Speichern"

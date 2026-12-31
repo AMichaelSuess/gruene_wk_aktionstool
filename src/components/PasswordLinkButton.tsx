@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type PasswordLinkSent } from "@/lib/api";
 import { INVITATION_DAYS, RESET_LINK_HOURS } from "@/lib/login-link-config";
@@ -76,14 +76,14 @@ export default function PasswordLinkButton({ userId, email, invited, blocked }: 
             })}
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button type="button" variant="secondary" onClick={() => setConfirming(false)}>
             {common("cancel")}
           </Button>
           <Button type="button" loading={sending} onClick={send}>
             {t("confirm")}
           </Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </div>
   );

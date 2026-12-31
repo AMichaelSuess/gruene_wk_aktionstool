@@ -21,6 +21,8 @@
     - paragraph: Platform
     - link "Local chapters":
       - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Logged in as Platform admin
   - paragraph: My area
@@ -36,7 +38,6 @@
   - text: Available at musterstadt.localhost:3300.
   - link "Back":
     - /url: /en/manage/platform
-    - button "Back"
   - paragraph: Fields marked with * are required.
   - heading "Name and appearance" [level=3]
   - text: Full name *

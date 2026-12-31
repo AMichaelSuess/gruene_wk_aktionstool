@@ -45,8 +45,9 @@
     - option "Active" [selected]
     - option "Inactive"
   - paragraph: Only another admin can change your own role and status.
-  - text: Teams
-  - paragraph: Admins automatically have access to all teams and actions. They don't need to be assigned to a team.
+  - group "Teams":
+    - text: Teams
+    - paragraph: Admins automatically have access to all teams and actions. They don't need to be assigned to a team.
   - paragraph: Password
   - paragraph:
     - text: You can change your own password under

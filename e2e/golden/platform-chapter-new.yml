@@ -21,6 +21,8 @@
     - paragraph: Plattform
     - link "Kreisverbände":
       - /url: /de/manage/platform
+    - link "Showcase":
+      - /url: /de/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Angemeldet als Plattform-Admin
   - paragraph: Mein Bereich

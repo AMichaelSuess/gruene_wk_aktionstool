@@ -21,6 +21,8 @@
     - paragraph: Platform
     - link "Local chapters":
       - /url: /en/manage/platform
+    - link "Showcase":
+      - /url: /en/manage/platform/showcase
   - paragraph: Petra Plattform
   - paragraph: Logged in as Platform admin
   - paragraph: My area

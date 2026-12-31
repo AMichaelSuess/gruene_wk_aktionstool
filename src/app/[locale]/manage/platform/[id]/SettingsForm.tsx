@@ -6,7 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useErrorText } from "@/components/useErrorText";
 import Button from "@/components/ui/Button";
 import Card, { CardHeader, CardTitle } from "@/components/ui/Card";
-import Dialog from "@/components/ui/Dialog";
+import Dialog, { DialogActions } from "@/components/ui/Dialog";
 import FormError from "@/components/ui/FormError";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -14,6 +14,8 @@ import Textarea from "@/components/ui/Textarea";
 import { toast } from "@/components/ui/Toaster";
 import { readJson, type ErrorBody, type SavedSettings, type Settings } from "@/lib/api";
 import { settingsSections, type Field, type FieldName } from "./fields";
+import LoadingText from "@/components/ui/LoadingText";
+import TextLink from "@/components/ui/TextLink";
 
 type Form = Partial<Record<FieldName, string>>;
 type District = Settings["districts"][number];
@@ -189,7 +191,7 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
       <div key={name} className={field.wide ? "sm:col-span-2" : ""}>
         {options ? (
           // As high as an Input, which it stands next to
-          <Select {...props} label={label} className="min-h-[calc(2.6rem+2*var(--t-border))]" options={[{ value: "", label: t("manage.chapter.standard", { value: standard ?? "" }) }, ...options]} />
+          <Select {...props} label={label} options={[{ value: "", label: t("manage.chapter.standard", { value: standard ?? "" }) }, ...options]} />
         ) : kind === "lines" ? (
           <Textarea {...props} label={fieldLabel} rows={name === "districts" ? 8 : undefined} placeholder={placeholder} />
         ) : (
@@ -209,7 +211,7 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
   }
 
   if (loadError) return <FormError>{t("manage.chapter.loadFailed")}</FormError>;
-  if (!loaded) return <div className="text-gray-500">{t("manage.chapter.loading")}</div>;
+  if (!loaded) return <LoadingText>{t("manage.chapter.loading")}</LoadingText>;
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -228,7 +230,7 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
                   {loaded.addresses.map(({ hostname, origin }) => (
                     <li key={hostname}>
                       {/* Answers at every address that leads to this server, also at that of a draft */}
-                      <a href={`${origin}/api/health`} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline font-bold">{hostname}</a>
+                      <TextLink href={`${origin}/api/health`} target="_blank" rel="noopener noreferrer" strong className="break-all">{hostname}</TextLink>
                     </li>
                   ))}
                 </ul>
@@ -251,10 +253,10 @@ export default function SettingsForm({ chapterId, draft, current, onSaved }: Set
       {/* Outside of the form, which its buttons would send */}
       <Dialog open={warnings.length > 0} onClose={() => setWarnings([])} title={t("manage.platform.domains.title")}>
         <div className="mb-6 text-gray-700 space-y-3 break-words">{warnings.map((text) => <p key={text}>{text}</p>)}</div>
-        <div className="flex flex-wrap gap-3 justify-end">
+        <DialogActions>
           <Button type="button" variant="secondary" onClick={() => setWarnings([])}>{t("common.cancel")}</Button>
           <Button type="button" onClick={() => void save()}>{t("manage.chapter.save")}</Button>
-        </div>
+        </DialogActions>
       </Dialog>
     </>
   );
