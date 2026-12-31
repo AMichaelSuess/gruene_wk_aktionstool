@@ -17,7 +17,7 @@ import type { Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { E2E_PORT } from "./env";
 import { FIXED_IDS } from "./fixtures";
-import { LOADING } from "./helpers";
+import { LOADING, openLoaded } from "./helpers";
 import { expect } from "./test";
 
 const WEEKDAYS = "Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag";
@@ -72,8 +72,7 @@ const goldenFile = (path: string, file: string) => (/^\/en(?![^/?#])|[?&]locale=
  * `prepare` brings the page into the state to record, e.g. opens a dialog.
  */
 export async function expectGoldenPage(page: Page, path: string, name: string, prepare?: (page: Page) => Promise<void>) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await openLoaded(page, path);
   await prepare?.(page);
   // Every page shows it until its fetches are done
   await expect(page.getByText(LOADING)).toHaveCount(0);

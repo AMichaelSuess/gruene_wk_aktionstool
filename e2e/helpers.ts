@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import { expect } from "./test";
 
 /**
@@ -16,6 +16,34 @@ export function card(page: Page, title: string, button = "Bearbeiten"): Locator 
 
 /** What pages show in either language until their data is there */
 export const LOADING = /^(Lade|Loading)\b/;
+
+/**
+ * Opens a page and waits for its data. "networkidle" alone is not enough: on a slow
+ * machine the network can be quiet before React has started, and the page then
+ * still has no session and no data. Every page asks for the session, after its own
+ * first requests, so its answer shows that they have all been sent.
+ */
+export async function openLoaded(page: Page, path: string) {
+  const open = new Set<Request>();
+  let lastChange = Date.now();
+  const started = (request: Request) => {
+    open.add(request);
+    lastChange = Date.now();
+  };
+  const ended = (request: Request) => {
+    open.delete(request);
+    lastChange = Date.now();
+  };
+  page.on("request", started).on("requestfinished", ended).on("requestfailed", ended);
+  try {
+    const session = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/auth/session");
+    await Promise.all([session, page.goto(path)]);
+    // The quiet time leaves room for requests that depend on an answer
+    await expect.poll(() => open.size === 0 && Date.now() - lastChange >= 500, { message: `${path} has loaded its data`, intervals: [100] }).toBe(true);
+  } finally {
+    page.off("request", started).off("requestfinished", ended).off("requestfailed", ended);
+  }
+}
 
 /** The text of the page without the credit in the footer, which names the authors of the app in every chapter */
 export async function textOf(page: Page): Promise<string> {
@@ -56,7 +84,7 @@ export async function atEveryWidth(page: Page, open: () => Promise<void>, check:
 export async function expectFitsEveryWidth(page: Page, paths: string[]) {
   for (const path of paths) {
     const open = async () => {
-      await page.goto(path);
+      await openLoaded(page, path);
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
       await expect(page.getByText(LOADING), path).toHaveCount(0);
     };
