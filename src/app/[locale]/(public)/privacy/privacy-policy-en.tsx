@@ -112,6 +112,13 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
             Server location: {platform.hostingLocation}<br />
             <ExternalLink href={platform.hostingPrivacyUrl} />
           </p>
+          <p className="font-bold mb-1">Storing the backup copies</p>
+          <p className="mb-3">
+            {platform.backupProvider}<br />
+            {platform.backupAddress}<br />
+            Server location: {platform.backupLocation}<br />
+            <ExternalLink href={platform.backupPrivacyUrl} />
+          </p>
           <p className="font-bold mb-1">Sending emails</p>
           <p>
             {platform.emailProvider}<br />
@@ -178,6 +185,12 @@ export default function PrivacyPolicyEn({ chapter, platform, operator, date }: P
             <strong>deleted automatically after 90 days</strong>.
           </p>
           <AccountRetention />
+          <p className="mt-3">
+            So that nothing is lost if something breaks, we make a backup copy of the database every day. Deleted data,
+            including data from a deleted account, therefore stays in older backup copies for a while. These are{" "}
+            <strong>deleted automatically after about 30 days</strong>. We only use them to restore the database. Data
+            that had already been deleted by then is deleted again afterwards.
+          </p>
         </Section>
 
         <Section title="Automated decisions">

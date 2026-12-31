@@ -46,6 +46,11 @@
     - text: "netcup GmbH Emmy-Noether-Straße 10, 76131 Karlsruhe Serverstandort: Deutschland"
     - link "https://www.netcup.com/de/kontakt/datenschutzerklaerung":
       - /url: https://www.netcup.com/de/kontakt/datenschutzerklaerung
+  - paragraph: Speicherung der Sicherungskopien
+  - paragraph:
+    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Serverstandort: Falkenstein, Deutschland"
+    - link "https://www.hetzner.com/de/legal/privacy-policy/":
+      - /url: https://www.hetzner.com/de/legal/privacy-policy/
   - paragraph: E-Mail-Versand
   - paragraph:
     - text: Verdigado eG
@@ -120,6 +125,10 @@
   - paragraph:
     - strong: Dein Konto als Expert*in oder Admin
     - text: löschen wir mit deinen Team-Zuordnungen, sobald du bei uns keine Aktionen mehr verwaltest, oder früher, wenn du uns darum bittest. Aktionen, die du angelegt hast, bleiben ohne deinen Namen erhalten.
+  - paragraph:
+    - text: Damit bei einer Störung nichts verloren geht, machen wir jeden Tag eine Sicherungskopie der Datenbank. Gelöschte Daten, auch die aus einem gelöschten Konto, stehen deshalb noch eine Zeit lang in älteren Sicherungskopien. Diese werden
+    - strong: nach rund 30 Tagen automatisch gelöscht
+    - text: . Wir benutzen sie nur, um die Datenbank wiederherzustellen. Daten, die bis dahin schon gelöscht waren, löschen wir danach erneut.
   - heading "Automatisierte Entscheidungsfindung" [level=2]
   - paragraph: Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO statt.
   - heading "Cookies" [level=2]

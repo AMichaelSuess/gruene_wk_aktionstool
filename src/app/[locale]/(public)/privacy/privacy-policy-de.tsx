@@ -161,6 +161,19 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
               {platform.hostingPrivacyUrl}
             </TextLink>
           </p>
+          <p className="font-bold mb-1">Speicherung der Sicherungskopien</p>
+          <p className="mb-3">
+            {platform.backupProvider}<br />
+            {platform.backupAddress}<br />
+            Serverstandort: {platform.backupLocation}<br />
+            <TextLink
+              href={platform.backupPrivacyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {platform.backupPrivacyUrl}
+            </TextLink>
+          </p>
           <p className="font-bold mb-1">E-Mail-Versand</p>
           <p>
             {platform.emailProvider}<br />
@@ -267,6 +280,12 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
             werden <strong>nach 90 Tagen automatisch gelöscht</strong>.
           </p>
           <AccountRetention />
+          <p className="mt-3">
+            Damit bei einer Störung nichts verloren geht, machen wir jeden Tag eine Sicherungskopie der Datenbank. Gelöschte
+            Daten, auch die aus einem gelöschten Konto, stehen deshalb noch eine Zeit lang in älteren Sicherungskopien.
+            Diese werden <strong>nach rund 30 Tagen automatisch gelöscht</strong>. Wir benutzen sie nur, um die Datenbank
+            wiederherzustellen. Daten, die bis dahin schon gelöscht waren, löschen wir danach erneut.
+          </p>
         </section>
 
         <section>

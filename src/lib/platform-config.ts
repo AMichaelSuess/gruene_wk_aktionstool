@@ -15,6 +15,11 @@ export const PLATFORM = {
   hostingAddress: "Emmy-Noether-Straße 10, 76131 Karlsruhe",
   hostingLocation: "Deutschland",
   hostingPrivacyUrl: "https://www.netcup.com/de/kontakt/datenschutzerklaerung",
+  /** Stores the backup copies of the database, see docs/deployment/coolify-deployment.md */
+  backupProvider: "Hetzner Online GmbH",
+  backupAddress: "Industriestr. 25, 91710 Gunzenhausen",
+  backupLocation: "Falkenstein, Deutschland",
+  backupPrivacyUrl: "https://www.hetzner.com/de/legal/privacy-policy/",
   emailProvider: "Verdigado eG",
   emailProviderPrivacyUrl: "https://www.verdigado.com/datenschutz",
   /** Of the map in src/lib/map-config.ts; the privacy policies have its name */

@@ -40,6 +40,11 @@ Hosting GmbH
 Serverweg 1, 12345 Berlin
 Server location: Berlin
 https://hosting.example/privacy
+Storing the backup copies
+Backup GmbH
+Kopienweg 3, 12345 Berlin
+Server location: Berlin
+https://backup.example/privacy
 Sending emails
 Mail eG
 https://mail.example/privacy
@@ -97,6 +102,7 @@ We delete accounts that nobody uses any more. This never happens without notice:
 - If we don't hear from you, we delete the account on the day we named.
 
 Your account as an expert or admin is deleted together with your team memberships as soon as you no longer manage actions with us, or earlier if you ask us to. Actions you created are kept without your name.
+So that nothing is lost if something breaks, we make a backup copy of the database every day. Deleted data, including data from a deleted account, therefore stays in older backup copies for a while. These are deleted automatically after about 30 days. We only use them to restore the database. Data that had already been deleted by then is deleted again afterwards.
 
 ## Automated decisions
 There is no automated decision-making, including profiling, within the meaning of Art. 22 GDPR.

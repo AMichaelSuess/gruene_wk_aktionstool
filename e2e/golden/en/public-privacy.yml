@@ -51,6 +51,11 @@
     - text: "netcup GmbH Emmy-Noether-Straße 10, 76131 Karlsruhe Server location: Deutschland"
     - link "https://www.netcup.com/de/kontakt/datenschutzerklaerung":
       - /url: https://www.netcup.com/de/kontakt/datenschutzerklaerung
+  - paragraph: Storing the backup copies
+  - paragraph:
+    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Server location: Falkenstein, Deutschland"
+    - link "https://www.hetzner.com/de/legal/privacy-policy/":
+      - /url: https://www.hetzner.com/de/legal/privacy-policy/
   - paragraph: Sending emails
   - paragraph:
     - text: Verdigado eG
@@ -125,6 +130,10 @@
   - paragraph:
     - strong: Your account as an expert or admin
     - text: is deleted together with your team memberships as soon as you no longer manage actions with us, or earlier if you ask us to. Actions you created are kept without your name.
+  - paragraph:
+    - text: So that nothing is lost if something breaks, we make a backup copy of the database every day. Deleted data, including data from a deleted account, therefore stays in older backup copies for a while. These are
+    - strong: deleted automatically after about 30 days
+    - text: . We only use them to restore the database. Data that had already been deleted by then is deleted again afterwards.
   - heading "Automated decisions" [level=2]
   - paragraph: There is no automated decision-making, including profiling, within the meaning of Art. 22 GDPR.
   - heading "Cookies" [level=2]
