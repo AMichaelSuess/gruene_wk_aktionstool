@@ -27,7 +27,7 @@
 ## Per chapter and per language
 
 - [ ] For a chapter with its own settings, does each part come out right: controller, DPO, supervisory authority of the right federal state, operator, hosting, email provider? Try at least the case "chapter is the operator" and the case "another one is".
-- [ ] Can a chapter go live with a wrong but filled-in value, for example the DPO of the platform default who isn't responsible for it?
+- [ ] Can a chapter go live with a wrong but filled-in value, for example a DPO copied from another chapter who isn't responsible for it?
 - [ ] Do both languages say the same? `src/__tests__/config/legal-pages.test.ts` compares structure, not meaning. Is it clear which version is binding?
 
 ## Imprint

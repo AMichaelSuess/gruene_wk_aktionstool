@@ -32,6 +32,6 @@ The script adjusts the height of the iframe to the form content, e.g. after subm
 
 ## Configuration
 
-A platform admin enters the allowed websites under "Kreisverbände" → "Verwalten" → "Anmeldeformular auf anderen Websites", one per line (`https://www.gruene-mitte.de`, or `https://*.gruene-mitte.de` for all subdomains). A change applies at once. On the first start, the list is imported from `ALLOWED_EMBED_DOMAIN`.
+A platform admin enters the allowed websites under "Kreisverbände" → "Verwalten" → "Anmeldeformular auf anderen Websites", one per line (`https://www.gruene-mitte.de`, or `https://*.gruene-mitte.de` for all subdomains). A change applies at once.
 
 Without an entry, the app may only embed itself (`frame-ancestors 'self'`). With one, the CSP header of `/embed/…` is `frame-ancestors 'self' https://www.gruene-mitte.de`; the browser blocks all other websites. `src/proxy.ts` sets the header. All other pages can never be embedded.

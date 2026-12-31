@@ -16,7 +16,7 @@
 ## Settings
 
 - [ ] For every setting: where does it end up (link, email, header, policy, request to another server, legal page), and does its rule in `src/lib/chapter-schema.ts` fit that place?
-- [ ] Are the same rules applied to every way in: page, first import from the environment, platform defaults, draft of a new chapter?
+- [ ] Are the same rules applied to every way in: page, the first chapter in the code, draft of a new chapter?
 - [ ] What could somebody with a stolen session of a platform admin do with the settings and addresses alone? Which of it would be noticed?
 - [ ] Can a chapter claim an address that belongs to another one, or that points somewhere else? What happens with links in sent emails when an address is given up and somebody else registers it?
 - [ ] Is every change in the audit log, without values that are personal data?

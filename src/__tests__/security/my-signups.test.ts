@@ -6,7 +6,7 @@
  * doesn't exist. Runs against a small in-memory table, so every condition a
  * route leaves out shows up as access to a foreign signup.
  */
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "@prisma/client";
 import { fakePeople } from "../people";

@@ -6,11 +6,12 @@
  * so nothing goes there with page.request.
  */
 import type { Page } from "@playwright/test";
-import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
+import { BERLIN_MITTE_SETTINGS } from "../src/__tests__/chapter-fixtures";
 import { DEMO_ACCOUNTS, DEMO_ACTIONS, DEMO_CHAPTER_ID, DEMO_SETTINGS } from "../prisma/demo-chapter";
 import { todayInBerlin } from "../src/lib/action-time";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
+import { PLATFORM } from "../src/lib/platform-config";
 import { E2E_BASE_URL, MUSTERSTADT_URL, e2eEnv } from "./env";
 import { ACTIONS, EXPERT } from "./fixtures";
 import { textOf } from "./helpers";
@@ -26,7 +27,7 @@ const BERLIN = {
   id: FIRST_CHAPTER_ID,
   url: E2E_BASE_URL,
   action: ACTIONS.publicAction,
-  sender: { from: `${BERLIN_MITTE_ENV.EMAIL_FROM_NAME} <${e2eEnv.EMAIL_FROM}>`, replyTo: BERLIN_MITTE_ENV.CONTACT_EMAIL },
+  sender: { from: `${BERLIN_MITTE_SETTINGS.senderName} <${e2eEnv.EMAIL_FROM}>`, replyTo: BERLIN_MITTE_SETTINGS.contactEmail },
 };
 const MUSTERSTADT = {
   id: DEMO_CHAPTER_ID,
@@ -81,17 +82,13 @@ test.describe("each address shows its own chapter", () => {
     }
   });
 
-  test("the privacy policy names who runs the platform, if that is somebody else", async ({ page }) => {
+  test("the privacy policy names who runs the platform and sends the emails", async ({ page }) => {
     await page.goto(`${MUSTERSTADT.url}/de/privacy`);
     await expect(page.getByText(DEMO_SETTINGS.legalName).first()).toBeVisible();
     const policy = await textOf(page);
     expect(policy).toContain("Betrieb der Plattform");
-    expect(policy).toContain(e2eEnv.OPERATOR_NAME);
-    expect(policy).toContain(e2eEnv.EMAIL_PROVIDER);
-
-    // The first chapter runs the platform itself
-    await page.goto(`${BERLIN.url}/de/privacy`);
-    expect(await textOf(page)).not.toContain("Betrieb der Plattform");
+    expect(policy).toContain(PLATFORM.operator.name);
+    expect(policy).toContain(PLATFORM.emailProvider);
   });
 
   test.describe(() => {

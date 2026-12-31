@@ -6,11 +6,9 @@ import { headers } from "next/headers";
 import { logServerError } from "@/lib/audit";
 import type { ChapterInfo, PublicChapterInfo } from "@/lib/chapter";
 import { resolveSettings } from "@/lib/chapter-defaults";
-import { isComplete } from "@/lib/chapter-schema";
-import { readPlatformDefaults } from "@/lib/chapter-import";
+import { isComplete, missingSettings } from "@/lib/chapter-schema";
 import { prisma } from "@/lib/db";
 import { normalizeHost } from "@/lib/hosts";
-import { platformConfig } from "@/lib/platform-config";
 
 const MAX_AGE_MS = 60_000;
 
@@ -34,18 +32,17 @@ export function forgetChapterSettings() {
 /** All of them at once: there are only a handful */
 async function load(): Promise<Loaded> {
   const rows = await prisma.chapter.findMany({ where: { status: { in: ["LIVE", "ARCHIVED"] } }, include: { domains: true }, orderBy: { createdAt: "asc" } });
-  const { defaults } = readPlatformDefaults(process.env);
   const loaded: Loaded = { chapters: new Map(), hosts: new Map(), loadedAt: Date.now() };
   for (const { domains, ...row } of rows) {
     const hostname = domains.find(({ isPrimary }) => isPrimary)?.hostname;
-    const resolved = hostname && isComplete(row) ? resolveSettings({ ...row, hostname }, defaults) : null;
-    if (!resolved?.ok) {
+    if (!hostname || !isComplete(row)) {
       // A mistake in one chapter must not take down the others
-      const missing = resolved ? resolved.missing.join(", ") : "primary domain or required settings";
+      const missing = [...(hostname ? [] : ["primary domain"]), ...missingSettings(row)].join(", ");
       logServerError("chapter settings", new Error(`Chapter ${row.id} is incomplete: ${missing}`));
       continue;
     }
-    loaded.chapters.set(row.id, row.status === "ARCHIVED" ? { ...resolved.chapter, archived: true } : resolved.chapter);
+    const chapter = resolveSettings({ ...row, hostname });
+    loaded.chapters.set(row.id, row.status === "ARCHIVED" ? { ...chapter, archived: true } : chapter);
     for (const domain of domains) loaded.hosts.set(domain.hostname, row.id);
   }
   return loaded;
@@ -94,7 +91,6 @@ export async function openedChapters(): Promise<ChapterInfo[]> {
 
 /** Only what the browser needs */
 export function publicSettings(chapter: ChapterInfo): PublicChapterInfo {
-  const { mapTileUrl, mapAttribution } = platformConfig();
   return {
     shortName: chapter.shortName,
     fullName: chapter.fullName,
@@ -104,7 +100,5 @@ export function publicSettings(chapter: ChapterInfo): PublicChapterInfo {
     mapZoom: chapter.mapZoom,
     districtType: chapter.districtType,
     showDistrictNumbers: chapter.showDistrictNumbers,
-    mapTileUrl,
-    mapAttribution,
   };
 }

@@ -9,7 +9,6 @@
  */
 import { existsSync, readFileSync } from "fs";
 import { parseEnv } from "util";
-import { BERLIN_MITTE_ENV, PLATFORM_ENV } from "../src/__tests__/chapter-fixtures";
 
 const localVariables: Record<string, string | undefined> = existsSync(".env")
   ? parseEnv(readFileSync(".env", "utf8"))
@@ -55,14 +54,10 @@ if (!new URL(E2E_DATABASE_URL).pathname.endsWith("_e2e")) {
 
 export const e2eEnv: Record<string, string> = {
   ...hidden,
-  ...PLATFORM_ENV,
+  EMAIL_FROM: "aktionen@gruene-mitte.de",
   DATABASE_URL: E2E_DATABASE_URL,
   NEXTAUTH_URL: E2E_BASE_URL,
-  AUTH_TRUST_HOST: "true",
   NEXT_DIST_DIR: E2E_DIST_DIR,
-  // The first chapter runs the platform, so only the policy of the second one names it
-  OPERATOR_NAME: BERLIN_MITTE_ENV.ORG_LEGAL_NAME,
-  OPERATOR_ADDRESS: "Tegeler Straße 31, 13353 Berlin",
   // e2e/smtp-sink.ts: mails to most addresses fail at once and are logged as FAILED in EmailLog
   SMTP_HOST: "127.0.0.1",
   SMTP_PORT: String(E2E_SMTP_PORT),

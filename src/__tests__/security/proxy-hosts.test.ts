@@ -8,7 +8,7 @@ import { NextRequest, type NextFetchEvent } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chapterOfHost } from "@/lib/chapter-settings";
 import proxy from "@/proxy";
-import { BERLIN_MITTE, BERLIN_MITTE_ENV, chapterFrom } from "../chapter-fixtures";
+import { BERLIN_MITTE, BERLIN_MITTE_SETTINGS, chapterFrom } from "../chapter-fixtures";
 
 vi.mock("@/lib/auth", () => ({ auth: (handler: (req: unknown) => unknown) => handler }));
 vi.mock("@/lib/db", () => ({ prisma: {} }));
@@ -86,7 +86,7 @@ describe("a registered host", () => {
     expect((await post(hostname, origin)).status).toBe(200);
     expect((await post(FORMER, `https://${FORMER}`)).status).toBe(403);
     // The page of another chapter is another site
-    const other = chapterFrom(BERLIN_MITTE_ENV, "leipzig.example.org");
+    const other = chapterFrom(BERLIN_MITTE_SETTINGS, "leipzig.example.org");
     expect((await post(hostname, other.origin)).status).toBe(403);
   });
 });

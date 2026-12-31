@@ -7,13 +7,10 @@ import type { ChapterDomain, Chapter, Prisma } from "@prisma/client";
 import { todayInBerlin } from "@/lib/action-time";
 import { audit } from "@/lib/audit";
 import { chapterDb } from "@/lib/chapter-db";
-import { missingSettings } from "@/lib/chapter-defaults";
-import { readPlatformDefaults } from "@/lib/chapter-import";
-import { isMapSetting, REQUIRED_SETTINGS } from "@/lib/chapter-schema";
+import { isMapSetting, missingSettings } from "@/lib/chapter-schema";
 import { forgetChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
 import { originOf } from "@/lib/hosts";
-import { hasOperator } from "@/lib/platform-config";
 import { Refusal } from "@/lib/platform-route";
 import { isUniqueViolation } from "@/lib/prisma-errors";
 import { chapterStatusSchema, newChapterSchema } from "@/lib/validators";
@@ -24,25 +21,14 @@ const WITH_DOMAINS = { domains: { orderBy: [{ isPrimary: "asc" }, { createdAt: "
 /** Actions that people still expect to take place */
 const upcoming = () => ({ date: { gte: new Date(todayInBerlin()) }, status: { not: "CANCELLED" } }) satisfies Prisma.ActionWhereInput;
 
-const missingIn = (chapter: Chapter) => [
-  // The map comes with the city
-  ...REQUIRED_SETTINGS.filter((field) => !isMapSetting(field) && chapter[field] === null),
-  ...missingSettings(chapter, readPlatformDefaults(process.env).defaults),
-];
-
 async function detailsOf(chapter: Row, currentId: string) {
   const db = chapterDb(chapter.id);
-  const [districts, upcomingActions, otherLive] = await Promise.all([
-    db.district.count(),
-    db.action.count({ where: upcoming() }),
-    prisma.chapter.count({ where: { status: "LIVE", id: { not: chapter.id } } }),
-  ]);
+  const [districts, upcomingActions] = await Promise.all([db.district.count(), db.action.count({ where: upcoming() })]);
   const missing = {
-    settings: missingIn(chapter),
+    // The map comes with the city
+    settings: missingSettings(chapter).filter((field) => !isMapSetting(field)),
     domain: !chapter.domains.some(({ isPrimary }) => isPrimary),
     districts: districts === 0,
-    // With several chapters, the privacy policies have to say who runs the app
-    operator: otherLive > 0 && !hasOperator(),
   };
   return {
     id: chapter.id,
@@ -56,7 +42,7 @@ async function detailsOf(chapter: Row, currentId: string) {
     upcomingActions,
     /** What has to be done before it can go live */
     missing,
-    ready: missing.settings.length === 0 && !missing.domain && !missing.districts && !missing.operator,
+    ready: missing.settings.length === 0 && !missing.domain && !missing.districts,
   };
 }
 

@@ -1,6 +1,7 @@
 import { logServerError } from "@/lib/audit";
 import { checkConfig } from "@/lib/config-check";
 import { prisma } from "@/lib/db";
+import { inviteFirstAdmin } from "@/lib/first-admin";
 import { forwardConsole, log, logLevel } from "@/lib/log";
 import { prepareSettings } from "@/lib/startup";
 
@@ -15,14 +16,16 @@ export async function start() {
       for (const note of prepared.notes) log.info("CONFIGURATION", { note });
     } catch (error) {
       logServerError("start", error);
-      problems.push("The settings of the chapter could not be read from the database");
+      problems.push("The settings of the chapters could not be read from the database");
     }
   }
-  // Only for the import above. Auth.js would replace the host of every request with it
+  // Only for the first start, above. Auth.js would replace the host of every request with it
   delete process.env.NEXTAUTH_URL;
   delete process.env.AUTH_URL;
   if (problems.length === 0) {
     log.info("SERVER_STARTED", { logLevel: logLevel() });
+    // Not awaited: a slow mail server must not delay the first answer
+    inviteFirstAdmin(process.env).catch((error: unknown) => logServerError("inviteFirstAdmin", error));
     return;
   }
 

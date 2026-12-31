@@ -18,6 +18,6 @@
 - [ ] `prisma/login-link.ts` prints a link and can set a password. Does it keep all rules of the login: inactive accounts, volunteers, the right chapter, one use, a new password afterwards?
 - [ ] Do its output and that of the other scripts end up in a log that others can read?
 - [ ] Does the use of a script leave a trace, as the same change in the app would? Would the person concerned notice?
-- [ ] `prisma/bootstrap.ts` creates a platform admin from the environment. What if it runs again later, or with the variables still set?
+- [ ] `src/lib/first-admin.ts` creates a platform admin from `ADMIN_EMAIL`. Can that happen again later, with the variable still set?
 - [ ] Do scripts that delete name what they will do, ask for a confirmation and refuse the wrong chapter?
 - [ ] Can a script meant for development or tests (`prisma/seed.ts`, `e2e/prepare-db.ts`, `tools/rehearse-migrations.mjs`) hit the production database if `DATABASE_URL` points there?

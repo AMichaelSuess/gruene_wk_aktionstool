@@ -5,9 +5,8 @@
  *
  * Components only use semantic tokens (bg-primary, border-line, shadow-ui,
  * rounded-card, case-ui, ...). Their values come from the --t-* variables
- * below, which each theme defines. The active theme is selected at build
- * time via NEXT_PUBLIC_THEME and set as data-theme on <html> (see
- * src/lib/theme.ts). Email templates cannot use CSS variables; their colors
+ * below, which each theme defines. The active theme is a setting of
+ * the chapter and set as data-theme on <html> (see src/lib/theme.ts). Email templates cannot use CSS variables; their colors
  * live in the same theme module.
  */
 

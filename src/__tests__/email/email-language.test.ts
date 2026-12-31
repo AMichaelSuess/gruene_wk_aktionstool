@@ -7,7 +7,7 @@ import type { Language } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Locale } from "@/i18n/locales";
 import { getChapterSettings } from "@/lib/chapter-settings";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import type { Account } from "@/lib/members";
 import type { Email } from "@/lib/email-templates";
 import { BERLIN_MITTE } from "../chapter-fixtures";

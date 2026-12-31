@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@prisma/client";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { fakePeople, person, type Person } from "../people";
 import type { MockClient } from "../prisma-mock";
 import { createJsonRequest } from "./helpers";

@@ -24,29 +24,22 @@ export interface DistrictStyle {
   showDistrictNumbers: boolean;
 }
 
-export interface ChapterInfo extends Pick<ChapterSettingsData, (typeof REQUIRED_SETTINGS)[number] | "embedDomains">, DistrictStyle {
+export interface ChapterInfo extends Pick<ChapterSettingsData, Exclude<(typeof REQUIRED_SETTINGS)[number], `dpo${string}`> | "embedDomains">, DistrictStyle {
   id: string;
   /** Primary domain, with the port if it isn't the default one */
   hostname: string;
   /** Base of every link: "https://…", without a slash at the end */
   origin: string;
   dpo: DataProtectionOfficer;
-  teamNames: string;
   theme: ThemeName;
   /** For everyone whose language is not known */
   defaultLocale: Locale;
-  /** First day of the month */
-  privacyPolicyDate: Date;
   /** Closed: only what src/proxy.ts still allows at its address, e.g. the links to unsubscribe */
   archived?: boolean;
 }
 
 /** What the browser needs. The root layout hands it to every page, so nothing internal belongs here */
-export interface PublicChapterInfo
-  extends Pick<
-    ChapterInfo,
-    "shortName" | "fullName" | "theme" | "mapLatitude" | "mapLongitude" | "mapZoom" | keyof DistrictStyle
-  > {
-  mapTileUrl: string;
-  mapAttribution: string;
-}
+export type PublicChapterInfo = Pick<
+  ChapterInfo,
+  "shortName" | "fullName" | "theme" | "mapLatitude" | "mapLongitude" | "mapZoom" | keyof DistrictStyle
+>;

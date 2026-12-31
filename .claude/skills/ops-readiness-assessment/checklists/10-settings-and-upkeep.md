@@ -7,7 +7,7 @@
 - [ ] Do `.env.example`, the guide, `docs/configuration.md` and the code name the same variables? Look for variables that are described but not read, and the reverse.
 - [ ] Which wrong value stops the start, which gets a default silently, and which shows up only when a volunteer complains?
 - [ ] Settings are in two places, environment and database. Would somebody who changes the wrong one notice that nothing happens?
-- [ ] Are leftovers from the setup gone (`BOOTSTRAP_ADMIN_PASSWORD`, variables of the first import)?
+- [ ] Are leftovers from the setup gone (`ADMIN_EMAIL`, `NEXTAUTH_URL`)?
 - [ ] How do development, test system and production differ, and has a difference already hidden a problem?
 
 ## Secrets

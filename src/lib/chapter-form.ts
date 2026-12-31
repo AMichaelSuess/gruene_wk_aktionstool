@@ -6,8 +6,7 @@ import type { Chapter, Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 import { rule, type ValidationRule } from "@/lib/api-errors";
 import { audit } from "@/lib/audit";
-import { defaultSettings, missingSettings } from "@/lib/chapter-defaults";
-import { comparable, readPlatformDefaults } from "@/lib/chapter-import";
+import { DEFAULT_SETTINGS } from "@/lib/chapter-defaults";
 import { draftFormSchema, settingsFormSchema, type DraftFormData } from "@/lib/chapter-schema";
 import { forgetChapterSettings, getChapterSettings } from "@/lib/chapter-settings";
 import { prisma } from "@/lib/db";
@@ -17,10 +16,13 @@ import { replaceDomains } from "@/lib/platform-chapters";
 import { Refusal } from "@/lib/platform-route";
 import { addressesSchema, districtsSchema, type DistrictInput } from "@/lib/validators";
 
+/** Two settings are the same if this is: dates and lists are objects */
+const comparable = (value: unknown) => (value instanceof Date ? value.toISOString() : JSON.stringify(value));
+
 /** "2026-10", as the schema reads it */
 const monthOf = (date: Date | null) => date?.toISOString().slice(0, 7) ?? null;
 
-/** The stored settings the way saveSettings() takes them; null = the default applies, or missing in a draft */
+/** The stored settings the way saveSettings() takes them; null = not given, or missing in a draft */
 function formSettings(chapter: Chapter) {
   const { id: _id, status: _status, createdAt: _createdAt, updatedAt: _updatedAt, mapLatitude: _lat, mapLongitude: _lon, mapZoom: _zoom, ...settings } = chapter;
   return { ...settings, privacyPolicyDate: monthOf(settings.privacyPolicyDate) };
@@ -33,10 +35,9 @@ export async function readSettings(chapterId: string) {
     prisma.district.findMany({ where: { chapterId }, select: { number: true, name: true }, orderBy: { number: "asc" } }),
     prisma.chapterDomain.findMany({ where: { chapterId }, select: { hostname: true }, orderBy: [{ isPrimary: "asc" }, { createdAt: "asc" }] }),
   ]);
-  const defaults = defaultSettings(readPlatformDefaults(process.env).defaults);
   return {
     settings: formSettings(chapter),
-    defaults: { ...defaults, privacyPolicyDate: monthOf(defaults.privacyPolicyDate) },
+    defaults: DEFAULT_SETTINGS,
     districts,
     addresses: domains.map(({ hostname }) => ({ hostname, origin: originOf(hostname) })),
   };
@@ -107,9 +108,6 @@ export async function saveSettings(chapterId: string, body: unknown, adminId: st
   const { districts } = districtsSchema.parse(body);
   const { mainAddress, otherAddresses } = addressesSchema.parse(body);
   if (!draft) {
-    // Without a default for it, an empty setting would keep the server from starting
-    const missing = missingSettings(settings, readPlatformDefaults(process.env).defaults);
-    if (missing.length > 0) throw refuse(missing, "required");
     if (districts.length === 0) throw refuse(["districts"], "required");
     // Nobody could open the chapter, and links in emails would lead nowhere
     if (mainAddress === null) throw refuse(["mainAddress"], "required");

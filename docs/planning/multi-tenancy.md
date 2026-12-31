@@ -9,7 +9,7 @@ joins is [organizational](#before-a-second-chapter-joins).
 - Each chapter has **its own domain**, and the hostname decides which chapter a request belongs to.
   Subdomains of a shared platform domain can be added later without code changes.
 - The Bundesverband is meant to be the default operator later. **For now, the Leipzig chapter is
-  the operator**; the maintainer runs the app on its behalf. Platform defaults apply to all chapters; a chapter can override some.
+  the operator**; the maintainer runs the app on its behalf. Every chapter has its own settings and inherits none.
 - Default email sender for now: `aktionen@gruene-leipzig.de`, the one the Leipzig chapter uses.
 - Names: `Chapter` in code ("Kreisverband" in the UI), `Membership` for a person's role in a chapter,
   "Plattform-Admin" for the super-admin. Not "account": that is the user's own account already.
@@ -43,10 +43,11 @@ Stage A built this. A missing value no longer falls back to Berlin-Mitte.
 - The hosting provider can't be overridden, because all chapters share the server.
 - Settings, addresses and districts of a chapter are on one page; its status is changed in the list.
 - A chapter can only go live when every required setting is filled in.
-- The data protection officer may only be inherited if that person has agreed to act for the chapter.
+- A chapter never inherits a value: every one names its own data protection officer. Defaults from the environment existed
+  until 2026-12-31 and were removed, because an empty field silently got the value of Leipzig.
 - The root layout passes the settings to a React context (`ChapterProvider`). Functions such as those
   in `district-label.ts`, `excel.ts` and `email-templates.ts` get them as a parameter.
-- The operator (`OPERATOR_NAME`, `OPERATOR_ADDRESS`) is only required once a second chapter goes live.
+- The operator, the hosting and the email provider are in the code (`src/lib/platform-config.ts`).
 - The settings must work for several languages, because the app is [translated](../implementation/languages.md):
   - **District type** instead of free-text labels: `ELECTORAL_DISTRICT` ("Wahlkreis") or `CITY_DISTRICT`
     ("Stadtbezirk"). Free text can't be translated or put into correct grammar. The words belong to
@@ -171,10 +172,8 @@ database role and a transaction around every query. The columns are laid out so 
 later without changing the data.
 
 Migration: it creates the first chapter with a fixed ID (`FIRST_CHAPTER_ID`) and assigns all existing rows to it.
-If there were no settings yet, the chapter is an empty `DRAFT`, and the app fills it from the
-environment variables on the first start. The district label "Wahlkreis" (or none) and
-"Stadtbezirk" become the matching type; with any other label the start stops with a clear message
-instead of guessing. The same goes for dates it can't read.
+If there were no settings yet, the chapter is an empty `DRAFT`, and the first start fills it in from
+`src/lib/first-chapter.ts`.
 `npm run db:rehearse-migrations` tests the migration with invented data in production's state;
 `prisma/fingerprint-uuids.sql` compares the data before and after on a copy of the production database.
 

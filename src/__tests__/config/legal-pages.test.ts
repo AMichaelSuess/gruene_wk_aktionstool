@@ -10,7 +10,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { LOCALES } from "@/i18n/locales";
-import type { platformConfig } from "@/lib/platform-config";
+import type { PLATFORM as PlatformOfApp } from "@/lib/platform-config";
 import { BERLIN_MITTE } from "../chapter-fixtures";
 import { IMPORT_TIMEOUT, importPinned, unpinEnv } from "../golden/pinned-env";
 
@@ -19,17 +19,13 @@ vi.mock("@/i18n/navigation", () => ({ Link: "a" }));
 
 const PARTS = ["AccountSections", "AccountRetention", "AccountCookies"] as const;
 
-const PLATFORM: ReturnType<typeof platformConfig> = {
-  emailFrom: "actions@example.org",
+const PLATFORM: Omit<typeof PlatformOfApp, "operator"> = {
   hostingProvider: "Hosting GmbH",
   hostingAddress: "Serverweg 1, 12345 Berlin",
   hostingLocation: "Berlin",
   hostingPrivacyUrl: "https://hosting.example/privacy",
   emailProvider: "Mail eG",
   emailProviderPrivacyUrl: "https://mail.example/privacy",
-  mapTileUrl: "https://tiles.example/{z}/{x}/{y}.png",
-  mapAttribution: "",
-  mapTileProvider: undefined,
   mapTileProviderPrivacyUrl: "https://tiles.example/privacy",
 };
 

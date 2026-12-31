@@ -7,7 +7,7 @@
  * in-memory table that applies the conditions like the database would.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { BERLIN_MITTE } from "../chapter-fixtures";
 import { fakePeople, membership, type Person } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";

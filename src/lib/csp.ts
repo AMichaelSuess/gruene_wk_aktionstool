@@ -1,24 +1,21 @@
 import { splitPath } from "@/i18n/locales";
-import { tileSourceForCsp } from "@/lib/map-config";
+import { MAP_TILE_URL, tileSourceForCsp } from "@/lib/map-config";
 
 /**
  * Content Security Policy of every response, set in src/proxy.ts: the embed
- * domains come from the settings of the chapter, and the map tile server from
- * the environment, both while the app runs.
+ * domains come from the settings of the chapter while the app runs.
  *
  * `embedDomains` null = the page can't be framed at all.
  */
 export function contentSecurityPolicy({
-  mapTileUrl,
   embedDomains,
   isDev = process.env.NODE_ENV === "development",
 }: {
-  mapTileUrl: string;
   embedDomains: string[] | null;
   isDev?: boolean;
 }): string {
   // Host of the map tile server, so the browser may load its tiles
-  const tiles = tileSourceForCsp(mapTileUrl);
+  const tiles = tileSourceForCsp(MAP_TILE_URL);
   return [
     "default-src 'self'",
     // In dev mode Turbopack needs 'unsafe-eval' and web sockets

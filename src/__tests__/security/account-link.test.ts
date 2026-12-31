@@ -5,7 +5,7 @@
  * none, once. It never logs in, and the signup itself creates no account.
  */
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { BERLIN_MITTE } from "../chapter-fixtures";
 import { fakePeople, matches } from "../people";
 import { mockModel, type MockClient } from "../prisma-mock";

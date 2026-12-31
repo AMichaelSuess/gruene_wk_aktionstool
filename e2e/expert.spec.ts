@@ -1,6 +1,6 @@
 /** Internal area as an expert (member of "Team Mitte"). */
 import ExcelJS from "exceljs";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { test, expect, db } from "./test";
 import { ACTIONS } from "./fixtures";
 import { card, dateInDays, expectFiltersStayInPlace } from "./helpers";
@@ -21,7 +21,7 @@ test.describe("Expert: actions", () => {
     await page.getByLabel("Startzeit").fill("14:00");
     await page.getByLabel("Endzeit").fill("16:00");
     await page.getByLabel("Adresse").fill("Alexanderplatz 1");
-    // District (label depends on NEXT_PUBLIC_DISTRICT_LABEL) and "Art der Aktion"
+    // District (label depends on the settings of the chapter) and "Art der Aktion"
     await page.getByRole("combobox").nth(0).selectOption({ index: 1 });
     await page.getByLabel("Art der Aktion").selectOption({ index: 1 });
     await page.getByLabel("Name", { exact: true }).fill("Erna Kontakt");

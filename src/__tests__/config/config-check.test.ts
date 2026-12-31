@@ -3,14 +3,13 @@
  */
 import { describe, it, expect } from "vitest";
 import { checkConfig } from "@/lib/config-check";
-import { PLATFORM_ENV } from "../chapter-fixtures";
 
 const VALID = {
   DATABASE_URL: "postgresql://u:p@localhost:5432/db",
   NEXTAUTH_SECRET: "x".repeat(32),
   CRON_SECRET: "y".repeat(32),
   SMTP_HOST: "smtp.example.org",
-  ...PLATFORM_ENV,
+  EMAIL_FROM: "actions@example.org",
 };
 
 describe("checkConfig", () => {
@@ -25,9 +24,7 @@ describe("checkConfig", () => {
     ["CRON_SECRET", "z".repeat(31)],
     // Every login starts with an email
     ["SMTP_HOST", ""],
-    // No sender, or legal texts without a name
-    ...Object.keys(PLATFORM_ENV).map((name): [string, string] => [name, ""]),
-    ["NEXT_PUBLIC_MAP_TILE_URL", "http://tiles.example.org/{z}/{x}/{y}.png"],
+    ["EMAIL_FROM", " "],
   ])("%s = %s → error", (key, value) => {
     const errors = checkConfig({ ...VALID, [key]: value });
     expect(errors).toHaveLength(1);

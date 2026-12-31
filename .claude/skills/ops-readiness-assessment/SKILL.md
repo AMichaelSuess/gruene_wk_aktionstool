@@ -46,9 +46,8 @@ Alerts, backups, DNS, tasks and limits of the server are not in the repository. 
 # Jobs in the code and in the guide: do they match?
 ls src/app/api/cron
 grep -n "api/cron/" docs/deployment/coolify-deployment.md .env.example
-# What the start checks, and variables the code reads. Those read by a computed name are
-# listed in src/lib/platform-config.ts and src/lib/chapter-import.ts
-grep -rnE "is missing|too short|shorter than" src/lib/config-check.ts src/lib/platform-config.ts src/lib/startup.ts
+# What the start checks, and variables the code reads
+grep -rnE "is missing|too short|shorter than" src/lib/config-check.ts src/lib/first-chapter.ts src/lib/startup.ts
 grep -rhoE "(process\.)?env\.[A-Z][A-Z_]+" src/lib src/app prisma --include=*.ts | sed 's/.*env\.//' | sort -u
 # State that lives in the memory of the process
 grep -rnE "createRateLimiter\(|createFailureCounter\(|createRunGuard\(|globalThis" src --include=*.ts | grep -v __tests__

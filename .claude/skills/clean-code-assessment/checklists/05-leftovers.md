@@ -18,7 +18,7 @@
 
 ## For the past
 
-- [ ] List the code that exists only for old data, links, files or variable names. Good starting points are `src/lib/ids.ts`, `src/lib/filter-params.ts`, `src/lib/chapter-import.ts`, `src/lib/categories.ts` and `prisma/normalize-signup-emails.ts`, and words such as "former", "legacy" and "from before".
+- [ ] List the code that exists only for old data, links, files or variable names. Good starting points are `src/lib/ids.ts`, `src/lib/filter-params.ts`, `src/lib/categories.ts` and `prisma/normalize-signup-emails.ts`, and words such as "former", "legacy" and "from before".
 - [ ] For each: does it say what still arrives in the old form, and how one would find out that nothing does any more?
 - [ ] Which of them can go now? Think of what is still out there: printed QR codes and calendar entries live longer than saved filters.
 - [ ] Is the old form translated once at the edge, or do several places know both?

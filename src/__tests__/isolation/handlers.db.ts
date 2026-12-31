@@ -12,8 +12,8 @@ import ExcelJS from "exceljs";
 import { NextRequest } from "next/server";
 import type { Session } from "next-auth";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from "vitest";
-import { BERLIN_MITTE_ENV, PLATFORM_ENV } from "../chapter-fixtures";
-import { FIRST_CHAPTER_ID, readChapterVariables, SETTING_VARIABLES } from "@/lib/chapter-import";
+import { BERLIN_MITTE_SETTINGS } from "../chapter-fixtures";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { hashToken } from "@/lib/login-link";
 import { HANDLERS, type Call, type Role, type Rows } from "./handlers";
 
@@ -72,8 +72,7 @@ const accountOf = (c: Name) => ({ id: rows(c).user, email: `expert@${c.toLowerCa
 let prisma: PrismaClient;
 
 beforeAll(async () => {
-  for (const name of Object.values(SETTING_VARIABLES)) vi.stubEnv(name, "");
-  for (const [name, value] of Object.entries(PLATFORM_ENV)) vi.stubEnv(name, value);
+  vi.stubEnv("EMAIL_FROM", "actions@example.org");
   vi.stubEnv("NEXTAUTH_SECRET", "s".repeat(32));
   vi.stubEnv("CRON_SECRET", "c".repeat(32));
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
@@ -89,10 +88,9 @@ async function seedChapter(c: Name) {
   const chapterId = CHAPTER[c];
   const r = rows(c);
   const text = (value: string) => `${value} ${c}-DATA`;
-  const read = readChapterVariables({ ...BERLIN_MITTE_ENV, EMAIL_FROM_NAME: text("Sender"), NEXT_PUBLIC_ORG_SHORT_NAME: text("Chapter"), CONTACT_EMAIL: `contact-${c.toLowerCase()}@example.org` });
-  if (!read.ok) throw new Error(read.problems.join());
+  const settings = { ...BERLIN_MITTE_SETTINGS, senderName: text("Sender"), shortName: text("Chapter"), contactEmail: `contact-${c.toLowerCase()}@example.org` };
   await prisma.chapter.create({
-    data: { id: chapterId, status: "LIVE", ...read.settings, domains: { create: { hostname: `${c.toLowerCase()}.example.org`, isPrimary: true } } },
+    data: { id: chapterId, status: "LIVE", ...settings, domains: { create: { hostname: `${c.toLowerCase()}.example.org`, isPrimary: true } } },
   });
   await prisma.membership.createMany({
     data: [...Object.entries(PERSON).map(([name, userId]) => ({ chapterId, userId, role: roleOf(name) })), { chapterId, userId: r.user, role: "EXPERT" }],
@@ -442,8 +440,6 @@ describe("the page for all chapters", once, () => {
   beforeEach(async () => {
     await reset();
     logIn("platformAdmin");
-    vi.stubEnv("OPERATOR_NAME", "Operator");
-    vi.stubEnv("OPERATOR_ADDRESS", "Street 1");
   });
 
   const PATH = "/api/platform/chapters";
@@ -473,7 +469,7 @@ describe("the page for all chapters", once, () => {
     expect(await chapterOfHost("c.example.org")).toBeNull();
 
     const missing = async () => answerOf<{ missing: Record<string, unknown> }>(await send(`GET ${PATH}/[id]`, of(id))).missing;
-    expect(await missing()).toMatchObject({ domain: false, districts: true, operator: false });
+    expect(await missing()).toMatchObject({ domain: false, districts: true });
     const goLive = () => send(`PUT ${PATH}/[id]/status`, of(id, { status: "LIVE" }));
     expect(answerOf(await goLive())).toMatchObject({ code: "chapterIncomplete" });
 

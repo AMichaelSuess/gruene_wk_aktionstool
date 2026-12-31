@@ -5,7 +5,7 @@
  */
 import { createHash, randomBytes } from "crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { db, expect } from "./test";
 
 /** Created by settings.spec.ts, which stores the session */

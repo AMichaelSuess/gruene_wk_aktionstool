@@ -1,14 +1,14 @@
 import Card from "@/components/ui/Card";
 import TextLink from "@/components/ui/TextLink";
 import type { ChapterInfo } from "@/lib/chapter";
-import type { operatorOf, platformConfig } from "@/lib/platform-config";
+import type { operatorOf, PLATFORM } from "@/lib/platform-config";
 import { AccountCookies, AccountRetention, AccountSections } from "./account-sections-de";
 
-const DEFAULT_MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Deutschland), Server in Deutschland und Finnland";
+const MAP_TILE_PROVIDER = "FOSSGIS e.V. (OpenStreetMap Deutschland), Server in Deutschland und Finnland";
 
 export interface PrivacyPolicyProps {
   chapter: ChapterInfo;
-  platform: ReturnType<typeof platformConfig>;
+  platform: Omit<typeof PLATFORM, "operator">;
   /** Who runs the app for the chapter; null if the chapter does it itself */
   operator: ReturnType<typeof operatorOf>;
   /** Month and year of the text */
@@ -180,7 +180,7 @@ export default function PrivacyPolicyDe({ chapter, platform, operator, date }: P
           </h2>
           <p className="mb-3">
             Auf der Startseite zeigen wir die Orte der Aktionen auf einer Karte. Die Kartenbilder
-            lädt dein Browser direkt vom Kartendienst {platform.mapTileProvider ?? DEFAULT_MAP_TILE_PROVIDER}. Dabei
+            lädt dein Browser direkt vom Kartendienst {MAP_TILE_PROVIDER}. Dabei
             erhält der Kartendienst deine IP-Adresse, Angaben zu deinem Browser, die Adresse
             unserer Website und den Zeitpunkt des Abrufs. Ohne diese Übermittlung kann die Karte
             nicht angezeigt werden. Der Kartendienst setzt keine Cookies.

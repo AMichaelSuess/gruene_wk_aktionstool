@@ -10,7 +10,6 @@ import { isCrossOriginWrite } from "@/lib/same-origin";
 import { apiError } from "@/lib/api-response";
 import { normalizeHost } from "@/lib/hosts";
 import { withCurrentIds } from "@/lib/ids";
-import { platformConfig } from "@/lib/platform-config";
 import { pageRedirect } from "@/lib/roles";
 import { browserLocale, LANGUAGE_COOKIE } from "@/lib/visitor-locale";
 import { log } from "@/lib/log";
@@ -155,7 +154,6 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent): Pr
   response.headers.set(
     "Content-Security-Policy",
     contentSecurityPolicy({
-      mapTileUrl: platformConfig().mapTileUrl,
       // Who may show this page in a frame: nobody, or for the sign-up form the domains in the settings
       embedDomains: isEmbedPath(req.nextUrl.pathname) ? (chapter?.embedDomains ?? []) : null,
     })

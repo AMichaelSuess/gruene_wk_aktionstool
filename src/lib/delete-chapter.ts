@@ -1,5 +1,5 @@
 import { forgetChapterSettings } from "@/lib/chapter-settings";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { prisma } from "@/lib/db";
 import { endMembership } from "@/lib/delete-account";
 

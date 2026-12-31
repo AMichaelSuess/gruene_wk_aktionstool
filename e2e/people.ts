@@ -1,6 +1,6 @@
 /** Accounts with what they are in the chapter of the tests. */
 import type { PrismaClient, Role } from "@prisma/client";
-import { FIRST_CHAPTER_ID } from "../src/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 
 interface InChapter {
   active?: boolean;

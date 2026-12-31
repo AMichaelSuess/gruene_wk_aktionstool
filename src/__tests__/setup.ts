@@ -17,7 +17,7 @@ vi.mock("next/server", async (importOriginal) => {
 // extend. Here it only adds the ID of the chapter; that it limits every query is
 // tested in lib/chapter-db.test.ts and, with a real database, in isolation/.
 vi.mock("@/lib/chapter-db", async () => {
-  const { FIRST_CHAPTER_ID } = await import("@/lib/chapter-import");
+  const { FIRST_CHAPTER_ID } = await import("@/lib/first-chapter");
   const { prisma } = await import("@/lib/db");
   const withChapter = (client: object): object =>
     new Proxy(client, {

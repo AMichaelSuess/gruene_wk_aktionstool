@@ -5,7 +5,7 @@
 ## Who receives something
 
 - [ ] Which organizations receive personal data, according to code and deployment, not according to the policy? Consider hosting, storage for backups, email provider, operator, map tiles, address search, registry and monitoring of the container platform, DNS and certificate services, and support access to any of them.
-- [ ] Is each one named in the privacy policy? Compare your list with `platformConfig()` in `src/lib/platform-config.ts`, which only knows some kinds of providers.
+- [ ] Is each one named in the privacy policy? Compare your list with `PLATFORM` in `src/lib/platform-config.ts`, which only knows some kinds of providers.
 - [ ] What does each one receive exactly, and could it do with less?
 
 ## Contracts

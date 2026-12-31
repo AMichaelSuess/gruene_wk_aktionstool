@@ -39,11 +39,13 @@
     - text: oder über den Abmeldelink in deiner Bestätigungs-E-Mail. Mit einem Konto geht das auch unter „Meine Anmeldungen“. Der Widerruf berührt nicht die Rechtmäßigkeit der bis dahin erfolgten Verarbeitung (Art. 7 Abs. 3 DSGVO).
   - heading "Empfänger und Auftragsverarbeiter" [level=2]
   - paragraph: "Deine Daten werden nicht an Dritte verkauft oder zu anderen Zwecken weitergegeben. Zur technischen Bereitstellung dieser Plattform setzen wir folgende Dienstleister als Auftragsverarbeiter ein, mit denen Auftragsverarbeitungsverträge gemäß Art. 28 DSGVO geschlossen wurden:"
+  - paragraph: Betrieb der Plattform
+  - paragraph: BÜNDNIS 90/DIE GRÜNEN Kreisverband Leipzig Hohe Straße 58, 04107 Leipzig Betreibt diese Plattform in unserem Auftrag gemeinsam für mehrere Kreisverbände. Wer dort die Plattform betreut, hat Zugriff auf alle Daten, um sie einzurichten, zu warten und uns zu helfen. Unsere E-Mails werden von der Adresse des Betreibers verschickt; kann eine nicht zugestellt werden, geht die Meldung darüber an sein Postfach.
   - paragraph: Hosting
   - paragraph:
-    - text: "Hetzner Online GmbH Industriestr. 25, 91710 Gunzenhausen Serverstandort: Deutschland"
-    - link "https://www.hetzner.com/de/legal/privacy-policy":
-      - /url: https://www.hetzner.com/de/legal/privacy-policy
+    - text: "netcup GmbH Emmy-Noether-Straße 10, 76131 Karlsruhe Serverstandort: Deutschland"
+    - link "https://www.netcup.com/de/kontakt/datenschutzerklaerung":
+      - /url: https://www.netcup.com/de/kontakt/datenschutzerklaerung
   - paragraph: E-Mail-Versand
   - paragraph:
     - text: Verdigado eG

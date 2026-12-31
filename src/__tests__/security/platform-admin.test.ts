@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextResponse } from "next/server";
 import { translator } from "@/i18n/messages";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { labels } from "@/lib/labels";
 import { isPlatformAdmin, pageRedirect } from "@/lib/roles";
 import { BERLIN_MITTE } from "../chapter-fixtures";

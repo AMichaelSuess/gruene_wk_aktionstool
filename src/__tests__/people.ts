@@ -8,7 +8,7 @@
  */
 import { Prisma, type Role } from "@prisma/client";
 import { vi } from "vitest";
-import { FIRST_CHAPTER_ID } from "@/lib/chapter-import";
+import { FIRST_CHAPTER_ID } from "@/lib/first-chapter";
 import { mockModel, type MockRow } from "./prisma-mock";
 
 type Row = MockRow<"user">;
@@ -87,7 +87,7 @@ type NewMembership = Omit<InChapter, "teamIds"> & { userId?: string; invitedFirs
 
 export function fakePeople() {
   const models = {
-    user: mockModel("user", "findUnique", "findMany", "count", "create", "update", "updateMany", "deleteMany"),
+    user: mockModel("user", "findUnique", "findFirst", "findMany", "count", "create", "update", "updateMany", "deleteMany"),
     membership: mockModel("membership", "findUnique", "findMany", "count", "create", "createMany", "updateMany", "delete", "deleteMany"),
     userTeam: mockModel("userTeam", "deleteMany", "createMany"),
     // How many actions the people of the admin list have created
@@ -130,6 +130,7 @@ export function fakePeople() {
     models.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(client));
 
     user.findUnique.mockImplementation(async ({ where }) => copy(rows.find((row) => matches(row, where)) ?? null));
+    user.findFirst.mockImplementation(async (args) => copy(rows.find((row) => matches(row, args?.where)) ?? null));
     user.findMany.mockImplementation(async (args) => copy(rows.filter((row) => matches(row, args?.where))));
     user.count.mockImplementation(async (args) => rows.filter((row) => matches(row, args?.where)).length);
     user.create.mockImplementation(async ({ data }) => {

@@ -43,7 +43,7 @@ const GERMAN_TEXTS = [
   /-de\.tsx$/, // legal pages, one component per language
   /^src\/lib\/consent\.ts$/, // versioned consent texts, one per language
   /^src\/lib\/theme-texts\.ts$/, // texts of the campaign headers, per language
-  /^src\/lib\/(chapter-import|initial-districts)\.ts$/, // old names of environment variables
+  /^src\/lib\/(first-chapter|platform-config)\.ts$/, // names and addresses of organizations
   /^src\/lib\/(categories|district-match)\.ts$/, // words people write in Excel files
   /^src\/lib\/filter-params\.ts$/, // links shared before the English names
   /^src\/app\/\[locale\]\/manage\/actions\/page\.tsx$/, // filters saved before the English names; ESLint checks its text

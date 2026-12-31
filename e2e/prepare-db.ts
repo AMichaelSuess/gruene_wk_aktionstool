@@ -10,8 +10,8 @@ import { rmSync } from "fs";
 import net from "net";
 import type { Prisma } from "@prisma/client";
 import { e2eEnv, E2E_DATABASE_URL, E2E_DIST_DIR, E2E_PORT } from "./env";
-import { BERLIN_MITTE_ENV } from "../src/__tests__/chapter-fixtures";
-import { FIRST_CHAPTER_ID, importChapterSettings, importFirstHostname } from "../src/lib/chapter-import";
+import { BERLIN_MITTE_DISTRICTS, BERLIN_MITTE_SETTINGS } from "../src/__tests__/chapter-fixtures";
+import { FIRST_CHAPTER_ID, importFirstHostname } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { createPrismaClient } from "../src/lib/prisma-client";
 import { ACTIONS, TEAM_MITTE_ID, VOLUNTEER, VOLUNTEER_NOT_ASKED } from "./fixtures";
@@ -66,8 +66,12 @@ async function main() {
   rmSync(`${E2E_DIST_DIR}/cache/images`, { recursive: true, force: true });
   resetDatabase();
 
-  const imported = await importChapterSettings(prisma, BERLIN_MITTE_ENV);
-  if (imported.result !== "imported") throw new Error("The settings of the chapter could not be imported");
+  // Instead of what the server would fill in: the golden masters are recorded with Berlin-Mitte
+  await prisma.chapter.update({ where: { id: FIRST_CHAPTER_ID }, data: { ...BERLIN_MITTE_SETTINGS, status: "LIVE" } });
+  await prisma.district.deleteMany({ where: { chapterId: FIRST_CHAPTER_ID, number: { gt: BERLIN_MITTE_DISTRICTS.length } } });
+  for (const { number, name } of BERLIN_MITTE_DISTRICTS) {
+    await prisma.district.update({ where: { chapterId_number: { chapterId: FIRST_CHAPTER_ID, number } }, data: { name } });
+  }
   const address = await importFirstHostname(prisma, e2eEnv);
   if (address.problems.length > 0) throw new Error(address.problems.join());
 

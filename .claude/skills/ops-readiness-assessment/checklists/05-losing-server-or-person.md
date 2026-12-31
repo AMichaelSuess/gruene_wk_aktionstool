@@ -6,7 +6,7 @@
 
 - [ ] Could somebody rebuild the app on a new server with only the repository, the password manager and a backup? Walk through the guide in this order and note each piece of information that exists nowhere else.
 - [ ] Is each value of the running configuration recorded outside of Coolify, or could the list be made again? Remember variables that have no effect any more, and values that are only in the database.
-- [ ] A fresh database is filled from variables, a restored one brings its settings along. Does the guide say which way applies after a loss, and does the start behave well in both cases?
+- [ ] A fresh database is filled from the code, a restored one brings its settings along. Does the guide say which way applies after a loss, and does the start behave well in both cases?
 - [ ] What is lost if `NEXTAUTH_SECRET` can't be recovered, and is anything encrypted or signed that would be gone for good?
 - [ ] How long until each chapter's address leads to the new server? Who can change each DNS entry, and how long are the old ones remembered?
 - [ ] Is there an estimate for the whole way, and does the team know it?

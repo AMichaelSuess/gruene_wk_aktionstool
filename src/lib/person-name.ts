@@ -12,14 +12,3 @@ interface NameParts {
 export function fullName({ firstName, lastName }: NameParts): string {
   return lastName ? `${firstName} ${lastName}` : firstName;
 }
-
-/**
- * Splits at the last space: "Anna Maria Beispiel" → "Anna Maria", "Beispiel".
- * Only a guess ("von der Leyen"), so forms ask for both names instead. For
- * BOOTSTRAP_ADMIN_NAME, which is a single value.
- */
-export function splitName(name: string): NameParts {
-  const trimmed = name.trim();
-  const match = /^(.*\S)\s+(\S+)$/.exec(trimmed);
-  return match ? { firstName: match[1], lastName: match[2] } : { firstName: trimmed, lastName: null };
-}
