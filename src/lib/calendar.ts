@@ -79,9 +79,13 @@ function calendarDay(date: Date | string): string {
   return new Date(date).toLocaleDateString("sv-SE", { timeZone: TIME_ZONE }); // YYYY-MM-DD
 }
 
+/** When the action ends, as a point in time. Throws if the end time is unreadable */
+export function endOf(action: Pick<CalendarAction, "date" | "endTime">): Date {
+  return berlinToUtc(calendarDay(action.date), action.endTime);
+}
+
 export function period(action: Pick<CalendarAction, "date" | "startTime" | "endTime">) {
-  const tag = calendarDay(action.date);
-  return { start: berlinToUtc(tag, action.startTime), end: berlinToUtc(tag, action.endTime) };
+  return { start: berlinToUtc(calendarDay(action.date), action.startTime), end: endOf(action) };
 }
 
 /** 20261210T090000Z */

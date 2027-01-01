@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { endOf } from "@/lib/calendar";
 import { chapterDb, type ChapterDb } from "@/lib/chapter-db";
 import { prisma } from "@/lib/db";
 import { isCronAuthorized } from "@/lib/cron-auth";
@@ -8,19 +9,7 @@ import { apiError } from "@/lib/api-response";
 
 const EMAIL_LOG_RETENTION_DAYS = 7;
 
-function computeDeletionThreshold(date: Date, endTime: string): Date {
-  const parts = endTime.split(":");
-  const hours = parseInt(parts[0], 10);
-  const minutes = parseInt(parts[1], 10);
-
-  if (isNaN(hours) || isNaN(minutes)) {
-    throw new Error(`Invalid end time format: ${endTime}`);
-  }
-
-  const end = new Date(date);
-  end.setUTCHours(hours, minutes, 0, 0);
-  return new Date(end.getTime() + 72 * 60 * 60 * 1000);
-}
+const SIGNUP_RETENTION_MS = 72 * 60 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
   if (!isCronAuthorized(req)) {
@@ -92,7 +81,7 @@ async function cleanUp(db: ChapterDb, now: Date) {
 
   const eligible = actionsToClean.filter((a) => {
     try {
-      return computeDeletionThreshold(a.date, a.endTime) <= now;
+      return endOf(a).getTime() + SIGNUP_RETENTION_MS <= now.getTime();
     } catch (error) {
       // Its signups are never deleted until somebody corrects the time
       logServerError("POST /api/cron/cleanup-signups", error, { chapterId: db.chapterId, actionId: a.id });

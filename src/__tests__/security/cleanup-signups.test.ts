@@ -5,7 +5,7 @@
  * - Signups added after the first cleanup are deleted too; the existing
  *   statistic is then incremented instead of being created twice.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockModel, type MockClient, type MockRow } from "../prisma-mock";
 import { NextRequest } from "next/server";
 import { field } from "../fields";
@@ -118,6 +118,39 @@ describe("cleanup-signups", () => {
     mockPrisma.action.findMany.mockResolvedValue([action({ date: new Date(), endTime: "23:59" })]);
     await runCleanup();
     expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  describe("the 72 hours count from the end in Berlin time", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ["winter time", "2026-12-10", "2026-12-13T17:00:00Z"],
+      ["summer time", "2026-07-10", "2026-07-13T16:00:00Z"],
+      ["the clocks go forward in between", "2026-03-27", "2026-03-30T17:00:00Z"],
+      ["the clocks go back in between", "2026-10-23", "2026-10-26T16:00:00Z"],
+    ])("%s", async (_, date, deadline) => {
+      mockPrisma.action.findMany.mockResolvedValue([action({ date: new Date(date), endTime: "18:00" })]);
+
+      vi.setSystemTime(new Date(deadline).getTime() - 1000);
+      await runCleanup();
+      expect(tx.signup.deleteMany).not.toHaveBeenCalled();
+
+      vi.setSystemTime(new Date(deadline));
+      await runCleanup();
+      expect(tx.signup.deleteMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("an unreadable end time is logged and doesn't stop the other actions", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.action.findMany.mockResolvedValue([action({ id: "broken", endTime: "?" }), action()]);
+
+    expect(await jsonOf(await runCleanup())).toMatchObject({ processed: 1 });
+
+    expect(tx.signup.deleteMany.mock.calls).toEqual([[{ where: { actionId: "action-1" } }]]);
+    expect(log.mock.calls.flat().join()).toContain("broken");
+    log.mockRestore();
   });
 
   it("goes through every chapter, whatever its status; an error in one doesn't stop the others", async () => {
