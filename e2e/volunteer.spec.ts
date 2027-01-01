@@ -15,7 +15,7 @@ import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { CONSENT_VERSIONS, consentFields } from "../src/lib/consent";
 import { e2eEnv } from "./env";
 import { ACTIONS, EXPERT, TEAM_MITTE_ID, VOLUNTEER } from "./fixtures";
-import { atEveryWidth } from "./helpers";
+import { card, atEveryWidth } from "./helpers";
 import { accountLink, callCallback, login, loginAsVolunteer, loginLink, passwordLink, submitPassword, tokenOf } from "./login";
 import { as, findPerson } from "./people";
 import { db, expect, test } from "./test";
@@ -438,8 +438,7 @@ const signUp = (email: string, ...actionIds: string[]) =>
   db.signup.createMany({
     data: actionIds.map((actionId) => ({ chapterId: FIRST_CHAPTER_ID, actionId, email, firstName: "Sam", lastName: "Signup", phone: "0170 1212121" })),
   });
-const cardOf = (page: Page, title: string) =>
-  page.locator("main div").filter({ has: page.getByRole("heading", { name: title, level: 3 }) }).last().locator("..");
+const cardOf = (page: Page, title: string) => card(page, title, "Angaben ändern");
 
 test.describe("Volunteer: my signups", () => {
   test("signups made without logging in appear; change one, then all; unsubscribe", async ({ page }) => {

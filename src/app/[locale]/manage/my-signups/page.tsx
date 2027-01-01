@@ -27,24 +27,27 @@ function SignupCard({ signup, onOpen }: { signup: MySignup; onOpen: (dialog: Ope
   const t = useTranslations("manage");
   const cancelled = action.status === "CANCELLED";
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 font-headline text-lg font-bold text-ink break-words">{action.title}</h3>
-        {cancelled && <Badge variant="danger">{status("CANCELLED")}</Badge>}
-        {action.status === "CHANGED" && <Badge variant="warning">{status("CHANGED")}</Badge>}
+    // Wide screens: the action on the left with the buttons below it, the people on the right
+    <Card className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[1fr_auto] lg:gap-x-6">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 className="min-w-0 font-headline text-lg font-bold text-ink break-words">{action.title}</h3>
+          {cancelled && <Badge variant="danger">{status("CANCELLED")}</Badge>}
+          {action.status === "CHANGED" && <Badge variant="warning">{status("CHANGED")}</Badge>}
+        </div>
+        <p className="mt-1 text-ink">
+          <strong>{formatDate(locale, action.date, "weekdayAndDate")}</strong>
+          <br />
+          {common("timeRange", { start: action.startTime, end: action.endTime })}
+        </p>
+        <p className="mt-1 text-ink break-words">{action.address}</p>
+        {cancelled && <p className="mt-2 font-bold text-danger">{t("mySignups.notTakingPlace")}</p>}
+        {action.description && (
+          <p className="mt-3 text-sm text-ink whitespace-pre-line break-words">{action.description}</p>
+        )}
       </div>
-      <p className="mt-1 text-ink">
-        <strong>{formatDate(locale, action.date, "weekdayAndDate")}</strong>
-        <br />
-        {common("timeRange", { start: action.startTime, end: action.endTime })}
-      </p>
-      <p className="mt-1 text-ink break-words">{action.address}</p>
-      {cancelled && <p className="mt-2 font-bold text-danger">{t("mySignups.notTakingPlace")}</p>}
-      {action.description && (
-        <p className="mt-3 text-sm text-ink whitespace-pre-line break-words">{action.description}</p>
-      )}
 
-      <dl className="mt-4 grid grid-cols-1 gap-4 border-t-ui border-line pt-4 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid grid-cols-1 gap-4 border-t-ui border-line pt-4 text-sm sm:grid-cols-2 lg:row-span-2 lg:mt-0 lg:grid-cols-1 lg:content-start lg:border-t-0 lg:border-l-ui lg:pl-6 lg:pt-0">
         <div className="min-w-0">
           <dt className="font-bold text-ink">{t("contactPerson")}</dt>
           <dd className="text-ink wrap-anywhere">
