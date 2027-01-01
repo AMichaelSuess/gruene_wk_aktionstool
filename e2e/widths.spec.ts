@@ -6,6 +6,7 @@
  * settings.spec.ts.
  */
 import { LOCALES, localePath } from "../src/i18n/locales";
+import type { AdminUser } from "../src/lib/api";
 import { FIRST_CHAPTER_ID } from "../src/lib/first-chapter";
 import { expectFitsEveryWidth } from "./helpers";
 import { db, test } from "./test";
@@ -42,5 +43,21 @@ test.describe("no internal page is too wide", () => {
         await expectFitsEveryWidth(page, [localePath(locale, path ? await path() : name)]);
       });
     }
+  }
+
+  // The people in the test data have short addresses and few teams, and none is a platform admin
+  for (const locale of LOCALES) {
+    test(`/manage/users with long addresses and many teams (${locale})`, async ({ page }) => {
+      await page.route("**/api/users", async (route) => {
+        const response = await route.fetch();
+        const users = (await response.json()) as AdminUser[];
+        const teams = ["Team Haustürwahlkampf", "Team Flyern", "Team Infostand", "Team Plakatieren", "Team Südwest"].map((name) => ({ id: name, name }));
+        await route.fulfill({
+          response,
+          json: users.map((user, i) => ({ ...user, platformAdmin: i === 0, name: "Annemarie Musterfrau-Beispiel", email: "annemarie.musterfrau-beispiel@kreisverband.example", teams })),
+        });
+      });
+      await expectFitsEveryWidth(page, [localePath(locale, "/manage/users")]);
+    });
   }
 });

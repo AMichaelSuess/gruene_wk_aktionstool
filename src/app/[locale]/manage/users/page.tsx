@@ -123,21 +123,28 @@ export default function UsersPage() {
 
   const actionCount = removeTarget && "_count" in removeTarget ? removeTarget._count.actions : 0;
 
-  function renderActions(user: User, align: string) {
-    if (user.platformAdmin) return <p className="text-sm text-gray-600">{t("manage.users.platformAdmin")}</p>;
+  function renderActions(user: User, inTable = false) {
+    if (user.platformAdmin) {
+      // In the table no wider than the buttons of the others, or it takes the space of the other columns
+      return <p className={`text-sm text-gray-600 ${inTable ? "ml-auto max-w-56 text-right" : ""}`}>{t("manage.users.platformAdmin")}</p>;
+    }
+    const isSelf = user.id === session?.user.id;
     return (
-      <div className={`flex flex-wrap gap-2 ${align}`}>
-        <ButtonLink href={`/manage/users/${user.id}`} variant="outline" size="sm">{t("manage.edit")}</ButtonLink>
-        {/* Deactivating or removing yourself locks you out */}
-        {user.id !== session?.user.id && (
-          <>
+      <div className={inTable ? "flex flex-col items-end gap-2" : "flex flex-wrap gap-2"}>
+        {/* In the table these two never wrap, which keeps the column wide enough for them */}
+        <div className={inTable ? "flex gap-2" : "contents"}>
+          <ButtonLink href={`/manage/users/${user.id}`} variant="outline" size="sm">{t("manage.edit")}</ButtonLink>
+          {/* Deactivating or removing yourself locks you out */}
+          {!isSelf && (
             <Button variant="outline" size="sm" onClick={() => toggleActive(user)}>
               {user.active ? t("manage.users.deactivate") : t("manage.users.activate")}
             </Button>
-            <Button variant="danger" size="sm" onClick={() => setRemoveTarget(user)}>
-              {t("manage.users.remove")}
-            </Button>
-          </>
+          )}
+        </div>
+        {!isSelf && (
+          <Button variant="danger" size="sm" onClick={() => setRemoveTarget(user)}>
+            {t("manage.users.remove")}
+          </Button>
         )}
       </div>
     );
@@ -163,7 +170,7 @@ export default function UsersPage() {
                   <span className="font-bold">{t("fields.teams")}:</span> {teamsText(t, user)}
                 </div>
               )}
-              {isAdmin && <div className="mt-3">{renderActions(user, "justify-start")}</div>}
+              {isAdmin && <div className="mt-3">{renderActions(user)}</div>}
             </Card>
           ))}
         </div>
@@ -174,7 +181,6 @@ export default function UsersPage() {
           head={
             <>
                 <TableHeading>{t("fields.name")}</TableHeading>
-                <TableHeading>{t("shared.email")}</TableHeading>
                 <TableHeading>{t("fields.role")}</TableHeading>
                 <TableHeading>{t("fields.teams")}</TableHeading>
                 {isAdmin && (
@@ -188,8 +194,12 @@ export default function UsersPage() {
         >
               {shown.map((user) => (
                 <TableRow key={user.id}>
-                  <td className="font-medium">{user.name}</td>
-                  <td className="text-gray-700">{user.email}</td>
+                  <td>
+                    <div className="min-w-52">
+                      <div className="font-medium">{user.name}</div>
+                      <div className="text-sm text-gray-700 wrap-anywhere">{user.email}</div>
+                    </div>
+                  </td>
                   <td>
                     <RoleBadge user={user} />
                   </td>
@@ -199,7 +209,7 @@ export default function UsersPage() {
                       <td>
                         <StatusBadge user={user} />
                       </td>
-                      <td>{renderActions(user, "justify-end")}</td>
+                      <td>{renderActions(user, true)}</td>
                     </>
                   )}
                 </TableRow>

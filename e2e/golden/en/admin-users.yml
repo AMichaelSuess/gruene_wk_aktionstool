@@ -46,17 +46,15 @@
       - option "Inactive"
   - table:
     - rowgroup:
-      - row "Name Email Role Teams Status Actions":
+      - row "Name Role Teams Status Actions":
         - columnheader "Name"
-        - columnheader "Email"
         - columnheader "Role"
         - columnheader "Teams"
         - columnheader "Status"
         - columnheader "Actions"
     - rowgroup:
       - row "Admin admin@gruene-mitte.de Admin All teams Active Edit":
-        - cell "Admin"
-        - cell "admin@gruene-mitte.de"
+        - cell "Admin admin@gruene-mitte.de"
         - cell "Admin"
         - cell "All teams"
         - cell "Active"
@@ -64,8 +62,7 @@
           - link "Edit":
             - /url: /en/manage/users/<ID>
       - row "Expert Testperson expert@gruene-mitte.de Expert Team Mitte Active Edit Deactivate Remove":
-        - cell "Expert Testperson"
-        - cell "expert@gruene-mitte.de"
+        - cell "Expert Testperson expert@gruene-mitte.de"
         - cell "Expert"
         - cell "Team Mitte"
         - cell "Active"
@@ -75,8 +72,7 @@
           - button "Deactivate"
           - button "Remove"
       - row "Fritz Ehemals former-expert@e2e.test Volunteer – Active Edit Deactivate Remove":
-        - cell "Fritz Ehemals"
-        - cell "former-expert@e2e.test"
+        - cell "Fritz Ehemals former-expert@e2e.test"
         - cell "Volunteer"
         - cell "–"
         - cell "Active"
@@ -86,8 +82,7 @@
           - button "Deactivate"
           - button "Remove"
       - row "Vera Freiwillig volunteer@e2e.test Volunteer – Active Edit Deactivate Remove":
-        - cell "Vera Freiwillig"
-        - cell "volunteer@e2e.test"
+        - cell "Vera Freiwillig volunteer@e2e.test"
         - cell "Volunteer"
         - cell "–"
         - cell "Active"

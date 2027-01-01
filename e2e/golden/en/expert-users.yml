@@ -37,20 +37,17 @@
       - option "Platform admin"
   - table:
     - rowgroup:
-      - row "Name Email Role Teams":
+      - row "Name Role Teams":
         - columnheader "Name"
-        - columnheader "Email"
         - columnheader "Role"
         - columnheader "Teams"
     - rowgroup:
       - row "Admin admin@gruene-mitte.de Admin All teams":
-        - cell "Admin"
-        - cell "admin@gruene-mitte.de"
+        - cell "Admin admin@gruene-mitte.de"
         - cell "Admin"
         - cell "All teams"
       - row "Expert Testperson expert@gruene-mitte.de Expert Team Mitte":
-        - cell "Expert Testperson"
-        - cell "expert@gruene-mitte.de"
+        - cell "Expert Testperson expert@gruene-mitte.de"
         - cell "Expert"
         - cell "Team Mitte"
 - region "Notifications alt+T"
